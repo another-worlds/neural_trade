@@ -128,3 +128,18 @@ def test_damping_zero_weights_come_out_unchanged_and_ext_zero_stays_zero(tiny_co
     for name in ("lambda_short", "lambda_point", "lambda_long", "lambda_dir", "lambda_var", "lambda_crps",
                  "lambda_vol"):
         assert 0.1 - 1e-9 <= cal[name] <= 20.0 + 1e-9, (name, cal[name])
+
+
+@pytest.mark.parametrize("mode", ["value", "gradient"])
+def test_dir_zero_stays_zero_under_calibration(tiny_config, tmp_path, synthetic_bars, monkeypatch, mode):
+    """NT-481: a configured LAMBDA_DIR of 0 stays 0, as LAMBDA_CRPS's does, and takes no part in the reference. Before,
+    the clamp lifted it to CALIB_LAMBDA_MIN and the preflight then blocked the run (``configured 0 came out ...``)."""
+    tiny_config.LAMBDA_DIR = 0.0
+    cal, model = _calibrate(tiny_config, tmp_path, synthetic_bars, monkeypatch, mode)
+    assert cal["lambda_dir"] == 0.0
+    assert float(model.lambda_dir) == 0.0
+    assert cal["lambda_vol"] == pytest.approx(0.1)            # the other terms keep their calibration
+    for name in ("lambda_short", "lambda_point", "lambda_long", "lambda_var", "lambda_crps"):
+        assert 0.1 - 1e-9 <= cal[name] <= 20.0 + 1e-9, (name, cal[name])
+    if mode == "gradient":
+        assert "lambda_dir" not in cal["grad_norms_pre"]

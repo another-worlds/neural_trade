@@ -321,6 +321,9 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
             # term, like a damping-0 one, is never rescaled, so its backward pass is skipped —
             # see "to_measure" below); value mode only reads these afterwards, in Phase 3, as before.
             crps_active = float(getattr(cfg, 'LAMBDA_CRPS', 0.0)) > 0.0
+            # NT-481: a configured LAMBDA_DIR of 0 means the direction term is off, as for CRPS: it stays 0 and takes
+            # no part in the reference (before, the clamp lifted it to CALIB_LAMBDA_MIN and the preflight blocked the run)
+            dir_active = float(getattr(cfg, 'LAMBDA_DIR', 1.0)) > 0.0
             ece_active  = float(getattr(cfg, 'LAMBDA_SOFT_ECE', 0.0)) > 0.0
             t_perp_active  = float(getattr(cfg, 'LAMBDA_T_PERP',  0.0)) > 0.0
             casimir_active = float(getattr(cfg, 'LAMBDA_CASIMIR', 0.0)) > 0.0
@@ -367,7 +370,8 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
                     't_perp': d_physics, 'casimir': d_physics, 'hd': d_physics, 'ife': d_physics,
                 }
                 _active_of_term = {
-                    'vol': vol_active, 'crps': crps_active, 'ece': ece_active, 't_perp': t_perp_active,
+                    'dir': dir_active, 'vol': vol_active, 'crps': crps_active, 'ece': ece_active,
+                    't_perp': t_perp_active,
                     'casimir': casimir_active, 'hd': hd_active, 'ife': ife_active,
                 }
                 if unsigned_on:   # NT-320: the direction term's damping
@@ -495,7 +499,7 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
             # mean gradient norms (CALIB_MODE=gradient).
             # CRPS and ECE are included only when their config lambda is active (crps_active etc.
             # were computed earlier, before Phase 2, so gradient mode can also use them there).
-            candidate_meds = [med_short, med_point, med_long, med_ext, med_dir, med_var]
+            candidate_meds = [med_short, med_point, med_long, med_ext] + ([med_dir] if dir_active else []) + [med_var]
             if vol_active:
                 candidate_meds.append(med_vol)
             if crps_active:
@@ -532,7 +536,7 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
             new_point = _rescale(orig_point, med_point, d_point, 'lambda_point')
             new_long  = _rescale(orig_long,  med_long,  d_point, 'lambda_long')
             new_ext   = _rescale(orig_ext,   med_ext,   d_trend, 'lambda_extended_trend')
-            new_dir   = _rescale(orig_dir,   med_dir,   d_dir, 'lambda_dir')
+            new_dir   = _rescale(orig_dir,   med_dir,   d_dir, 'lambda_dir') if dir_active else orig_dir
             new_var   = _rescale(orig_var,   med_var,   d_var, 'lambda_var')
             new_vol   = (_rescale(orig_vol, med_vol, d_vol, 'lambda_vol',
                                   quiet=(orig_vol == 0.0 and vol_zero_to_floor))
@@ -629,7 +633,7 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
             logger.info('%s', _fmt_row("λ_point",  orig_point, med_point, new_point))
             logger.info('%s', _fmt_row("λ_long",   orig_long,  med_long,  new_long))
             logger.info('%s', _fmt_row("λ_trend",  orig_ext,   med_ext,   new_ext))
-            logger.info('%s', _fmt_row("λ_dir",    orig_dir,   med_dir,   new_dir))
+            logger.info('%s', _fmt_row("λ_dir",    orig_dir,   med_dir,   new_dir, active=dir_active))
             logger.info('%s', _fmt_row("λ_var",    orig_var,   med_var,   new_var))
             logger.info('%s', _fmt_row("λ_vol",    orig_vol,   med_vol,   new_vol, active=vol_active))
             logger.info('%s', _fmt_row("λ_crps",   orig_crps,  med_crps,  new_crps,  active=crps_active))

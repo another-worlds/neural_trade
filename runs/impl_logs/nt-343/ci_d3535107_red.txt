@@ -1,0 +1,79 @@
+run 51233462997 branch nt-343 head d3535107cb: failure
+  health (no TensorFlow): failure (6.9 min)
+    [failure] failed: tests/test_edge_screenshot.py::test_a_listing_slower_than_the_wait_still_stops_what_it_found | tests/test_edge_screenshot.py::test_a_listing_slower_than_the_wait_still_stops_what_it_found - AssertionError: assert False is True + where False = <function stop_profile_processes at 0x7f983acf5d80>(PosixPath('/tmp/pytest-of-runner/pytest-0/popen-gw1/test_a_listing_slower_than_the0/edge_profile_slow'), wait_s=0.5) + where <function stop_profile_processes at 0x7f983acf5d80> = lf.stop_profile_
+    [failure]  | Process completed with exit code 1.
+  unit (shard 1): success (13.4 min)
+  cli-smoke: success (3.5 min)
+  unit (shard 3): success (9.4 min)
+  lint: success (0.3 min)
+  unit (shard 2): failure (15.2 min)
+    [notice] seconds per test file (shard 2/5) | 686.5 tests/test_control_panel_repair2.py
+144.1 tests/test_horizons_n.py
+135.6 tests/test_nt041_repair.py
+113.4 tests/test_calib_fail_loud.py
+81.2 tests/test_nt033_baselines.py
+78.0 tests/test_viz_indicators.py
+62.7 tests/test_parallel_gpu_nt425.py
+58.1 tests/test_preflight_run.py
+47.8 tests/test_direction_skip_init.py
+39.5 tests/test_edge_screenshot.py
+25.5 tests/test_horizons_n_viz.py
+19.5 tests/test_served_epoch.py
+17.2 tests/test_viz_analytics_all.py
+16.9 tests/test_trunk_input_norm.py
+16.1 tests/test_applied_periods.py
+12.0 tests/desk/test_market_store.py
+11.8 tests/test_tf_free.py
+11.3 tests/test_live_panel.py
+10.7 tests/test_prediction_alignment_nt310.py
+9.3 tests/test_screen.py
+7.3 tests/desk/test_lab_runs.py
+6.7 tests/test_hygiene.py
+4.0 tests/test_direction_signal_surfaces.py
+3.0 tests/test_preflight_lr_band.py
+2.6 tests/test_live_panel_nt342.py
+1.5 tests/registries/test_metrics.py
+1.0 tests/desk/test_import_guard.py
+1.0 tests/test_losses_reference.py
+0.9 tests/test_calibration.py
+0.3 tests/test_notebook_lazy_import.py
+0.3 tests/test_notebooks_thin.py
+0.3 tests/test_golden_run.py
+0.1 tests/test_statistics_module.py
+0.1 tests/test_viz_tables_zero_delta.py
+0.1 tests/desk/test_predictions.py
+0.0 tests/test_registry_base.py
+0.0 tests/registries/test_base_hardening.py
+0.0 tests/test_data_integrity.py
+# total 1626.5 s over 38 files, 754 tests
+    [notice] slowest tests (shard 2/5) |   297.21 s  tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[quick]
+  296.83 s  tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[quick]
+   86.46 s  tests/test_calib_fail_loud.py::test_calib_failure_is_recorded_in_meta_json_and_status_json
+   65.13 s  tests/test_nt041_repair.py::test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks
+   58.84 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N4]
+   46.34 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N2]
+   45.79 s  tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[optuna]
+   45.33 s  tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[optuna]
+   30.16 s  tests/test_viz_indicators.py::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369
+   26.28 s  tests/test_nt033_baselines.py::test_the_frozen_twin_scenario_trains_with_the_switch_and_the_baselines_reach_the_leaderboard
+   22.44 s  tests/test_parallel_gpu_nt425.py::test_a_resumed_sweep_never_writes_1_over_an_unmarked_parallel_trial
+   21.54 s  tests/test_nt033_baselines.py::test_a_rule_only_optuna_sweep_tunes_the_strategy_parameters_without_a_gpu_or_a_network
+   19.46 s  tests/test_nt041_repair.py::test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[backtest]
+   19.07 s  tests/test_served_epoch.py::test_a_run_that_reaches_the_epoch_cap_serves_the_best_validation_epoch
+   18.80 s  tests/test_nt041_repair.py::test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[config]
+   18.20 s  tests/test_nt041_repair.py::test_the_default_board_stays_at_zero_costs
+   17.17 s  tests/test_nt033_baselines.py::test_a_rule_cell_scores_the_same_block_and_costs_as_a_trained_cell
+   17.12 s  tests/test_viz_indicators.py::test_registered_families_are_drawn_and_atr_matches_the_layer
+   16.17 s  tests/test_preflight_run.py::test_a_run_that_only_loads_existing_weights_is_not_preflighted_or_blocked
+   15.60 s  tests/test_preflight_run.py::test_every_config_field_read_during_fit_has_a_row_in_preflight_json
+   14.66 s  tests/test_calib_fail_loud.py::test_value_mode_fail_loud_records_the_failure_instead_of_returning_none
+   14.35 s  tests/test_parallel_gpu_nt425.py::test_a_driver_marked_parallel_cell_is_never_a_baseline_and_unmarked_counts_as_lone
+   12.28 s  tests/test_calib_fail_loud.py::test_value_mode_default_switch_off_stays_silent_none
+   11.26 s  tests/test_preflight_run.py::test_a_clean_run_writes_preflight_json_and_records_it_in_status_json
+   10.46 s  tests/test_preflight_run.py::test_warn_trains_on_and_records_that_it_did
+    [failure] failed: tests/test_edge_screenshot.py::test_a_listing_slower_than_the_wait_still_stops_what_it_found | tests/test_edge_screenshot.py::test_a_listing_slower_than_the_wait_still_stops_what_it_found - AssertionError: assert False is True + where False = <function stop_profile_processes at 0x7fc6a54b71c0>(PosixPath('/tmp/pytest-of-runner/pytest-0/popen-gw1/test_a_listing_slower_than_the0/edge_profile_slow'), wait_s=0.5) + where <function stop_profile_processes at 0x7fc6a54b71c0> = lf.stop_profile_
+    [failure]  | Process completed with exit code 1.
+  unit (shard 5): success (15.0 min)
+  unit (shard 4): success (9.0 min)
+  coverage: skipped (-0.0 min)
+

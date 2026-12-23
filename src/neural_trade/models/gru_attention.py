@@ -37,6 +37,7 @@ from neural_trade.core.unsigned import head_on as _unsigned_head_on
 from neural_trade.indicators import num_learnable_logits
 from neural_trade.models.layers.direction_skip import apply_direction_skip_norm, skip_kernel_initializer
 from neural_trade.models.layers.trunk_input_norm import apply_trunk_input_norm
+from neural_trade.models.layers.vacuum_saturation_noise import vacuum_signal_energy
 from neural_trade.models.layers_registry import Layers
 from neural_trade.models.unsigned_head import build_unsigned_head
 
@@ -358,19 +359,24 @@ def build_gru_attention(config) -> tf.keras.Model:
     # Overflow = per-sample mean energy above E_max in the saturated subspace.
     # This is the observable T_⊥ intensity: energy that could not be absorbed by
     # the vacuum kernels — proportional to unexplained prediction residual.
-    vacuum_overflow = layers.Lambda(
-        lambda h: tf.where(
-            tf.math.is_finite(
-                tf.reduce_mean(tf.square(h), axis=1, keepdims=True)
+    if str(getattr(config, 'VAC_OVERFLOW_FORM', 'overflow')) == 'signal_energy':
+        # NT-126: the projection's own energy before the noise, q = mean_d h^2 in [0, 1): smooth, noise-free (an
+        # exact gradient) and live at inference; the term compares it with the saturated residual (losses)
+        vacuum_overflow = layers.Lambda(vacuum_signal_energy, name='vacuum_overflow')(h_perp)    # [B, 1]
+    else:
+        vacuum_overflow = layers.Lambda(
+            lambda h: tf.where(
+                tf.math.is_finite(
+                    tf.reduce_mean(tf.square(h), axis=1, keepdims=True)
+                ),
+                tf.nn.relu(
+                    tf.reduce_mean(tf.square(h), axis=1, keepdims=True)
+                    - tf.constant(_e_max, dtype=tf.float32)
+                ),
+                tf.zeros( [tf.shape(h)[0], 1], dtype=tf.float32 )
             ),
-            tf.nn.relu(
-                tf.reduce_mean(tf.square(h), axis=1, keepdims=True)
-                - tf.constant(_e_max, dtype=tf.float32)
-            ),
-            tf.zeros( [tf.shape(h)[0], 1], dtype=tf.float32 )
-        ),
-        name='vacuum_overflow'
-    )(h_perp_sat)                                                     # [B, 1]
+            name='vacuum_overflow'
+        )(h_perp_sat)                                                     # [B, 1]
 
     perp_magnitude = layers.Dense(1, activation='softplus',
                                   name='t_perp_magnitude')(h_perp_sat)  # [B, 1]
@@ -494,7 +500,8 @@ def build_gru_attention(config) -> tf.keras.Model:
     # === FINAL MODEL: 3N + 1 outputs (N horizons x 3 heads + vacuum_overflow) ===
     # Output index layout (core.horizons.predictive_output_fields(N)):
     #   3i: price_h{i}    3i+1: direction_h{i}    3i+2: variance_h{i}
-    #   3N: vacuum_overflow  [B, 1]  (T_⊥ overflow intensity; 0 at inference)
+    #   3N: vacuum_overflow  [B, 1]  (T_⊥ overflow intensity; 0 at inference. VAC_OVERFLOW_FORM signal_energy,
+    #       NT-126: the projection's energy q before the noise, the same at inference)
     outputs = horizon_outputs + [vacuum_overflow]
     if _unsigned_head_on(config):
         # NT-320 (Config.UNSIGNED_TARGETS): one more output, [B, N, E] logits named 'unsigned_logits', after the

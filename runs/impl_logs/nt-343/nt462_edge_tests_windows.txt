@@ -1,0 +1,28 @@
+536f833187ae4319adae796d9d1312a0b176c61c
+(working tree: HEAD plus the stop repair, committed next)
+1 browser process(es) of C:\Users\Step\AppData\Local\Temp\pytest-of-Step\pytest-5881\test_a_process_that_will_not_s0\edge_profile_x still alive after 0 s: [4242]
+PASSED tests/test_edge_screenshot.py::test_the_stub_launcher_returns_before_the_png_exists
+PASSED tests/test_edge_screenshot.py::test_write_png_waits_for_a_browser_that_writes_after_the_launcher_returned
+PASSED tests/test_edge_screenshot.py::test_write_png_gives_up_within_its_bound_when_no_png_appears
+PASSED tests/test_edge_screenshot.py::test_edge_screenshot_retries_and_a_missing_browser_is_false
+PASSED tests/test_edge_screenshot.py::test_wait_for_file_needs_a_stable_nonzero_size
+PASSED tests/test_edge_screenshot.py::test_remove_when_free_deletes_files_and_folders
+PASSED tests/test_edge_screenshot.py::test_render_shot_uses_the_same_wait[False]
+PASSED tests/test_edge_screenshot.py::test_render_shot_uses_the_same_wait[True]
+PASSED tests/test_edge_screenshot.py::test_a_browser_that_keeps_running_after_its_picture_is_stopped[job]
+PASSED tests/test_edge_screenshot.py::test_a_browser_that_keeps_running_after_its_picture_is_stopped[profile_scan]
+PASSED tests/test_edge_screenshot.py::test_a_browser_that_writes_nothing_is_stopped_when_the_wait_runs_out[job]
+PASSED tests/test_edge_screenshot.py::test_a_browser_that_writes_nothing_is_stopped_when_the_wait_runs_out[profile_scan]
+PASSED tests/test_edge_screenshot.py::test_an_interrupted_call_still_stops_its_browser[job]
+PASSED tests/test_edge_screenshot.py::test_an_interrupted_call_still_stops_its_browser[profile_scan]
+PASSED tests/test_edge_screenshot.py::test_concurrent_calls_stop_only_their_own_browsers[job]
+PASSED tests/test_edge_screenshot.py::test_concurrent_calls_stop_only_their_own_browsers[profile_scan]
+PASSED tests/test_edge_screenshot.py::test_processes_are_found_without_psutil
+PASSED tests/test_edge_screenshot.py::test_a_process_that_will_not_stop_is_reported_by_its_id
+PASSED tests/test_edge_screenshot.py::test_a_reused_id_is_not_taken_for_the_stopped_process
+FAILED tests/test_edge_screenshot.py::test_a_listing_slower_than_the_wait_still_stops_what_it_found
+1 failed, 19 passed, 1 warning in 267.27s (0:04:27)
+-- the one failure was the test's own 10 s bound on the whole call (one listing takes 10-50 s here); bound raised to 300 s, rerun alone: 1 passed in 36.73s
+d3535107cb0287a8f42e25ece2c8a42727b8df50
+(working tree: HEAD plus the KILL_GRACE_S fix, committed next)
+Windows, NT_BLOCK_TF=1, -n 0, tests/test_edge_screenshot.py: 20 passed, 1 warning in 163.51s

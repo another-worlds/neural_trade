@@ -235,6 +235,14 @@ BAD_STUDIES = [
     ("repeated grid value", _entry(grid={"entry_quantile": [0.8, 0.8]}), "repeats"),
     ("param and grid clash", _entry(grid={"max_hold": [5, 10]}), "both params and grid"),
     ("knob fitted on cal", _entry(params={"long_above": 0.6}), "long_above"),
+    # NT-079: the values of a strategy fitted on the calibration block are checked at load, without one
+    ("cal quantile out of range", _entry(grid={"entry_quantile": [0.9, 1.5]}), "entry_quantile"),
+    ("cal quantile as text", _entry(grid={"entry_quantile": ["0.9", 0.95]}), "entry_quantile"),
+    ("cal switch as text", _entry(params={"require_delta_agreement": "yes"}), "require_delta_agreement"),
+    ("variance quantile out of range", lambda s: s["entries"].append(
+        {"id": "gt", "strategy": "gated_ta", "grid": {"q": [0.5, 1.2]}}), "q"),
+    ("fitted field of a variance strategy", lambda s: s["entries"].append(
+        {"id": "vr", "strategy": "vol_regime_long", "params": {"in_below": 0.001}}), "in_below"),
     ("unknown backtest param", _entry(backtest={"fee_bsp": 5}), "fee_bsp"),
     ("engine-owned backtest field", _entry(backtest={"bar_minutes": 5}), "bar_minutes"),
     ("same-bar fills", _entry(backtest={"fill": "close"}), "next_open"),
@@ -303,6 +311,11 @@ def test_rescore_writes_cells_leaderboard_study_and_meta_into_a_new_directory(tm
     sc = Scenario.from_yaml(st.spec)
     assert meta["scenario_spec_hash"] == sc.spec_hash and meta["git_sha"] and meta["n_configurations"] == 4
     assert sorted(c["cell_key"] for c in meta["cells"]) == sorted(c.key for c in sc.cells())
+    for c in meta["cells"]:     # NT-445: the hash of each predictions file the rescore read, for the leaderboard
+        run = st.store.root / c["run_dir"]
+        assert c["predictions_sha256"] == {f: hashlib.sha256((run / f).read_bytes()).hexdigest()
+                                           for f in sorted(PREDICTION_FILES.values())}
+        assert c["bar_minutes"] == 1.0
     assert yaml.safe_load((d / "study.yaml").read_text(encoding="utf-8")) == StrategyStudy.from_dict(STUDY).to_dict()
 
     # a second re-score goes into another new directory

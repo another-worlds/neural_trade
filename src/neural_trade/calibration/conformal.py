@@ -22,7 +22,8 @@ The conformal quantile is:
 With u = 1 the interval has one width everywhere; after a volatility regime change between
 the calibration and test blocks it over- or under-covers everywhere (the M4 gate saw 0.965
 coverage at a 0.90 target). ``interval_scale`` provides u: the window's realised volatility
-(default, Config.CONFORMAL_SCALE="realized_vol"), the model's own sigma, or none.
+(default, Config.CONFORMAL_SCALE="realized_vol"), the served sigma, the HAR reference's sigma
+(``calibration.har``, NT-319 (1)), or none.
 
 Fit one `ConformalRegressor` per output horizon; save/load with joblib.
 
@@ -56,24 +57,40 @@ logger = logging.getLogger(__name__)
 
 #: The reference three horizon keys (old importers); interval_scale reads a run's own keys (NT-042).
 HORIZONS = REFERENCE_HORIZONS
-SCALE_MODES = ("none", "sigma", "realized_vol")
+SCALE_MODES = ("none", "sigma", "realized_vol", "har")
 
 
 def interval_scale(mode: str, *, windows=None, variance_scaled=None, pred_scale: Optional[float] = None,
-                   horizon_steps: Sequence[int] = (10, 15, 20), n: Optional[int] = None) -> Dict[str, np.ndarray]:
+                   horizon_steps: Sequence[int] = (10, 15, 20), n: Optional[int] = None,
+                   har_sigma: Optional[Dict[str, np.ndarray]] = None) -> Dict[str, np.ndarray]:
     """Per-sample conformal scale u per horizon (raw price-delta units), known at prediction time.
 
     * ``"none"``: 1 everywhere (plain split conformal).
-    * ``"sigma"``: the model's predicted sigma, ``sqrt(variance_scaled) * pred_scale``.
+    * ``"sigma"``: the served sigma, ``sqrt(variance_scaled) * pred_scale`` (the calibration pipeline passes its
+      served variance, NT-438).
     * ``"realized_vol"``: std of the input window's 1-bar close changes times sqrt(horizon bars)
       (``windows``: RAW close windows [N, LOOKBACK]).
+    * ``"har"``: ``har_sigma``, the HAR reference's sigma per horizon (``calibration.har.HarReference.sigma``, price
+      units; NT-319 (1)); every value must be finite and positive.
 
-    The horizon keys are those of ``variance_scaled`` when given, else one per ``horizon_steps``
-    entry (h0 .. h{N-1}; NT-042).
+    The horizon keys are those of ``variance_scaled`` when given, else those of ``har_sigma`` in the ``"har"``
+    mode, else one per ``horizon_steps`` entry (h0 .. h{N-1}; NT-042).
     """
-    keys = keys_of(variance_scaled) if variance_scaled else horizon_keys(len(tuple(horizon_steps)))
     if mode not in SCALE_MODES:
         raise ValueError(f"conformal scale must be one of {SCALE_MODES}, got {mode!r}")
+    if mode == "har":
+        if not har_sigma:
+            raise ValueError("conformal scale 'har' needs har_sigma (the HAR reference's sigma per horizon, "
+                             "calibration.har.HarReference.sigma)")
+        out = {}
+        for h in keys_of(har_sigma):
+            u = np.asarray(har_sigma[h], dtype=float).reshape(-1)
+            if not (np.isfinite(u).all() and (u > 0).all()):
+                raise ValueError(f"conformal scale 'har': the HAR sigma of {h} must be finite and positive "
+                                 f"({int((~np.isfinite(u)).sum())} non-finite, {int((u <= 0).sum())} not positive)")
+            out[h] = u
+        return out
+    keys = keys_of(variance_scaled) if variance_scaled else horizon_keys(len(tuple(horizon_steps)))
     if mode == "none":
         if n is None:
             if windows is not None:

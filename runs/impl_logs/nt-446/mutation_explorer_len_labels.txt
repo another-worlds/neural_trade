@@ -1,0 +1,4 @@
+NT-446 repair 1, mutation of calibration_plots.py: 'held_n = n if n_bars is None else int(n_bars)' -> 'held_n = n' (back to len(labels)); file restored with git checkout afterwards (git diff empty).
+=========================== short test summary info ===========================
+FAILED tests/test_interval_toolkit.py::test_calibration_explorer_judges_the_block_by_its_bars_not_by_the_samples_outside_the_deadband
+1 failed, 1 warning in 35.74s

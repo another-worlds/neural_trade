@@ -107,19 +107,42 @@ WARNING = "#fab219"
 SERIOUS = "#ec835a"
 CRITICAL = "#d03b3b"
 
-# Up / long and down / short: violet and yellow (never a horizon colour), always with a shape
+# Up / long and down / short: violet and amber (never a horizon colour), always with a shape
 # (triangle up / down). The realised class in the direction figures uses the same pair.
 LONG_COLOR = UP_COLOR = SERIES[6]
 SHORT_COLOR = DOWN_COLOR = SERIES[3]
-# Categorical series that are not horizons (strategies, loss components, runs): the slots after
-# the three horizon colours, then neutral inks. Assign in this order, never cycle into h0-h2.
+# The cumulative costs line of the trade analytics (a pink no strategy, horizon or status colour uses).
+COSTS_COLOR = SERIES[4]
+# Strategies (NT-023 (2)): model strategies in the strategy comparison and anywhere several strategies are
+# drawn together. Chosen by a search over hue x lightness x saturation for the largest smallest CIEDE2000
+# distance, with normal vision and after a full deuteranopia simulation (Machado et al. 2009), to each other
+# and to every reserved role: the six horizon colours, the four status colours, LONG / SHORT, COSTS and the
+# grey inks (NEUTRAL, INK, INK_2, MUTED) the baselines use; each at least 3:1 against SURFACE. The smallest
+# distance is 9.5 Delta E00 (normal and deutan), 5.1 with protanopia (tests/test_viz_theme.py).
+STRATEGY_COLORS = ("#ffff99", "#b2ecff", "#3d818f", "#baf0a8")
+# Categorical series that are not horizons (loss components, learning rates, indicator copies, runs): the
+# slots after the three horizon colours, then neutral inks. Assign in this order, never cycle into h0-h2.
 # SERIES[:3] are reserved for the horizons. Figures index these slots by position, so keep the order.
-# Slot 2 was the palette green (#008300), which reads as the status colour GOOD; it is a tan now.
-OTHER_SERIES = (SERIES[3], SERIES[4], "#a58d6a", SERIES[6], SERIES[7], "#c3c2b7", "#8a8984")
+# Slot 2 was the palette green (#008300), which reads as the status colour GOOD; it is a tan now. Slots 0
+# and 3 were SHORT / DOWN and LONG / UP themselves (NT-023 (3)): a learning-rate line read as "long", an
+# indicator copy as "short"; they take two strategy colours now, which no side or class uses.
+OTHER_SERIES = (STRATEGY_COLORS[2], COSTS_COLOR, "#a58d6a", STRATEGY_COLORS[1], SERIES[7], "#c3c2b7", "#8a8984")
 
 VAL_DASH = "solid"
 TRAIN_DASH = "dot"
 ALT_DASH = "dashdot"         # a third reading of the same quantity (e.g. the Gaussian direction readout)
+# Reference lines (NEUTRAL: zero, 50%, a target, y = x, break-even, a benchmark) use ONE explicit pattern
+# (NT-023). An explicit pattern, not plotly's named "dash": at width 1 that is a 9 px dash, so a 30 px legend
+# swatch shows one short bar that reads as solid. Never dotted: dotted means training (D-014).
+# tests/test_viz_theme.py scans visualization/ for any other dash given to a reference line.
+REF_DASH = "6px,3px"
+# A second reference in the same panel (e.g. the calibration block's up-rate beside this block's): a
+# dash-dot that still differs from solid at legend-swatch length.
+REF2_DASH = "dashdot"
+# A second (or third) series of the same quantity in one panel, never a reference line's pattern (NT-021 (7),
+# NT-023): cumulative gross beside net, buy & hold beside the strategy, a repeated strategy colour.
+SERIES_DASH = "12px,4px"
+SERIES2_DASH = "8px,3px,2px,3px"
 
 FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 TEMPLATE_NAME = "neural_trade"
@@ -200,18 +223,110 @@ def rgba(hex_color: str, alpha: float) -> str:
     return f"rgba({r},{g},{b},{alpha})"
 
 
+_VALUE_ATTRS = ("y", "x", "z", "close", "open", "high", "low", "q1", "median", "lowerfence", "upperfence")
+
+
+def _has_values(arr) -> Optional[bool]:
+    """True when ``arr`` holds a drawable value (a finite number, or a non-empty category / date), False when
+    it holds none (no entries, or only None / NaN / inf), None when there is no such array."""
+    import numpy as np
+
+    if arr is None:
+        return None
+    if isinstance(arr, dict):                 # plotly 6 typed array {'dtype', 'bdata'} (a saved figure's JSON)
+        if "bdata" not in arr or "dtype" not in arr:
+            return True
+        import base64
+
+        a = np.frombuffer(base64.b64decode(arr["bdata"]), dtype=np.dtype(arr["dtype"]))
+        return bool(a.size) and bool(np.isfinite(a.astype(float)).any())
+    a = np.asarray(arr, dtype=object).ravel()
+    if not a.size:
+        return False
+    for v in a:
+        if v is None:
+            continue
+        if isinstance(v, (bool, np.bool_)):
+            return True
+        if isinstance(v, (int, float, np.integer, np.floating)):
+            if np.isfinite(v):
+                return True
+            continue
+        if isinstance(v, str):
+            if v.strip() and v.strip().lower() not in ("nan", "inf", "-inf"):
+                return True
+            continue
+        return True                           # a date or another object plotly draws
+    return False
+
+
+def trace_has_data(t) -> bool:
+    """True when trace ``t`` draws at least one point: its value axis (y, or x for a horizontal trace;
+    z for a heatmap; close for a candlestick ...) holds a finite number. A trace whose values are all
+    None, NaN or inf (a legend-key placeholder, or a metric that was never logged) draws nothing. A trace
+    with no value array at all but a positional one (``x0``/``dx`` with ``y``) is judged by ``y``."""
+    if getattr(t, "type", None) in ("heatmap", "contour", "histogram2d", "histogram2dcontour"):
+        value = "z"
+    else:
+        value = "x" if getattr(t, "orientation", None) == "h" else "y"
+    order = (value,) + tuple(a for a in _VALUE_ATTRS if a != value)
+    seen = False
+    for attr in order:
+        try:
+            arr = getattr(t, attr)
+        except AttributeError:
+            continue
+        has = _has_values(arr)
+        if has is None:
+            continue
+        seen = True
+        if attr == value or attr in ("z", "close", "q1", "median"):
+            return has            # the value axis decides; the category axis alone draws nothing
+        if has:
+            return True
+    return not seen               # a trace kind with none of these arrays (e.g. an image): count it as drawn
+
+
+def _annotated(fig, ref: str) -> bool:
+    """True when an annotation sits inside panel ``ref`` (a "not logged" note): in the panel's own data
+    coordinates, or in its domain or in paper coordinates strictly inside the panel's box. A subplot title sits on
+    the box's top edge, so it does not count."""
+    ax = fig.layout["yaxis" + ref[1:]]
+    xa = fig.layout["xaxis" + ((ax.anchor or "x")[1:])]
+    xd, yd = xa.domain or (0, 1), ax.domain or (0, 1)
+    for a in fig.layout.annotations or ():
+        yr, xr = a.yref or "y", a.xref or "x"
+        if yr == ref:                                     # placed in the panel's own data coordinates
+            return True
+        if yr == ref + " domain" and a.y is not None and 0 < a.y < 1:   # inside the panel, not a heading above it
+            if not xr.endswith(" domain") or a.x is None or 0 <= a.x <= 1:
+                return True
+        if yr == "paper" and (a.xref or "x") == "paper" and a.x is not None and a.y is not None:
+            if xd[0] <= a.x <= xd[1] and yd[0] < a.y < yd[1]:
+                return True
+    return False
+
+
 def empty_panels(fig) -> list:
-    """Subplot axes that hold no trace (a panel drawn with nothing in it). Used by the tests and by
-    the dashboards to put a 'not logged' note instead of a blank frame."""
+    """Subplot axes that draw nothing. A panel is empty when it holds no trace (the base rule), or when its
+    traces hold no finite value (a metric never logged, legend-key placeholders alone) AND it carries no
+    annotation inside it (NT-023 (5)): a panel that shows a "not logged" note says why it is empty, so it is
+    not counted. Used by the tests, by ``scripts/notebooks/check.py`` and by the dashboards to put a 'not
+    logged' note instead of a blank frame."""
     domain = {"table", "pie", "indicator", "sunburst", "treemap", "sankey", "parcoords"}
-    used = {(getattr(t, "xaxis", None) or "x", getattr(t, "yaxis", None) or "y") for t in fig.data
-            if t.type not in domain}
-    used_y = {y for _, y in used}
+    used_y, drawn_y = set(), set()
+    for t in fig.data:
+        if t.type in domain:
+            continue
+        y = getattr(t, "yaxis", None) or "y"
+        used_y.add(y)
+        if trace_has_data(t):
+            drawn_y.add(y)
     out = []
     for name in fig.layout:
         if name.startswith("yaxis"):
             ref = "y" + name[5:]
-            if ref not in used_y:
+            if ref not in used_y or (ref not in drawn_y and not _annotated(fig, ref)):
                 out.append(ref)
     return out
 
@@ -229,15 +344,18 @@ def note_on_empty(fig, text: str = "not logged in this run"):
 
 
 def panel_legend(fig, legend_id: str, row: int, col: int, title: str):
-    """Give one subplot its own legend, drawn as the panel's heading (title, then the keys in a row).
+    """Give one subplot its own legend, drawn as the panel's heading: the title on its own line, the keys
+    in rows under it.
 
+    The title sits on top (``side='top'``, NT-023 (4)): with ``side='left'`` plotly.js leaves the title's
+    width out when it wraps the keys, so at 1000-1100 px the last keys ran past the panel and were cut.
     The panel's subplot title (if it has the same text) is removed so the two do not overlap.
     Traces join it with ``legend=legend_id``.
     """
     sp = fig.get_subplot(row, col)
     xd, yd = sp.xaxis.domain, sp.yaxis.domain
     fig.update_layout({legend_id: dict(
-        title=dict(text=f"<b>{title}</b>   ", side="left", font=dict(color=INK_2, size=12)),
+        title=dict(text=f"<b>{title}</b>", side="top", font=dict(color=INK_2, size=12)),
         orientation="h", x=xd[0], xanchor="left", y=yd[1] + 0.002, yanchor="bottom",
         font=dict(size=10, color=INK_2), bgcolor="rgba(0,0,0,0)", itemsizing="constant", itemwidth=30,
         groupclick="togglegroup", tracegroupgap=0)})

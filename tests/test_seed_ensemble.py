@@ -551,6 +551,35 @@ def test_members_of_another_fold_configuration_seed_or_dataset_are_refused_by_na
     assert not (tmp_path / "out").exists()
 
 
+@pytest.mark.parametrize("defect, what", [
+    ("pred_scale", r"its target pred_scale \(.*\): not trained on the same training block"),
+    ("calibration", "calibration: one was scored with a fitted calibration pipeline, the other without"),
+])
+@pytest.mark.parametrize("block", ["oos", "cal"])
+def test_a_member_whose_stored_block_is_not_the_references_is_refused_by_name(seeds, tmp_path, defect, what, block):
+    """NT-478 (6), QA's mutant ``reference_block_not_compared``: a member that passes every check of its own (its
+    identity and dataset, its block tied to the one rebuilt from the data, finite heads) must still hold the
+    reference's block. A target scale off by one part in a million, or a block scored without the calibration
+    pipeline the reference had, is refused naming both members, before anything is written."""
+    sc, store, _ = seeds
+    ref = cell_dir(store, sc.name, "default__f-1__s0")
+    bad = _copy(cell_dir(store, sc.name, "default__f-1__s2"), tmp_path)
+
+    def tamper(a):
+        if defect == "pred_scale":
+            a["pred_scale"] = np.asarray(float(a["pred_scale"]) * (1.0 + 1e-6))
+        else:
+            for k in [k for k in a if k.startswith("direction_prob_calibrated__")]:
+                del a[k]
+
+    _rewrite_npz(bad / f"predictions_{block}.npz", tamper)
+    ref_id, bad_id = (json.loads((d / "meta.json").read_text(encoding="utf-8"))["run_id"] for d in (ref, bad))
+    with pytest.raises(EnsembleError, match=rf"^member {re.escape(bad_id)}: its stored {block} block differs from "
+                                            rf"member {re.escape(ref_id)}'s in {what}"):
+        score_members([bad, ref], out_store=tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+
 def test_the_scenario_path_records_a_refused_ensemble_and_lists_a_missing_member(seeds, tmp_path):
     sc, store, report = seeds
     copy_root = tmp_path / "runs"
@@ -600,8 +629,8 @@ class _FakeMember:
         self.bundle = SimpleNamespace(pred_scale=float(z["pred_scale"]), pred_mean=float(z["pred_mean"]))
 
     def predict(self, windows, last_close=None, alpha=0.1, batch_size=None, calibrated=True):
-        z = self.z
-        return SimpleNamespace(delta={h: z[f"delta__{h}"] for h in HORIZONS},
+        z = self.z         # as Predictor.predict: calibrated=False serves the raw delta, without the member's shrinkage
+        return SimpleNamespace(delta={h: z[f"delta__{h}" if calibrated else f"delta_raw__{h}"] for h in HORIZONS},
                                delta_raw={h: z[f"delta_raw__{h}"] for h in HORIZONS},
                                direction_prob={h: z[f"direction_prob__{h}"] for h in HORIZONS},
                                variance_scaled={h: z[f"variance_scaled__{h}"] for h in HORIZONS},
@@ -650,10 +679,12 @@ def test_the_serving_ensemble_combines_as_the_engine(seeds, tmp_path):
 
 
 # ------------------------------------------------------------------ only a done record is served (no TensorFlow)
-def _records(store: Path):
+def _records(store: Path, *, calibrated: bool = False, commits=(None, None)):
     """Two ensemble records of two members with artifact bundles, written by the engine's own writers without
     scoring anything: one refused before scoring (``_write_refused``), one failed while scoring (``write_ensemble`` on
-    members whose role no scoring knows). Returns (refused dir, failed dir, member run ids, artifact dirs)."""
+    members whose role no scoring knows). ``calibrated``: the member bundles hold a calibration pipeline (their
+    meta.json ``has_calibration`` and a ``calibration/``), as every engine cell's does. ``commits``: the commits the
+    two member cells record. Returns (refused dir, failed dir, member run ids, artifact dirs)."""
     from neural_trade.core.config import Config
     from neural_trade.experiments.ensemble import _write_refused, write_ensemble
 
@@ -662,11 +693,15 @@ def _records(store: Path):
         run_id = f"20261223T000000Z-abc1234-0000000{seed}-default__f-1__s{seed}-123456"
         run_dir = store / "scenarios" / "x" / run_id
         (run_dir / "artifacts").mkdir(parents=True)
-        (run_dir / "artifacts" / "meta.json").write_text("{}", encoding="utf-8")
+        (run_dir / "artifacts" / "meta.json").write_text(json.dumps({"has_calibration": True} if calibrated else {}),
+                                                         encoding="utf-8")
+        if calibrated:
+            (run_dir / "artifacts" / "calibration").mkdir()
         cells.append(SimpleNamespace(run_id=run_id, run_dir=run_dir, seed=seed, cell_key=f"default__f-1__s{seed}",
                                      role="dev"))
         members.append(Member(run_dir, run_id, {"engine": {"seed": seed, "fold": -1, "role": "lockbox",
-                                                           "configuration": "default"}}, {"status": "done"}, Config()))
+                                                           "configuration": "default", "commit": commits[seed]}},
+                              {"status": "done"}, Config()))
     settings = ScoringSettings("calibrated_quantile", calibrate=False)
     refused = _write_refused(out_root=store, scenario="x", configuration="default", fold=-1, cells=cells,
                              settings=settings, spec_hash=None, member_store=store,
@@ -715,17 +750,69 @@ def test_only_a_done_record_is_served_and_the_refusal_names_the_record_and_its_s
 
 
 def test_a_done_record_of_uncalibrated_members_loads_without_calibration(tmp_path):
-    """run.calibrate false: the record rightly has no calibration/, and serves the members' combination as scored."""
+    """Members without a calibration pipeline (their bundles say so): the engine fitted none for the ensemble, the
+    record rightly has no calibration/, and serves the members' combination as scored."""
     _refused, d, run_ids, art = _records(tmp_path / "runs")
     _state(d, "done")
     assert not (d / "calibration").exists()
-    assert json.loads((d / "ensemble.json").read_text(encoding="utf-8"))["calibrate"] is False
+    assert not any(json.loads((a / "meta.json").read_text(encoding="utf-8")).get("has_calibration") for a in art)
     b = EnsembleBundle.from_record(d)
     assert b.calibration_pipeline is None and [m.resolve() for m in b.members] == [a.resolve() for a in art]
     assert b.meta["member_run_ids"] == run_ids and b.meta["k"] == 2
     with pytest.raises(EnsembleError, match="a saved ensemble bundle, not an engine record: load it with "
                                             "EnsembleBundle.load"):
         EnsembleBundle.from_record(b.save(tmp_path / "saved"))
+
+
+def _fitted_pipeline(n: int = 300):
+    """A small CalibrationPipeline fitted on synthetic heads (temperature and conformal; no TensorFlow)."""
+    from neural_trade.calibration import CalibrationPipeline
+
+    rng = np.random.default_rng(3)
+    y = rng.normal(0.0, 10.0, (n, len(HORIZONS)))
+    heads = {"delta": {h: 0.3 * y[:, i] + rng.normal(0.0, 5.0, n) for i, h in enumerate(HORIZONS)},
+             "direction_prob": {h: 1.0 / (1.0 + np.exp(-0.1 * y[:, i])) for i, h in enumerate(HORIZONS)},
+             "variance": {h: np.ones(n) for h in HORIZONS}}
+    return CalibrationPipeline().fit_from_arrays(heads, y, np.full(n, 100.0))
+
+
+def test_a_record_of_calibrated_members_without_its_calibration_is_refused_by_name(tmp_path):
+    """NT-478 (2): the members' bundles hold their pipelines, so the engine fitted the ensemble's; with the record's
+    calibration/ gone, from_record names the record instead of serving without it. With it, the record loads."""
+    _refused, d, run_ids, art = _records(tmp_path / "runs", calibrated=True)
+    _state(d, "done")
+    pattern = (rf"^ensemble record {re.escape(str(d))}: its members \[{re.escape(repr(run_ids[0]))}, "
+               rf"{re.escape(repr(run_ids[1]))}\] serve through their own calibration pipelines, .* but the record's "
+               r"calibration/ is gone: it would serve without the ensemble's temperature, delta shrinkage and "
+               r"conformal intervals")
+    with pytest.raises(EnsembleError, match=pattern):
+        EnsembleBundle.from_record(d)
+    _fitted_pipeline().save(str(d / "calibration"))
+    b = EnsembleBundle.from_record(d)
+    assert b.calibration_pipeline is not None and tuple(b.calibration_pipeline.horizons) == HORIZONS
+    assert b.meta["member_run_ids"] == run_ids
+
+
+def test_a_calibrated_member_without_its_own_calibration_is_refused_by_name(tmp_path):
+    """A member bundle that says it has a pipeline but lost its calibration/ would serve its raw delta as the served
+    one (ArtifactBundle.load drops a missing pipeline): refused by from_record and by EnsemblePredictor, by name."""
+    from neural_trade.serving.ensemble import member_calibrated
+
+    _refused, d, run_ids, art = _records(tmp_path / "runs", calibrated=True)
+    _state(d, "done")
+    _fitted_pipeline().save(str(d / "calibration"))
+    shutil.rmtree(art[1] / "calibration")
+    msg = (rf"member {re.escape(run_ids[1])}: its bundle {re.escape(str(art[1]))} says it has a calibration pipeline, "
+           r"but its calibration/ is gone: it would serve its raw delta as the served one")
+    with pytest.raises(EnsembleError, match=msg):
+        EnsembleBundle.from_record(d)
+    assert member_calibrated(art[0], run_ids[0]) is True
+    saved = EnsembleBundle(list(art), None, {}).save(tmp_path / "saved")
+    with pytest.raises(EnsembleError, match=r"member bundle .*: its bundle .* says it has a calibration pipeline"):
+        EnsemblePredictor.from_artifacts(saved)       # refused before any member network is loaded
+    (art[0] / "meta.json").write_text("{not json", encoding="utf-8")
+    with pytest.raises(EnsembleError, match=rf"member {re.escape(run_ids[0])}: its bundle's meta.json does not read"):
+        member_calibrated(art[0], run_ids[0])
 
 
 def test_the_newest_attempt_of_an_ensemble_is_ordered_by_its_number(tmp_path):
@@ -746,28 +833,127 @@ def test_the_newest_attempt_of_an_ensemble_is_ordered_by_its_number(tmp_path):
     assert row["run_dir"].endswith(f"/{eid}-r3") and row["status"] == "failed"
 
 
+@pytest.mark.parametrize("commits, mixed", [
+    (("abc1234", "def5678"), True),
+    (("abc1234", "abc1234-dirty"), True),       # a dirty tree's changes are unknown
+    (("abc1234", "abc12345"), False),           # one commit, printed at two lengths
+    (("abc1234", "abc1234"), False),
+    ((None, "abc1234"), False),                 # a member that records no commit is not counted
+])
+def test_a_record_of_members_from_different_commits_says_so_in_its_row_and_the_log(tmp_path, capsys, commits, mixed):
+    """NT-478 (4): the members' commits are recorded per member; mixed ones are named in the row and in one warning
+    when the ensemble is scored (no TensorFlow)."""
+    from neural_trade.experiments.store import distinct_commits
+
+    capsys.readouterr()
+    _records(tmp_path / "runs", commits=commits)
+    cap = capsys.readouterr()
+    warned = [ln for ln in (cap.out + cap.err).splitlines() if "its members come from" in ln]
+    (row,) = RunStore(tmp_path / "runs").ensemble_rows("y")
+    assert row["member_commits"] == list(commits) and row["mixed_commits"] is mixed
+    if mixed:
+        assert len(warned) == 1 and all(c in warned[0] for c in commits) and "2 commits" in warned[0], warned
+    else:
+        assert warned == []
+    (refused,) = RunStore(tmp_path / "runs").ensemble_rows("x")      # refused before any member was read
+    assert refused["member_commits"] == [None, None] and refused["mixed_commits"] is False
+    assert distinct_commits(["abc1234", "abc12345", "ABC", None, "", "def5678-dirty"]) == [
+        "ABC", "abc12345", "def5678-dirty"]
+
+
+def test_an_out_store_that_cannot_be_written_gives_one_line_and_its_report(seeds, tmp_path, capsys):
+    """NT-478 (5): an out-store under a regular file cannot be created (no permission is changed): one error line,
+    the report with the error and the ensembles left, exit code 1, no traceback, and nothing written anywhere."""
+    from neural_trade.cli import main
+
+    sc, store, _ = seeds
+    path = tmp_path / "s.yaml"
+    path.write_text(yaml.safe_dump({**spec("x", **{"ensemble": None}), "overrides": sc.overrides}), encoding="utf-8")
+    blocker = tmp_path / "a_file"
+    blocker.write_text("not a directory", encoding="utf-8")
+    before = snapshot(store.root)
+    capsys.readouterr()
+    out_store = blocker / "store"
+    assert main(["scenario", "ensemble", str(path), "--store", str(store.root), "--out-store", str(out_store)]) == 1
+    cap = capsys.readouterr()
+    rep = json.loads(cap.out)
+    assert rep["scored"] == [] and sorted(rep["unscored"]) == ["default__f-1__ens3", "default__f-2__ens3"]
+    assert rep["error"].startswith(f"the ensemble records cannot be written under {out_store}: ")
+    assert len([ln for ln in cap.err.splitlines() if "cannot be written" in ln]) == 1
+    assert "Traceback" not in cap.err + cap.out
+    assert snapshot(store.root) == before and blocker.read_text(encoding="utf-8") == "not a directory"
+
+
+def test_scenario_run_prints_its_report_when_its_ensembles_cannot_be_written(tmp_path, bars_csv, capsys, monkeypatch):
+    """NT-478 (5): the cells train and are recorded; the ensembles' directory cannot be made (a regular file holds its
+    name), so the command logs one line, still prints the run's report with the error, and exits 1."""
+    import neural_trade.experiments.runner as runner_module
+    from neural_trade.cli import main
+
+    monkeypatch.setattr(runner_module, "train_cell", Trainer())
+    path = tmp_path / "s.yaml"
+    path.write_text(yaml.safe_dump(spec(bars_csv, name="ens_blocked", folds=[-1], seeds=[0, 1])), encoding="utf-8")
+    root = tmp_path / "runs"
+    blocker = root / "scenarios" / "ens_blocked" / "ensembles"
+    blocker.parent.mkdir(parents=True)
+    blocker.write_text("not a directory", encoding="utf-8")
+    capsys.readouterr()
+    assert main(["scenario", "run", str(path), "--store", str(root)]) == 1
+    cap = capsys.readouterr()
+    rep = json.loads(cap.out)
+    assert [r["status"] for r in rep["ran"]] == ["done", "done"] and rep["failed"] == []
+    assert rep["ensembles"]["scored"] == [] and rep["ensembles"]["unscored"] == ["default__f-1__ens2"]
+    assert "cannot be written under" in rep["ensembles"]["error"]
+    assert len([ln for ln in cap.err.splitlines() if "cannot be written" in ln]) == 1
+    assert "Traceback" not in cap.err + cap.out
+    assert len(RunStore(root).run_dirs("ens_blocked")) == 2 and blocker.is_file()
+
+
 @pytest.mark.slow
-def test_a_served_ensemble_bundle_predicts_the_engines_numbers(tmp_path, bars_csv):
+@pytest.mark.parametrize("calibrate", [False, True])
+def test_a_served_ensemble_bundle_predicts_the_engines_numbers(tmp_path, bars_csv, calibrate):
     """Criterion 4 end to end: two members trained for real (CPU) with their bundles, the engine's ensemble, then
-    EnsemblePredictor on the members' bundles and the record's pipeline, on the test block's raw windows."""
+    EnsemblePredictor on the members' bundles and the record's pipeline, on the test block's raw windows.
+
+    ``run.calibrate`` is the pre-training loss-weight calibration (experiments.scenario.RunOptions); every engine cell
+    fits its post-hoc CalibrationPipeline (runner.train_cell: ``fit_calibration=True``). So both cases serve each
+    member's served delta through the member's own pipeline, then the ensemble's temperature, delta shrinkage and
+    conformal intervals, and compare them with the engine's stored numbers on the same bars (NT-478 (1))."""
+    import logging
+
     from neural_trade.data.processor import split_arrays
 
     overrides = {"CSV_PATH": str(bars_csv), "MAX_SEQUENCE_COUNT": 1200, "EPOCHS": 1, "BATCH_SIZE": 16, "PATIENCE": 1,
                  "EARLY": 1, "VARIANCE_CONTEXT": False}
     sc = Scenario.from_dict(spec(bars_csv, name="ens_real", folds=[-1], seeds=[0, 1], overrides=overrides,
-                                 run={"calibrate": False, "save_artifacts": True}))
+                                 run={"calibrate": calibrate, "save_artifacts": True}))
     store = RunStore(tmp_path / "runs")
     report = Runner(sc, store).run()
     assert [r["status"] for r in report.ran] == ["done", "done"]
     (s,) = report.ensembles["scored"]
     assert s["status"] == "done", s
     d = Path(s["dir"])
+    assert json.loads((d / "ensemble.json").read_text(encoding="utf-8"))["calibrate"] is calibrate
     pred = EnsemblePredictor(EnsembleBundle.from_record(d))
     assert pred.k == 2 and pred.bundle.meta["k"] == 2 and pred.bundle.meta["member_run_ids"] == s["members"]
+    # the calibrated path: the record's own pipeline, and each member's, whatever run.calibrate was
+    assert (d / "calibration").is_dir() and pred.bundle.calibration_pipeline is not None
+    assert all(m.bundle.calibration_pipeline is not None for m in pred.members)
     cfg = Member.from_run_dir(store.root / json.loads((d / "ensemble.json").read_text(encoding="utf-8"))["members"][0]["run_dir"]).config
     test = split_arrays(cfg)["test"]
     batch = pred.predict(test["X_model"], test["last_close"])
     e = npz(d / "predictions_oos.npz")
+    served = {"p_raw": (batch.direction_prob, "direction_prob"),
+              "p_cal": (batch.direction_prob_calibrated, "direction_prob_calibrated"),
+              "delta_raw": (batch.delta_raw, "delta_raw"), "delta": (batch.delta, "delta"),
+              "var": (batch.variance_scaled, "variance_scaled"),
+              "lo": ({h: batch.interval[h][0] for h in HORIZONS}, "interval_lo"),
+              "hi": ({h: batch.interval[h][1] for h in HORIZONS}, "interval_hi")}
+    worst = {f"{h}/{name}": float(np.max(np.abs(np.asarray(got[h], float) - e[f"{key}__{h}"])
+                                         / np.maximum(np.abs(e[f"{key}__{h}"]), 1e-12)))
+             for name, (got, key) in served.items() for h in HORIZONS}
+    logging.getLogger(__name__).info("calibrate=%s: served against stored, max relative differences %s", calibrate,
+                                     json.dumps(worst))
     for h in HORIZONS:
         np.testing.assert_allclose(batch.direction_prob[h], e[f"direction_prob__{h}"], rtol=1e-12, err_msg=h)
         np.testing.assert_allclose(batch.direction_prob_calibrated[h], e[f"direction_prob_calibrated__{h}"],

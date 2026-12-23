@@ -99,9 +99,10 @@ def test_fit_reads_only_the_calibration_block(name, source, blocks):
     assert _fitted(strat) == before                            # ... never moves the thresholds
     again = build_strategy(name, params, calibration=cal)
     assert _fitted(again) == before
-    # a threshold passed as a parameter is ignored: the fit sets it
+    # a threshold passed as a parameter is refused, naming it (NT-151; it was dropped without a word): the fit sets it
     for key in before:
-        assert _fitted(build_strategy(name, {**params, key: 123.0}, calibration=cal)) == before
+        with pytest.raises(InvalidConfigurationError, match=key):
+            build_strategy(name, {**params, key: 123.0}, calibration=cal)
 
 
 def test_vol_target_holds_sigma_star_over_sigma_hat(blocks):

@@ -31,11 +31,12 @@ from typing import Any, Dict, Optional
 
 import numpy as np
 
+from neural_trade.metrics.statistics import short_block_note
 from neural_trade.visualization import labels as L
-from neural_trade.evaluation.report import _frame_extra, _resolve_raw
 from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
-from neural_trade.visualization.analytics_common import _grid, _labels
+from neural_trade.visualization.analytics_common import DESIGN_PX, _grid, _labels, resolve_raw_heads
+from neural_trade.visualization.analytics_direction import calibration_applied
 
 H = T.HORIZONS                  # the reference three; each figure draws its frame's own (NT-042)
 PATTERNS = ("UUU", "UUD", "UDU", "UDD", "DUU", "DUD", "DDU", "DDD")
@@ -45,12 +46,20 @@ def _patterns(n: int) -> tuple:
     """The 2^n vote patterns, all-up first, h0 the most significant letter (n = 3: ``PATTERNS``)."""
     return tuple("".join("D" if (c >> (n - 1 - k)) & 1 else "U" for k in range(n)) for c in range(2 ** n))
 CI_NOTE = "95% CI: 80-bar moving-block bootstrap (neighbouring outcomes overlap)"
-REF_DASH = "6px,4px"            # reference lines (an explicit pattern: the legend draws "dash" as one block)
+REF_DASH = T.REF_DASH           # reference lines: the theme's one pattern (NT-023)
 TICK = dict(symbol="line-ew-open", size=18, line=dict(color=T.NEUTRAL, width=2), color=T.NEUTRAL)
 NOSKILL_W = 1.25                # the no-skill curve: thin grey, against the 2.5 px horizon-coloured accuracy line
 NOSKILL_KEY = "no skill: the same up/down mix at random"
-SWATCH = dict(symbol="square", size=11)     # legend-only key for a bar colour (a bar trace's key takes its 1st bar)
 KEY_ROW_PX = 23                 # the row of legend keys under a legend-title heading
+# the coherence figure, in px: five subtitle lines over row 1's headings; row 1's tick labels (patterns at an
+# angle) and x title under it; a panel's height (NT-020: the headings set the top margin and the row gap)
+SUBTITLE_PX, X_BLOCK_PX, PANEL_PX = 136, 87, 288
+MAJORITY_KEY = "this block's majority (hindsight)"   # a rate known only after the block: not a forecast
+TITLE_PX = 17                   # one line of a 13 px panel title (the titles have two lines, NT-020)
+GAP_PX = 176                    # between rows: ticks (3 lines), x title (2 lines), heading (2 lines), titles
+REF_TICK_INKS = (T.INK, T.PAPER)    # a reference tick on a bar: whichever contrasts more with that bar
+# a reference tick on a bar is drawn in the ink that contrasts most with it (WCAG >= 3:1, NT-020)
+TICK_ON_BAR = dict(symbol="line-ew-open", size=18)
 
 
 # ------------------------------------------------------------------ uncertainty
@@ -198,8 +207,13 @@ def _dec(v: float, digits: int) -> str:
     return f"{v:.{digits}f}".replace("0.", ".", 1) if 0 <= v < 1 else f"{v:.{digits}f}"
 
 
-def _tick(values, fmt, prefix="&#8805;"):
-    return [f"{k + 1}<br>{prefix}{fmt(v)}" for k, v in enumerate(values)]
+TICK_EDGE_FONT = 9      # the decile edge under each tick: ten of them share a ~236 px panel at 900 px (NT-020)
+
+
+def _tick(values, fmt):
+    """Decile number, and under it the decile's lower edge in a smaller font. The x title says what the second
+    line is (a "&#8805;" before each edge made ten labels wider than their slots at 900 px)."""
+    return [f"{k + 1}<br><span style='font-size:{TICK_EDGE_FONT}px'>{fmt(v)}</span>" for k, v in enumerate(values)]
 
 
 def _legend(fig, legend_id: str, row: int, col: int, title: str, *, y_px: float, plot_h: float, lead: str = ""):
@@ -207,21 +221,65 @@ def _legend(fig, legend_id: str, row: int, col: int, title: str, *, y_px: float,
     (plain text introducing the first keys), then the keys."""
     sp = fig.get_subplot(row, col)
     fig.update_layout({legend_id: dict(
-        title=dict(text=f"<b>{title}</b>   {lead}", side="left", font=dict(color=T.INK_2, size=12)),
+        # the title on top of the keys: plotly wraps the keys to the width (a title on their left is not
+        # counted when it wraps them, so the last keys were cut at notebook widths, NT-020)
+        title=dict(text=f"<b>{title}</b>   {lead}", side="top", font=dict(color=T.INK_2, size=12)),
         orientation="h", x=sp.xaxis.domain[0], xanchor="left", y=sp.yaxis.domain[1] + y_px / plot_h,
         yanchor="bottom", font=dict(size=11, color=T.INK_2), bgcolor="rgba(0,0,0,0)", itemsizing="constant",
         itemwidth=30, traceorder="normal", tracegroupgap=0)})
 
 
+KEY_GAP_PX = 40                 # a legend key's swatch (itemwidth 30) and the space after its text
+HEAD_LINE, NOTE_LINE = 12 * 1.3, 11 * 1.3      # px per line of a heading's bold title and of its note
+
+
+def _heading_keys(fig, legend_id: Optional[str]):
+    """Names of the keys ``legend_id`` shows (one per legend group)."""
+    if legend_id is None:
+        return []
+    seen, out = set(), []
+    for t in fig.data:
+        if t.type == "table" or (t.legend or "legend") != legend_id or t.showlegend is False or not t.name:
+            continue
+        g = t.legendgroup or t.name
+        if g not in seen:
+            seen.add(g)
+            out.append(t.name)
+    return out
+
+
+def _heading_text(fig, legend_id: Optional[str], title: str, note: str, width_px: float, *, last: bool = False):
+    """(title, note, vertical, height px) of a panel heading laid out within ``width_px``: title and note
+    wrapped at spaces, the keys in one row when they fit the width, else one per row; in the ``last`` column
+    plotly's own wrapping at the figure's edge keeps them in the column (NT-020: a heading wider than its
+    column ran into the next column's heading at 900 px)."""
+    from neural_trade.visualization.analytics_common import text_px, wrap_br
+
+    t = wrap_br(title, 12 * 1.08, width_px)         # bold: about 8% wider than the regular estimate
+    n = wrap_br(note, 11, width_px) if note else ""
+    keys = _heading_keys(fig, legend_id)
+    widths = [text_px(k, 11) + KEY_GAP_PX for k in keys]
+    vertical = sum(widths) > width_px and not last
+    rows, used = (1, 0.0) if keys else (0, 0.0)
+    for w in widths:                    # plotly's horizontal wrapping: a key that does not fit starts a row
+        if used and used + w > width_px:
+            rows, used = rows + 1, 0.0
+        used += w
+    key_rows = len(keys) if vertical else rows
+    h = HEAD_LINE * (t.count("<br>") + 1) + (NOTE_LINE * (n.count("<br>") + 1) if n else 0) + KEY_ROW_PX * key_rows
+    return t, n, vertical, h
+
+
 def _heading(fig, legend_id: Optional[str], row: int, col: int, title: str, *, plot_h: float, note: str = "",
-             lift: float = 0.0):
+             lift: float = 0.0, shown: Optional[str] = None, vertical: bool = False):
     """A panel heading at the panel's top-left: the bold title (plus a note), then that panel's legend keys
-    on the line below. Replaces the subplot title with the same text. Without a legend the heading is an
-    annotation, ``lift`` px higher than its default 4 px (``KEY_ROW_PX``: level with its neighbours' titles)."""
+    on the line below (one per row when ``vertical``). Replaces the subplot title ``title`` (``shown``: the
+    text drawn instead, e.g. wrapped). ``lift``: px above the panel's top, beyond the default 2-4 px."""
     sp = fig.get_subplot(row, col)
     x0, y0 = sp.xaxis.domain[0], sp.yaxis.domain[1]
     fig.layout.annotations = [a for a in (fig.layout.annotations or ()) if a.text != title]
-    text = f"<b>{title}</b>" + (f"<br><span style='font-size:11px;color:{T.MUTED}'>{note}</span>" if note else "")
+    shown = title if shown is None else shown
+    text = f"<b>{shown}</b>" + (f"<br><span style='font-size:11px;color:{T.MUTED}'>{note}</span>" if note else "")
     if legend_id is None:
         fig.add_annotation(x=x0, y=y0 + (4 + lift) / plot_h, xref="paper", yref="paper", xanchor="left",
                            yanchor="bottom", align="left", showarrow=False, text=text,
@@ -229,9 +287,9 @@ def _heading(fig, legend_id: Optional[str], row: int, col: int, title: str, *, p
         return
     fig.update_layout({legend_id: dict(
         title=dict(text=text, side="top", font=dict(color=T.INK_2, size=12)),
-        orientation="h", x=x0, xanchor="left", y=y0 + 2 / plot_h, yanchor="bottom",
-        font=dict(size=11, color=T.INK_2), bgcolor="rgba(0,0,0,0)", itemsizing="constant", itemwidth=30,
-        traceorder="normal", tracegroupgap=0)})
+        orientation="v" if vertical else "h", x=x0, xanchor="left", y=y0 + (2 + lift) / plot_h,
+        yanchor="bottom", font=dict(size=11, color=T.INK_2), bgcolor="rgba(0,0,0,0)", itemsizing="constant",
+        itemwidth=30, traceorder="normal", tracegroupgap=0)})
 
 
 def _key(fig, row, col, legend, name, **kw):
@@ -243,6 +301,53 @@ def _key(fig, row, col, legend, name, **kw):
 
 def _majority(b):
     return ("always up", b) if b >= 0.5 else ("always down", 1 - b)
+
+
+def tick_ink(under) -> str:
+    """The reference-tick ink for a tick drawn over the colours ``under`` (its bar, and the panel when the tick
+    may sit at the bar's top): the ink of REF_TICK_INKS whose lowest contrast with them is highest."""
+    from neural_trade.visualization.analytics_common import contrast_ratio
+
+    return max(REF_TICK_INKS, key=lambda ink: min(contrast_ratio(ink, u) for u in under))
+
+
+def _ref_ticks(fig, row, col, x, y, marker, *, name, legend, showlegend=True, hovertemplate):
+    """Reference ticks drawn with per-tick inks (``_ticks_on_bars``); their legend key is a separate INK tick,
+    so a key never takes the colour of the first tick (PAPER would vanish on the legend's background)."""
+    import plotly.graph_objects as go
+
+    fig.add_trace(go.Scatter(x=x, y=y, mode="markers", name=name, legend=legend, legendgroup=name,
+                             showlegend=False, marker=marker, hovertemplate=hovertemplate), row, col)
+    if showlegend:
+        _key(fig, row, col, legend, name, mode="markers", legendgroup=name,
+             marker=dict(TICK_ON_BAR, color=T.INK, line=dict(color=T.INK, width=2)))
+
+
+TICK_EDGE_PX = 2.0              # a tick this close to a bar's top is drawn across the edge (its line is 2 px)
+
+
+def _edge(fig, row: int, col: int, span: float, plot_h: float) -> float:
+    """TICK_EDGE_PX in data units of the panel's y axis (``span`` = its range from 0)."""
+    d = fig.get_subplot(row, col).yaxis.domain
+    return TICK_EDGE_PX * span / max((d[1] - d[0]) * plot_h, 1.0)
+
+
+def _under_tick(color, bar: float, tick: float, edge: float):
+    """The colour a reference tick at ``tick`` must stand out against: its bar when the tick is on it (a tick
+    across the bar's top, within ``edge``, counts as on it), else the panel."""
+    if not (np.isfinite(bar) and np.isfinite(tick)) or tick > bar + edge:
+        return {T.SURFACE}
+    return {color}
+
+
+def _ticks_on_bars(bar_colors, bar_vals, tick_vals, edge: float):
+    """A marker dict for reference ticks at ``tick_vals`` over bars of ``bar_colors`` and heights ``bar_vals``:
+    a tick on its bar (or across its top, within ``edge`` data units) takes the bar's contrasting ink; a tick
+    above its bar, the panel's."""
+    inks = []
+    for col, bar, tv in zip(bar_colors, bar_vals, tick_vals):
+        inks.append(tick_ink(sorted(_under_tick(col, bar, tv, edge))))
+    return dict(TICK_ON_BAR, color=inks, line=dict(color=inks, width=2))
 
 
 def _vote_lines():
@@ -381,24 +486,28 @@ def confidence_analytics_figure(frame, config=None, *, height: Optional[int] = N
     deadband = float(getattr(config, "DIR_DEADBAND_BPS", 0.0) or 0.0) if config is not None else 0.0
 
     def _t(h, text):
-        return f"{hl[h]}: {text}" if st[h]["ok"] else f"{hl[h]}: fewer than 20 scored samples"
+        return f"{hl[h]}: {text}" if st[h]["ok"] else f"{hl[h]}: fewer than 20 scored samples<br> "
 
     def _vs(h):
         """'accuracy 51.6% vs always up 51.4%' (the test block's majority class)."""
         name, base = _majority(st[h]["b"])
         return f"accuracy {st[h]['acc']:.1%} vs {name} {base:.1%}"
 
-    titles = [_t(h, _gap_text(st[h].get("gap"))) for h in hs]
-    titles += [_t(h, f"{st[h]['n']:,} scored · {_vs(h)}" if st[h]["ok"] else "") for h in hs]
-    titles += [_t(h, f"{_gap_text(st[h].get('var_gap'))} · &#961; vs |P&#8722;0.5| {_rho_text(st[h].get('rho'))}")
+    # two short lines per title: a column is ~300 px wide in an 1100 px notebook, ~240 px at 900 (NT-020)
+    titles = [_t(h, _gap_text(st[h].get("gap")).replace(" [", "<br>[", 1)) for h in hs]
+    titles += [_t(h, f"{st[h]['n']:,} scored<br>{_vs(h)}" if st[h]["ok"] else "") for h in hs]
+    titles += [_t(h, f"{_gap_text(st[h].get('var_gap'))}<br>&#961; vs |P&#8722;0.5| {_rho_text(st[h].get('rho'))}")
                for h in hs]
     titles += [_t(h, _vs(h) if st[h]["ok"] else "") for h in hs]
     # rows 2-4: the short horizon name (row 1 carries the horizon length)
     titles = titles[:n_h] + [t.replace(hl[h] + ":", h + ":", 1) for t, h in zip(titles[n_h:], tuple(hs) * 3)]
-    height = int(height or 1960)
-    margin = dict(t=170, b=70, l=64, r=24)
+    # px layout: the subtitle's lines and row 1's heading in the top margin; between rows the tick labels, the
+    # x title, the next row's heading (its title above its keys) and the two-line panel titles
+    height = int(height or 2100)
+    held_note = short_block_note("confidence gap", N, sep="<br>")  # NT-446 rule 4: '' from 3,000 bars on; two lines
+    margin = dict(t=232 + (36 if held_note else 0), b=70, l=64, r=24)
     plot_h = height - margin["t"] - margin["b"]
-    fig = _grid(4, titles, row_heights=[0.27, 0.27, 0.27, 0.19], vspace=0.078, cols=n_h)
+    fig = _grid(4, titles, row_heights=[0.27, 0.27, 0.27, 0.19], vspace=GAP_PX / plot_h, cols=n_h)
     for a in fig.layout.annotations:
         a.font = dict(size=13, color=T.INK_2)
 
@@ -422,7 +531,7 @@ def confidence_analytics_figure(frame, config=None, *, height: Optional[int] = N
                     extra = [f"confidence &#8805; {a:.3f} (mean {m:.3f}), &#963; {lo_:,.0f}&#8211;{hi_:,.0f} {L.quote()}"
                              for a, m, lo_, hi_ in zip(d["conf_lo"], d["conf_mean"], d["sig_lo"], d["sig_hi"])]
                 else:
-                    ticks = _tick(d["sig_lo"], lambda v: f"{v:,.0f} {L.quote()}")
+                    ticks = _tick(d["sig_lo"], lambda v: f"{v:,.0f}")       # the unit is in the x title
                     extra = [f"&#963; {lo_:,.0f}&#8211;{hi_:,.0f} {L.quote()}" for lo_, hi_ in zip(d["sig_lo"], d["sig_hi"])]
                 extra = [f"{e}<br>{100 * db:.0f}% of these bars move inside the deadband (not scored)"
                          for e, db in zip(extra, d["deadband"])]
@@ -515,21 +624,24 @@ def confidence_analytics_figure(frame, config=None, *, height: Optional[int] = N
     fig.update_yaxes(title_text="accuracy", title_standoff=4, row=1, col=1)
     fig.update_yaxes(title_text="accuracy of the kept", title_standoff=4, row=2, col=1)
     fig.update_yaxes(title_text="accuracy", title_standoff=4, row=3, col=1)
-    fig.update_xaxes(title_text="decile of max(P, 1&#8722;P), labelled by its lower edge (1 = closest to 0.5)",
+    fig.update_xaxes(title_text="decile of max(P, 1&#8722;P), 1 = closest to 0.5<br>"
+                                f"<span style='color:{T.MUTED}'>under it: the decile's lower edge</span>",
                      title_standoff=4, row=1)
-    fig.update_xaxes(title_text="share of scored samples kept, most decided first (log)", title_standoff=4, row=2)
-    vs_txt = (f"decile of exp(&#8722;var / {var_scale:.3g}) over all bars, labelled by its lower edge" if var_scale
-              else "decile of predicted &#963; over all bars, highest &#963; first, by its lower &#963; edge")
-    fig.update_xaxes(title_text=f"{vs_txt}<br><span style='color:{T.MUTED}'>grey: share of the decile's bars "
-                                "inside the deadband (not scored)</span>", title_standoff=4, row=3)
+    fig.update_xaxes(title_text="share of scored samples kept (log),<br>most decided first", title_standoff=4, row=2)
+    vs_txt = (f"decile of exp(&#8722;var / {var_scale:.3g}) over all bars<br>"
+              f"<span style='color:{T.MUTED}'>under it: lower edge,<br>grey: share inside the deadband</span>"
+              if var_scale else
+              "decile of predicted &#963; over all bars,<br>highest first · "
+              f"<span style='color:{T.MUTED}'>under it: lower &#963; edge ({L.quote()}),<br>grey: share inside "
+              "the deadband</span>")
+    fig.update_xaxes(title_text=vs_txt, title_standoff=4, row=3)
 
     # legends as row headings (keys drawn once, on the first panel of the row)
     ok = next((h for h in hs if st[h]["ok"]), None)
     if ok is not None:
-        maj = [(h, *_majority(st[h]["b"])) for h in hs if st[h]["ok"]]
-        names = {m[1] for m in maj}
-        maj_name = f"{names.pop()} (majority class)" if len(names) == 1 else "majority class"
-        maj_key = maj_name + ": " + " · ".join(f"{h} {v:.1%}" for h, _, v in maj)
+        # the dashed line is the block's own majority rate, known only in hindsight; its values per horizon
+        # are in the row-2 and row-4 panel titles ("vs always up 50.9%")
+        maj_key = maj_name = MAJORITY_KEY
         acc_key = dict(mode="markers", marker=dict(color=T.INK_2, size=9),
                        error_y=dict(type="constant", value=0, color=T.INK_2))
         for row, legend in ((1, "legend"), (3, "legend3")):
@@ -557,21 +669,26 @@ def confidence_analytics_figure(frame, config=None, *, height: Optional[int] = N
              3: "Accuracy by decile of the strategies' confidence exp(&#8722;var / var_scale)"}
     leads = {2: "of the most decided x% (shaded: 95% CI):"}
     for row, legend in ((1, "legend"), (2, "legend2"), (3, "legend3")):
-        _legend(fig, legend, row, 1, heads[row], y_px=26, plot_h=plot_h, lead=leads.get(row, ""))
+        _legend(fig, legend, row, 1, heads[row], y_px=10 + 2 * TITLE_PX, plot_h=plot_h, lead=leads.get(row, ""))
     sp4 = fig.get_subplot(4, 1)
-    fig.add_annotation(x=sp4.xaxis.domain[0], y=sp4.yaxis.domain[1] + 26 / plot_h, xref="paper", yref="paper",
+    fig.add_annotation(x=sp4.xaxis.domain[0], y=sp4.yaxis.domain[1] + (9 + TITLE_PX) / plot_h, xref="paper",
+                       yref="paper",
                        xanchor="left", yanchor="bottom", showarrow=False, align="left",
-                       text="<b>Confusion matrix</b>   scored samples only · colour and % = share of the real class "
-                            "(the outlined diagonal is the recall) · precision under each column",
+                       text="<b>Confusion matrix</b>   scored samples only · colour and % = share of the real class<br>"
+                            f"<span style='color:{T.MUTED}'>the outlined diagonal is the recall · precision under "
+                            "each column</span>",
                        font=dict(size=12, color=T.INK_2))
     neff = " / ".join(f"{st[h]['N'] // max(1, st[h]['steps']):,}" for h in hs)
     scored = " / ".join(f"{st[h]['n']:,}" for h in hs)
-    sub = (f"{frame.split} block, N = {N:,} bars (n_eff = N / steps: {neff}) · calibrated P(up) · moves inside the "
-           f"{deadband:g} bps deadband are not scored (scored: {scored})<br>"
+    served = "calibrated P(up)" if calibration_applied(frame) else "raw P(up) (no calibration applied)"
+    sub = (f"{frame.split} block, N = {N:,} bars (n_eff = N / steps: {neff}) · {served}<br>"
+           f"moves inside the {deadband:g} bps deadband are not scored (scored: {scored})<br>"
            + (CI_NOTE if plan is not None else "95% CI: Wilson on N / steps effective samples")
            + f" · 10 deciles x {n_h} horizons at 95%: {max(1, n_h // 2)}-{n_h - 1} outside a reference by chance is "
              "expected<br>"
-           + src + "; row 3 gap: the same for the strategies' confidence, split at this block's median")
+           + src.replace(", split at", ",<br>split at", 1)
+           + "; row 3 gap: the same for the strategies' confidence, split at this block's median"
+           + (f"<br>{held_note}" if held_note else ""))
     T.note_on_empty(fig, "fewer than 20 samples outside the deadband")
     T.apply(fig, title="Direction confidence: is a more decided call a more accurate one?", subtitle=sub,
             height=height, legend_top=False)
@@ -643,12 +760,7 @@ def coherence_analytics_figure(frame, config=None, *, height: Optional[int] = No
     indep = np.array([np.prod([q[k] if pat[k] == "U" else 1 - q[k] for k in range(n_h)]) for pat in pats])
     unanimous = share[0] + share[-1]
     # the price heads: served (beta x raw) and, when known, raw (resolved as evaluate() does)
-    if raw_delta is None:
-        raw_delta = _frame_extra(frame, "delta_raw")
-    raw_delta = getattr(raw_delta, "delta", raw_delta)       # a raw PredictionFrame works too
-    if delta_scale is None:
-        delta_scale = _frame_extra(frame, "delta_scale")
-    raw_d = _resolve_raw(frame, raw_delta, delta_scale)
+    raw_d, delta_scale = resolve_raw_heads(frame, raw_delta, delta_scale)   # a raw PredictionFrame works too
     raw = None if raw_d is None else np.column_stack([raw_d[h] for h in H])
     D = np.column_stack([np.asarray(frame.delta[h], float) for h in H])
     zero = ~np.any(D, axis=0)                  # served delta identically 0 (beta = 0): its statistics are n/a
@@ -725,10 +837,12 @@ def coherence_analytics_figure(frame, config=None, *, height: Optional[int] = No
              order_note,
              (f"a horizon votes only when P(up) &gt; {vote_up:g} or &lt; {vote_dn:g}" if vote_up is not None
               else "a horizon votes only beyond the strategies' P(up) lines")]
-    height = int(height or 976)
-    margin = dict(t=176, b=64, l=64, r=24)          # four subtitle lines
-    plot_h = height - margin["t"] - margin["b"]
+    margin = dict(t=192, b=64, l=64, r=24)          # t: set below from the subtitle and the headings
+    n_cols = 3
     fig = _grid(2, heads, vspace=0.2)
+    panel_px = float(PANEL_PX if height is None else max((height - 192 - 64 - X_BLOCK_PX - 53) / 2, 120))
+    d1 = fig.get_subplot(1, 1).yaxis.domain
+    plot_h = panel_px / (d1[1] - d1[0])     # provisional, for the ticks' px edges: the rows end up panel_px tall
 
     # (1, 1) correlation: shade by |r| on a neutral ramp, signed value in the cell, diagonal blank
     z = np.where(np.eye(n_h, dtype=bool), np.nan, np.abs(corr))
@@ -758,12 +872,13 @@ def coherence_analytics_figure(frame, config=None, *, height: Optional[int] = No
                          customdata=np.column_stack([counts, indep]), hovertext=[diss[p] for p in pats],
                          hovertemplate="%{x} (%{hovertext}): %{y:.1%} of bars (n %{customdata[0]:,})<br>"
                                        "independent votes would give %{customdata[1]:.1%}<extra></extra>"), 1, 2)
-    fig.add_trace(go.Scatter(x=list(pats), y=indep, mode="markers", name="if the horizons voted independently",
-                             legend="legend", marker=TICK,
-                             hovertemplate="%{x}: %{y:.1%} if independent<extra></extra>"), 1, 2)
+    top = max(share.max(), indep.max()) * 1.2 + 0.01
+    bar_cols = [T.INK_2 if p in (pats[0], pats[-1]) else T.MUTED for p in pats]
+    _ref_ticks(fig, 1, 2, list(pats), indep, _ticks_on_bars(bar_cols, share, indep, _edge(fig, 1, 2, top, plot_h)),
+               name="if the horizons voted independently", legend="legend",
+               hovertemplate="%{x}: %{y:.1%} if independent<extra></extra>")
     fig.update_xaxes(type="category", row=1, col=2)
-    fig.update_yaxes(tickformat=".0%", range=[0, max(share.max(), indep.max()) * 1.2 + 0.01],
-                     title_text="share of bars", title_standoff=4, row=1, col=2)
+    fig.update_yaxes(tickformat=".0%", range=[0, top], title_text="share of bars", title_standoff=4, row=1, col=2)
 
     # (1, 3) realised up-rate by number of horizons voting up: skill = rising left to right
     base_all = []
@@ -820,11 +935,12 @@ def coherence_analytics_figure(frame, config=None, *, height: Optional[int] = No
                          customdata=ind, hovertemplate=f"%{{x}}: P(up) > 0.5 and {head_name} > 0 give the "
                                                        "same sign on %{y:.1%} of bars<br>independent heads would "
                                                        "agree on %{customdata:.1%}<extra></extra>"), 2, 1)
-    _key(fig, 2, 1, "legend3", "same sign", mode="markers", showlegend=sign_keys,
-         marker=dict(color=T.INK_2, **SWATCH))
-    fig.add_trace(go.Scatter(x=cats, y=ind, mode="markers", name="if independent",
-                             legend="legend3", marker=TICK, showlegend=sign_keys,
-                             hovertemplate="%{x}: independent heads would agree on %{y:.1%}<extra></extra>"), 2, 1)
+    # no swatch for the bars: each bar has its horizon's colour (the last one grey), so one swatch would match
+    # only one bar (NT-020); the x categories name them
+    _ref_ticks(fig, 2, 1, cats, ind,
+               _ticks_on_bars([T.HORIZON_COLORS[h] for h in H] + [T.INK_2], vals, ind, _edge(fig, 2, 1, 1.08, plot_h)),
+               name="if independent", legend="legend3", showlegend=sign_keys,
+               hovertemplate="%{x}: independent heads would agree on %{y:.1%}<extra></extra>")
     _na_marks(2, 1, [k for k, v in enumerate(vals) if not np.isfinite(v)])
     fig.update_xaxes(type="category", row=2, col=1)
     fig.update_yaxes(tickformat=".0%", range=[0, 1.08], title_text="share of bars", title_standoff=4, row=2, col=1)
@@ -841,10 +957,17 @@ def coherence_analytics_figure(frame, config=None, *, height: Optional[int] = No
                              text=[_pct(v) for v in vals_], textposition="outside", textfont=dict(size=10),
                              hovertemplate=f"{name}<br>%{{x}} on %{{y:.1%}} of bars<extra></extra>"), 2, 2)
     _na_marks(2, 2, [k + 0.4 - width / 2 for k in np.flatnonzero(order_na)])
-    fig.add_trace(go.Scatter(x=ocats, y=realised, mode="markers", name="realised |y|", legend="legend4",
-                             marker=TICK, hovertemplate="realised moves: %{x} on %{y:.1%} of bars"
-                                                        f"<br>(unordered magnitudes: {' / '.join(['50%'] * (n_h - 1) + [f'{100 / math.factorial(n_h):.0f}%'])})"
-                                                        "<extra></extra>"), 2, 2)
+    # the tick spans the category's bars: its ink contrasts with each bar it crosses, and with the panel
+    # where it is drawn over a bar's top or above the bars
+    edge, inks = _edge(fig, 2, 2, 1.08, plot_h), []
+    for k, rv in enumerate(realised):
+        under = set().union(*(_under_tick(color, vals_[k], rv, edge) for _, vals_, color in series))
+        inks.append(tick_ink(sorted(under)))
+    _ref_ticks(fig, 2, 2, ocats, realised, dict(TICK_ON_BAR, color=inks, line=dict(color=inks, width=2)),
+               name="realised |y|", legend="legend4",
+               hovertemplate="realised moves: %{x} on %{y:.1%} of bars"
+                             f"<br>(unordered magnitudes: {' / '.join(['50%'] * (n_h - 1) + [f'{100 / math.factorial(n_h):.0f}%'])})"
+                             "<extra></extra>")
     fig.update_xaxes(type="category", row=2, col=2)
     fig.update_yaxes(tickformat=".0%", range=[0, 1.08], title_text="share of bars", title_standoff=4, row=2, col=2)
     fig.update_layout(barmode="group")
@@ -856,17 +979,36 @@ def coherence_analytics_figure(frame, config=None, *, height: Optional[int] = No
                          customdata=np.column_stack([agr_up, agr_dn]),
                          hovertemplate="agreement %{x}: %{y:.1%} of bars<br>consensus up %{customdata[0]:.1%}, "
                                        "down %{customdata[1]:.1%}<extra></extra>"), 2, 3)
-    fig.update_xaxes(type="category", title_text="largest group of horizons voting the same side", title_standoff=4,
+    fig.update_xaxes(type="category", title_text="largest group of horizons<br>voting the same side", title_standoff=4,
                      row=2, col=3)
     fig.update_yaxes(tickformat=".0%", range=[0, 1.08], title_text="share of bars", title_standoff=4, row=2, col=3)
 
-    for k, (legend, (r, c_)) in enumerate(((None, (1, 1)), ("legend", (1, 2)), ("legend2", (1, 3)),
-                                           ("legend3", (2, 1)), ("legend4", (2, 2)), ("legend5", (2, 3)))):
+    # headings: each wrapped to its column (the last one may use the right margin), then the rows placed so the
+    # tallest heading of each row fits above it: the top margin holds the subtitle and row 1's headings, the
+    # gap row 1's ticks and x title and row 2's headings (NT-020)
+    plot_w = DESIGN_PX - margin["l"] - margin["r"]
+    slots = ((None, (1, 1)), ("legend", (1, 2)), ("legend2", (1, 3)), ("legend3", (2, 1)), ("legend4", (2, 2)),
+             ("legend5", (2, 3)))
+    laid = []
+    for k, (legend, (r, c_)) in enumerate(slots):
         if legend == "legend3" and not sign_keys:
-            # a legend with no visible key is not drawn, title included: an annotation, level with the row's others
-            _heading(fig, None, r, c_, heads[k], plot_h=plot_h, note=notes[k], lift=KEY_ROW_PX)
-        else:
-            _heading(fig, legend, r, c_, heads[k], plot_h=plot_h, note=notes[k])
+            legend = None           # a legend with no visible key is not drawn, title included: an annotation
+        d = fig.get_subplot(r, c_).xaxis.domain
+        nxt = min((fig.get_subplot(r, c2).xaxis.domain[0] for c2 in range(c_ + 1, n_cols + 1)), default=None)
+        width = ((nxt if nxt is not None else 1.0) - d[0]) * plot_w - (12 if nxt is not None else 4 - margin["r"])
+        laid.append((legend, r, c_, *_heading_text(fig, legend, heads[k], notes[k], width, last=nxt is None)))
+    row_head = {r: max(x[-1] for x in laid if x[1] == r) for r in (1, 2)}
+    margin["t"] = int(math.ceil(SUBTITLE_PX + row_head[1] + 4))
+    gap = X_BLOCK_PX + row_head[2] + 4
+    height = int(math.ceil(margin["t"] + margin["b"] + 2 * panel_px + gap))
+    plot_h = height - margin["t"] - margin["b"]
+    for r, (lo, hi) in ((1, (panel_px + gap, plot_h)), (2, (0, panel_px))):
+        for c_ in range(1, n_cols + 1):
+            fig.update_yaxes(domain=[lo / plot_h, hi / plot_h], row=r, col=c_)
+    for k, (legend, r, c_, title_w, note_w, vertical, h_px) in enumerate(laid):
+        lift = row_head[r] - h_px + (2 if legend is None else 0)        # top-aligned across the row
+        _heading(fig, legend, r, c_, heads[k], plot_h=plot_h, note=note_w, lift=lift, shown=title_w,
+                 vertical=vertical)
     chain = " &#8804; ".join(f"|{h}|" for h in H)
     if np.isfinite(all3):
         heads_line = (f"P(up) and the {head_name} give the same sign on all {n_h} horizons: {all3:.1%} "
@@ -891,10 +1033,11 @@ def coherence_analytics_figure(frame, config=None, *, height: Optional[int] = No
     else:
         gate_line = (f"served deltas{f' (beta {beta_txt})' if betas else ''}: SignalFrame.direction_aligned "
                      f"{gate:.1%} · SignalFrame.magnitude_coherent ({chain}) {mag_gate:.1%}")
-    subtitle = (f"{frame.split} block, N = {N:,} bars · calibrated P(up) · a horizon votes up when P(up) &gt; 0.5 "
+    served = "calibrated P(up)" if calibration_applied(frame) else "raw P(up) (no calibration applied)"
+    subtitle = (f"{frame.split} block, N = {N:,} bars · {served} · a horizon votes up when P(up) &gt; 0.5 "
                 f"(the eval report's unanimity)<br>{heads_line}<br>{gate_line}<br>"
                 + (CI_NOTE if plan is not None else "95% CI: Wilson on N / steps effective samples")
-                + " · grey ticks: what independent votes or heads would give; in the |delta| panel, "
+                + "<br>ticks: what independent votes or heads would give; in the |delta| panel, "
                   "how often the realised moves |y| are so ordered")
     T.apply(fig, title="Cross-horizon coherence", height=height, subtitle=subtitle, legend_top=False)
     fig.update_layout(margin=margin)

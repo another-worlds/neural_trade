@@ -55,6 +55,25 @@ REFERENCE = {"auc": (0.5, "chance"), "bal_acc": (0.5, "chance"), "acc": (0.5, "c
 MIN_HALF_SPAN = {"auc": 0.03, "bal_acc": 0.03, "acc": 0.03, "mcc": 0.05, "ev": 0.005, "corr": 0.05,
                  "skill_vs_zero": 0.005, "crpss": 0.01, "corr_var_err2_spearman": 0.05, "coverage90": 0.04,
                  "sharpe_net": 1.0, "sharpe": 1.0}
+# With no interval drawn on a panel (no evaluation report: the fallback), the axis spans at least the TYPICAL 95%
+# half-width of the metric at about 380 effective samples (a 7-day test block at the reference h1, 10,080 / 15 /
+# deadband share, rounded), so the eye does not read noise as a spread between runs (NT-022 (2)): AUC with
+# balanced classes, MCC and the correlations from the r-scale no-relation band, accuracies from Wilson.
+TYPICAL_N_EFF = 380
+
+
+def _typical_half_95(n_eff: int = TYPICAL_N_EFF) -> Dict[str, float]:
+    """{metric: the 95% half-width at ``n_eff`` effective samples, rounded up to 0.01}."""
+    auc_lo, auc_hi = S.auc_ci(0.5, n_eff / 2, n_eff / 2)
+    r = S.corr_null_r(n_eff)
+    _, a_lo, a_hi = S.wilson(0.5 * n_eff, n_eff)
+    _, c_lo, c_hi = S.wilson(0.9 * n_eff, n_eff)
+    up = lambda v: float(np.ceil(100 * float(v) - 1e-9) / 100)  # noqa: E731
+    return {"auc": up((auc_hi - auc_lo) / 2), "mcc": up(r), "corr": up(r), "corr_var_err2_spearman": up(r),
+            "acc": up((a_hi - a_lo) / 2), "bal_acc": up((a_hi - a_lo) / 2), "coverage90": up((c_hi - c_lo) / 2)}
+
+
+TYPICAL_HALF_95 = _typical_half_95()
 CLOSER_TO_TARGET = {"coverage90": "closer to 0.90 is better", "pred_up_rate": "closer to the up-rate is better"}
 _RUN_ID = re.compile(r"^(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z-([0-9a-f]{7,40})(-dirty)?-([0-9a-f]{8})(?:-(.+))?$")
 
@@ -274,6 +293,7 @@ def _better(key: str) -> Optional[bool]:
 # rough text geometry for keeping labels inside their panel: px per character of the 10-11 px
 # labels, and the narrowest figure the layout is sized for (a notebook cell)
 _CHAR_PX, _MIN_FIG_PX = 6.2, 900
+_HEAD_CHAR_PX, _SUBHEAD_CHAR_PX = 7.4, 6.1   # a panel heading: its bold 12 px line, its 11 px line (px per character)
 _DOT_GAP = "  "                       # an en space and a space: text starts clear of a 9 px dot
 _SUB_CHARS = 140                           # subtitle lines wrap here, so they fit a 900 px figure
 
@@ -425,19 +445,42 @@ def runs_comparison_figure(df, metrics: Optional[Sequence[str]] = None, *, title
         st = next((facts.steps(r, h) for r in ids if facts.steps(r, h)), None)
         return f"{h} ({st} bars)" if st else h
 
-    cols = min(3, max(1, len(kinds)))
-    rows = int(np.ceil(len(kinds) / cols)) if kinds else 1
     row_px = max(150, 30 * n_runs * max(1, len(horizons)) ** 0.5 + 70)
     label_px = 1.1 * _CHAR_PX * max((len(lab) for lab in labels), default=10)
-    panel_px = max(120.0, (_MIN_FIG_PX - label_px - 30) * (1 - 0.05 * (cols - 1)) / cols)
-    titles = []
+    # a panel whose runs have no value at all draws no dashed line, so its heading promises none (NT-022 (4))
+    drawn_kinds = {kind for kind, ms in kinds.items()
+                   if any(np.isfinite(pd.to_numeric(df[m], errors="coerce")).any() for m in ms)}
+    heads = {}
     for kind in kinds:
         key = kind.split("/")[-1]
         better = CLOSER_TO_TARGET.get(key) or {True: "higher is better", False: "lower is better"}.get(_better(key), "")
         ref = REFERENCE.get(key)
-        second = " · ".join(s for s in (better, f"dashed: {ref[1]} {ref[0]:g}" if ref else "") if s)
-        titles.append(f"<b>{kind}</b>" + (f"<br><span style='font-size:11px;color:{T.MUTED}'>{second}</span>"
+        heads[kind] = [x for x in (better, f"dashed: {ref[0]:g} ({ref[1]})" if ref and kind in drawn_kinds else "") if x]
+
+    def panel_width(n_cols: int) -> float:
+        return max(120.0, (_MIN_FIG_PX - label_px - 30) * (1 - 0.05 * (n_cols - 1)) / n_cols)
+
+    def need_px(kind: str) -> float:
+        """The narrowest a heading can be: its longest unbreakable piece (the kind breaks after '/')."""
+        pieces = [len(p) + 1 for p in kind.split("/")]
+        return max([max(pieces) * _HEAD_CHAR_PX] + [len(x) * _SUBHEAD_CHAR_PX for x in heads[kind]])
+
+    # NT-022 (1): long run labels leave narrow panels; take fewer columns until every heading fits its panel
+    # at the narrowest figure (900 px), so neighbouring headings never run into each other
+    cols = min(3, max(1, len(kinds)))
+    while cols > 1 and max((need_px(k) for k in kinds), default=0.0) > panel_width(cols):
+        cols -= 1
+    rows = int(np.ceil(len(kinds) / cols)) if kinds else 1
+    panel_px = panel_width(cols)
+    titles, head_lines = [], 1
+    for kind in kinds:
+        head = kind if len(kind) * _HEAD_CHAR_PX <= panel_px else kind.replace("/", "/<br>", 1)
+        second = " · ".join(heads[kind])
+        if len(second) * _SUBHEAD_CHAR_PX > panel_px:
+            second = "<br>".join(heads[kind])
+        titles.append(f"<b>{head}</b>" + (f"<br><span style='font-size:11px;color:{T.MUTED}'>{second}</span>"
                                           if second else ""))
+        head_lines = max(head_lines, titles[-1].count("<br>") + 1)
     specs = ([[{} if r * cols + c < len(kinds) else None for c in range(cols)] for r in range(rows)]
              if kinds else [[{}]])
     fig = make_subplots(rows=rows, cols=cols, subplot_titles=titles or None, shared_yaxes=True, specs=specs,
@@ -445,7 +488,7 @@ def runs_comparison_figure(df, metrics: Optional[Sequence[str]] = None, *, title
     for a in fig.layout.annotations:
         a.update(font=dict(size=12, color=T.INK_2))
     seen = T.legend_once()
-    no_ci, beta0_runs = set(), set()
+    no_ci, beta0_runs, ci_kinds, typical = set(), set(), set(), set()
     any_ci = False
     baselines: Dict[str, Dict[Optional[str], dict]] = {}
     for k, (kind, ms) in enumerate(kinds.items()):
@@ -492,7 +535,9 @@ def runs_comparison_figure(df, metrics: Optional[Sequence[str]] = None, *, title
             span += [x for x in np.r_[vals, lo, hi] if np.isfinite(x)]
             has_ci = np.isfinite(lo) & np.isfinite(vals)
             any_ci = any_ci or bool(has_ci.any())
-            name = steps_label(h) if h else "value"
+            if has_ci.any():
+                ci_kinds.add(kind)
+            name = steps_label(h) if h else kind          # NT-022 (3): a non-horizon series is named by its metric
             fig.add_trace(go.Scatter(
                 x=vals.astype(np.float32), y=ypos, mode="markers",
                 marker=dict(size=9, color=color, line=dict(color=T.PAPER, width=1)),
@@ -551,17 +596,21 @@ def runs_comparison_figure(df, metrics: Optional[Sequence[str]] = None, *, title
         if not drawn:
             continue
         if ref:
-            fig.add_vline(x=ref[0], line=dict(color=T.NEUTRAL, dash="dash", width=1), row=r, col=c)
+            fig.add_vline(x=ref[0], line=dict(color=T.NEUTRAL, dash=_REF_DASH, width=1), row=r, col=c)
         span = np.array(span, float)
         a, b = float(span.min()), float(span.max())
-        if ref and key in MIN_HALF_SPAN:
-            a, b = min(a, ref[0] - MIN_HALF_SPAN[key]), max(b, ref[0] + MIN_HALF_SPAN[key])
+        panel_ci = kind in ci_kinds
+        half_min = MIN_HALF_SPAN.get(key) if panel_ci else max(MIN_HALF_SPAN.get(key, 0.0), TYPICAL_HALF_95.get(key, 0.0))
+        if ref and half_min:
+            a, b = min(a, ref[0] - half_min), max(b, ref[0] + half_min)
+            if not panel_ci and key in TYPICAL_HALF_95:
+                typical.add(f"{key} ±{TYPICAL_HALF_95[key]:g}")
         if b - a <= 0:
             a, b = a - 0.5 * (abs(a) or 1.0), b + 0.5 * (abs(b) or 1.0)
         pl, pr = _pads(a, b, right_txt, left_txt, panel_px)
         fig.update_xaxes(range=[a - pl * (b - a), b + pr * (b - a)], row=r, col=c)
 
-    fig.update_xaxes(tickformat=".3~r", exponentformat="none", zeroline=False)
+    fig.update_xaxes(tickformat=".4~f", exponentformat="none", zeroline=False)   # fixed decimals: a float drift at 0 prints 0
     fig.update_yaxes(tickmode="array", tickvals=list(range(n_runs)), ticktext=labels, range=[n_runs - 0.5, -0.5],
                      showgrid=False, zeroline=False, tickfont=dict(size=11, color=T.INK_2))
     n_ann = len(fig.layout.annotations)
@@ -587,6 +636,10 @@ def runs_comparison_figure(df, metrics: Optional[Sequence[str]] = None, *, title
         lines.append("no evaluation reports found: " + ("" if any_ci else "no intervals, ")
                      + "no baselines or β labels, and whether the runs share a block is unknown; pass run_dirs= "
                      "(the glob given to compare_runs)")
+    if typical:
+        lines.append(f"no interval on {'a panel' if len(typical) == 1 else 'these panels'}: the axis spans at least the "
+                     f"typical 95% half-width at ~{TYPICAL_N_EFF} effective samples ({', '.join(sorted(typical))} "
+                     "around the reference), so a spread smaller than that is noise")
     if beta0_runs:
         lines.append(f"β=0: calibration shrank the served delta to zero ({', '.join(sorted(beta0_runs))})")
     lines += _baseline_lines(baselines)
@@ -596,11 +649,12 @@ def runs_comparison_figure(df, metrics: Optional[Sequence[str]] = None, *, title
     wrapped = [w for line in lines for w in _wrap(line)]
     sub = "<br>".join(wrapped)
     n_lines = len(wrapped)
-    top = 124 + 20 * n_lines
+    extra = 15 * max(0, head_lines - 2)          # headings wrapped to more than two lines lift the legend
+    top = 124 + 20 * n_lines + extra
     total = height or int(rows * row_px + top + 60)
     apply(fig, title=title or f"Run comparison: {n_runs} runs", subtitle=sub, height=total)
     plot_h = max(total - top - 48, 1)
-    fig.update_layout(margin=dict(t=top, l=10), legend=dict(y=1.0 + 52 / plot_h))
+    fig.update_layout(margin=dict(t=top, l=10), legend=dict(y=1.0 + (52 + extra) / plot_h))
     return fig
 
 
@@ -620,7 +674,7 @@ def _identical_runs(df, metrics, labels) -> List[List[str]]:
 
 # ------------------------------------------------------------------ ablation verdicts
 _MODE_LABEL = {"leave_one_in": "one in", "leave_one_out": "one out"}
-_REF_DASH = "6px,3px"                      # reference lines (dotted is kept for training curves)
+_REF_DASH = T.REF_DASH                     # reference lines: the theme's one pattern (NT-023)
 _ZONE_FILL, _ZONE_LINE = T.rgba(T.NEUTRAL, 0.08), T.rgba(T.NEUTRAL, 0.55)   # a row's NEUTRAL zone: a faint box
 
 

@@ -5,7 +5,8 @@ import tensorflow as tf
 
 from neural_trade.core.config import Config
 from neural_trade.registries.callbacks import Callbacks, build_callbacks
-from neural_trade.training.callbacks import (LambdaScheduleCallback, MetricThresholdStop, ParamsLogger,
+from neural_trade.training.callbacks import (LambdaScheduleCallback, MaskAwareEarlyStopping,
+                                             MaskAwareModelCheckpoint, MetricThresholdStop, ParamsLogger,
                                              ReduceLRBothOptimizers, TqdmCallback, TrainContext)
 
 
@@ -19,8 +20,11 @@ def test_default_list_matches_the_previous_trainer_order(tmp_path):
     cfg = Config(MODEL_PATH=str(tmp_path / "w.h5"))
     cbs = build_callbacks(cfg, TrainContext(run_dir=tmp_path))
     types = [type(c) for c in cbs]
-    assert types == [tf.keras.callbacks.CSVLogger, tf.keras.callbacks.EarlyStopping,
-                     tf.keras.callbacks.ModelCheckpoint, TqdmCallback, ParamsLogger,
+    # NT-481: the mask-aware stopper and checkpoint are Keras's own two, in the same places
+    assert issubclass(MaskAwareEarlyStopping, tf.keras.callbacks.EarlyStopping)
+    assert issubclass(MaskAwareModelCheckpoint, tf.keras.callbacks.ModelCheckpoint)
+    assert types == [tf.keras.callbacks.CSVLogger, MaskAwareEarlyStopping,
+                     MaskAwareModelCheckpoint, TqdmCallback, ParamsLogger,
                      tf.keras.callbacks.ReduceLROnPlateau]
     es = cbs[1]
     assert es.monitor == "val_loss" and es.patience == cfg.EARLY and es.restore_best_weights

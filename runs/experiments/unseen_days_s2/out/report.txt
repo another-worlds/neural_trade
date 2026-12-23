@@ -1,0 +1,30 @@
+training: {'dir_net_s0': [800, 800, 0.6931471805599453, 0.6918577177918829], 'dir_lin': [192, 384, 0.6931471805599453, 0.6924280024356095], 'var_net_s0': [0, 0, -0.8995310314945112, -0.8995310314945112], 'var_net_s1': [0, 0, -0.9012807245028692, -0.9012807245028692], 'var_net_s2': [0, 0, -0.8986932364245509, -0.8986932364245509], 'dir_net_s1': [64, 320, 0.6931471805599453, 0.6925978847504015], 'dir_net_s2': [800, 800, 0.6931471805599453, 0.6919035034901221]}
+AUC, 9 blocks G: net 0.5299  refit 0.5320  layout 0.5311  skip8 0.5280  deep s0 0.5339  deep s1 0.5339  deep s2 0.5328  years, linear 0.5349  deep 0.5349  both 0.5359
+AUC, 4 blocks E: refit 0.5372  deep s0 0.5330  deep s1 0.5322  deep s2 0.5315  years, linear 0.5326  deep 0.5335  both 0.5391
+AUC, 13 blocks all: refit 0.5336  deep s0 0.5336  deep s1 0.5334  deep s2 0.5324  years, linear 0.5342  deep 0.5344  both 0.5369
+CRPSS at 15 minutes, 9 blocks G: net as served 0.0820  net 0.0898  size 0.0976
+U1   both - net, AUC                    +0.0060 [-0.0085, +0.0205]  up in 6 of 9  break-even correlation None / None  fail
+U2   refit - net, AUC                   +0.0021 [-0.0118, +0.0161]  up in 6 of 9  break-even correlation None / None  fail
+U3   both - refit, AUC, 13 blocks       +0.0032 [-0.0003, +0.0068]  up in 10 of 13  break-even correlation None / None  fail
+U4   size - net, CRPSS                  +0.0077 [+0.0051, +0.0104]  up in 9 of 9  break-even correlation 0.46 / 0.01  PASS
+beside them
+deep - net deep - net, 9 blocks               +0.0050 [-0.0105, +0.0204]  up in 6 of 9  break-even correlation None / None  
+deep s0 - net deep s0 - net, 9 blocks            +0.0040 [-0.0124, +0.0205]  up in 6 of 9  break-even correlation None / None  
+deep s1 - net deep s1 - net, 9 blocks            +0.0040 [-0.0097, +0.0178]  up in 5 of 9  break-even correlation None / None  
+deep s2 - net deep s2 - net, 9 blocks            +0.0029 [-0.0131, +0.0189]  up in 5 of 9  break-even correlation None / None  
+years, linear - net years, linear - net, 9 blocks      +0.0050 [-0.0079, +0.0178]  up in 5 of 9  break-even correlation None / None  
+layout - net layout - net, 9 blocks             +0.0012 [-0.0143, +0.0166]  up in 5 of 9  break-even correlation None / None  
+skip8 - net skip8 - net, 9 blocks              -0.0019 [-0.0054, +0.0015]  up in 4 of 9  break-even correlation None / None  
+both - deep both - deep, 13 blocks             +0.0024 [-0.0019, +0.0067]  up in 9 of 13  break-even correlation None / None  
+deep - years, linear deep - years, linear, 13 blocks    +0.0003 [-0.0047, +0.0052]  up in 8 of 13  break-even correlation None / None  
+deep - refit deep - refit, 13 blocks            +0.0008 [-0.0068, +0.0084]  up in 8 of 13  break-even correlation None / None  
+refit - layout refit - layout, 9 blocks           +0.0009 [-0.0066, +0.0085]  up in 4 of 9  break-even correlation None / None  
+size - net as served size - net as served               +0.0156 [+0.0072, +0.0239]  up in 9 of 9  break-even correlation 0.21 / 0.21  
+
+the most confident bars of `both`, one trade at a time, 13 blocks
+  10 min, top 5%: 2973 trades, +0.62 ± 0.43 bps before costs, 56% right, pays at most 0.31 bps per side
+  15 min, top 5%: 2412 trades, +1.10 ± 0.57 bps before costs, 56% right, pays at most 0.55 bps per side
+  20 min, top 5%: 2124 trades, +0.92 ± 0.69 bps before costs, 56% right, pays at most 0.46 bps per side
+  10 min, top 1%: 802 trades, +1.64 ± 0.95 bps before costs, 58% right, pays at most 0.82 bps per side
+  15 min, top 1%: 687 trades, +0.39 ± 1.24 bps before costs, 54% right, pays at most 0.19 bps per side
+  20 min, top 1%: 645 trades, +0.95 ± 1.36 bps before costs, 55% right, pays at most 0.48 bps per side

@@ -61,7 +61,7 @@ from neural_trade.experiments.scenario import Scenario, cell_key, config_identit
 from neural_trade.experiments.scorer import (PREDICTION_FILES, ROLES, ScoringError, check_oos_block,
                                              load_checked_block, score_frames)
 from neural_trade.experiments.store import (ENGINE_SUBTREE, ENSEMBLE_FILE, ENSEMBLE_SUBDIR, RESULT_FILE, RunStore,
-                                            ensemble_configuration)
+                                            distinct_commits, ensemble_configuration)
 from neural_trade.serving.ensemble import MIN_MEMBERS, PROB_CLIP, EnsembleError, combine_heads
 
 logger = logging.getLogger(__name__)
@@ -547,6 +547,10 @@ def write_ensemble(prepared: Prepared, *, out_root, scenario: str, settings: Sco
                       fold_id=ref.fold_id, role=ref.role, entries=[_member_entry(m, member_store) for m in members],
                       member_store=member_store, settings=settings, spec_hash=spec_hash,
                       config_hash=short_hash(identity), reference=ref)
+    commits = distinct_commits(e.get("commit") for e in doc["members"])
+    if len(commits) > 1:        # NT-478: recorded per member; the row's mixed_commits says it too
+        logger.warning("ensemble %s: its members come from %d commits %s: a code change between them that the "
+                       "Config does not show (a model fix, say) would mix in unnoticed", eid, len(commits), commits)
     d = _new_record_dir(Path(out_root), scenario, eid)
     _write_new(d / ENSEMBLE_FILE, doc)
     t0 = time.perf_counter()
@@ -639,15 +643,20 @@ class EnsembleReport:
     scored: List[Dict[str, Any]] = field(default_factory=list)    # EnsembleResult.to_dict() of this call's
     skipped: List[str] = field(default_factory=list)              # ensemble ids recorded before this call
     pending: List[Dict[str, Any]] = field(default_factory=list)   # {"cell_key", "missing", "reasons"}
+    error: Optional[str] = None       # NT-478: the out-store could not be written; the call stopped there
+    unscored: List[str] = field(default_factory=list)             # the ensembles' cell keys it then left
 
     @property
     def failed(self) -> List[str]:
         return [s["ensemble_id"] for s in self.scored if s["status"] != "done"]
 
     def to_dict(self) -> Dict[str, Any]:
-        return {"scenario": self.scenario, "store": self.store, "out_store": self.out_store,
-                "n_ensembles": self.n_ensembles, "scored": self.scored, "failed": self.failed,
-                "skipped": self.skipped, "pending": self.pending}
+        out = {"scenario": self.scenario, "store": self.store, "out_store": self.out_store,
+               "n_ensembles": self.n_ensembles, "scored": self.scored, "failed": self.failed,
+               "skipped": self.skipped, "pending": self.pending}
+        if self.error is not None:
+            out.update(error=self.error, unscored=list(self.unscored))
+        return out
 
 
 def score_ensembles(scenario: Scenario, store, *, out_store=None, retry_failed: bool = False,
@@ -657,7 +666,11 @@ def score_ensembles(scenario: Scenario, store, *, out_store=None, retry_failed: 
     .select_cells: done, the spec's config identity and run.calibrate, both stored prediction files; the newest when
     a cell ran twice), one ensemble. An ensemble recorded done before is skipped, a failed one too unless
     ``retry_failed``; a group with a missing cell is listed as pending with the reasons. Records go to ``out_store``
-    (default: the scenario's store); the member cells are only read."""
+    (default: the scenario's store); the member cells are only read.
+
+    An out-store that cannot be written (NT-478) stops the call at the first record: one error line in the log, and
+    the report's ``error`` (with the ensembles left in ``unscored``) instead of a traceback, so ``scenario run``
+    still prints its report of the trained cells."""
     from neural_trade.experiments.rescore import select_cells
     from neural_trade.experiments.scenario import ScenarioError, _ensemble_option
 
@@ -681,36 +694,48 @@ def score_ensembles(scenario: Scenario, store, *, out_store=None, retry_failed: 
     confs = [c for c in scenario.configurations() if not wanted or c.name in wanted]
     report = EnsembleReport(scenario.name, str(store.root), str(out.root), len(confs) * len(scenario.folds))
     recorded = {r["run_id"]: r for r in out.ensemble_rows(scenario.name)}
-    for conf in confs:
-        for fold in scenario.folds:
-            keys = [cell_key(conf.name, fold, s) for s in seeds]
-            ckey = ensemble_cell_key(conf.name, fold, len(keys))
-            absent = [k for k in keys if k not in by_key]
-            if absent:
-                report.pending.append({"cell_key": ckey, "missing": absent,
-                                       "reasons": {k: reasons.get(k, ["no run of this cell"]) for k in absent}})
-                continue
-            cells = [by_key[k] for k in keys]
-            eid = ensemble_id(scenario.name, conf.name, fold, [c.run_id for c in cells])
-            prev = recorded.get(eid)
-            if prev is not None and (prev["status"] == "done" or (prev["status"] == "failed" and not retry_failed)):
-                report.skipped.append(eid)
-                continue
-            logger.info("[scenario %s] ensemble %s of %s", scenario.name, ckey, [c.run_id for c in cells])
-            try:
-                prepared = prepare([Member.from_run_dir(c.run_dir) for c in cells])
-            except (KeyboardInterrupt, SystemExit):
-                raise
-            except Exception as exc:   # noqa: BLE001 - recorded with the member at fault, the others go on
-                logger.error("[scenario %s] ensemble %s refused: %s", scenario.name, ckey, exc)
+    for conf, fold in [(conf, fold) for conf in confs for fold in scenario.folds]:
+        keys = [cell_key(conf.name, fold, s) for s in seeds]
+        ckey = ensemble_cell_key(conf.name, fold, len(keys))
+        absent = [k for k in keys if k not in by_key]
+        if absent:
+            report.pending.append({"cell_key": ckey, "missing": absent,
+                                   "reasons": {k: reasons.get(k, ["no run of this cell"]) for k in absent}})
+            continue
+        cells = [by_key[k] for k in keys]
+        eid = ensemble_id(scenario.name, conf.name, fold, [c.run_id for c in cells])
+        prev = recorded.get(eid)
+        if prev is not None and (prev["status"] == "done" or (prev["status"] == "failed" and not retry_failed)):
+            report.skipped.append(eid)
+            continue
+        if report.error is not None:        # the out-store cannot be written: nothing more is scored
+            report.unscored.append(ckey)
+            continue
+        logger.info("[scenario %s] ensemble %s of %s", scenario.name, ckey, [c.run_id for c in cells])
+        refusal: Optional[BaseException] = None
+        try:
+            prepared = prepare([Member.from_run_dir(c.run_dir) for c in cells])
+        except (KeyboardInterrupt, SystemExit):
+            raise
+        except Exception as exc:   # noqa: BLE001 - recorded with the member at fault, the others go on
+            logger.error("[scenario %s] ensemble %s refused: %s", scenario.name, ckey, exc)
+            refusal = exc
+        try:
+            if refusal is not None:
                 result = _write_refused(out_root=out.root, scenario=scenario.name, configuration=conf.name, fold=fold,
                                         cells=cells, settings=settings, spec_hash=scenario.spec_hash,
-                                        member_store=store.root, error=exc)
+                                        member_store=store.root, error=refusal)
             else:
                 result = write_ensemble(prepared, out_root=out.root, scenario=scenario.name, settings=settings,
                                         configuration=conf.name, variant=conf.variant, params=conf.params,
                                         spec_hash=scenario.spec_hash, member_store=store.root)
-            report.scored.append(result.to_dict())
+        except OSError as exc:      # the out-store cannot be written: the next records could not be either
+            report.error = f"the ensemble records cannot be written under {out.root}: {type(exc).__name__}: {exc}"
+            report.unscored.append(ckey)
+            continue
+        report.scored.append(result.to_dict())
+    if report.error is not None:
+        logger.error("[scenario %s] %s; not scored: %s", scenario.name, report.error, report.unscored)
     return report
 
 

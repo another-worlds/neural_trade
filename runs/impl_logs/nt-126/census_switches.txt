@@ -1,0 +1,20 @@
+NT-126 / NT-135: knob census (training/preflight.census, in process) on ['LAMBDA_HD', 'LAMBDA_T_PERP', 'LAMBDA_VAC', 'LAMBDA_VAC_OVERFLOW', 'T_PERP_DIM', 'VACUUM_E_MAX']
+
+== switches off (defaults): 62 s, 0 findings
+   LAMBDA_HD              status effect             moved 0.1 -> 0.15000000000000002; stage 'loss', first difference: 'loss.hd_val'
+   LAMBDA_T_PERP          status effect             moved 0.1 -> 0.15000000000000002; stage 'loss', first difference: 'loss.t_perp_total'
+   LAMBDA_VAC             status effect             moved 0.0 -> 1.0; stage 'activated_loss', first difference: 'activated.vac_val'
+   LAMBDA_VAC_OVERFLOW    status effect             moved 0.1 -> 0.15000000000000002; stage 'loss', first difference: 'loss.vac_overflow_val'
+   T_PERP_DIM             status effect             moved 16 -> 24; stage 'loss', first difference: 'loss.casimir_val'
+   VACUUM_E_MAX           status effect             moved 1.0 -> 1.5; stage 'loss', first difference: 'loss.casimir_val'
+   used_fields holds VAC_OVERFLOW_FORM: True, HD_LOCAL_VOL: True
+
+== switches on {'VAC_OVERFLOW_FORM': 'signal_energy', 'HD_LOCAL_VOL': 'step_std'}: 29 s, 0 findings
+   LAMBDA_HD              status effect             moved 0.1 -> 0.15000000000000002; stage 'loss', first difference: 'loss.hd_val'
+   LAMBDA_T_PERP          status effect             moved 0.1 -> 0.15000000000000002; stage 'loss', first difference: 'loss.t_perp_total'
+   LAMBDA_VAC             status effect             moved 0.0 -> 1.0; stage 'activated_loss', first difference: 'activated.vac_val'
+   LAMBDA_VAC_OVERFLOW    status effect             moved 0.1 -> 0.15000000000000002; stage 'loss', first difference: 'loss.vac_overflow_val'
+   T_PERP_DIM             status effect             moved 16 -> 24; stage 'loss', first difference: 'loss.casimir_val'
+   VACUUM_E_MAX           status effect             moved 1.0 -> 1.5; stage 'loss', first difference: 'loss.casimir_val'
+   used_fields holds VAC_OVERFLOW_FORM: True, HD_LOCAL_VOL: True
+

@@ -41,22 +41,31 @@ from __future__ import annotations
 import numpy as np
 
 from neural_trade.metrics.statistics import auc_difference, roc_points  # noqa: F401  (moved here in NT-027)
+from neural_trade.metrics.statistics import reliability_bins, short_block_note
 from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
-from neural_trade.visualization.analytics_common import DOWN_COLOR, UP_COLOR, _labels
+from neural_trade.visualization.analytics_common import (DESIGN_PX, DOWN_COLOR, UP_COLOR, _labels, inner_ticks,
+                                                         resolve_raw_heads, table_rows_px, text_block_px)
 
 CI_BLOCK = 80            # bars per cluster for the reliability bars (= evaluation.report.BLOCK)
 N_REL_BINS = 10          # equal-count reliability bins
-# vertical layout (pixels): figure title + three subtitle lines, the gap between panel rows (tick labels,
-# x title, the next row's heading and its two-line column titles), the heading's lift above its row
-_TOP_PX, _BOTTOM_PX, _GAP_PX, _HEADING_PX = 160, 20, 128, 40
-# the scorecard: header, one line per row, and room for two labels or values that wrap in a narrow container
-_HEADER_PX, _ROW_PX, _WRAP_PX = 26, 22, 40
+# vertical layout (pixels): figure title + three subtitle lines and row 1's three-line column titles, the
+# gap between panel rows below the column titles (tick labels, x title, the next row's heading), the space
+# a heading keeps above its column titles. Column titles are short lines (a column is ~236 px wide in a
+# 900 px notebook, NT-020); the rows reserve the height of the tallest title block of their row. A heading is
+# a legend with its title on its own line (theme.panel_legend, NT-023): _TOP_PX and _GAP_PX hold both lines,
+# so that it keeps clear of the subtitle and of the x titles above it.
+_TOP_PX, _BOTTOM_PX, _GAP_PX, _HEADING_PX = 192, 20, 118, 12
+# the scorecard: header and one line per row; a row whose cells wrap at DESIGN_PX gets their height
+_HEADER_PX, _ROW_PX = 26, 22
 _SCORECARD_TITLE = "<b>Scorecard</b> · labelled samples · definitions as in the evaluation report"
-_REF_DASH = "5px,4px"    # the realised up-rate line (dotted is reserved for training curves)
+_REF_DASH = T.REF_DASH   # the realised up-rate line: the theme's reference pattern (NT-023)
 _SHIFT_WIDTH, _SHIFT_ALPHA = 3.5, 0.4   # raw -> calibrated connector: a thick translucent bar (dumbbell)
 _NO_CAL = "no calibration applied"
 _NOTE_PX = 18            # a fourth subtitle line: the beta = 0 note
+_REL_NOTE_PX = 78        # NT-446 rule 4: the short-block note's top below the reliability row: its x titles end
+                         # ~50 px and the scorecard's heading starts >= ~112 px below it (a 1:1 render, 2026-12-23)
+_TITLE_BLOCK_PX = 44.0   # row 1's three-line column titles (one 12.5 px line, two 10.5 px lines), in _TOP_PX
 _CONST_TOL = 1e-12       # a readout whose range is below this is a constant (beta = 0 serves exactly 0.5)
 _GAUSS = "Gaussian readout (price head)"
 _GAUSS_RAW = "Gaussian readout (raw price head)"
@@ -70,28 +79,10 @@ def reliability_rows(labels, probs, t_index=None, *, block: int = CI_BLOCK, n_bi
     deadband mask). The 95% interval uses a block-clustered standard error: the residuals y - ybar of the
     bin are summed within contiguous blocks of ``block`` bars, SE = sqrt(sum of squared block sums) / n.
     It is never narrower than the i.i.d. binomial error. A bin whose labels are all equal falls back to a
-    Wilson interval on n / steps effective samples.
+    Wilson interval on n / steps effective samples. Since NT-015 the calibration explorer's table is the same
+    function (``metrics.statistics.reliability_bins``); NT-446's study kept this rule (size at most 0.069).
     """
-    labels, probs = np.asarray(labels, float), np.asarray(probs, float)
-    t_index = np.arange(len(labels)) if t_index is None else np.asarray(t_index)
-    order = np.argsort(probs, kind="mergesort")
-    rows = []
-    for idx in np.array_split(order, n_bins):
-        n = len(idx)
-        if n == 0:
-            continue
-        y = labels[idx]
-        m = float(y.mean())
-        if 0.0 < m < 1.0:
-            sums = np.bincount((t_index[idx] // max(1, int(block))).astype(np.int64), weights=y - m)
-            se = max(float(np.sqrt(np.sum(sums * sums))) / n, float(np.sqrt(m * (1 - m) / n)))
-            lo, hi = max(0.0, m - S.Z95 * se), min(1.0, m + S.Z95 * se)
-        else:
-            _, lo, hi = S.wilson(y.sum(), n, steps=steps)
-            lo, hi = float(lo), float(hi)
-            se = (hi - lo) / (2 * S.Z95)
-        rows.append((float(probs[idx].mean()), m, n, lo, hi, se))
-    return np.array(rows, float).reshape(-1, 6)
+    return reliability_bins(labels, probs, t_index, n_bins=n_bins, steps=steps, block=block)
 
 
 def table_ece(rows) -> float:
@@ -147,11 +138,20 @@ def _resolve_heads(frame, raw_delta):
 
     The raw heads as the evaluation report resolves them: ``raw_delta`` ({h: array} or a raw PredictionFrame),
     else ``frame.delta_raw`` / ``frame.meta["delta_raw"]``, else served / beta when every beta > 0."""
-    from neural_trade.evaluation.report import _frame_extra, _resolve_raw
+    return resolve_raw_heads(frame, raw_delta)
 
-    betas = _frame_extra(frame, "delta_scale")
-    raw = _resolve_raw(frame, getattr(raw_delta, "delta", raw_delta), betas)
-    return raw, betas
+
+def _roc_customdata(thr, tpr) -> np.ndarray:
+    """[n, 2] hover data of a ROC curve: the threshold as text and the TPR (rounded to 4 decimals; shown to 3).
+
+    The first point has threshold +inf (it calls nothing up), so its text names no threshold. Text, because a
+    numeric column would print "NaN" there; the TPR is rounded so the column stays short in the JSON."""
+    thr = np.asarray(thr, dtype=float)
+    out = np.empty((len(thr), 2), dtype=object)
+    out[:, 0] = [f"up when the score ≥ {v:.3f}" if np.isfinite(v) else "nothing called up (the curve's start)"
+                 for v in np.asarray(thr, dtype=np.float32)]
+    out[:, 1] = [round(float(v), 4) for v in np.asarray(tpr, dtype=float)]
+    return out
 
 
 def _horizon_stats(frame, h, lab_mask, deadband, *, block, max_points, raw=None, betas=None):
@@ -192,7 +192,10 @@ def _horizon_stats(frame, h, lab_mask, deadband, *, block, max_points, raw=None,
         s[f"roc_{key}"] = roc_points(lab, score, max_points)
         auc = s[f"roc_{key}"][3]
         s[f"auc_{key}"] = auc
-        s[f"ci_{key}"] = S.auc_ci(auc, n_pos, n_neg, steps=steps) if s["both"] else (np.nan, np.nan)
+        # an AUC lies in [0, 1]; the normal approximation's interval does not on few samples (at 7 it read
+        # -0.38 to 1.55), so it is clipped there; a verdict against 0.5 is unchanged by the clip
+        ci = S.auc_ci(auc, n_pos, n_neg, steps=steps) if s["both"] else (np.nan, np.nan)
+        s[f"ci_{key}"] = tuple(float(np.clip(v, 0.0, 1.0)) for v in ci)
     if src == "const":                  # a constant has AUC 0.5 in every sample: no interval, no difference
         s["ci_gauss"], s["auc_diff"] = (nan, nan), (nan, nan, nan)
     else:
@@ -267,7 +270,7 @@ def _small(text):
 
 
 # ------------------------------------------------------------------ figure
-def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: int = 1650,
+def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: int = 1722,
                                ci_block: int = CI_BLOCK, max_points: int = 400, raw_delta=None):
     """Direction heads: P(up) by realised move, ROC lift over chance, reliability, scorecard.
 
@@ -293,6 +296,7 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
                             raw=raw, betas=betas)
           for h in hs}
     const_h = [h for h in hs if st[h]["gauss_const"]]
+    rel_note = short_block_note("reliability bars", len(frame), sep="<br>")   # NT-446 rule 4; '' from 7,236 bars on
 
     # row 1: one P(up) axis for all three columns; the tails beyond it are folded into the end bins
     p_lo, p_hi = _hist_range([st[h]["p_cal"] for h in hs if st[h]["n"]])
@@ -328,44 +332,55 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
     r = min(max(abs(v - 0.5) for v in vals) + 0.02, 0.52)
     rel_lo, rel_hi = 0.5 - r, 0.5 + r
 
-    # titles: row 1 names the horizon and its sample sizes; rows 2-3 carry the numbers of the panel
+    # titles: row 1 names the horizon and its sample sizes; rows 2-3 carry the numbers of the panel. Short
+    # lines, one fact each: three columns of ~236 px in a 900 px notebook (NT-020)
     titles = []
     for h in hs:
         s, c = st[h], T.HORIZON_COLORS[h]
         out = float(np.mean((s["p_cal"] < p_lo) | (s["p_cal"] > p_hi))) if s["n"] else 0.0
         full = f"{s['p_cal'].min():.2f}-{s['p_cal'].max():.2f}" if s["n"] else "n/a"
         titles.append(f"<span style='color:{c}'>■</span> <b>{T.horizon_label(h, config)}</b>"
-                      f" · n {s['n']:,} labelled (≈{s['n_eff']:,} effective)<br>"
-                      + _small(f"{out:.1%} beyond the axis, in end bins (range {full})"))
+                      f" · n {s['n']:,} labelled<br>"
+                      + _small(f"≈{s['n_eff']:,} effective · P(up) range {full}") + "<br>"
+                      + _small(f"{out:.1%} beyond the axis, in the end bins"))
     for h in hs:
         s = st[h]
         (lo_h, hi_h), (lo_g, hi_g) = s["ci_head"], s["ci_gauss"]
         head = f"AUC head {_f(s['auc_head'], '.3f')} [{_f(lo_h, '.2f')}, {_f(hi_h, '.2f')}]"
         if s["gauss_src"] == "const":       # no interval or verdict for a constant: say why it is not drawn
-            titles.append(f"{head} · Gaussian ≡ 0.5, not drawn<br>"
-                          + _small(f"{_verdict(lo_h, hi_h, 'head')} (95% CI vs 0.5) · {_const_reason(s)}"))
+            titles.append(f"{head}<br>Gaussian ≡ 0.5, not drawn<br>"
+                          + _small(f"{_verdict(lo_h, hi_h, 'head')} (95% CI vs 0.5)") + "<br>"
+                          + _small(_const_reason(s)))
             continue
         gauss = f"Gaussian {_f(s['auc_gauss'], '.3f')} [{_f(lo_g, '.2f')}, {_f(hi_g, '.2f')}]"
         if s["gauss_src"] == "raw":
-            verdict = f"Gaussian of the raw price head · {_pair_verdict(s['ci_head'], s['ci_gauss'])}"
+            verdict = (_small("Gaussian of the raw price head") + "<br>"
+                       + _small(_pair_verdict(s["ci_head"], s["ci_gauss"])))
         elif _side(lo_h, hi_h) == _side(lo_g, hi_g) == "at":
-            verdict = "head and Gaussian at chance: both 95% CIs include 0.5"
+            verdict = _small("both at chance: 95% CIs include 0.5")
         else:
-            verdict = f"{_verdict(lo_h, hi_h, 'head')} · {_verdict(lo_g, hi_g, 'Gaussian')} (95% CI vs 0.5)"
-        titles.append(f"{head} · {gauss}<br>" + _small(verdict))
+            verdict = _small(f"{_verdict(lo_h, hi_h, 'head')} · {_verdict(lo_g, hi_g, 'Gaussian')}") + "<br>" \
+                + _small("(95% CI vs 0.5)")
+        titles.append(f"{head}<br>{gauss}<br>" + verdict)
     for h in hs:
         s = st[h]
         ece = (f"raw {_f(s['ece_eq_raw'], '.2f')} → calibrated {_f(s['ece_eq_cal'], '.2f')}" if fitted
                else f"{_f(s['ece_eq_cal'], '.2f')} ({_NO_CAL})")
-        titles.append(f"ECE, {N_REL_BINS} equal-count bins: {ece}<br>"
-                      + _small(f"a perfectly calibrated head scores ≈{_f(s['ece_noise'], '.2f')} from noise alone"))
+        titles.append(f"ECE, {N_REL_BINS} equal-count bins<br>{ece}<br>"
+                      + _small(f"a calibrated head scores ≈{_f(s['ece_noise'], '.2f')} from noise"))
     titles.append(_SCORECARD_TITLE)
 
     # vertical layout in pixels: under each panel its tick labels and x title, then the next row's heading
-    # (a legend) and its two-line column titles; the scorecard table (one line per row) at the bottom
+    # (a legend) and its column titles (each row reserves its tallest title block); the scorecard table at the
+    # bottom, each row as tall as its cells need at the narrowest layout width (DESIGN_PX)
     score_rows = _scorecard_rows(deadband, fitted)
-    top, bottom, gap_px = _TOP_PX + (_NOTE_PX if const_h else 0), _BOTTOM_PX, _GAP_PX
-    table_px = _HEADER_PX + len(score_rows) * _ROW_PX + _WRAP_PX
+    blocks = [max(text_block_px(t, 12.5) for t in titles[k * n_h:(k + 1) * n_h]) for k in range(3)]
+    top = _TOP_PX + (_NOTE_PX if const_h else 0) + max(0.0, blocks[0] - _TITLE_BLOCK_PX)
+    bottom = _BOTTOM_PX
+    gap_px = _GAP_PX + max(blocks[1:])
+    cells = [[label for label, _ in score_rows]] + [[fn(st[h]) for _, fn in score_rows] for h in hs]
+    table_px = _HEADER_PX + sum(table_rows_px(cells, _score_widths(n_h), DESIGN_PX - 94, size=11.5,
+                                              row_px=_ROW_PX)) + 4
     plot_px = float(max(height - top - bottom, 3 * gap_px + table_px + 300))
     panel_px = (plot_px - 3 * gap_px - table_px) / 3
     fig = make_subplots(rows=4, cols=n_h, subplot_titles=titles, vertical_spacing=gap_px / plot_px,
@@ -387,10 +402,12 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
         first = j == 1
         # ---- row 1: served P(up) by realised class (full-width end bins: steps drawn edge to edge)
         x_step = np.r_[edges[0], mids, edges[-1]]
+        d_max = 0.0
         for cls, name, color, sym in ((1, "realised up", UP_COLOR, "triangle-up"),
                                       (0, "realised down", DOWN_COLOR, "triangle-down")):
             x = np.clip(s["p_cal"][s["lab"] == cls], p_lo, p_hi)
             dens = np.histogram(x, bins=edges, density=True)[0] if len(x) else np.zeros(len(mids))
+            d_max = max(d_max, float(dens.max()) if len(dens) else 0.0)
             fig.add_trace(go.Scatter(
                 x=f32(x_step), y=f32(np.r_[dens[0], dens, dens[-1]]), mode="lines+markers", line_shape="hvh",
                 name=name, legend="legend", legendgroup=f"cls{cls}", showlegend=first,
@@ -403,7 +420,10 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
         fig.add_vline(x=0.5, line=dict(color=T.NEUTRAL, dash=_REF_DASH, width=1), row=1, col=j)
         fig.update_xaxes(title_text="calibrated P(up) (served)" if fitted else "raw P(up) (served, uncalibrated)",
                          range=[p_lo, p_hi], row=1, col=j)
-        fig.update_yaxes(title_text="density" if first else None, rangemode="tozero", row=1, col=j)
+        # fixed range and ticks: no tick label at the top edge, where it would reach into the column title
+        d_top = 1.08 * d_max if d_max > 0 else 1.0
+        fig.update_yaxes(title_text="density" if first else None, range=[0, d_top],
+                         tickvals=inner_ticks(0, d_top, margin=(0, 0.06)), row=1, col=j)
 
         # ---- row 2: ROC as lift over chance
         band = s["band"]
@@ -424,14 +444,16 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
             fig.add_trace(go.Scatter(
                 x=f32(fpr), y=f32(tpr - fpr), mode="lines", name=name, legend="legend2", legendgroup=key,
                 showlegend=False, line=dict(color=c, dash=dash, width=width),
-                customdata=np.c_[f32(np.where(np.isfinite(thr), thr, np.nan)), f32(tpr)],
-                hovertemplate=(f"{h} {name}, AUC {auc:.3f} (95% CI {lo:.2f}-{hi:.2f})"
-                               "<br>up when the score ≥ %{customdata[0]:.3f}"
+                # the first point (threshold +inf) calls nothing up: its hover names no threshold
+                customdata=_roc_customdata(thr, tpr),
+                hovertemplate=(f"{h} {name}, AUC {auc:.3f} (95% CI {lo:.2f} to {hi:.2f})"
+                               "<br>%{customdata[0]}"
                                "<br>FPR %{x:.3f} · TPR %{customdata[1]:.3f}<br>TPR − FPR %{y:>+.3f}<extra></extra>")),
                 2, j)
         fig.update_xaxes(title_text="false positive rate (down moves called up)", range=[0, 1], row=2, col=j)
         fig.update_yaxes(title_text="TPR − FPR (lift over chance)" if first else None,
-                         range=[-lift_lim, lift_lim], zeroline=False, row=2, col=j)
+                         range=[-lift_lim, lift_lim], tickvals=inner_ticks(-lift_lim, lift_lim), zeroline=False,
+                         row=2, col=j)
 
         # ---- row 3: reliability, raw (open) vs calibrated (filled, with its 95% CI); one series if no calibration
         fig.add_trace(go.Scatter(x=[rel_lo, rel_hi], y=[rel_lo, rel_hi], mode="lines", name="perfect",
@@ -471,8 +493,8 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
                 customdata=np.c_[np.arange(1, len(tc) + 1), tc[:, 2], tc[:, 3], tc[:, 4]],
                 hovertemplate=(f"{h} {what}, bin %{{customdata[0]:.0f}}<br>mean P(up) %{{x:.3f}}"
                                "<br>observed up-rate %{y:.3f}<br>95% CI %{customdata[2]:.3f}-%{customdata[3]:.3f}"
-                               f" (clustered in {s['block']}-bar blocks)"
-                               "<br>n %{customdata[1]:,.0f}<extra></extra>")), 3, j)
+                               f" (clustered in {s['block']}-bar blocks)" + (f"<br>{rel_note}" if rel_note else "")
+                               + "<br>n %{customdata[1]:,.0f}<extra></extra>")), 3, j)
         fig.update_xaxes(title_text="mean predicted P(up) in the bin", range=[rel_lo, rel_hi], row=3, col=j)
         fig.update_yaxes(title_text="observed up-rate" if first else None, range=[rel_lo, rel_hi], row=3, col=j)
 
@@ -494,6 +516,14 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
     for name, group, row, kw in keys:
         fig.add_trace(go.Scatter(x=[None], y=[None], name=name, legend=f"legend{row}", legendgroup=group,
                                  showlegend=True, hoverinfo="skip", **kw), row, 1)
+
+    if rel_note:
+        # NT-446 rule 4: one visible note under the reliability row, in the free band between its x titles and the
+        # scorecard's heading, so no row moves (a block of at least 7,236 bars gets none: the layout is NT-020's)
+        sp3 = fig.get_subplot(3, 1)
+        fig.add_annotation(x=sp3.xaxis.domain[0], y=sp3.yaxis.domain[0] - _REL_NOTE_PX / plot_px, xref="paper",
+                           yref="paper", xanchor="left", yanchor="top", showarrow=False, align="left",
+                           text=rel_note, font=dict(size=11, color=T.MUTED))
 
     # ---- row 4: scorecard
     fig.add_trace(_scorecard(st, config, score_rows), 4, 1)
@@ -522,7 +552,8 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
                                     ("legend3", 3, f"Reliability, {N_REL_BINS} equal-count bins")):
         T.panel_legend(fig, legend_id, row, 1, heading)
         yd = fig.get_subplot(row, 1).yaxis.domain
-        fig.layout[legend_id].update(y=yd[1] + _HEADING_PX / plot_px, font=dict(size=11, color=T.INK_2),
+        lift = _HEADING_PX + blocks[row - 1]       # above the tallest column title of the row
+        fig.layout[legend_id].update(y=yd[1] + lift / plot_px, font=dict(size=11, color=T.INK_2),
                                      title=dict(font=dict(size=13, color=T.INK)))
     # reliability keys at their drawn widths: the thin 'perfect' line and the thick raw -> calibrated bar must
     # not share one constant swatch width (the keys are proxies with scalar marker sizes, so this is safe)
@@ -615,6 +646,11 @@ def _scorecard_rows(deadband, fitted):
     ]
 
 
+def _score_widths(n_h: int):
+    """Relative column widths of the scorecard: the metric labels, then one column per horizon."""
+    return [5] + [2] * n_h
+
+
 def _scorecard(st, config, rows):
     import plotly.graph_objects as go
 
@@ -622,7 +658,7 @@ def _scorecard(st, config, rows):
     header = ["metric"] + [T.horizon_label(h, config) for h in hs]
     cells = [[label for label, _ in rows]] + [[fn(st[h]) for _, fn in rows] for h in hs]
     return go.Table(
-        columnwidth=[5] + [2] * len(hs),
+        columnwidth=_score_widths(len(hs)),
         header=dict(values=header, fill_color=T.SURFACE, line_color=T.GRID, height=_HEADER_PX,
                     align=["left"] + ["right"] * len(hs),
                     font=dict(size=12, weight="bold", color=[T.INK] + [T.HORIZON_COLORS[h] for h in hs])),

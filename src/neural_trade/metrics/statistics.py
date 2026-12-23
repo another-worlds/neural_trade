@@ -12,8 +12,13 @@ figure/report tests); their old modules re-export what they used to define, so n
 path breaks. ``evaluation/report.py`` and the figure modules (``visualization/analytics_common.py``,
 ``visualization/analytics_direction.py``) now call this module instead of computing their own.
 
-NT-015 later moves the remaining overlap-aware interval helpers (HAC reliability bands, the PIT
-band per bin) that still live in individual figure modules into this one.
+NT-015 moved the remaining interval helpers of the figure modules here (``lrv_factor``, the circular block
+bootstrap, the Newey-West variance of a mean, ``skill_half_width``, ``design_effect``, the one reliability
+function). NT-446 measured every interval's size where volatility regimes last and chose by a rule written
+before the run (runs/impl_logs/nt-446/interval_rule_study.md): the report's ranked-metric z and the
+rank-correlation difference use NT-127's chunks (section "chunk intervals" below); the reliability bars keep
+their clusters, the decile means their Newey-West band; the other figure bands keep their rules and say that
+their size is not held.
 """
 from __future__ import annotations
 
@@ -304,6 +309,239 @@ def dm_z(loss_model: np.ndarray, loss_base: np.ndarray, steps: int, *, lag: Opti
     if not math.isfinite(t):
         return None
     return t_to_normal_z(t, df)
+
+
+# ------------------------------------------------------------------- chunk intervals (NT-446)
+# NT-127's chunks for an interval that is not a Diebold-Mariano cell. The time-ordered bars are cut into
+# K = dm_chunks(n) contiguous chunks (at most DM_CHUNKS, each at least DM_MIN_CHUNK bars); a smooth statistic's
+# standard error (AUC, a correlation, a difference of rank correlations) comes from the delete-a-chunk jackknife
+# and is read against a Student t on K - 1 degrees of freedom. NT-446's study chose it where the short-memory
+# rules (a block bootstrap of 80 or 200 bars) were too narrow when volatility regimes last; a block shorter than
+# 2 x DM_MIN_CHUNK bars gets no interval ("not resolved"). The jackknife cannot test a non-smooth statistic such
+# as ECE, a sum of absolute values (evaluation.report.JACKKNIFE_UNTESTED).
+
+
+def chunk_labels(n: int, k: int) -> np.ndarray:
+    """[n] int: the chunk (0 .. k - 1) of each of ``n`` time-ordered bars cut into ``k`` contiguous chunks of equal
+    size (+-1), as :func:`batch_means_t` cuts them (``np.array_split``)."""
+    n, k = int(n), max(1, int(k))
+    sizes = [len(c) for c in np.array_split(np.arange(n), k)]
+    return np.repeat(np.arange(len(sizes)), sizes)
+
+
+def time_chunks(n: int, steps: int = 1, *, chunks: Optional[int] = None,
+                min_chunk: Optional[int] = None) -> Optional[np.ndarray]:
+    """The chunk label of each of ``n`` time-ordered bars under NT-127's rule (:func:`dm_chunks`), or None when fewer
+    than two chunks fit: the interval is then not resolved."""
+    k = dm_chunks(n, steps, chunks=chunks, min_chunk=min_chunk)
+    return chunk_labels(n, k) if k >= 2 else None
+
+
+def t_critical(df, alpha: float = 0.05) -> float:
+    """Two-sided critical value of a Student t on ``df`` degrees of freedom (Z95 when ``df`` is None); NaN below 1."""
+    if df is None:
+        return Z95
+    if not df >= 1:
+        return float("nan")
+    from scipy.stats import t as student_t
+
+    return float(student_t.ppf(1.0 - alpha / 2.0, df))
+
+
+def chunk_jackknife_weights(n: int, chunk) -> np.ndarray:
+    """[K, n] weights of the delete-a-chunk jackknife: row k is 1 on every bar but chunk k's, which get 0. Fed to the
+    report's resample metrics (``evaluation.report._boot_metric``) in place of bootstrap multiplicities."""
+    lab = np.asarray(chunk)
+    k = int(lab.max()) + 1
+    return (lab[None, :] != np.arange(k)[:, None]).astype(float)
+
+
+def jackknife_se(theta_del) -> Tuple[float, int]:
+    """(se, df) of a statistic from its K delete-a-chunk values: sqrt((K - 1) / K x sum (theta_k - mean)^2), df = K - 1
+    (the non-finite values dropped); (nan, 0) below two."""
+    t = np.asarray(theta_del, float)
+    t = t[np.isfinite(t)]
+    k = len(t)
+    if k < 2:
+        return float("nan"), 0
+    return math.sqrt((k - 1.0) / k * float(((t - t.mean()) ** 2).sum())), k - 1
+
+
+def chunk_jackknife_ci(theta: float, theta_del, *, alpha: float = 0.05) -> Tuple[float, float, float, int]:
+    """(lo, hi, se, df): the interval theta +- t_{K-1} x the delete-a-chunk jackknife se; NaN when not resolved."""
+    se, df = jackknife_se(theta_del)
+    if df < 1 or not math.isfinite(se):
+        return float("nan"), float("nan"), float("nan"), 0
+    half = t_critical(df, alpha) * se
+    return float(theta) - half, float(theta) + half, se, df
+
+
+# ------------------------------------------------------- the figures' interval helpers (NT-015: moved here verbatim)
+# They lived in the figure modules (analytics_delta, analytics_variance, analytics_direction); those re-export them.
+def acf(v: np.ndarray, lags: int) -> np.ndarray:
+    """Autocorrelations of ``v`` at lags 0 .. ``lags`` (lag 0 = 1; all lags 0 for a constant)."""
+    v = np.asarray(v, float) - np.mean(v)
+    den = float(v @ v)
+    if den <= 0:
+        return np.r_[1.0, np.zeros(lags)]
+    return np.r_[1.0, [float(v[:-k] @ v[k:]) / den for k in range(1, lags + 1)]]
+
+
+def design_effect(a, b, steps: int) -> float:
+    """Variance inflation of a correlation (or of a mean of a*b) between two autocorrelated series.
+
+    Bartlett: var(r) ~ (1 + 2 sum_k acf_a(k) acf_b(k)) / n under no relationship, so the effective
+    sample count is n / deff. For a prediction that stays fully persistent over the target's span
+    this equals the report's n / steps; a less persistent prediction gives a smaller deff.
+    """
+    a, b = np.asarray(a, float), np.asarray(b, float)
+    lags = int(min(10 * max(1, steps), max(1, len(a) // 4)))
+    if len(a) < 8 or np.std(a) == 0 or np.std(b) == 0:
+        return float(max(1, steps))
+    return float(max(1.0, 1.0 + 2.0 * np.sum(acf(a, lags)[1:] * acf(b, lags)[1:])))
+
+
+def newey_west_var_of_mean(z, lag: int) -> float:
+    """Newey-West (Bartlett kernel) variance of the mean of the time-ordered series ``z``."""
+    z = np.asarray(z, float)
+    n = len(z)
+    if n < 2:
+        return np.nan
+    z = z - z.mean()
+    lag = int(min(max(lag, 0), n - 1))
+    v = float(z @ z)
+    for k in range(1, lag + 1):
+        v += 2.0 * (1.0 - k / (lag + 1)) * float(z[:-k] @ z[k:])
+    return max(v, 0.0) / (n * n)
+
+
+def skill_vs_zero(y, pred) -> float:
+    """1 - MSE(pred) / MSE(0): > 0 means the prediction beats predicting no move."""
+    den = float(np.mean(np.square(y)))
+    return 1.0 - float(np.mean(np.square(y - pred))) / den if den > 0 else np.nan
+
+
+def _skill_z(y, pred):
+    """z_t of the linearised loss ratio of :func:`skill_vs_zero` (see :func:`skill_half_width`); None when
+    undefined."""
+    y, p = np.asarray(y, float), np.asarray(pred, float)
+    ey2 = float(np.mean(np.square(y))) if len(y) else 0.0
+    if len(y) < 2 or ey2 <= 0:
+        return None
+    loss = p * p - 2.0 * y * p
+    r = float(np.mean(loss)) / ey2
+    return (loss - r * y * y) / ey2
+
+
+def skill_half_width(y, pred, *, steps: int = 1) -> float:
+    """95% half-width of ``skill_vs_zero``: a HAC interval on the loss ratio.
+
+    skill = -R with R = mean(L) / mean(y^2) and L_t = pred_t^2 - 2 y_t pred_t. Linearising the ratio,
+    R_hat - R ~ mean(z) with z_t = (L_t - R y_t^2) / mean(y^2), so every source of noise enters: the
+    cross term E[y pred], the prediction's own spread E[pred^2] (dominated by a few extreme predictions
+    when the head is heavy-tailed) and the denominator E[y^2]. The variance of mean(z) is Newey-West
+    (Bartlett kernel, lag 2 x steps) because the h-bar targets overlap. It matches a moving-block
+    bootstrap of the skill within about 5-15% on the real blocks. NT-446: when volatility regimes last it is too
+    narrow (size 0.067-0.125 at a nominal 0.05), and no candidate held 0.08 on both designs, so it stays and the
+    figure says so (``runs/impl_logs/nt-446/interval_rule_study.md``).
+    """
+    z = _skill_z(y, pred)
+    if z is None:
+        return np.nan
+    lag = 2 * int(steps) if steps > 1 else 0
+    return float(Z95 * np.sqrt(newey_west_var_of_mean(z, lag)))
+
+
+def lrv_factor(indicator, lags: int) -> float:
+    """How many times larger the variance of a mean of ``indicator`` is than for independent samples:
+    ``1 + 2 * sum_k (1 - k / (L + 1)) * acf(k)`` over ``L = lags`` lags (Bartlett weights), floored at 1."""
+    x = np.asarray(indicator, float)
+    x = x[np.isfinite(x)]
+    x = x - x.mean()
+    n, v = len(x), float(x @ x)
+    if n < 3 or v <= 0:
+        return 1.0
+    L = int(min(max(lags, 0), n - 2))
+    s = sum((1.0 - k / (L + 1.0)) * float(x[:-k] @ x[k:]) / v for k in range(1, L + 1))
+    return max(1.0, 1.0 + 2.0 * s)
+
+
+def circular_block_indices(n: int, block: int, reps: int, rng) -> np.ndarray:
+    """[reps, n] indices of a circular block bootstrap."""
+    block = int(max(1, min(block, n)))
+    nb = -(-n // block)
+    starts = rng.integers(0, n, size=(reps, nb))
+    return ((starts[:, :, None] + np.arange(block)) % n).reshape(reps, -1)[:, :n]
+
+
+RELIABILITY_BLOCK = 80   # bars per cluster of the reliability bars (at least 2 x the horizon); NT-446 kept it
+
+# ---- NT-446 rule 4: where an interval that the study kept holds its size ------------------------------------------
+#: The shortest block, in bars (one sample per bar), on which each interval that NT-446's study kept by its rule 2 held its size (at
+#: most 0.08 rejections at a nominal 5% on both designs, measured at 1,500 / 3,000 / 7,236 / 14,851 bars:
+#: runs/impl_logs/nt-446/interval_rule_study.md, "The selection rule applied"). On a shorter block the figure still
+#: draws the interval (D-014) and says that it is too narrow at this length.
+RELIABILITY_HELD_FROM = 7236      # reliability bars, clusters of max(80, 2h): size 0.114 (sim) / 0.092 (real) at 3,000
+DECILE_MEANS_HELD_FROM = 7236     # decile means, Newey-West lag 2h: size 0.083 (sim) at 3,000
+CONFIDENCE_GAP_HELD_FROM = 3000   # confidence gap, 80-bar moving-block bootstrap: size 0.100 (real) at 1,500
+SIZE_HELD_FROM = {"reliability bars": RELIABILITY_HELD_FROM, "decile bars": DECILE_MEANS_HELD_FROM,
+                  "confidence gap": CONFIDENCE_GAP_HELD_FROM}
+
+
+_HELD_WHAT = {"reliability bars": "a bin", "decile bars": "a decile", "confidence gap": "a decile or the gap"}
+
+
+def short_block_note(interval: str, n: int, sep: str = " ") -> str:
+    """NT-446 rule 4, the one place that decides: '' when ``interval`` (a key of :data:`SIZE_HELD_FROM`) holds its
+    size on a block of ``n`` bars (the block's length, not the samples left after a deadband), else what the reader
+    should do: "<interval> too narrow at this length when vol regimes last (NT-446):<sep>do not read <a bin> outside
+    its band as established; judge on a block of at least <length> bars". ``sep`` "<br>" splits it for a subtitle."""
+    need = SIZE_HELD_FROM[interval]
+    if int(n) >= need:
+        return ""
+    return (f"{interval} too narrow at this length when vol regimes last (NT-446):{sep}do not read "
+            f"{_HELD_WHAT[interval]} outside its band as established; judge on a block of at least {need:,} bars")
+
+
+def reliability_bins(labels, probs, t_index=None, *, n_bins: int = 10, steps: int = 1, block: Optional[int] = None,
+                     independent: bool = False) -> np.ndarray:
+    """Equal-count bins of P(up): rows of (mean P(up), observed up-rate, n, lo, hi, se). The one reliability table
+    of the calibration explorer (``calibration_plots.reliability_table``) and the direction figure
+    (``analytics_direction.reliability_rows``) since NT-015 (2).
+
+    ``labels`` / ``probs``: the scored samples (outside the deadband) in time order; ``t_index``: each one's bar in the
+    block (default 0, 1, ...); ``steps``: the horizon in bars. The 95% interval is block-clustered: a bin's residuals
+    y - ybar are summed within contiguous clusters of ``block`` bars (default max(RELIABILITY_BLOCK, 2 x steps)),
+    se = sqrt(sum of the squared cluster sums) / n, never below the binomial sqrt(m (1 - m) / n), and the interval is
+    m +- 1.96 se clipped to [0, 1]. A bin whose labels are all equal falls back to the Wilson interval on n / steps
+    effective samples. This is the direction figure's rule before NT-015; NT-446's study kept it (its size stayed at
+    most 0.069 from 7,236 bars on), while the Bartlett HAC band the calibration explorer drew before was too narrow
+    (0.081-0.104). ``independent=True``: samples whose outcomes do not overlap; the binomial band
+    m +- 1.96 sqrt(m (1 - m) / n), unclipped, as the calibration explorer's ``lag=0`` before."""
+    labels, probs = np.asarray(labels, float), np.asarray(probs, float)
+    t_index = np.arange(len(labels)) if t_index is None else np.asarray(t_index, np.int64)
+    blk = max(1, int(block)) if block is not None else max(RELIABILITY_BLOCK, 2 * int(steps))
+    order = np.argsort(probs, kind="mergesort")
+    rows = []
+    for idx in np.array_split(order, n_bins):
+        n = len(idx)
+        if n == 0:
+            continue
+        y = labels[idx]
+        m = float(y.mean())
+        if independent:
+            half = 1.96 * math.sqrt(max(m * (1 - m), 1e-12) / n)
+            lo, hi, se = m - half, m + half, half / 1.96
+        elif 0.0 < m < 1.0:
+            sums = np.bincount((t_index[idx] // blk).astype(np.int64), weights=y - m)
+            se = max(float(np.sqrt(np.sum(sums * sums))) / n, math.sqrt(m * (1 - m) / n))
+            lo, hi = max(0.0, m - Z95 * se), min(1.0, m + Z95 * se)
+        else:
+            _, lo, hi = wilson(y.sum(), n, steps=steps)
+            lo, hi = float(lo), float(hi)
+            se = (hi - lo) / (2 * Z95)
+        rows.append((float(probs[idx].mean()), m, n, lo, hi, se))
+    return np.array(rows, float).reshape(-1, 6)
 
 
 # --------------------------------------------------------------------- paired block bootstrap (ranked metrics)

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import math
+import re
 
 import numpy as np
 import pytest
@@ -10,6 +11,11 @@ from neural_trade.visualization import theme as T
 
 H = ("h0", "h1", "h2")
 LC = 100_000.0
+
+
+def _plain(text):
+    """Visible text of a plotly rich-text string."""
+    return re.sub(r"<[^>]+>", "", text or "")
 
 
 def _frame(p, y, *, var=None, steps=(10, 15, 20), delta=None):
@@ -251,7 +257,7 @@ def test_expected_if_calibrated_marker_and_decile_edges(viz_frame, viz_config):
     ex = _one(fig, 1, 2, "expected if calibrated")
     np.testing.assert_allclose(ex.y, [0.5 + conf[c].mean() for c in chunks])
     ticks = fig.layout[fig.get_subplot(1, 2).xaxis.plotly_name].ticktext
-    assert [t.split("<br>")[1] for t in ticks] == ["&#8805;" + f"{0.5 + conf[c].min():.3f}".replace("0.", ".", 1)
+    assert [_plain(t.split("<br>")[1]) for t in ticks] == [f"{0.5 + conf[c].min():.3f}".replace("0.", ".", 1)
                                                    for c in chunks]
 
 
@@ -292,7 +298,7 @@ def test_report_confidence_gap_goes_into_the_titles(viz_frame, viz_config):
     gap = {"gap": 0.0123, "ci": [0.002, 0.03], "verdict": "WORKS"}
     report = {"n": len(viz_frame), "model": {"horizons": {h: {"confidence_gap": gap} for h in H}}}
     fig = _conf(viz_frame, viz_config, report=report)
-    assert "gap +0.012 [+0.002, +0.030] WORKS" in _title(fig, 1, 2)
+    assert "gap +0.012<br>[+0.002, +0.030] WORKS" in _title(fig, 1, 2)
     # a report scored on another block is not shown as if it described this one
     other = {"n": len(viz_frame) + 1, "model": report["model"]}
     fig2 = _conf(viz_frame, viz_config, report=other)
@@ -322,12 +328,14 @@ def test_variance_confidence_row_uses_the_strategies_confidence(viz_frame, viz_c
     conf = SignalFrame.build(viz_frame, vs).confidence[:, 0]
     chunks = np.array_split(np.argsort(conf, kind="mergesort"), 10)
     ticks = fig.layout[fig.get_subplot(3, 1).xaxis.plotly_name].ticktext
-    assert [t.split("<br>")[1] for t in ticks] == ["&#8805;" + f"{conf[c].min():.2f}".replace("0.", ".", 1)
+    assert [_plain(t.split("<br>")[1]) for t in ticks] == [f"{conf[c].min():.2f}".replace("0.", ".", 1)
                                                    for c in chunks]
     assert "&#961; vs |P&#8722;0.5|" in _title(fig, 3, 1)
     # without var_scale the same deciles are labelled by predicted sigma
     fig0 = _conf(viz_frame, viz_config)
-    assert "USDT" in fig0.layout[fig0.get_subplot(3, 1).xaxis.plotly_name].ticktext[0]
+    # the unit is named once, in the x title, not on each of the ten ticks (NT-020: a ~236 px column)
+    xt = fig0.layout[fig0.get_subplot(3, 1).xaxis.plotly_name].title.text
+    assert "lower &#963; edge (USDT)" in xt
 
 
 def test_selective_curve_is_thinned_and_its_axis_shows_2_percent(viz_frame, viz_config):
@@ -402,7 +410,7 @@ def test_head_alignment_and_raw_magnitude_ordering(viz_frame, viz_config):
     # without raw deltas the panel says what it shows
     fig3 = _coh(viz_frame, viz_config)
     assert _one(fig3, 2, 2, "deltas as given").y[2] == pytest.approx(cb["mag_order_full"])
-    assert "raw_delta" in fig3.layout.legend4.title.text
+    assert "raw_delta" in _lt(fig3, "legend4")
 
 
 def _shrunk(betas, *, n=2000, seed=6, meta=False):
@@ -431,12 +439,22 @@ def _probs(fr):
     return np.column_stack([fr.prob(h, True) for h in H])
 
 
+def _flat(text):
+    """Plotly text with its line breaks as spaces (headings are wrapped to their column at spaces, NT-020)."""
+    return (text or "").replace("<br>", " ")
+
+
+def _lt(fig, legend):
+    """A legend's title, its lines joined."""
+    return _flat(fig.layout[legend].title.text)
+
+
 def _panel_heading(fig, title):
     """A panel's heading text: its legend's title, or the annotation that stands in for it."""
     lay = fig.layout.to_plotly_json()
     texts = [lay[k]["title"]["text"] for k in lay if k.startswith("legend") and "title" in lay[k]]
     texts += [a.text for a in fig.layout.annotations]
-    got = [t for t in texts if t and t.startswith(f"<b>{title}</b>")]
+    got = [t for t in texts if t and _flat(t).startswith(f"<b>{title}</b>")]
     assert len(got) == 1, (title, got)
     return got[0]
 
@@ -459,7 +477,7 @@ def test_sign_agreement_reads_the_raw_heads_when_beta_is_0():
     np.testing.assert_allclose(ind.y, tab["expected if independent"].to_numpy())
     P = _probs(fr)
     assert np.all(np.abs(np.asarray(al.y[:3]) - (P <= 0.5).mean(0)) > 0.05)       # not the vote share
-    assert "raw price head" in fig.layout.legend3.title.text and "raw price head > 0" in al.hovertemplate
+    assert "raw price head" in _lt(fig, "legend3") and "raw price head > 0" in al.hovertemplate
     sub = fig.layout.title.text
     assert (f"same sign on all 3 horizons: {cb['delta_dir_align_all']:.1%} "
             f"({cb['delta_dir_align_indep_all']:.1%} if independent)") in sub
@@ -495,7 +513,7 @@ def test_served_delta_ordering_is_na_not_100_percent_when_beta_is_0():
     A = np.column_stack([raw[h] for h in H])
     np.testing.assert_allclose(rawbar.y, magnitude_ordering(A))
     assert rawbar.offset + rawbar.width <= served.offset + 1e-9
-    note = fig.layout.legend4.title.text
+    note = _lt(fig, "legend4")
     assert "beta = 0 on h0, h1, h2" in note and "different factor" not in note
     sub = fig.layout.title.text
     assert "100.0%" not in sub and "magnitude_coherent: n/a" not in sub
@@ -519,9 +537,9 @@ def test_without_raw_heads_every_served_statistic_is_na_at_beta_0():
     assert not np.isfinite(np.asarray(_one(fig, 2, 2, "deltas as given").y, float)).any()
     sub = fig.layout.title.text
     assert "same sign on all 3 horizons: n/a (beta = 0: served delta is 0)" in sub
-    assert "pass raw_delta" in fig.layout.legend4.title.text
+    assert "pass raw_delta" in _lt(fig, "legend4")
     sign_head = _panel_heading(fig, "Direction head and price head give the same sign")
-    assert "beta = 0 on h0, h1, h2" in sign_head and "pass raw_delta" in sign_head
+    assert "beta = 0 on h0, h1, h2" in _flat(sign_head) and "pass raw_delta" in _flat(sign_head)
     assert "nan%" not in fig.to_json()
 
 
@@ -582,7 +600,7 @@ def test_positive_betas_keep_measured_served_statistics_and_name_the_betas():
     assert not _na_marks(fig, 2, 1) and not _na_marks(fig, 2, 2)
     D = np.column_stack([fr.delta[h] for h in H])
     np.testing.assert_allclose(_one(fig, 2, 2, "served deltas (shrunk)").y, magnitude_ordering(D))
-    assert "beta h0 0.21 / h1 0.023 / h2 0.25" in fig.layout.legend4.title.text     # read off served / raw
+    assert "beta h0 0.21 / h1 0.023 / h2 0.25" in _lt(fig, "legend4")     # read off served / raw
     # a positive beta keeps the sign: raw and served sign checks agree, and equal the report's
     cb = coherence_block(fr, raw)
     np.testing.assert_allclose(_one(fig, 2, 1, "share of bars").y, _one(_coh(fr), 2, 1, "share of bars").y)
@@ -597,12 +615,12 @@ def test_positive_betas_keep_measured_served_statistics_and_name_the_betas():
     assert "n/a" not in sub
     # the betas given (or carried by the frame) win over the ones read off the frame
     fig2 = _coh(fr, raw_delta=raw, delta_scale={"h0": 0.2, "h1": 0.02, "h2": 0.3})
-    assert "beta h0 0.2 / h1 0.02 / h2 0.3" in fig2.layout.legend4.title.text
+    assert "beta h0 0.2 / h1 0.02 / h2 0.3" in _lt(fig2, "legend4")
 
 
 def _note(fig, legend):
-    """The grey note under a panel's legend-title heading."""
-    return fig.layout[legend].title.text.split("<br>", 1)[1]
+    """The grey note under a panel's legend-title heading (its lines joined)."""
+    return _lt(fig, legend).split("</b> ", 1)[1]
 
 
 @pytest.mark.parametrize("betas, want", [
@@ -648,14 +666,12 @@ def test_legend_shows_no_key_for_a_series_with_nothing_drawn():
     """beta = 0 everywhere: the served bars are all n/a, so their swatch leaves the |delta| legend (the n/a
     labels stay); without raw heads the sign panel draws nothing, so its keys go too and its heading, still
     level with the row's other headings, says to pass raw_delta. beta > 0 keeps every key."""
-    from neural_trade.visualization.analytics_confidence import KEY_ROW_PX
-
     fr, raw = _shrunk((0.0, 0.0, 0.0))
     fig = _coh(fr, raw_delta=raw)
     keys = {(lg, name) for lg, name, _, _ in _shown_keys(fig)}
     assert ("legend4", "raw price heads") in keys and ("legend4", "realised |y|") in keys
     assert ("legend4", "served deltas (shrunk)") not in keys and len(_na_marks(fig, 2, 2)) == 3
-    assert {("legend3", "same sign"), ("legend3", "if independent")} <= keys
+    assert ("legend3", "if independent") in keys and ("legend3", "same sign") not in keys
 
     bare = _coh(fr)
     keys = {(lg, name) for lg, name, _, _ in _shown_keys(bare)}
@@ -663,16 +679,17 @@ def test_legend_shows_no_key_for_a_series_with_nothing_drawn():
     assert ("legend4", "deltas as given") not in keys and ("legend4", "realised |y|") in keys
     assert "legend3" not in bare.layout.to_plotly_json()          # no key: plotly would drop the legend's title
     head = _panel_heading(bare, "Direction head and price head give the same sign")
-    assert "sign n/a" in head and "pass raw_delta" in head
+    assert "sign n/a" in _flat(head) and "pass raw_delta" in _flat(head)
     ann = next(a for a in bare.layout.annotations if a.text == head)
     sp = bare.get_subplot(2, 1)
     plot_h = bare.layout.height - bare.layout.margin.t - bare.layout.margin.b
-    assert ann.y == pytest.approx(sp.yaxis.domain[1] + (4 + KEY_ROW_PX) / plot_h)
+    # level with its row's legend headings: its top where theirs is (tops aligned, NT-020), above the panel
+    assert ann.y > sp.yaxis.domain[1] + 4 / plot_h
     assert len(_na_marks(bare, 2, 1)) == 4
 
     pos, raw_p = _shrunk((0.21, 0.023, 0.25))
     keys = {(lg, name) for lg, name, _, _ in _shown_keys(_coh(pos, raw_delta=raw_p))}
-    assert {("legend3", "same sign"), ("legend3", "if independent"), ("legend4", "raw price heads"),
+    assert {("legend3", "if independent"), ("legend4", "raw price heads"),
             ("legend4", "served deltas (shrunk)"), ("legend4", "realised |y|")} <= keys
 
 
@@ -681,15 +698,37 @@ def test_partial_beta_0_without_raw_heads_sign_note_says_pass_raw_delta():
     fig = _coh(fr)
     note = _note(fig, "legend3")
     assert "n/a on h2 (beta = 0)" in note and "pass raw_delta" in note
-    assert {("legend3", "same sign"), ("legend3", "if independent")} <= {(lg, n) for lg, n, _, _ in _shown_keys(fig)}
+    assert ("legend3", "if independent") in {(lg, n) for lg, n, _, _ in _shown_keys(fig)}
 
 
-def test_the_frame_extras_are_read_by_the_reports_own_helpers():
-    """No private copy of evaluation.report's frame helpers: the figure resolves the raw heads as evaluate()."""
+def test_the_frame_extras_are_read_by_the_reports_own_helpers(monkeypatch, viz_frame, viz_config):
+    """No private copy of evaluation.report's frame helpers: every analytics figure and table resolves the raw
+    heads through analytics_common.resolve_raw_heads, which calls evaluate()'s own resolve_raw (NT-020)."""
     from neural_trade.evaluation import report
+    from neural_trade.visualization import analytics_common as AK
     from neural_trade.visualization import analytics_confidence as AC
+    from neural_trade.visualization import analytics_delta as ADL
+    from neural_trade.visualization import analytics_direction as ADR
+    from neural_trade.visualization import analytics_tables as AT
+    from neural_trade.visualization import analytics_variance as AV
 
-    assert AC._frame_extra is report._frame_extra and AC._resolve_raw is report._resolve_raw
+    for mod in (AC, ADL, ADR, AV):
+        assert mod.resolve_raw_heads is AK.resolve_raw_heads
+    for mod in (AC, ADL, ADR, AV, AT, AK):
+        assert getattr(mod, "resolve_raw", report.resolve_raw) is report.resolve_raw
+    calls = []
+    real = report.resolve_raw
+    monkeypatch.setattr(report, "resolve_raw", lambda *a: calls.append(1) or real(*a))
+    for build in (lambda: AC.coherence_analytics_figure(viz_frame, viz_config, n_boot=0),
+                  lambda: ADL.delta_analytics_figure(viz_frame, viz_config),
+                  lambda: ADR.direction_analytics_figure(viz_frame, viz_config),
+                  lambda: AV.variance_analytics_figure(viz_frame, viz_config),
+                  lambda: AT.delta_quality_table(viz_frame, viz_config),
+                  lambda: AT.alignment_table(viz_frame, viz_config),
+                  lambda: AT.magnitude_ordering_table(viz_frame)):
+        before = len(calls)
+        build()
+        assert len(calls) > before
 
 
 def test_positive_betas_alone_recover_the_raw_heads_as_evaluate_does(viz_config):
@@ -795,7 +834,7 @@ def test_selective_accuracy_keys_are_the_horizon_lines(viz_frame, viz_config):
     noskill = next(t for n, t in keys.items() if n.startswith("no skill"))
     assert noskill.line.color == T.NEUTRAL and noskill.line.width < keys["h0"].line.width
     assert not [n for n in keys if "accuracy" in n]                    # no separate grey "accuracy" key
-    assert "most decided x%" in fig.layout.legend2.title.text and "95% CI" in fig.layout.legend2.title.text
+    assert "most decided x%" in _lt(fig, "legend2") and "95% CI" in _lt(fig, "legend2")
     # the majority values sit in the row's titles
     assert "vs always" in _title(fig, 2, 1)
 
@@ -803,16 +842,16 @@ def test_selective_accuracy_keys_are_the_horizon_lines(viz_frame, viz_config):
 def test_coherence_bar_keys_and_wording(viz_frame, viz_config):
     fig = _coh(viz_frame, viz_config, raw_delta=viz_frame.delta)
     assert _one(fig, 1, 2, "share of bars").showlegend is False
-    assert "light = unanimous UUU / DDD" in fig.layout.legend.title.text
+    assert "light = unanimous UUU / DDD" in _lt(fig, "legend")
     assert _one(fig, 2, 1, "share of bars").showlegend is False
-    key = [t for t in fig.select_traces(row=2, col=1) if t.name == "same sign"]
-    assert len(key) == 1 and key[0].marker.color == T.INK_2 and key[0].showlegend is not False
-    assert "Does |delta| grow with the horizon?" in fig.layout.legend4.title.text
+    # no swatch for the sign bars: each bar has its horizon's colour, so one swatch would match one bar (NT-020)
+    assert not [t for t in fig.select_traces(row=2, col=1) if t.name == "same sign"]
+    assert "Does |delta| grow with the horizon?" in _lt(fig, "legend4")
     sub = fig.layout.title.text
     assert "realised moves |y|" in sub and "unordered outputs" not in sub
     # one n_eff convention across both figures: N // steps, as the evaluation report counts it
     n, steps = len(viz_frame), max(viz_frame.horizon_steps)
-    note = [a.text for a in fig.layout.annotations if "n_eff" in a.text]
+    note = [_flat(a.text) for a in fig.layout.annotations if "n_eff" in a.text]
     assert len(note) == 1 and f"n_eff = N / {steps} = {n // steps:,})" in note[0]
     assert f"{n // steps:,}" in _conf(viz_frame, viz_config).layout.title.text
 
@@ -827,7 +866,7 @@ def test_vote_lines_are_the_ones_signalframe_applies(viz_frame, viz_config, monk
     p = sf.p
     assert np.array_equal(sf.consensus, np.sign((p > up).sum(1) - (p < dn).sum(1)))
     fig = _coh(viz_frame, viz_config)
-    assert f"P(up) &gt; {up:g} or &lt; {dn:g}" in fig.layout.legend5.title.text
+    assert f"P(up) &gt; {up:g} or &lt; {dn:g}" in _lt(fig, "legend5")
     monkeypatch.setattr(signals, "VOTE_UP", 0.6, raising=False)
     monkeypatch.setattr(signals, "VOTE_DOWN", 0.4, raising=False)
     assert _vote_lines() == (0.6, 0.4)                                 # module constants win when defined

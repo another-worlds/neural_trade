@@ -1,0 +1,22 @@
+23 blocks, 200 markets each
+calibrated_quantile: 486 trades a block
+  Z1 rank by return       at  0 bps: false alarms 9.7% [8.1%, 11.6%] (an honest comparison 5.0%); at 1%: 2.9%, at 2.5%: 5.4%; among the 5% worst: 9.6%; mean rank 51.3; above 5% in 18 of 23 blocks   needs a repair
+  Z2 rank by Sharpe ratio at  0 bps: false alarms 5.3% [4.2%, 6.4%] (an honest comparison 5.0%); at 1%: 0.8%, at 2.5%: 1.9%; among the 5% worst: 5.0%; mean rank 51.4; above 5% in 12 of 23 blocks   no error of a size that matters
+  -- rank by return       at 10 bps: false alarms 5.2% [3.7%, 7.0%] (an honest comparison 5.0%); at 1%: 1.0%, at 2.5%: 2.0%; among the 5% worst: 6.1%; mean rank 49.1; above 5% in 8 of 23 blocks   
+  -- rank by Sharpe ratio at 10 bps: false alarms 80.0% [69.5%, 89.1%] (an honest comparison 5.0%); at 1%: 59.2%, at 2.5%: 69.3%; among the 5% worst: 0.0%; mean rank 95.7; above 5% in 23 of 23 blocks   
+  the guard-rail: mean rank by return over five blocks at least 50: 54%, 60: 29%, 75: 5%, 80: 2%, 90: 0% of the strategies without skill pass
+  an edge per trade is noticed (random trades / the same trades on random markets): 0 bps 10% / 5%; 0.25 bps 15% / 9%; 0.5 bps 21% / 14%; 1 bps 37% / 28%; 2 bps 70% / 61%; 4 bps 96% / 94%
+vol_target: 60 trades a block
+  Z3 rank by return       at  0 bps: false alarms 6.3% [5.0%, 7.5%] (an honest comparison 5.0%); at 1%: 2.0%, at 2.5%: 3.2%; among the 5% worst: 7.2%; mean rank 50.9; above 5% in 13 of 23 blocks   no error of a size that matters
+  Z4 rank by Sharpe ratio at  0 bps: false alarms 7.2% [5.8%, 8.5%] (an honest comparison 5.0%); at 1%: 2.5%, at 2.5%: 3.8%; among the 5% worst: 8.1%; mean rank 50.7; above 5% in 17 of 23 blocks   no error of a size that matters
+  -- rank by return       at 10 bps: false alarms 6.0% [4.8%, 7.3%] (an honest comparison 5.0%); at 1%: 1.9%, at 2.5%: 3.1%; among the 5% worst: 7.4%; mean rank 50.1; above 5% in 13 of 23 blocks   
+  -- rank by Sharpe ratio at 10 bps: false alarms 5.9% [4.8%, 7.0%] (an honest comparison 5.0%); at 1%: 1.8%, at 2.5%: 3.3%; among the 5% worst: 10.2%; mean rank 47.2; above 5% in 13 of 23 blocks   
+  the guard-rail: mean rank by return over five blocks at least 50: 53%, 60: 26%, 75: 4%, 80: 1%, 90: 0% of the strategies without skill pass
+  an edge per trade is noticed (random trades / the same trades on random markets): 0 bps 6% / 5%; 0.25 bps 8% / 6%; 0.5 bps 10% / 6%; 1 bps 16% / 7%; 2 bps 32% / 9%; 4 bps 63% / 13%
+vol_regime_long: 50 trades a block
+  -- rank by return       at  0 bps: false alarms 2.6% [1.8%, 3.3%] (an honest comparison 5.0%); at 1%: 0.3%, at 2.5%: 0.7%; among the 5% worst: 3.1%; mean rank 51.2; above 5% in 2 of 23 blocks   
+  -- rank by Sharpe ratio at  0 bps: false alarms 5.5% [4.9%, 6.2%] (an honest comparison 5.0%); at 1%: 0.9%, at 2.5%: 2.0%; among the 5% worst: 6.0%; mean rank 51.0; above 5% in 13 of 23 blocks   
+  -- rank by return       at 10 bps: false alarms 2.7% [2.0%, 3.4%] (an honest comparison 5.0%); at 1%: 0.3%, at 2.5%: 0.7%; among the 5% worst: 2.9%; mean rank 51.5; above 5% in 2 of 23 blocks   
+  -- rank by Sharpe ratio at 10 bps: false alarms 2.2% [1.5%, 3.0%] (an honest comparison 5.0%); at 1%: 0.5%, at 2.5%: 0.8%; among the 5% worst: 14.5%; mean rank 39.0; above 5% in 2 of 23 blocks   
+  the guard-rail: mean rank by return over five blocks at least 50: 54%, 60: 23%, 75: 2%, 80: 1%, 90: 0% of the strategies without skill pass
+  an edge per trade is noticed (random trades / the same trades on random markets): 0 bps 3% / 5%; 0.25 bps 3% / 6%; 0.5 bps 3% / 6%; 1 bps 3% / 7%; 2 bps 4% / 8%; 4 bps 7% / 13%

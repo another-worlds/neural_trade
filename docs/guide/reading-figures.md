@@ -36,7 +36,10 @@ beside it gives each block's bars and label balance. **`matplotlib_splits`** is 
 scikit-learn `TimeSeriesSplit` train and test spans alternating in yellow and green. It does not show the
 purge gaps or the four-way blocks; use `split_overview` for those.
 
-## 01 Train and monitor, and 04 Diagnostics: the training record
+## 01 Train and monitor: the training record
+
+Notebook 01 is these figures' home (D-028); 08 draws the dashboard and the loss terms of the long run while it
+trains, and 09 those of its candidate run.
 
 These read a run's `metrics.jsonl` (the number of values per epoch depends on the model and the enabled terms).
 
@@ -66,18 +69,31 @@ direction metric per horizon with its reference and chance range). It is an HTML
 **`qbox_dashboard_html`**: the HTML block of the physics (T-perp / QBOX) loss terms for the per-epoch
 dashboard; empty when every term is about zero.
 
-## 01 and 04: the heads on a held-out block
+## 04 Diagnostics: the heads on a held-out block
+
+Notebook 04 is these figures' home (D-028); 09 draws the direction, price and variance analytics of its
+candidate run.
 
 All five analytics figures take the served predictions of the out-of-sample block (calibrated P(up), shrunk
 delta, conformal intervals) and draw one column per horizon. Direction numbers use only moves outside the
 `DIR_DEADBAND_BPS` band (5 bps).
+
+**Intervals and volatility regimes (NT-446).** Volatility regimes last for hours to days, far longer than a horizon,
+so an interval built from a short block or lag can be too narrow. NT-446 measured each figure's interval on simulated
+and real BTC blocks and chose by a rule written before the run (`runs/impl_logs/nt-446/interval_rule_study.md`):
+the reliability bars (80-bar clusters) and the decile means (Newey-West) held their size and stay; the variance
+figure's rank-correlation difference now uses NT-127's chunks (at most 10 contiguous chunks of at least 720 samples,
+a Student t on chunks - 1 degrees of freedom; "not resolved" on a block under 1,440 samples). For the correlation
+bands, the skill intervals and the variance figure's RMS, PIT, tail and coverage bands no rule tried held its size on
+both designs: they keep their rules, and the subtitles say they are too narrow when volatility regimes last. Each
+figure's subtitle names its interval method.
 
 **`direction_analytics`**: P(up) split by the realised class; the ROC drawn as *lift over chance* (TPR
 minus FPR, whose area is AUC minus 0.5, so differences of a few hundredths are visible) for the direction
 head and for the price head's Gaussian readout; reliability of raw and calibrated P(up) on 10 equal-count
 bins; a scorecard against a constant 0.5 (n, up-rates, accuracy, MCC, Brier, ECE, sign agreement).
 *Noise:* the ROC sits inside the 95% band a no-skill head stays in; AUC and accuracy use `n / h` effective
-samples; reliability bins carry block-clustered intervals. A curve inside the band is no skill.
+samples; reliability bins carry block-clustered intervals (80-bar clusters). A curve inside the band is no skill.
 
 **`delta_analytics`**: a per-horizon table (served beta; RMSE and MAE of the raw head, the served delta and
 predicting 0; skill against predicting 0 with HAC intervals); every sample, realised against predicted,
@@ -90,8 +106,10 @@ a correlation inside its band is no relationship.
 against the diagonal (a calibrated sigma has RMS error equal to sigma) and against a free baseline, the
 trailing realised volatility; the PIT histogram with the range a calibrated sigma would still show;
 tail rates as a multiple of the Gaussian rate on a log axis; rolling 90% coverage with its chance range;
-rolling interval width. *Noise:* block-bootstrap intervals and the long-run variance of the inside/outside
-indicator. This is where the variance heads and the conformal intervals earn their keep.
+rolling interval width. *Noise:* block-bootstrap and Bartlett intervals (the PIT band one step per bin, from each
+bin's own overlap factor, so wider at the tails, whose hits come in bursts), the long-run variance of the
+inside/outside indicator, and a chunk t interval for the rank-correlation difference against realised volatility.
+This is where the variance heads and the conformal intervals earn their keep.
 
 **`confidence_analytics`**: accuracy by decile of `|P(up) - 0.5|` and of the strategies' variance
 confidence `exp(-var / var_scale)`; selective accuracy (keep only the most decided x%); confusion
@@ -109,7 +127,8 @@ prediction frame, the compact view behind the saved evaluation report.
 ## 04 Diagnostics: calibration
 
 **`reliability`** (`reliability_figure`): raw, calibrated and saved P(up) on equal-count bins against the
-diagonal. *Noise:* a Bartlett (HAC) 95% band per bin with lag equal to the horizon. A horizon in the
+diagonal. *Noise:* a block-clustered 95% band per bin (clusters of max(80, 2 x the horizon) bars), the same
+function as the direction figure's bins; the Bartlett (HAC) band it drew before was too narrow (NT-446). A horizon in the
 "no usable direction signal" state shows the note instead of a calibrated ECE.
 
 **`interval_coverage`** (`coverage_over_time_figure`, returned by the calibration explorer's `figures`):
@@ -121,6 +140,9 @@ The calibration explorer (`CalibrationExplorer`, the widget) refits temperature,
 shrinkage and miscoverage on the calibration block and shows the test result next to the saved pipeline.
 
 ## 02 Backtest and 03 Signals and trades
+
+Notebook 02 is the home of these figures (D-028) on the whole block; 03 draws `trading_dashboard` on a window
+of the block, the only view with holds and stop / target levels, and links to 02 for the per-trade analytics.
 
 **`trading_dashboard`** (`explorer.dashboard`): seven panels on one time axis with one shared hover:
 price with entries and exits (and, on a short view, holds and stop / target levels); P(up) per horizon and
@@ -139,7 +161,10 @@ the random null. Costs default to 0 (D-044), so net equals gross unless a study 
 rank against the null tells skill from chance. **`plotly_trading`** is the registry entry for one `BacktestResult`: price
 with entries and exits, equity (net and gross) and the position held.
 
-## 04 and 07: the learned indicators
+## 07 Discovered indicators: the learned indicators
+
+Notebook 07 is the home of every indicator figure (D-028); 09 draws `indicator_evolution` of its candidate run
+without the applied periods.
 
 **`indicator_evolution`**: base periods per family over the epochs on a log scale, the change of every
 period from its start, and each period's correlation with the validation loss (epoch-to-epoch changes
@@ -254,9 +279,14 @@ trailing-volatility Gaussian `rv_gauss` and a HAR forecast `har`, the last two f
 and whether the model beats each, with the noise test of each gap: a Diebold-Mariano z for the per-sample losses
 (RMSE, MAE, Brier, accuracy, CRPS, NLL; since NT-127 by batch means over at most 10 contiguous chunks of at least
 720 bars of the test block, a t test given as the normal z with its p-value, because volatility regimes outlast any
-short HAC lag; a block under 1,440 bars gets no z) and a paired
-block-bootstrap z for the ranked metrics; |z| < 1.96 is noise, and a report names the tests it was scored with in
-`meta["noise_tests"]`. `h*/direction/auc_unmasked` is the AUC on every
+short HAC lag; a block under 1,440 bars gets no z) and, for the ranked metrics (AUC, MCC, corr, PIT KS, the variance
+rank correlation), since NT-446 a paired delete-a-chunk jackknife z on the same chunks (the 80-bar block bootstrap
+before it rejected a true null too often under persistent volatility; ECE gets none, because the jackknife cannot test
+a sum of absolute values); |z| < 1.96 is noise, a cell that no test could resolve (a block under 1,440 bars, or ECE)
+reads "not resolved" rather than like a win, and a report names the tests it was
+scored with in `meta["noise_tests"]`, so a stored report keeps the name of its own rule. On a short block "noise" is
+weak evidence: an oracle sigma is told apart from a constant one in 0.12 of 1,500-bar blocks and 0.52 of 3,000-bar
+ones (`runs/impl_logs/nt-127/dm_floor_check.md`). `h*/direction/auc_unmasked` is the AUC on every
 bar that moved, without the deadband mask; `baseline_gap/<name>/<h>/<group>/<metric>` in `result.json` is the network
 minus that reference, so for a lower-is-better metric such as CRPS a better network gives a NEGATIVE gap.
 `baseline_margin_z/...` is the noise z of the margin and is positive when the network wins, so for CRPS the gap and

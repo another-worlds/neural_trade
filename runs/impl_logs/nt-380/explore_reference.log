@@ -1,0 +1,105 @@
+# explore_new (reference config, in process)
+# head 8d1109b30443f468a2a2e8f64144982f8f7ddaa7 (the working tree may hold uncommitted edits: see the commit that adds this log)
+# started 2026-12-23 05:13:26
+# cmd C:/Users/Step/miniforge3/envs/nt/python D:/Разобрать/nt/nt_scratch_1223/nt-380/explore_new.py D:/Разобрать/nt/nt_380
+# env {"CUDA_VISIBLE_DEVICES": "-1", "NT_PREFLIGHT_WORKERS": "1", "PYTHONIOENCODING": "utf-8", "PYTHONPATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_380/src", "TF_CPP_MIN_LOG_LEVEL": "2"}
+2026-12-23 05:14:21.281194: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.08887..268.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.1024..2.219)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 112 masked training windows (60 up), |w| 0.9075, b 0.1614
+DIRECTION_SKIP_INIT logistic: h1 fitted on 107 masked training windows (59 up), |w| 1.11, b 0.2463
+DIRECTION_SKIP_INIT logistic: h2 fitted on 113 masked training windows (52 up), |w| 1.342, b -0.169
+base built in 25.3 s
+base grad norms main 80.95 indicator 98.56; base clip obs {'clip.norm_main': 20.000001907348633, 'clip.norm_indicator': 20.0}; loss.total 11.921401977539062
+knob scale value: loss-stage rel change (observable) | gradient-stage rel change (observable); REL_TOL 0.001
+   LAMBDA_POINT           x1      1          loss 0.333 (loss.point_h1) | grad 0.684 (grad.var37) [11.1 s]
+   LAMBDA_POINT           x0.1    0.1        loss 0.333 (loss.point_h1) | grad 0.489 (grad.var36) [12.0 s]
+   LAMBDA_POINT           x0.01   0.01       loss 0.333 (loss.point_h1) | grad 0.0631 (grad.var95) [12.6 s]
+   LAMBDA_POINT           x0.001  0.001      loss 0.333 (loss.point_h1) | grad 0.0025 (grad.var36) [13.0 s]
+   LAMBDA_POINT           x0.0001 0.0001     loss 0.333 (loss.point_h1) | grad 0.000247 (grad.var36) [11.6 s]
+   LAMBDA_POINT           x1e-06  1e-06      loss 0.333 (loss.point_h1) | grad 8.44e-05 (grad.var25) [12.4 s]
+   LAMBDA_LOCAL_TREND     x1      1          loss 0 (None) | grad 0 (None) [9.9 s]
+   LAMBDA_LOCAL_TREND     x0.1    0.1        loss 0 (None) | grad 0 (None) [9.4 s]
+   LAMBDA_LOCAL_TREND     x0.01   0.01       loss 0 (None) | grad 0 (None) [8.1 s]
+   LAMBDA_LOCAL_TREND     x0.001  0.001      loss 0 (None) | grad 0 (None) [9.8 s]
+   LAMBDA_LOCAL_TREND     x0.0001 0.0001     loss 0 (None) | grad 0 (None) [9.6 s]
+   LAMBDA_LOCAL_TREND     x1e-06  1e-06      loss 0 (None) | grad 0 (None) [9.2 s]
+   LAMBDA_GLOBAL_TREND    x1      1          loss 0 (None) | grad 0 (None) [10.0 s]
+   LAMBDA_GLOBAL_TREND    x0.1    0.1        loss 0 (None) | grad 0 (None) [10.0 s]
+   LAMBDA_GLOBAL_TREND    x0.01   0.01       loss 0 (None) | grad 0 (None) [13.4 s]
+   LAMBDA_GLOBAL_TREND    x0.001  0.001      loss 0 (None) | grad 0 (None) [11.1 s]
+   LAMBDA_GLOBAL_TREND    x0.0001 0.0001     loss 0 (None) | grad 0 (None) [9.8 s]
+   LAMBDA_GLOBAL_TREND    x1e-06  1e-06      loss 0 (None) | grad 0 (None) [10.1 s]
+   LAMBDA_EXTENDED_TREND  x1      1          loss 0.333 (loss.extended_h2) | grad 0.993 (grad.var5) [10.7 s]
+   LAMBDA_EXTENDED_TREND  x0.1    0.1        loss 0.333 (loss.extended_h0) | grad 0.878 (grad.var22) [10.9 s]
+   LAMBDA_EXTENDED_TREND  x0.01   0.01       loss 0.333 (loss.extended_h1) | grad 0.1 (grad.var95) [10.7 s]
+   LAMBDA_EXTENDED_TREND  x0.001  0.001      loss 0.333 (loss.extended_h1) | grad 0.00548 (grad.var22) [10.1 s]
+   LAMBDA_EXTENDED_TREND  x0.0001 0.0001     loss 0.333 (loss.extended_h1) | grad 0.0178 (grad.var111) [11.1 s]
+   LAMBDA_EXTENDED_TREND  x1e-06  1e-06      loss 0.332 (loss.extended_h1) | grad 8.97e-05 (grad.var22) [15.7 s]
+   LAMBDA_DIR             x1      1          loss 0.0782 (loss.total) | grad 0.333 (grad.var152) [15.7 s]
+   LAMBDA_DIR             x0.1    0.1        loss 0.00992 (loss.total) | grad 0.333 (grad.var152) [14.7 s]
+   LAMBDA_DIR             x0.01   0.01       loss 0.00102 (loss.total) | grad 0.334 (grad.var152) [15.3 s]
+   LAMBDA_DIR             x0.001  0.001      loss 0.000102 (loss.total) | grad 0.335 (grad.var152) [19.8 s]
+   LAMBDA_DIR             x0.0001 0.0001     loss 1.02e-05 (loss.total) | grad 0.333 (grad.var138) [17.4 s]
+   LAMBDA_DIR             x1e-06  1e-06      loss 9.63e-08 (loss.total) | grad 0.331 (grad.var138) [17.9 s]
+   LAMBDA_VAR             x1      1          loss 0.184 (loss.total) | grad 0.973 (grad.var36) [17.7 s]
+   LAMBDA_VAR             x0.1    0.1        loss 0.0366 (loss.total) | grad 0.787 (grad.var31) [17.7 s]
+   LAMBDA_VAR             x0.01   0.01       loss 0.00406 (loss.total) | grad 0.328 (grad.var47) [16.1 s]
+   LAMBDA_VAR             x0.001  0.001      loss 0.00041 (loss.total) | grad 0.289 (grad.var47) [15.0 s]
+   LAMBDA_VAR             x0.0001 0.0001     loss 4.11e-05 (loss.total) | grad 0.13 (grad.var47) [14.0 s]
+   LAMBDA_VAR             x1e-06  1e-06      loss 4.37e-07 (loss.total) | grad 3.57e-05 (grad.var31) [14.4 s]
+   LAMBDA_NLL_OUTER       x1      1          loss 0.184 (loss.total) | grad 0.973 (grad.var36) [14.5 s]
+   LAMBDA_NLL_OUTER       x0.1    0.1        loss 0.0366 (loss.total) | grad 0.787 (grad.var31) [15.0 s]
+   LAMBDA_NLL_OUTER       x0.01   0.01       loss 0.00406 (loss.total) | grad 0.328 (grad.var47) [16.5 s]
+   LAMBDA_NLL_OUTER       x0.001  0.001      loss 0.00041 (loss.total) | grad 0.289 (grad.var47) [15.3 s]
+   LAMBDA_NLL_OUTER       x0.0001 0.0001     loss 4.11e-05 (loss.total) | grad 0.13 (grad.var47) [13.6 s]
+   LAMBDA_NLL_OUTER       x1e-06  1e-06      loss 4.37e-07 (loss.total) | grad 3.57e-05 (grad.var31) [13.9 s]
+   LAMBDA_DIR_OUTER       x1      1          loss 0.0782 (loss.total) | grad 0.333 (grad.var152) [13.6 s]
+   LAMBDA_DIR_OUTER       x0.1    0.1        loss 0.00992 (loss.total) | grad 0.333 (grad.var152) [13.1 s]
+   LAMBDA_DIR_OUTER       x0.01   0.01       loss 0.00102 (loss.total) | grad 0.334 (grad.var152) [13.3 s]
+   LAMBDA_DIR_OUTER       x0.001  0.001      loss 0.000102 (loss.total) | grad 0.335 (grad.var152) [13.4 s]
+   LAMBDA_DIR_OUTER       x0.0001 0.0001     loss 1.02e-05 (loss.total) | grad 0.333 (grad.var138) [12.8 s]
+   LAMBDA_DIR_OUTER       x1e-06  1e-06      loss 9.63e-08 (loss.total) | grad 0.331 (grad.var138) [14.0 s]
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.08887..268.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.1024..2.219)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 112 masked training windows (60 up), |w| 0.9075, b 0.1614
+DIRECTION_SKIP_INIT logistic: h1 fitted on 107 masked training windows (59 up), |w| 1.11, b 0.2463
+DIRECTION_SKIP_INIT logistic: h2 fitted on 113 masked training windows (52 up), |w| 1.342, b -0.169
+== reference: 58.1 s, findings []
+   GRAD_CLIP_NORM         effect       gradient_clip    moved_to=30.0 escalated_to=None escalated=None 10.221 s clip.norm_indicator 20.0 -> 30.0
+   LAMBDA_VAR             effect       loss             moved_to=1.5 escalated_to=None escalated=None 1.037 s loss.total 11.921401977539062 -> 14.610021591186523
+   LAMBDA_NLL_OUTER       effect       loss             moved_to=1.5 escalated_to=None escalated=None 1.184 s loss.total 11.921401977539062 -> 14.610021591186523
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.08887..268.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.1024..2.219)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 112 masked training windows (60 up), |w| 0.9075, b 0.1614
+DIRECTION_SKIP_INIT logistic: h1 fitted on 107 masked training windows (59 up), |w| 1.11, b 0.2463
+DIRECTION_SKIP_INIT logistic: h2 fitted on 113 masked training windows (52 up), |w| 1.342, b -0.169
+== LAMBDA_VAR 1e-4: 78.6 s, findings []
+   LAMBDA_VAR             effect       gradient         moved_to=0.00015000000000000001 escalated_to=None escalated=None 23.617 s grad.var47 0.00019237399101257324 -> 0.00022120773792266846
+   LAMBDA_NLL_OUTER       effect       gradient         moved_to=1.5 escalated_to=None escalated=None 11.053 s grad.var47 0.00019237399101257324 -> 0.00022120773792266846
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.08887..268.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.1024..2.219)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 112 masked training windows (60 up), |w| 0.9075, b 0.1614
+DIRECTION_SKIP_INIT logistic: h1 fitted on 107 masked training windows (59 up), |w| 1.11, b 0.2463
+DIRECTION_SKIP_INIT logistic: h2 fitted on 113 masked training windows (52 up), |w| 1.342, b -0.169
+== LAMBDA_VAR 1e-6: 79.9 s, findings []
+   LAMBDA_VAR             effect       loss             moved_to=1.5e-06 escalated_to=0.0015 escalated=None 21.089 s loss.total 6.5441670417785645 -> 6.55222749710083
+   LAMBDA_NLL_OUTER       effect       loss             moved_to=1.5 escalated_to=1500.0 escalated=None 11.4 s loss.total 6.5441670417785645 -> 6.55222749710083
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.08887..268.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.1024..2.219)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 112 masked training windows (60 up), |w| 0.9075, b 0.1614
+DIRECTION_SKIP_INIT logistic: h1 fitted on 107 masked training windows (59 up), |w| 1.11, b 0.2463
+DIRECTION_SKIP_INIT logistic: h2 fitted on 113 masked training windows (52 up), |w| 1.342, b -0.169
+== LAMBDA_NLL_OUTER 1e-6: 69.4 s, findings []
+   LAMBDA_NLL_OUTER       effect       loss             moved_to=1.5e-06 escalated_to=0.0015 escalated=None 18.22 s loss.total 6.5441670417785645 -> 6.55222749710083
+   LAMBDA_VAR             effect       loss             moved_to=1.5 escalated_to=1500.0 escalated=None 11.687 s loss.total 6.5441670417785645 -> 6.55222749710083
+TRUNK_INPUT_NORM: statistics of 82 channels from 128 training windows (std 0.08887..268.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 128 training windows (std 0.1024..2.219)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 112 masked training windows (60 up), |w| 0.9075, b 0.1614
+DIRECTION_SKIP_INIT logistic: h1 fitted on 107 masked training windows (59 up), |w| 1.11, b 0.2463
+DIRECTION_SKIP_INIT logistic: h2 fitted on 113 masked training windows (52 up), |w| 1.342, b -0.169
+== GRAD_CLIP_NORM 0: 51.5 s, findings []
+   GRAD_CLIP_NORM         effect       gradient_clip    moved_to=1.0 escalated_to=None escalated=None 14.314 s clip.norm_indicator 4.0 -> 1.0
+{"done": true}
+
+# exit 0 at 2026-12-23 05:31:51 after 1105 s

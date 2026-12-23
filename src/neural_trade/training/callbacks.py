@@ -368,6 +368,118 @@ def _fired(count) -> bool:
     return c is not None and (not np.isfinite(c) or c > 0.0)
 
 
+#: NT-481: every validation mask counter (``val_masked_<term>``, losses.functions.mask_term_names). One that fired means
+#: the epoch's validation pass replaced a non-finite value (a head by its fallback, a term or the total by 0), so its
+#: val_loss is not the loss of the model's own forecasts and can read low. Healthy runs log 0 for all of them: none
+#: fired in any of the 368 stored runs that log them (runs/impl_logs/nt-481/masked_epochs.txt).
+VALIDATION_MASKS = ("val_masked_",)
+
+
+def masked_validation(logs) -> dict:
+    """The validation mask counters that fired in one epoch's logs (NT-481): ``{name: logged value}``, empty for an
+    epoch whose validation pass masked nothing."""
+    return {k: v for k, v in (logs or {}).items() if str(k).startswith(VALIDATION_MASKS) and _fired(v)}
+
+
+def masked_validation_epochs(history) -> list:
+    """The 1-based epochs of a Keras ``History`` whose validation pass masked a value (NT-481, :func:`masked_validation`
+    on each epoch's logged counters)."""
+    hist = getattr(history, "history", None) or {}
+    keys = [k for k in hist if str(k).startswith(VALIDATION_MASKS)]
+    n = max((len(hist[k] or []) for k in hist), default=0)
+    return [e + 1 for e in range(n) if any(e < len(hist[k] or []) and _fired(hist[k][e]) for k in keys)]
+
+
+def _masked_text(masked) -> str:
+    return ", ".join(f"{k} = {_log_value(v):g}" for k, v in sorted(masked.items()))
+
+
+class MaskAwareEarlyStopping(callbacks.EarlyStopping):
+    """``EarlyStopping`` on val_loss for which an epoch whose validation pass masked a value is not eligible (NT-481).
+
+    Such an epoch's val_loss reads as NaN to the stopper (:meth:`get_monitor_value`): it never becomes the best epoch,
+    and patience counts it as "no improvement", as ``ProperScores`` already makes ``proper_scores`` do. An epoch
+    without a mask (:func:`masked_validation`) passes through unchanged, so a run without a masked validation epoch
+    stops, keeps and restores exactly what Keras's EarlyStopping does.
+
+    When no epoch of the fit is eligible, it falls back to today's rule: the epoch with the lowest val_loss is the best
+    one (kept, and restored when the stopper ends the run), and :attr:`fallback` is True. The trainer logs that and
+    records it in status.json and artifacts/meta.json. :attr:`masked_epochs` lists the 0-based epochs it refused. The
+    extra weight copies are made only on masked epochs while no epoch is eligible; nothing runs per step (D-018).
+    """
+
+    def on_train_begin(self, logs=None):
+        super().on_train_begin(logs)
+        self.masked_epochs = []
+        self.fallback = False
+        self._lowest_masked = (np.Inf, None, None)   # (val_loss, epoch, weights) while no epoch is eligible, else None
+
+    def get_monitor_value(self, logs):
+        value = super().get_monitor_value(logs)
+        return float("nan") if value is not None and masked_validation(logs) else value
+
+    def on_epoch_end(self, epoch, logs=None):
+        masked = masked_validation(logs)
+        if masked:
+            self.masked_epochs.append(epoch)
+            raw = _log_value((logs or {}).get(self.monitor))
+            logger.warning("Epoch %d: the validation pass masked non-finite values (%s), so its %s %s is not eligible to "
+                           "be served or checkpointed (NT-481)", epoch + 1, _masked_text(masked), self.monitor,
+                           "n/a" if raw is None else f"{raw:.6g}")
+            low = self._lowest_masked
+            if low is not None and raw is not None and self.monitor_op(raw - self.min_delta, low[0]):
+                self._lowest_masked = (raw, epoch, self.model.get_weights() if self.restore_best_weights else None)
+        best_before = self.best
+        super().on_epoch_end(epoch, logs)
+        if self.best != best_before:              # Keras took this epoch as its best, so an epoch is eligible
+            self._lowest_masked = None
+        elif self.stopped_epoch == epoch > 0:     # it stopped the run with no eligible epoch: serve the lowest one
+            self._fall_back(restore=True)
+
+    def on_train_end(self, logs=None):
+        self._fall_back(restore=False)            # the trainer restores best_weights when the stopper did not stop
+        super().on_train_end(logs)
+
+    def _fall_back(self, *, restore: bool):
+        low, self._lowest_masked = self._lowest_masked, None
+        if low is None or low[1] is None:         # an eligible epoch exists, or no epoch had a val_loss at all
+            return
+        self.fallback = True
+        self.best, self.best_epoch = low[0], low[1]
+        logger.warning("No epoch's validation pass was free of masked values: falling back to the lowest %s, epoch %d "
+                       "(%.6g), a masked epoch (NT-481)", self.monitor, low[1] + 1, low[0])
+        if self.restore_best_weights:
+            self.best_weights = low[2]
+            if restore:
+                self.model.set_weights(low[2])
+
+
+class MaskAwareModelCheckpoint(callbacks.ModelCheckpoint):
+    """``ModelCheckpoint(save_best_only=True)`` on val_loss that does not save an epoch whose validation pass masked a
+    value (NT-481), as :class:`MaskAwareEarlyStopping` does not serve one.
+
+    Until the first eligible epoch it saves by today's rule (the lowest val_loss so far), so a run in which every
+    epoch is masked still leaves the epoch the stopper falls back to. The first eligible epoch is saved whatever a
+    masked epoch read before it, and from then on only eligible epochs compete. A run without a masked validation
+    epoch saves exactly what Keras's ModelCheckpoint saves."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self._initial_best = self.best
+        self._eligible = False
+
+    def _save_model(self, epoch, batch, logs):
+        if batch is None and self.save_best_only:
+            if masked_validation(logs):
+                if self._eligible:            # NaN never improves the best: not saved
+                    logs = dict(logs or {}, **{self.monitor: float("nan")})
+            elif not self._eligible:
+                current = _log_value((logs or {}).get(self.monitor))
+                if current is not None and self.monitor_op(current, self._initial_best):
+                    self._eligible, self.best = True, self._initial_best   # forget the masked epochs' saves
+        return super()._save_model(epoch, batch, logs)
+
+
 class ProperScores(callbacks.Callback):
     """Writes ``val_proper_scores`` into each epoch's logs (NT-103, D-053), for ``EPOCH_SELECT_METRIC: proper_scores``:
 
@@ -452,14 +564,21 @@ def build_early_stopping(config, context):
     Keras 2.10 puts those weights back only when this callback stops training itself. When the run
     reaches EPOCHS (or is stopped from the notebook) ``train_and_evaluate`` restores them after
     ``fit`` (trainer._serve_best_weights), so the evaluated and bundled model is always the
-    best epoch by that metric.
+    best epoch by that metric, among the epochs whose validation pass masked nothing (NT-481): on val_loss the
+    stopper is :class:`MaskAwareEarlyStopping`; ``proper_scores`` already scores such an epoch NaN.
     """
+    if epoch_select_key(config) == "val_loss":
+        return MaskAwareEarlyStopping(patience=config.EARLY, restore_best_weights=True, monitor="val_loss")
     return callbacks.EarlyStopping(patience=config.EARLY, restore_best_weights=True, **_selection(config))
 
 
 @Callbacks.register(name="model_checkpoint", tags=["persistence", "default"])
 def build_model_checkpoint(config, context):
-    """Best weights by the selection metric (val_loss by default; ``Config.EPOCH_SELECT_METRIC``) to MODEL_PATH."""
+    """Best weights by the selection metric (val_loss by default; ``Config.EPOCH_SELECT_METRIC``) to MODEL_PATH, among
+    the epochs whose validation pass masked nothing (NT-481: :class:`MaskAwareModelCheckpoint` on val_loss)."""
+    if epoch_select_key(config) == "val_loss":
+        return MaskAwareModelCheckpoint(config.MODEL_PATH, save_best_only=True, save_weights_only=True,
+                                        monitor="val_loss")
     return callbacks.ModelCheckpoint(config.MODEL_PATH, save_best_only=True, save_weights_only=True,
                                      **_selection(config))
 

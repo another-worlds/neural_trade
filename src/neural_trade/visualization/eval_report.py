@@ -45,7 +45,7 @@ def eval_report_figure(data, config, **_):
             lo, hi = frame.intervals[h]
             cov = float(np.mean((frame.y[:, i] >= lo) & (frame.y[:, i] <= hi)))
             fig.add_trace(go.Bar(x=[h], y=[cov], name=f"{h} coverage", marker=dict(color=c)), row=1, col=3)
-    fig.add_trace(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(dash="dot"), name="ideal"), row=1, col=1)
-    fig.add_hline(y=0.9, line_dash="dot", row=1, col=3)
+    fig.add_trace(go.Scatter(x=[0, 1], y=[0, 1], mode="lines", line=dict(color=T.NEUTRAL, dash=T.REF_DASH), name="ideal"), row=1, col=1)
+    fig.add_hline(y=0.9, line_dash=T.REF_DASH, line_color=T.NEUTRAL, row=1, col=3)
     fig.update_layout(height=420, barmode="overlay", title=f"Evaluation - {frame.split} split")
     return fig

@@ -212,6 +212,53 @@ def test_heavy_files_never_count_as_missing(cre, repo, capsys):
     assert cre.main(["--repo", str(repo)]) == 0
 
 
+# a seed ensemble's record (NT-315): experiments/ensemble.py writes it under <store>/scenarios/<s>/ensembles/<id>/
+ENS = "ens-hygiene__f-7__k3-fef257c2-ea9dd3"
+ENS_DIR = f"runs/experiments/ens/store/scenarios/ens_s/ensembles/{ENS}"
+ENS_LIGHT = ("ensemble.json", "result.json", "eval_report_dev.json", "eval_report_dev.md",
+             "calibration/pipeline_meta.json", "calibration/temperature_params.json",
+             "calibration/online_calibrator.json")
+ENS_HEAVY = ("predictions_oos.npz", "predictions_cal.npz", "calibration/conformal_h0.joblib")
+
+
+def test_a_cited_ensemble_record_with_untracked_light_files_fails_and_the_list_stages_them(cre, repo, capsys):
+    """NT-478 (3): an ensemble id resolves to its record directories, the first attempt and a retry (``-r2``, also
+    the form it is cited in); their light files must be tracked, and the heavy ones never count."""
+    _write(repo, "runs/experiments/ens/REPORT.md", f"The ensemble `{ENS}-r2` gains +0.016 in h1 AUC.\n")
+    light = []
+    for d in (ENS_DIR, f"{ENS_DIR}-r2"):
+        light += [_write(repo, f"{d}/{name}") for name in ENS_LIGHT]
+        for name in ENS_HEAVY:
+            _write(repo, f"{d}/{name}")
+    assert cre.main(["--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL {ENS} (cited in runs/experiments/ens/REPORT.md)\n" in out
+    for rel in light:
+        assert f"  untracked {rel}\n" in out
+    assert not any(name in out for name in ENS_HEAVY)
+    assert cre.main(["--repo", str(repo), "--list-untracked"]) == 0
+    assert capsys.readouterr().out.splitlines() == sorted(light)
+    _git(repo, "add", "runs/experiments/ens/REPORT.md", *light)
+    _git(repo, "commit", "-q", "-m", "ensemble")
+    assert cre.main(["--repo", str(repo)]) == 0
+    assert capsys.readouterr().out.splitlines() == ["check_run_evidence: 1 cited run id in 1 file, all tracked"]
+
+
+def test_a_cited_ensemble_record_needs_its_ensemble_and_result_files_in_git(cre, repo, capsys):
+    """An ensemble record has no config.yaml or meta.json: ensemble.json and result.json are what it must track."""
+    _write(repo, "docs/STATUS.md", f"- the ensemble {ENS}: done\n")
+    _git(repo, "add", "docs/STATUS.md", _write(repo, f"{ENS_DIR}/result.json"))
+    _git(repo, "commit", "-q", "-m", "half a record")
+    assert cre.main(["--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL {ENS} (cited in docs/STATUS.md)\n  absent    {ENS_DIR}/ensemble.json\n" in out
+    assert "config.yaml" not in out and "meta.json" not in out and f"{ENS_DIR}/result.json" not in out
+    assert cre.CITATION.findall(f"tokens-{ENS[4:]} or ({ENS}) or {ENS}x") == [ENS]
+    grid = "hygiene__LEARNING_RATE-0.0005__LAMBDA_VOL-0.1__BATCH_SIZE-256-ab"       # a grid point: "__", 64 characters
+    assert len(grid) == 64
+    assert cre.CITATION.findall(f"see {ENS.replace('hygiene', grid)}.") == [ENS.replace("hygiene", grid)]
+
+
 def test_a_directory_outside_any_git_work_tree_exits_2(cre, git_env, capsys):
     plain = git_env / "plain"
     plain.mkdir()
@@ -219,9 +266,14 @@ def test_a_directory_outside_any_git_work_tree_exits_2(cre, git_env, capsys):
     assert "not in a git work tree" in capsys.readouterr().err
 
 
-def _external(root: Path, *ids: str) -> str:
-    return _write(root, "runs/EXTERNAL_RUNS.md", "| run id | where |\n|---|---|\n"
-                  + "".join(f"| {i} | cloud |\n" for i in ids))
+def _external(root: Path, *ids: str, prose: str = "", tracked: bool = True) -> str:
+    """runs/EXTERNAL_RUNS.md declaring ``ids`` in its table's first column, after ``prose``; staged unless not
+    ``tracked`` (only a tracked file counts, NT-161)."""
+    rel = _write(root, "runs/EXTERNAL_RUNS.md", prose + "| run id | where |\n|---|---|\n"
+                 + "".join(f"| {i} | cloud |\n" for i in ids))
+    if tracked:
+        _git(root, "add", rel)
+    return rel
 
 
 def test_a_listed_external_id_without_a_directory_passes_and_is_counted(cre, repo, capsys):
@@ -255,6 +307,44 @@ def test_a_listed_id_with_a_directory_is_checked_normally(cre, repo, capsys):
     assert f"FAIL {RUN}" in out
     assert f"  untracked runs/{RUN}/config.yaml\n" in out
     assert "external" not in out
+
+
+def test_an_id_in_the_prose_or_another_column_of_external_runs_declares_nothing(cre, repo, capsys):
+    """NT-161 (1): only the first column of the table declares."""
+    other = "20250101T040506Z-abc1234-0a0b0c0d"
+    _write(repo, "docs/STATUS.md", f"Remote runs {GONE} and {other}.\n")
+    _write(repo, "runs/EXTERNAL_RUNS.md", f"# External runs\n\nNot {GONE}: this is prose.\n\n"
+           f"| run id | where | citing record |\n|---|---|---|\n| `{other}` | cloud | mentions {GONE} |\n")
+    _git(repo, "add", "runs/EXTERNAL_RUNS.md")
+    assert cre.declared_ids(repo / "runs" / "EXTERNAL_RUNS.md") == {other}   # a backquoted first cell counts
+    assert cre.main(["--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL {GONE} (cited in docs/STATUS.md)" in out and f"FAIL {other}" not in out
+    assert out.splitlines()[-1].endswith("1 external); stage a run's light files with --list-untracked")
+
+
+def test_an_untracked_external_runs_file_is_reported_and_not_used(cre, repo, capsys):
+    """NT-161 (2): an untracked copy would whitelist here and not in CI."""
+    _write(repo, "docs/STATUS.md", f"Remote run {GONE}.\n")
+    _external(repo, GONE, tracked=False)
+    assert cre.main(["--repo", str(repo)]) == 1
+    out = capsys.readouterr().out.splitlines()
+    assert f"FAIL {GONE} (cited in docs/STATUS.md)" in out
+    assert out[-2].startswith("NOTE runs/EXTERNAL_RUNS.md is not tracked by git: its declarations are not used")
+    assert "external" not in out[-1]
+    _git(repo, "add", "runs/EXTERNAL_RUNS.md")                  # tracked (staged), the same file declares again
+    assert cre.main(["--repo", str(repo)]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "check_run_evidence: 1 cited run id in 1 file, all tracked, 1 external"]
+
+
+def test_this_repositorys_external_runs_declares_its_eight_cloud_runs(cre):
+    """The first-column rule reads the same ids from the committed file as the old any-id rule did (NT-161)."""
+    path = REPO / "runs" / "EXTERNAL_RUNS.md"
+    if not path.is_file():
+        pytest.skip("runs/EXTERNAL_RUNS.md is not checked out here (a light worktree)")
+    assert cre.declared_ids(path) == cre.cited_ids(path)
+    assert len(cre.declared_ids(path)) == 8
 
 
 def test_every_run_cited_in_this_repository_is_tracked(cre):

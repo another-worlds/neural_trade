@@ -39,7 +39,8 @@ from neural_trade.models.layers.direction_skip import fit_direction_skip
 from neural_trade.models.layers.trunk_input_norm import fit_trunk_input_norm
 from neural_trade.core.postprocess import heads_to_predictions
 from neural_trade.registries.callbacks import build_callbacks
-from neural_trade.training.callbacks import ProperScores, TrainContext
+from neural_trade.training.callbacks import (ProperScores, ProperScoresUnusable, TrainContext,
+                                             masked_validation_epochs)
 from neural_trade.training.custom_model import CustomTrainModel
 from neural_trade.training.lambda_calibration import calibrate_loss_weights
 from neural_trade.training.lambdas import ablate
@@ -96,10 +97,18 @@ class TrainResult:
     # that epoch (val_loss, or val_proper_scores). None when no training ran.
     weights_select_metric: Optional[str] = None
     weights_select_value: Optional[float] = None
+    # NT-481: the 1-based epochs whose validation pass masked a value (training.callbacks.masked_validation; never
+    # selected while another epoch is eligible), and whether the served epoch is one of them. None when no training ran.
+    val_masked_epochs: Optional[List[int]] = None
+    weights_epoch_masked: Optional[bool] = None
     # NT-320 (Config.UNSIGNED_TARGETS): the unsigned head's record (training.unsigned.unsigned_outputs: the events,
     # the fitted baseline, and per block "test" / "cal" the head's and the baseline's probabilities and the labels);
     # None without the head
     unsigned: Optional[Dict[str, Any]] = None
+    # NT-438: the HAR context (calibration.har.har_context) of the calibration (with the fit targets) and test
+    # decision bars, when VARIANCE_CALIBRATION or CONFORMAL_SCALE is 'har'; None otherwise
+    har_context_cal: Optional[Dict[str, np.ndarray]] = None
+    har_context_test: Optional[Dict[str, np.ndarray]] = None
 
 
 def _report_device() -> None:
@@ -111,6 +120,42 @@ def _report_device() -> None:
         logger.warning("No GPU is visible to TensorFlow: training runs on the CPU, several times slower. "
                        "On Windows, import neural_trade before tensorflow (it puts the conda env's CUDA DLLs "
                        "on PATH) or start Python from an activated conda environment.")
+
+
+def _har_contexts(cfg: 'Config', data_processor, df, last_close_test) -> tuple:
+    """NT-438: ``(context of the calibration block, context of the test block)`` for a served HAR
+    (``calibration.har.har_context`` at each block's decision bars, the calibration one with the fit targets), or
+    ``(None, None)`` when neither VARIANCE_CALIBRATION nor CONFORMAL_SCALE is 'har'.
+
+    Called after the split and before any training step, so a history or a calibration block the HAR cannot be
+    served on is refused by name before the GPU time is spent (``calibration.har.HarError``). The decision bars are
+    the blocks' ``anchor - 1`` (the bars of their last closes, checked here), the same bars
+    ``data.processor.split_arrays`` gives the report's ``har`` baseline."""
+    from neural_trade.calibration.har import (HarError, har_context, har_settings, require_fit_block,
+                                              require_full_history)
+
+    settings = har_settings(cfg)
+    if not settings:
+        return None, None
+    setting = " and ".join(settings)
+    plan, fold = getattr(data_processor, "_plan", None), getattr(data_processor, "fold", None)
+    if plan is None or fold is None:
+        raise HarError(f"{setting}: the HAR reads the decision bars of the blocks, which only a DataProcessor that "
+                       f"built its windows from the bar frame knows (prepare_datasets(df, close))")
+    anchors = np.asarray(plan.anchors)[int(getattr(data_processor, "_lo", 0) or 0):]
+    cal_bars, test_bars = anchors[fold.cal] - 1, anchors[fold.test] - 1
+    close = df["Close"].to_numpy(dtype="float32")
+    cb = data_processor.cal_block
+    if not (np.array_equal(close[cal_bars], np.asarray(cb["last_close"]).reshape(-1))
+            and np.array_equal(close[test_bars], np.asarray(last_close_test).reshape(-1))):
+        raise RuntimeError("NT-438: the blocks' decision bars do not hold their last closes (a windowing bug)")
+    steps = tuple(int(s) for s in cfg.HORIZON_STEPS)
+    ctx_cal = har_context(df, cal_bars, horizon_steps=steps)
+    ctx_test = har_context(df, test_bars)
+    require_full_history(ctx_cal["decision_bar"], what="the calibration block", setting=setting)
+    require_full_history(ctx_test["decision_bar"], what="the test block", setting=setting)
+    require_fit_block(ctx_cal, what="the calibration block", setting=setting)
+    return ctx_cal, ctx_test
 
 
 def _apply_config_overrides(config: 'Config', overrides: Optional[dict]) -> 'Config':
@@ -211,6 +256,9 @@ def _serve_best_weights(model, callbacks_list, history, *,
                       f"(EarlyStopping did not stop the run: {len(val)} epochs ran)")
         else:
             source = f"{what}, restored by EarlyStopping (stopped at epoch {int(es.stopped_epoch) + 1})"
+        if getattr(es, "fallback", False):   # NT-481: training.callbacks.MaskAwareEarlyStopping found no eligible epoch
+            source += ("; no epoch's validation pass was free of masked values, so the lowest val_loss is served, "
+                       "a masked epoch (NT-481)")
         # the stopper's best is val_loss itself only when it watches val_loss
         vl = _finite_or_none(getattr(es, "best", None)) if monitor == "val_loss" else None
         if vl is None and 0 < epoch <= len(val):
@@ -225,6 +273,28 @@ def _logged_at(history, key: str, epoch: Optional[int]) -> Optional[float]:
     """The finite value of ``key`` that epoch ``epoch`` (1-based) logged, else None."""
     values = list((getattr(history, "history", None) or {}).get(key, []) or [])
     return _finite_or_none(values[epoch - 1]) if epoch is not None and 0 < epoch <= len(values) else None
+
+
+def _selected_value(select_key: str, history, epoch: Optional[int], val_loss: Optional[float]) -> Optional[float]:
+    """The value of the selection metric at the served epoch (NT-103's ``weights_select_value``): its validation loss
+    under ``val_loss``, else what the epoch logged under ``select_key`` (``val_proper_scores``)."""
+    return val_loss if select_key == "val_loss" else _logged_at(history, select_key, epoch)
+
+
+def _record_failure_in_status(run_context, exc: BaseException) -> None:
+    """Record in the run's status.json that training failed and why (NT-481: ``failed`` true, ``done`` false, and
+    ``error`` with the exception's type and message; telemetry: never raises). The engine also writes it to its
+    result.json; a notebook or CLI run directory has only this."""
+    run_dir = getattr(run_context, "run_dir", None)
+    if run_dir is None:
+        return
+    path = Path(run_dir) / "status.json"
+    try:
+        status = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        status.update(done=False, failed=True, error={"type": type(exc).__name__, "message": str(exc)})
+        path.write_text(json.dumps(status, indent=2), encoding="utf-8")
+    except Exception:
+        logger.warning("could not record the failure in %s", path, exc_info=True)
 
 
 def _record_monitor_mode_in_status(run_context, mode: str) -> None:
@@ -244,9 +314,10 @@ def _record_monitor_mode_in_status(run_context, mode: str) -> None:
 
 
 def _record_served_epoch_in_status(run_context, epoch, val_loss, source, select_metric=None,
-                                   select_value=None) -> None:
+                                   select_value=None, *, masked_epochs=None, epoch_masked=None) -> None:
     """Add the served epoch, and the metric that chose it with its value there (NT-103), to the run's status.json
-    (telemetry: never raises)."""
+    (telemetry: never raises). NT-481: also the 1-based epochs whose validation pass masked a value
+    (``val_masked_epochs``) and whether the served epoch is one of them (``weights_epoch_masked``)."""
     run_dir = getattr(run_context, "run_dir", None)
     if run_dir is None:
         return
@@ -254,7 +325,8 @@ def _record_served_epoch_in_status(run_context, epoch, val_loss, source, select_
     try:
         status = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         status.update(weights_epoch=epoch, weights_val_loss=val_loss, weights_source=source,
-                      weights_select_metric=select_metric, weights_select_value=select_value)
+                      weights_select_metric=select_metric, weights_select_value=select_value,
+                      val_masked_epochs=masked_epochs, weights_epoch_masked=epoch_masked)
         path.write_text(json.dumps(status, indent=2), encoding="utf-8")
     except Exception:
         logger.warning("could not record the served epoch in %s", path, exc_info=True)
@@ -340,6 +412,7 @@ def train_and_evaluate(
     extra_callbacks: Optional[List[tf.keras.callbacks.Callback]] = None,
     run_context=None,
     save_artifacts: Optional[bool] = None,
+    loss_weights_only: bool = False,
 ) -> TrainResult:
     """Train (optionally) and evaluate, returning a rich result bundle.
 
@@ -347,6 +420,11 @@ def train_and_evaluate(
     - data prep + scaling
     - model heads and extraction
     - metrics and evaluation semantics
+
+    ``loss_weights_only`` (NT-063 (1)): stop right after the loss-weight calibration pass and return its result (the
+    dict of ``calibrate_loss_weights``, or None when it failed) instead of a TrainResult: nothing is trained, written
+    or bundled. The experiment engine's ``lambda_calibration: once`` measures a scenario's weights this way, on the
+    same data, model and datasets as a cell's training.
     """
 
     cfg = config or Config()
@@ -367,6 +445,18 @@ def train_and_evaluate(
     (X_train_seq, y_train_scaled, last_close_train, extended_trends_train,
      X_test_seq, y_test_scaled, last_close_test, extended_trends_test,
      y_train, y_test, target_scaler) = data_processor.prepare_datasets(df, close_values)
+
+    # NT-438 / NT-319 (1): a served HAR (VARIANCE_CALIBRATION or CONFORMAL_SCALE 'har') reads the bars before each
+    # decision bar; its contexts are built and checked here, before any training step, so a short history or
+    # calibration block is refused by name before the training time is spent (no silent fallback).
+    har_ctx_cal = har_ctx_test = None
+    _variance_mode = str(getattr(cfg, 'VARIANCE_CALIBRATION', 'none'))
+    if fit_calibration and _CalibrationPipeline is not None:
+        har_ctx_cal, har_ctx_test = _har_contexts(cfg, data_processor, df, last_close_test)
+    elif _variance_mode != 'none' or str(getattr(cfg, 'CONFORMAL_SCALE', 'none')) == 'har':
+        logger.warning("VARIANCE_CALIBRATION=%r / CONFORMAL_SCALE=%r: no calibration pipeline is fitted "
+                       "(fit_calibration=False), so this run serves the variance head and no intervals",
+                       _variance_mode, getattr(cfg, 'CONFORMAL_SCALE', 'none'))
 
     input_scaler = getattr(data_processor, 'input_scaler', None)
     base_model = Models.build(getattr(cfg, 'MODEL_NAME', None), cfg)
@@ -417,6 +507,8 @@ def train_and_evaluate(
             # First write: covers a warm-started run (below) that never calls fit(), so no other
             # status.json write would ever happen.
             _record_calib_failure_in_status(run_context, _calib_lambdas)
+    if loss_weights_only:       # NT-063 (1): the measurement only (experiments.runner.measure_loss_weights)
+        return _calib_lambdas
     # Ablations (Config.ABLATE_LAMBDAS) apply AFTER calibration so toggling one term never
     # rescales the others through the calibration reference.
     if getattr(cfg, 'ABLATE_LAMBDAS', None):
@@ -480,6 +572,8 @@ def train_and_evaluate(
     weights_source: Optional[str] = None
     weights_select_metric: Optional[str] = None
     weights_select_value: Optional[float] = None
+    val_masked_epochs: Optional[List[int]] = None
+    weights_epoch_masked: Optional[bool] = None
     if os.path.exists(cfg.MODEL_PATH) and not force:
         logger.info(f"Loading existing model weights from {cfg.MODEL_PATH}...")
         try:
@@ -506,15 +600,25 @@ def train_and_evaluate(
         except HardAlarmError:
             _record_monitor_mode_in_status(run_context, monitor_mode)
             raise
+        except ProperScoresUnusable as exc:   # NT-481: the run directory says that the run failed, and why
+            _record_failure_in_status(run_context, exc)
+            raise
         # Before anything is predicted, calibrated or saved: serve the best weights by the selection metric.
         weights_epoch, weights_val_loss, weights_source = _serve_best_weights(custom_model, callbacks_list, history,
                                                                               monitor=select_key)
         weights_select_metric = cfg.EPOCH_SELECT_METRIC
-        weights_select_value = (weights_val_loss if select_key == "val_loss"
-                                else _logged_at(history, select_key, weights_epoch))
+        weights_select_value = _selected_value(select_key, history, weights_epoch, weights_val_loss)
+        val_masked_epochs = masked_validation_epochs(history)
+        weights_epoch_masked = weights_epoch in val_masked_epochs if weights_epoch is not None else None
         n_run = len((getattr(history, "history", None) or {}).get("val_loss", []) or [])
         logger.info("Serving the weights of epoch %s of %d (val_loss %s): %s", weights_epoch, n_run,
                     f"{weights_val_loss:.4f}" if weights_val_loss is not None else "n/a", weights_source)
+        if val_masked_epochs:   # NT-481: such an epoch is never selected while another one is eligible
+            logger.warning("The validation pass of epoch(s) %s masked non-finite values (the val_masked_* counters): "
+                           "not eligible to be served or checkpointed (NT-481)", val_masked_epochs)
+        if weights_epoch_masked:
+            logger.warning("The SERVED epoch %s is one whose validation pass masked non-finite values, so its "
+                           "val_loss is not the loss of the model's own forecasts: %s", weights_epoch, weights_source)
         if select_key != "val_loss":
             logger.info("Epoch selected on %s (EPOCH_SELECT_METRIC %s): %s at the served epoch", select_key,
                         weights_select_metric,
@@ -524,7 +628,8 @@ def train_and_evaluate(
                         "best-on-validation" if select_key == "val_loss" else f"best {select_key}", cfg.MODEL_PATH)
         if run_context is not None:
             _record_served_epoch_in_status(run_context, weights_epoch, weights_val_loss, weights_source,
-                                           weights_select_metric, weights_select_value)
+                                           weights_select_metric, weights_select_value,
+                                           masked_epochs=val_masked_epochs, epoch_masked=weights_epoch_masked)
             # Second write: the per-epoch logger rewrites status.json wholesale on every epoch
             # (and once more on_train_end), which would otherwise erase the first write above.
             _record_calib_failure_in_status(run_context, _calib_lambdas)
@@ -603,7 +708,8 @@ def train_and_evaluate(
             logger.info("\nFitting CalibrationPipeline on the calibration split...")
             predictions_cal = _predict_heads(custom_model, _cb['X'], _cb['y_raw'].shape[0], target_scaler, cfg)
             cal_pipeline = _CalibrationPipeline(conformal_scale=getattr(cfg, 'CONFORMAL_SCALE', 'none'),
-                                                shrink_delta=bool(getattr(cfg, 'DELTA_SHRINKAGE', False)))
+                                                shrink_delta=bool(getattr(cfg, 'DELTA_SHRINKAGE', False)),
+                                                variance_calibration=_variance_mode)
             cal_pipeline.fit_from_arrays(
                 predictions_dict=predictions_cal,
                 y_true_delta_raw=np.asarray(_cb['y_raw'], dtype=float),
@@ -612,14 +718,21 @@ def train_and_evaluate(
                 windows=_cb.get('X_raw'),
                 pred_scale=float(target_scaler.scale_[0]),
                 horizon_steps=tuple(cfg.HORIZON_STEPS),
+                har_context=har_ctx_cal,
             )
             predictions_calibrated = cal_pipeline.apply(predictions, alpha=0.1,
-                                                        windows=getattr(data_processor, 'test_windows_raw', None))
+                                                        windows=getattr(data_processor, 'test_windows_raw', None),
+                                                        har_context=har_ctx_test,
+                                                        last_close=np.asarray(last_close_test, dtype=float))
             calibration_report = _calibration_coverage_report(predictions_calibrated, np.asarray(y_test), cal_pipeline)
             for _h, _row in calibration_report.items():
                 logger.info(f"  [test] {_h}: conformal coverage@90 = {_row['coverage90']:.3f} (target >= 0.90), "
                       f"mean width = {_row['width90']:.2f} raw units, T = {_row['temperature']:.3f}")
         except Exception as _cal_err:
+            if _variance_mode != 'none' or har_ctx_cal is not None:
+                # NT-438: a run that asked for a served variance (or the HAR interval scale) never falls back to the
+                # variance head silently
+                raise
             import traceback
             logger.warning(f"CalibrationPipeline fit FAILED (continuing without calibration): {_cal_err}")
             traceback.print_exc()
@@ -659,7 +772,11 @@ def train_and_evaluate(
         weights_source=weights_source,
         weights_select_metric=weights_select_metric,
         weights_select_value=weights_select_value,
+        val_masked_epochs=val_masked_epochs,
+        weights_epoch_masked=weights_epoch_masked,
         unsigned=unsigned_record,
+        har_context_cal=har_ctx_cal,
+        har_context_test=har_ctx_test,
     )
 
     # Serving bundle (training.artifacts): weights, config, target scale, normaliser, calibration.

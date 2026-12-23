@@ -118,8 +118,17 @@ def cmd_train(args) -> int:
     cfg = _load_config(args.config, _parse_sets(args.set))
     if args.csv:
         cfg.override(CSV_PATH=args.csv)
+    if args.epochs is not None:
+        # NT-158 (4): --epochs is the run's EPOCHS, so config.yaml records the epochs it trained (the trainer reads
+        # EPOCHS only for the epoch count; passing it as epochs= left the file at the configured value)
+        cfg.override(EPOCHS=int(args.epochs))
     load_all(cfg, plugins_dir=getattr(cfg, "PLUGINS_DIR", None), strict=False)
-    ctx = RunContext.create(cfg, root=args.runs_dir, seed=args.seed, tags=args.tag or [], name=args.name)
+    # NT-158 (4): the flags that change the run beside its Config, in meta.json (the calibration pass has no Config
+    # field, so config.yaml cannot carry --no-calibrate)
+    cli_record = {"command": "train", "epochs": int(cfg.EPOCHS), "epochs_flag": args.epochs,
+                  "calibrate": not args.no_calibrate}
+    ctx = RunContext.create(cfg, root=args.runs_dir, seed=args.seed, tags=args.tag or [], name=args.name,
+                            meta={"cli": cli_record})
     logger.info("run %s -> %s", ctx.run_id, ctx.run_dir)
     result = train_and_evaluate(config=ctx.config, run_context=ctx, epochs=args.epochs, force=True,
                                 calibrate=not args.no_calibrate, fit_calibration=True, save_artifacts=True)
@@ -176,7 +185,8 @@ def cmd_predict(args) -> int:
     predictor = Predictor.from_artifacts(args.artifacts)
     df = pd.read_csv(args.csv)
     if args.last:
-        if len(predictor.config.input_series()) > 1:  # OHLCV input (NT-047)
+        # OHLCV input (NT-047), or a served HAR, which reads the bars' history and hour (NT-438)
+        if len(predictor.config.input_series()) > 1 or getattr(predictor, "needs_history", False):
             print(json.dumps(predictor.predict_last(df, alpha=args.alpha), indent=2))  # noqa: T201
             return 0
         close = df[[c for c in df.columns if c.lower() == "close"][0]].to_numpy()
@@ -200,18 +210,34 @@ def cmd_backtest(args) -> int:
     import pandas as pd
 
     from neural_trade.core.costs import cost_profile_of
+    from neural_trade.core.exceptions import InvalidConfigurationError, RegistryError
+    from neural_trade.strategy import Bars, SignalFrame, backtest, build_backtest_config, build_strategy, var_scale_from
+    from neural_trade.strategy.params import backtest_params, check_strategy_params, load_params, resolve_strategy
+
+    # the params file is checked before the bundle loads (NT-151): its params belong to its own strategy, and its
+    # backtest.random_seeds holds unless --random-seeds is given
+    try:
+        params = load_params(args.params) if args.params else {}
+        name, strategy_params = resolve_strategy(params, args.strategy, source=str(args.params or "--params"))
+        check_strategy_params(name, strategy_params)
+        bt_params = backtest_params(params, random_seeds=args.random_seeds)
+        build_backtest_config(bt_params)
+    except (InvalidConfigurationError, RegistryError, ValueError, TypeError, OSError) as exc:
+        # NT-500: an unknown strategy, a missing or unreadable params file and a bad backtest value (max_hold 2.5)
+        # end here too, in one line, not in a traceback
+        # str() of a KeyError is its message in quotes: take the message itself
+        msg = str(exc.args[0]) if isinstance(exc, KeyError) and exc.args else str(exc)
+        logger.error("backtest refused, nothing was run: %s", msg or type(exc).__name__)
+        return 2
+
     from neural_trade.serving.predictor import Predictor
-    from neural_trade.strategy import (Bars, SignalFrame, Strategies, backtest, build_backtest_config, build_strategy,
-                                       load_params, var_scale_from)
 
     predictor = Predictor.from_artifacts(args.artifacts)
     batch, df, anchors = predictor.predict_windows_frame(pd.read_csv(args.csv), batch_size=args.batch_size)
     frame = batch.to_prediction_frame(predictor.bundle.pred_scale, predictor.bundle.pred_mean)
-    params = load_params(args.params) if args.params else {}
-    strategy = build_strategy(args.strategy or params.get("strategy", Strategies.default), params.get("params"),
+    strategy = build_strategy(name, strategy_params,
                               calibration=predictor.bundle.meta.get("weighted_direction_quantiles"))
-    bcfg = build_backtest_config({**(params.get("backtest") or {}), "random_seeds": args.random_seeds,
-                                  "bar_minutes": float(predictor.config.RESAMPLE_MINUTES)},
+    bcfg = build_backtest_config({**bt_params, "bar_minutes": float(predictor.config.RESAMPLE_MINUTES)},
                                  cost_profile=cost_profile_of(predictor.config))
     var_scale = predictor.bundle.meta.get("var_scale")
     if var_scale is None:
@@ -222,20 +248,35 @@ def cmd_backtest(args) -> int:
     out = Path(args.out) if args.out else None
     if out:
         out.mkdir(parents=True, exist_ok=True)
-        (out / "backtest.json").write_text(json.dumps(res.to_dict(), indent=2, default=float), encoding="utf-8")
+        from neural_trade.experiments.run_context import dumps_strict
+
+        # NT-158 (3): strict JSON, a missing number (no trades: no Sharpe) is null, never the NaN token
+        (out / "backtest.json").write_text(dumps_strict(res.to_dict(), default=float), encoding="utf-8")
         res.trades_frame().to_csv(out / "trades.csv", index=False)
         if args.plot:
             from neural_trade.registries.visualizations import Visualizations
 
             fig = Visualizations.build("plotly_trading", res, predictor.config, bars=bars)
             fig.write_html(str(out / "backtest.html"), include_plotlyjs="cdn")
+    print(json.dumps(backtest_printout(res), indent=2, default=float))  # noqa: T201 - the command's result
+    return 0
+
+
+def backtest_printout(res) -> dict:
+    """What ``neural-trade backtest`` prints: the run's summary and, beside the net percentile among the matched
+    random null, the null's size, its seeds, its 5-95% band of net returns and the gross percentile (NT-057; before
+    only in ``--out backtest.json``)."""
     s = res.summary
     rnd = res.baselines.get("random_same_freq", {})
-    print(json.dumps({"strategy": res.strategy, "n_trades": s["n_trades"], "total_return": s["total_return"],  # noqa: T201
-                      "sharpe_net": s["sharpe_net"], "max_drawdown": s["max_drawdown"], "hit_rate": s["hit_rate"],
-                      "buy_and_hold_return": res.baselines["buy_and_hold"]["total_return"],
-                      "random_percentile_return": rnd.get("percentile_total_return")}, indent=2, default=float))
-    return 0
+    return {"strategy": res.strategy, "n_trades": s["n_trades"], "total_return": s["total_return"],
+            "sharpe_net": s["sharpe_net"], "max_drawdown": s["max_drawdown"], "hit_rate": s["hit_rate"],
+            "buy_and_hold_return": res.baselines["buy_and_hold"]["total_return"],
+            "random_percentile_return": rnd.get("percentile_total_return"),
+            "random_percentile_gross_return": rnd.get("percentile_gross_return"),
+            "random_seeds": rnd.get("n_seeds"),
+            "random_size_frac": rnd.get("size_frac"),
+            "random_p05_total_return": rnd.get("random_p05_total_return"),
+            "random_p95_total_return": rnd.get("random_p95_total_return")}
 
 
 def cmd_scenario(args) -> int:
@@ -256,20 +297,69 @@ def cmd_scenario(args) -> int:
         return _scenario_rescore(args, store)
     if args.action == "ensemble":
         return _scenario_ensemble(args, store)
+    if args.action == "speed":
+        return _scenario_speed(args, store)
     try:
         runner = Runner.from_spec(args.spec, store=store, claim_cells=bool(args.claim_cells))
         if args.action == "plan":
             cells = plan_table(runner.plan())
             counts = {s: sum(c["state"] == s for c in cells) for s in ("done", "failed", "pending")}
-            print(json.dumps({"scenario": runner.scenario.name, "spec_hash": runner.scenario.spec_hash,  # noqa: T201
-                              "index": str(store.index_path), "counts": counts, "cells": cells}, indent=2))
+            out = {"scenario": runner.scenario.name, "spec_hash": runner.scenario.spec_hash,
+                   "index": str(store.index_path), "counts": counts, "cells": cells}
+            out.update(_plan_options(runner, cells))
+            print(json.dumps(out, indent=2))  # noqa: T201 - the command's result, for scripting
             return 0
         report = runner.run(max_cells=args.max_cells, retry_failed=args.retry_failed)
     except InvalidConfigurationError as exc:
         logger.error("scenario refused, nothing was run: %s", exc)
         return 2
     print(json.dumps(report.to_dict(), indent=2))  # noqa: T201 - the command's result, for scripting
-    return 1 if report.failed or (report.ensembles or {}).get("failed") else 0
+    ens = report.ensembles or {}     # NT-478: an ensemble store not writable ("error") fails it, after the report
+    return 1 if report.failed or ens.get("failed") or ens.get("error") else 0
+
+
+def _plan_options(runner, cells) -> dict:
+    """NT-063: what the plan adds to the cells before they train: the loss-weight measurement of
+    ``lambda_calibration: once`` and the possible cap extensions (a cell at its EPOCHS cap trains once more at
+    2 x EPOCHS), so the planned cost names them."""
+    sc, out = runner.scenario, {}
+    if sc.lambda_calibration:
+        frozen = runner.loss_weights_path()
+        out["lambda_calibration"] = {**sc.lambda_calibration, "file": str(frozen),
+                                     "measured": frozen.is_file(),
+                                     "measurement": "none (the file is read)" if frozen.is_file() else
+                                     "one calibration pass on the shared configuration before the first cell"}
+    if sc.run.cap_extension:
+        to_train = [c for c in cells if c["state"] != "done"]
+        out["cap_extension"] = {
+            "cells_that_may_extend": sum(c["state"] == "pending" for c in to_train),
+            "extensions_due": sum(bool(c.get("extends")) for c in to_train),
+            "cost": "each cell that ends at its EPOCHS cap without early stopping trains once more at 2 x EPOCHS "
+                    "(up to three times its own training time in all)"}
+    return out
+
+
+def _scenario_speed(args, store) -> int:
+    """NT-324: the paired per-fold ratio of sec_per_step between two arms, from adjacent cells (experiments.speed)."""
+    from neural_trade.core.exceptions import InvalidConfigurationError
+    from neural_trade.experiments.scenario import Scenario
+    from neural_trade.experiments.speed import paired_speed, speed_markdown
+
+    if not args.arms or len(args.arms) != 2:
+        raise SystemExit("usage: neural-trade scenario speed SPEC --arms A B (two configuration names of the spec)")
+    try:
+        sc = Scenario.from_yaml(args.spec)
+        names = [c.name for c in sc.configurations()]
+    except InvalidConfigurationError as exc:
+        logger.error("speed refused: %s", exc)
+        return 2
+    unknown = [a for a in args.arms if a not in names]
+    if unknown:
+        logger.error("speed refused: %s are not configurations of %s (%s)", unknown, sc.name, names)
+        return 2
+    out = paired_speed(store, sc, args.arms[0], args.arms[1])
+    print(speed_markdown(out) if args.markdown else json.dumps(out, indent=2, default=str))  # noqa: T201
+    return 0
 
 
 def cmd_sweep(args) -> int:
@@ -313,7 +403,7 @@ def _scenario_ensemble(args, store) -> int:
     for p in report.pending:
         logger.warning("ensemble %s waits for its cells %s", p["cell_key"], p["missing"])
     print(json.dumps(report.to_dict(), indent=2, default=str))  # noqa: T201 - the command's result
-    return 1 if report.failed else 0
+    return 1 if report.failed or report.error else 0       # NT-478: report.error, an out-store not writable
 
 
 def _scenario_rescore(args, store) -> int:
@@ -631,7 +721,8 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--params", default=None, help="strategy/backtest YAML (strategy.params.from_file format)")
     b.add_argument("--out", default=None)
     b.add_argument("--plot", action="store_true", help="write backtest.html into --out")
-    b.add_argument("--random-seeds", type=int, default=100)
+    b.add_argument("--random-seeds", type=int, default=None,
+                   help="random-null seeds (default: the params file's backtest.random_seeds, else 100)")
     b.add_argument("--batch-size", type=int, default=None, help="prediction batch (default: the training batch)")
     b.set_defaults(func=cmd_backtest)
 
@@ -645,8 +736,10 @@ def build_parser() -> argparse.ArgumentParser:
                                    "scenario's stored cells, on CPU without retraining. ensemble: score each "
                                    "configuration x fold's seeds as one forecaster from their stored predictions "
                                    "(NT-315; the spec's ensemble: option, or every seed), on CPU without retraining, "
-                                   "into <store or --out-store>/scenarios/<name>/ensembles/.")
-    s.add_argument("action", choices=["run", "plan", "reindex", "rescore", "ensemble"])
+                                   "into <store or --out-store>/scenarios/<name>/ensembles/. speed: the paired "
+                                   "per-fold ratio of sec_per_step between two arms (--arms A B) from adjacent cells "
+                                   "(NT-324).")
+    s.add_argument("action", choices=["run", "plan", "reindex", "rescore", "ensemble", "speed"])
     s.add_argument("spec", nargs="?", help="scenario YAML (configs/scenarios/*.yaml); not used by reindex")
     s.add_argument("--store", default="runs", help="run store root; engine runs go to <store>/scenarios/<name>/")
     s.add_argument("--index", default=None, help="sqlite index (default <store>/index.sqlite)")
@@ -663,6 +756,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="rescore: a strategy study YAML (configs/strategy_studies/*.yaml)")
     s.add_argument("--random-seeds", type=int, default=None,
                    help="rescore: random-null seeds per backtest (default: the scenario's backtest setting)")
+    s.add_argument("--arms", nargs=2, default=None, metavar=("A", "B"),
+                   help="speed: the two configurations to compare (the ratio is B over A)")
+    s.add_argument("--markdown", action="store_true", help="speed: print a markdown report instead of JSON")
     s.set_defaults(func=cmd_scenario)
 
     sw = sub.add_parser("sweep", help="search Config fields on the dev folds (NT-030): quick mode (about 5 minutes, "

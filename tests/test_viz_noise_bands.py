@@ -95,7 +95,8 @@ def test_coherence_chance_note_is_in_r_units():
                             direction_prob={h: 1 / (1 + np.exp(-0.5 * sig[:, i])) for i, h in enumerate(HORIZONS)},
                             variance_scaled={h: np.ones(n) for h in HORIZONS}, pred_scale=100.0)
     fig = coherence_analytics_figure(frame, n_boot=0)
-    note = next(a.text for a in fig.layout.annotations if "is within chance" in (a.text or ""))
+    # the note is wrapped to its column at spaces (NT-020): its lines joined
+    note = next(a.text for a in fig.layout.annotations if "within chance" in (a.text or "")).replace("<br>", " ")
     assert "|r| &lt; 0.63 is within chance (n_eff = N / 20 = 10)" in note
 
 
@@ -120,7 +121,7 @@ def test_table_noise_bands_are_in_r_units(viz_config):
     tm = AT.trailing_move_table({"test": frame}, viz_config, digits=None)
     from neural_trade.visualization.analytics_delta import corr_band, design_effect
 
-    dcol = "corr noise band +/- (95%, N / deff, Bartlett)"      # the delta table uses the Bartlett design effect
+    dcol = "corr noise band +/- (95%, N / deff, Bartlett; too narrow when vol regimes last, NT-446)"      # the delta table uses the Bartlett design effect
     for i, (h, steps) in enumerate(zip(HORIZONS, (10, 15, 20))):
         d, y = frame.delta[h], frame.y[:, i]
         expect = corr_band(len(y), design_effect(d, y, steps))     # = corr_null_r(N / deff): r units

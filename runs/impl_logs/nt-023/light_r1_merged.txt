@@ -1,0 +1,34 @@
+HEAD 7f96aded000a3789c40531df1c0354107f3f99da (after merging origin/remediation/plan 3b7c8781)
+.................F...................................................... [ 28%]
+........................................................................ [ 56%]
+........................................................................ [ 85%]
+......................................                                   [100%]
+================================== FAILURES ===================================
+_________ test_training_dashboard_marks_metrics_that_were_not_logged __________
+
+viz_config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+viz_history = <function _viz_history at 0x000001536FF34040>
+
+    def test_training_dashboard_marks_metrics_that_were_not_logged(viz_config, viz_history):
+        from neural_trade.visualization.training_dashboard import training_dashboard_figure
+    
+        fig = training_dashboard_figure(viz_history(full=False), viz_config)
+        notes = [a.text for a in fig.layout.annotations if a.text == "not logged in this run"]
+>       assert len(notes) == len(T.empty_panels(fig)) > 0
+E       AssertionError: assert 11 == 10
+E        +  where 11 = len(['not logged in this run', 'not logged in this run', 'not logged in this run', 'not logged in this run', 'not logged in this run', 'not logged in this run', ...])
+E        +  and   10 = len(['y8', 'y12', 'y10', 'y11', 'y2', 'y5', ...])
+E        +    where ['y8', 'y12', 'y10', 'y11', 'y2', 'y5', ...] = <function empty_panels at 0x000001537D613130>(Figure({\n    'data': [{'hoverinfo': 'skip',\n              'legend': 'legend',\n              'legendgroup': 'key-valida...main': [0.172289156626506, 0.3108433734939759],\n                          'title': {'text': 'pred − true up-rate'}}}\n}))
+E        +      where <function empty_panels at 0x000001537D613130> = T.empty_panels
+
+tests\test_viz_training.py:72: AssertionError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_viz_training.py::test_training_dashboard_marks_metrics_that_were_not_logged
+1 failed, 253 passed, 17 deselected, 1 warning in 514.51s (0:08:34)

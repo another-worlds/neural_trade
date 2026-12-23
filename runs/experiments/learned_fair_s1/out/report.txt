@@ -1,0 +1,30 @@
+26 quarters; stored scores reproduced to 0.0e+00; seconds a quarter 1382, one run 116
+  textbook      AUC 0.5550, since 2022 0.5396;  loss of the final model minus the textbook's, x 1e5: training +0.0, validation +0.0
+  search        AUC 0.5571, since 2022 0.5429;  loss of the final model minus the textbook's, x 1e5: training -18.8, validation -152.5
+  search_train  AUC 0.5573, since 2022 0.5433;  loss of the final model minus the textbook's, x 1e5: training -78.2, validation -27.9
+  multi         AUC 0.5573, since 2022 0.5432;  loss of the final model minus the textbook's, x 1e5: training -70.6, validation -135.0
+  polish        AUC 0.5569, since 2022 0.5426;  loss of the final model minus the textbook's, x 1e5: training -66.2, validation -117.5
+  multi_train   AUC 0.5582, since 2022 0.5438;  loss of the final model minus the textbook's, x 1e5: training -119.3, validation -56.4
+  long          AUC 0.5565, since 2022 0.5414;  loss of the final model minus the textbook's, x 1e5: training -84.6, validation -23.5
+  P1 multi - search        +0.0002 [-0.0009, +0.0013] up in 14 of 26   since 2022 +0.0002 [-0.0017, +0.0022] up in 6 of 14   no difference shown
+       break-even correlation None; years as the unit +0.0002 [-0.0012, +0.0017] up in 4 of 7
+  P2 multi - textbook      +0.0024 [+0.0005, +0.0042] up in 18 of 26   since 2022 +0.0036 [+0.0009, +0.0063] up in 11 of 14   PASSES
+       break-even correlation None; years as the unit +0.0022 [-0.0007, +0.0052] up in 5 of 7
+  P3 polish - search        -0.0002 [-0.0010, +0.0006] up in 12 of 26   since 2022 -0.0004 [-0.0016, +0.0008] up in 6 of 14   fails
+       break-even correlation None; years as the unit -0.0001 [-0.0009, +0.0007] up in 3 of 7
+     multi_train - search_train  +0.0008 [-0.0001, +0.0017] up in 20 of 26   since 2022 +0.0006 [-0.0009, +0.0020] up in 10 of 14   
+       break-even correlation None; years as the unit +0.0008 [+0.0002, +0.0014] up in 6 of 7
+     multi_train - textbook      +0.0032 [+0.0015, +0.0049] up in 20 of 26   since 2022 +0.0042 [+0.0017, +0.0067] up in 11 of 14   
+       break-even correlation 0.085; years as the unit +0.0033 [+0.0008, +0.0058] up in 6 of 7
+     long - textbook      +0.0015 [+0.0003, +0.0027] up in 17 of 26   since 2022 +0.0018 [+0.0002, +0.0034] up in 8 of 14   
+       break-even correlation 0.024; years as the unit +0.0013 [-0.0007, +0.0034] up in 4 of 7
+     multi_train - multi         +0.0008 [-0.0006, +0.0023] up in 14 of 26   since 2022 +0.0006 [-0.0012, +0.0025] up in 8 of 14   
+       break-even correlation None; years as the unit +0.0011 [-0.0008, +0.0030] up in 4 of 7
+     search - textbook      +0.0021 [+0.0005, +0.0038] up in 20 of 26   since 2022 +0.0033 [+0.0010, +0.0056] up in 12 of 14   
+       break-even correlation 0.027; years as the unit +0.0020 [-0.0009, +0.0049] up in 6 of 7
+     search_train - textbook      +0.0024 [+0.0009, +0.0038] up in 20 of 26   since 2022 +0.0036 [+0.0015, +0.0058] up in 11 of 14   
+       break-even correlation 0.061; years as the unit +0.0025 [+0.0002, +0.0048] up in 6 of 7
+     polish - textbook      +0.0020 [+0.0002, +0.0037] up in 18 of 26   since 2022 +0.0029 [+0.0005, +0.0054] up in 9 of 14   
+       break-even correlation 0.01; years as the unit +0.0019 [-0.0009, +0.0046] up in 5 of 7
+quarters where at least one of the ten runs ends with a lower training loss than the best of 200 random sets: 26 of 26
+kept epoch, by start: {'textbook': 18.0, 'random': 22.0, 'search': 23.5}

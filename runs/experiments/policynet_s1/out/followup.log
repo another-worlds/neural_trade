@@ -1,0 +1,24 @@
+buy and hold             cagr +0.70  sharpe +1.16  max_dd +0.77  vol +0.65  calmar +0.90  turnover +0.15  exposure +1.00  | Sharpe at 0, 5, 20 bps: 1.16, 1.16, 1.16
+manual search, best 5    cagr +0.47  sharpe +1.37  max_dd +0.33  vol +0.32  calmar +1.43  turnover +27.14  exposure +0.39  | Sharpe at 0, 5, 20 bps: 1.46, 1.42, 1.29
+learned                  cagr +0.14  sharpe +0.62  max_dd +0.59  vol +0.29  calmar +0.24  turnover +259.48  exposure +0.44  | Sharpe at 0, 5, 20 bps: 1.52, 1.07, -0.28
+frozen                   cagr +0.29  sharpe +0.98  max_dd +0.52  vol +0.31  calmar +0.56  turnover +146.04  exposure +0.47  | Sharpe at 0, 5, 20 bps: 1.45, 1.21, 0.51
+prod                     cagr +0.33  sharpe +1.16  max_dd +0.39  vol +0.28  calmar +0.84  turnover +187.57  exposure +0.40  | Sharpe at 0, 5, 20 bps: 1.82, 1.49, 0.49
+prodf                    cagr +0.43  sharpe +1.42  max_dd +0.43  vol +0.28  calmar +1.01  turnover +86.01  exposure +0.37  | Sharpe at 0, 5, 20 bps: 1.73, 1.58, 1.11
+tanh                     cagr +0.20  sharpe +0.80  max_dd +0.52  vol +0.28  calmar +0.38  turnover +246.35  exposure +0.42  | Sharpe at 0, 5, 20 bps: 1.67, 1.24, -0.08
+F1                           prod - learned at 10 bps: +0.54 [+0.26, +0.88] -> HOLDS
+F2                           prod - learned at 0 bps: +0.31 [+0.03, +0.64] -> HOLDS
+F3                           prodf - frozen at 10 bps: +0.44 [+0.07, +0.86] -> HOLDS
+F4                           prod - manual search, best 5 at 10 bps: -0.21 [-0.69, +0.30] -> does not hold
+prod - tanh                  prod - tanh at 10 bps: +0.36 [+0.06, +0.71]
+tanh - learned               tanh - learned at 10 bps: +0.18 [+0.03, +0.34]
+prodf - frozen before costs  prodf - frozen at 0 bps: +0.28 [-0.10, +0.72]
+prod - prodf                 prod - prodf at 10 bps: -0.26 [-0.49, -0.05]
+learned - frozen             learned - frozen at 10 bps: -0.36 [-0.54, -0.18]
+prod - buy and hold          prod - buy and hold at 10 bps: +0.00 [-0.49, +0.48]
+prodf - manual               prodf - manual search, best 5 at 10 bps: +0.05 [-0.43, +0.60]
+penalty 0.05 {'learned': 1.08, 'frozen': 1.27, 'prod': 1.53, 'prodf': 1.39, 'tanh': 1.28}
+penalty 0.2 {'learned': 0.79, 'frozen': 1.12, 'prod': 1.43, 'prodf': 1.41, 'tanh': 0.89}
+penalty 0.8 {'learned': 0.72, 'frozen': 1.02, 'prod': 0.7, 'prodf': 1.01, 'tanh': 0.7}
+prod pairs in 2025: [{'a': 'ret 28d', 'b': 'vol level', 'weight': -0.082, 'networks_that_agree': 0.88}, {'a': 'trend 20d', 'b': 'vol level', 'weight': -0.076, 'networks_that_agree': 1.0}, {'a': 'vol level', 'b': 'vol level', 'weight': -0.072, 'networks_that_agree': 0.88}, {'a': 'place 7d', 'b': 'vol 1d/20d', 'weight': -0.06, 'networks_that_agree': 0.88}, {'a': 'trend 50d', 'b': 'vol level', 'weight': -0.056, 'networks_that_agree': 0.75}, {'a': 'place 7d', 'b': 'vol 5d/60d', 'weight': -0.051, 'networks_that_agree': 1.0}, {'a': 'trend 20d', 'b': 'ret 28d', 'weight': -0.045, 'networks_that_agree': 0.88}, {'a': 'ret 0.167d', 'b': 'vol level', 'weight': -0.045, 'networks_that_agree': 0.62}]
+prodf pairs in 2025: [{'a': 'ret 28d', 'b': 'vol level', 'weight': -0.123, 'networks_that_agree': 0.88}, {'a': 'vol level', 'b': 'vol level', 'weight': -0.086, 'networks_that_agree': 0.88}, {'a': 'trend 1d', 'b': 'vol 5d/60d', 'weight': -0.077, 'networks_that_agree': 0.88}, {'a': 'place 28d', 'b': 'vol level', 'weight': -0.076, 'networks_that_agree': 0.75}, {'a': 'trend 5d', 'b': 'vol level', 'weight': -0.061, 'networks_that_agree': 0.62}, {'a': 'trend 50d', 'b': 'vol level', 'weight': -0.058, 'networks_that_agree': 0.88}, {'a': 'trend 100d', 'b': 'vol level', 'weight': -0.057, 'networks_that_agree': 0.75}, {'a': 'trend 1d', 'b': 'vol level', 'weight': -0.054, 'networks_that_agree': 0.75}]
+penalty and its unseen-block Sharpe: {'learned': {2019: (0.8, 1.16), 2020: (0.2, 1.46), 2021: (0.8, 2.56), 2022: (0.8, 1.91), 2023: (0.2, 1.65), 2024: (0.8, 1.52), 2025: (0.8, 1.42)}, 'frozen': {2019: (0.8, 0.85), 2020: (0.2, 1.06), 2021: (0.8, 2.48), 2022: (0.8, 1.91), 2023: (0.8, 1.69), 2024: (0.8, 1.34), 2025: (0.2, 1.29)}, 'prod': {2019: (0.8, 1.23), 2020: (0.8, 1.41), 2021: (0.2, 2.64), 2022: (0.2, 2.29), 2023: (0.05, 1.78), 2024: (0.8, 1.53), 2025: (0.2, 1.48)}, 'prodf': {2019: (0.05, 1.11), 2020: (0.2, 1.15), 2021: (0.05, 2.67), 2022: (0.05, 2.54), 2023: (0.2, 1.83), 2024: (0.2, 1.56), 2025: (0.2, 1.58)}, 'tanh': {2019: (0.2, 1.37), 2020: (0.2, 1.58), 2021: (0.8, 2.57), 2022: (0.2, 2.03), 2023: (0.2, 1.66), 2024: (0.8, 1.54), 2025: (0.8, 1.45)}}

@@ -112,7 +112,7 @@ def test_delta_quality_table_raw_served_and_zero(viz_frame, viz_config):
         assert math.isclose(col["corr, Pearson, raw heads"], np.corrcoef(y, raw[h])[0, 1])
         # the delta figure's band: N / deff effective samples, deff the Bartlett design effect
         steps = S.horizon_steps(viz_frame, h)
-        assert math.isclose(col["corr noise band +/- (95%, N / deff, Bartlett)"],
+        assert math.isclose(col["corr noise band +/- (95%, N / deff, Bartlett; too narrow when vol regimes last, NT-446)"],
                             corr_band(len(y), design_effect(raw[h], y, steps)))
         assert math.isclose(col["mean predicted (USDT), raw heads"], raw[h].mean())
         assert math.isclose(col["mean predicted (USDT), served"], BETAS[h] * raw[h].mean())
@@ -168,15 +168,16 @@ def test_delta_quality_table_at_beta_zero_shows_the_raw_heads_correlations_not_t
     assert "beta = 0 for h0, h1, h2" in df.attrs["caption"] and "no correlation" in df.attrs["caption"]
     # without the raw heads the served rows say why they are empty, and 0 x a negative head prints as 0.00
     bare = AT.delta_quality_table(served, viz_config, delta_scale=ZERO, digits=None, usd_digits=None)
-    for label in ("corr, Pearson, served", "corr, Spearman, served", "corr noise band +/- (95%, N / deff, Bartlett)",
+    for label in ("corr, Pearson, served", "corr, Spearman, served", "corr noise band +/- (95%, N / deff, Bartlett; too narrow when vol regimes last, NT-446)",
                   "corr without the 0.5% largest |prediction|, served", "share predicted up (delta > 0), served"):
         assert bare.loc[label].tolist() == [ZERO_BETA_NA] * 3, label
     assert all(math.copysign(1.0, v) == 1.0 for v in bare.loc["min predicted (USDT), served"])
     assert ">-0.00<" not in AT.styled(bare).to_html() and "those rows are n/a" in bare.attrs["caption"]
-    # a beta > 0 frame without raw heads keeps its numbers
+    # a beta > 0 frame without raw heads keeps its numbers: its raw heads are served / beta (NT-020: the
+    # resolver evaluate() uses), so the rows are the raw heads'
     kept = AT.delta_quality_table(_served(viz_frame)[0], viz_config, delta_scale=BETAS, digits=None)
-    assert kept.loc["corr, Pearson, served", "h1"] == pytest.approx(np.corrcoef(viz_frame.y[:, 1],
-                                                                                viz_frame.delta["h1"])[0, 1])
+    assert kept.loc["corr, Pearson, raw heads", "h1"] == pytest.approx(np.corrcoef(viz_frame.y[:, 1],
+                                                                                   viz_frame.delta["h1"])[0, 1])
     assert "beta = 0" not in kept.attrs.get("caption", "")
 
 
@@ -307,6 +308,9 @@ def test_baseline_table_shows_values_margins_and_noise():
             assert row[(h, "verdict")].startswith("beats" if beats else "does not beat")
             z = row[(h, "z")]
             mg = rep.baseline_margins[name][key][h]
+            if not math.isfinite(z) and metric == "ece_pos":   # NT-446: the jackknife cannot test ECE; the cell says so
+                assert mg.get("boot_z") is None and row[(h, "verdict")].endswith("(not resolved: no noise test)")
+                continue
             if not math.isfinite(z):   # no test only when the difference is the same in every sample / resample
                 assert mg.get("dm_z") is None and mg.get("boot_z") is None and "(" not in row[(h, "verdict")]
                 assert mg.get("boot_se", 0.0) == 0.0
@@ -314,7 +318,8 @@ def test_baseline_table_shows_values_margins_and_noise():
                 continue
             assert ("(noise" in row[(h, "verdict")]) == (abs(z) < 1.96)
             assert ("significantly worse" in row[(h, "verdict")]) == (z <= -1.96)
-            assert row[(h, "verdict")].endswith("DM)" if mg.get("dm_z") is not None else "boot)")
+            # NT-446: a ranked metric's z is the delete-a-chunk jackknife's (2,500 bars = 3 chunks), labelled "chunk"
+            assert row[(h, "verdict")].endswith("DM)" if mg.get("dm_z") is not None else "chunk)")
     assert n_untested == 0                                     # every compared metric has a noise test here
     assert df.index[0][0] == "logreg_lags"                     # the informative comparison first
     # the caption names the report's own tests (NT-127: batch means for the loss cells)
@@ -509,3 +514,48 @@ def test_styled_shows_the_caption_and_two_decimal_z():
     assert "<caption>" in html and "batch means" in html          # the report's own DM rule (NT-127)
     z = df[("h1", "z")].dropna().iloc[0]
     assert f">{z:.2f}<" in html
+
+
+# ------------------------------------------------------------------ NT-020 (4): one raw-head resolver
+def test_raw_or_falls_back_to_the_frames_raw_heads_and_betas(viz_frame, viz_config):
+    """analytics_tables._raw_or read only ``raw_delta``; a served frame carrying its raw heads
+    (``meta["delta_raw"]``, as PredictionFrame.from_result and load_run_blocks set it) or its betas
+    (``meta["delta_scale"]``, every beta > 0: raw = served / beta) was scored as if it had none. It now
+    resolves them as evaluate() and the figures do."""
+    served, raw = _served(viz_frame)
+    explicit = AT.delta_quality_table(served, viz_config, raw_delta=raw, digits=None)
+    assert AT._raw_or(served, None) is None                      # nothing to resolve
+
+    carried = copy.deepcopy(served)
+    carried.meta["delta_raw"] = {h: v.copy() for h, v in raw.items()}
+    got = AT._raw_or(carried, None)
+    assert set(got) == set(HORIZONS) and all(np.array_equal(got[h], raw[h]) for h in HORIZONS)
+    pd.testing.assert_frame_equal(AT.delta_quality_table(carried, viz_config, digits=None), explicit)
+    pd.testing.assert_frame_equal(AT.alignment_table(carried, viz_config, digits=None),
+                                  AT.alignment_table(served, viz_config, raw_delta=raw, digits=None))
+    pd.testing.assert_frame_equal(AT.magnitude_ordering_table(carried, digits=None),
+                                  AT.magnitude_ordering_table(served, raw_delta=raw, digits=None))
+
+    by_beta = copy.deepcopy(served)
+    by_beta.meta["delta_scale"] = dict(BETAS)
+    got = AT._raw_or(by_beta, None)
+    assert all(np.allclose(got[h], raw[h]) for h in HORIZONS)
+    assert all(np.allclose(AT._raw_or(served, None, dict(BETAS))[h], raw[h]) for h in HORIZONS)   # the argument
+    assert AT._raw_or(served, None, {"h0": 0.2, "h1": 0.0, "h2": 0.25}) is None     # a beta = 0 recovers nothing
+    assert AT._raw_or(served, {}) is None                                           # an empty dict is none
+    # an explicit raw_delta still wins over what the frame carries
+    other = {h: 2 * v for h, v in raw.items()}
+    assert all(np.array_equal(AT._raw_or(carried, other)[h], other[h]) for h in HORIZONS)
+
+
+def test_delta_and_variance_figures_read_the_raw_heads_the_frame_carries(viz_frame, viz_config):
+    """NT-020 note: the delta and variance figures ignored ``frame.meta["delta_raw"]``; with the shared
+    resolver a frame that carries its raw heads draws the same figure as one given them."""
+    from neural_trade.visualization.analytics_delta import delta_analytics_figure
+    from neural_trade.visualization.analytics_variance import variance_analytics_figure
+
+    served, raw = _served(viz_frame)
+    carried = copy.deepcopy(served)
+    carried.meta["delta_raw"] = {h: v.copy() for h, v in raw.items()}
+    for build in (delta_analytics_figure, variance_analytics_figure):
+        assert build(carried, viz_config).to_json() == build(served, viz_config, raw_delta=raw).to_json()

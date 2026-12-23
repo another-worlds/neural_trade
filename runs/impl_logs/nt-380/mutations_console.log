@@ -1,0 +1,27 @@
+# mutation checks of the new tests
+# head 9eef545ccbde625a4830acd557069fc66a681c7d (the working tree may hold uncommitted edits: see the commit that adds this log)
+# started 2026-12-23 08:29:21
+# cmd C:/Users/Step/miniforge3/envs/nt/python runs/impl_logs/nt-380/scripts/mutations.py D:/Разобрать/nt/nt_380 D:/Разобрать/nt/nt_380/runs/impl_logs/nt-380/mutations.log
+# env {"CUDA_VISIBLE_DEVICES": "-1", "NT_PREFLIGHT_WORKERS": "1", "PYTHONIOENCODING": "utf-8", "PYTHONPATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_380/src", "TF_CPP_MIN_LOG_LEVEL": "2"}
+08:40:12 none: all pass (unmutated) (650 s) 35 passed, 1221 warnings in 638.58s (0:10:38)
+08:42:05 C1_clip_stage_ignored: CAUGHT (114 s) 2 failed, 119 warnings in 104.30s (0:01:44)
+08:43:49 C2_clip_stage_copies_the_formula: CAUGHT (104 s) 4 failed, 237 warnings in 94.58s (0:01:34)
+08:44:25 C3_clip_stage_below_the_clip: CAUGHT (35 s) 1 failed, 60 warnings in 29.47s
+08:47:45 E1_no_further_moves: CAUGHT (201 s) 7 failed, 339 warnings in 192.89s (0:03:12)
+08:48:36 E3_further_moves_past_the_first_that_shows: CAUGHT (50 s) 1 failed, 60 warnings in 42.28s
+08:49:21 E2_declared_knobs_moved_further: CAUGHT (46 s) 1 failed, 60 warnings in 37.81s
+08:49:59 K1_monitor_fields_keyed: CAUGHT (38 s) 2 failed, 1 warning in 29.54s
+08:50:06 U1_child_output_in_the_code_page: CAUGHT (7 s) 2 failed, 2 warnings in 1.49s
+08:50:32 D1_a_timeout_per_job: CAUGHT (26 s) 1 failed, 1 warning in 19.63s
+08:52:32 L1_a_waiter_without_a_limit: CAUGHT (hung, killed after 120 s) (120 s) [nt380_mut] mutation L1_a_waiter_without_a_limit applied
+08:53:34 S1_memory_not_read: CAUGHT (62 s) 7 failed, 1 passed, 1 warning in 50.73s
+08:53:41 S2_maths_not_counted: CAUGHT (7 s) 2 failed, 1 warning in 1.18s
+08:53:47 S3_no_reserve: CAUGHT (5 s) 1 failed, 1 warning in 0.56s
+08:55:00 S4_waves_not_run: CAUGHT (73 s) 1 failed, 3 passed, 1 warning in 40.43s
+08:55:37 S5_retry_not_planned: CAUGHT (38 s) 1 failed, 1 warning in 29.85s
+08:55:43 S6_a_job_too_large_dropped: CAUGHT (6 s) 2 failed, 2 passed, 1 warning in 0.92s
+08:56:12 S7_no_record: CAUGHT (29 s) 4 failed, 1 warning in 21.64s
+08:58:07 R1_no_shard_runs_the_step: CAUGHT (115 s) 1 failed, 296 warnings in 105.66s (0:01:45)
+09:00:59 R2_a_knob_lost_between_shards: CAUGHT (172 s) 1 failed, 296 warnings in 162.07s (0:02:42)
+09:04:08 MA_constructor_weights_never_applied: CAUGHT (189 s) 1 failed, 54 warnings in 176.61s (0:02:56)
+09:07:01 MA_constructor_weights_never_applied: CAUGHT (173 s) 1 failed, 54 warnings in 153.90s (0:02:33)

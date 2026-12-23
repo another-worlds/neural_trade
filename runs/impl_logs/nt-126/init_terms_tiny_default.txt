@@ -1,0 +1,82 @@
+== tiny configuration, switches off (defaults): 57 s, 2 findings, violations []
+   vac_overflow_val   measured 0.076112   expected 0.076112   check True
+   hd_val             measured 0.098510   expected 0.098510   check True
+   total              measured 8.510957   expected 8.510955   check True
+   units x10: vac_overflow_val 0.076112 -> 0.076112, hd_val 0.098510 -> 0.098510
+   head (vacuum_overflow) max over the batch: 1.9256608486175537
+   gradient norm per group (share of the group), every term:
+      casimir          head 2.934e-03 (0.001)  indicator 1.352e-03 (0.002)  trunk 3.480e-02 (0.001)
+      coherence        head 3.077e-01 (0.068)  indicator 8.456e-02 (0.140)  trunk 2.421e+00 (0.067)
+      crps             head 9.663e-01 (0.213)  indicator 9.150e-02 (0.151)  trunk 8.187e+00 (0.227)
+      dir              head 7.866e-01 (0.173)  indicator 6.938e-02 (0.115)  trunk 2.969e+00 (0.082)
+      hd               head 2.216e-02 (0.005)  indicator 1.672e-02 (0.028)  trunk 7.674e-01 (0.021)
+      inter_reg        head 4.580e-05 (0.000)  indicator 0.000e+00 (0.000)  trunk 0.000e+00 (0.000)
+      nll              head 1.015e+00 (0.223)  indicator 1.372e-01 (0.227)  trunk 9.488e+00 (0.263)
+      point            head 1.149e+00 (0.253)  indicator 1.368e-01 (0.226)  trunk 9.846e+00 (0.273)
+      t_perp           head 1.791e-01 (0.039)  indicator 3.022e-02 (0.050)  trunk 1.280e+00 (0.035)
+      trend            head 1.113e-01 (0.024)  indicator 3.016e-02 (0.050)  trunk 8.805e-01 (0.024)
+      vac_overflow     head 0.000e+00 (0.000)  indicator 4.186e-03 (0.007)  trunk 1.222e-01 (0.003)
+      vol              head 6.382e-03 (0.001)  indicator 2.557e-03 (0.004)  trunk 6.017e-02 (0.002)
+   [note] direction_prior dir_h0: dir_h0 at initialisation is 1.1816; BCE at a zero logit is ln 2 = 0.6931 and the direction head may start at most 0.25 from it: the direction skip or the head starts away from 0.5 (an untrained skip, 
+   [note] direction_prior dir_h2: dir_h2 at initialisation is 1.2243; BCE at a zero logit is ln 2 = 0.6931 and the direction head may start at most 0.25 from it: the direction skip or the head starts away from 0.5 (an untrained skip, 
+
+== tiny configuration, switches on {'VAC_OVERFLOW_FORM': 'signal_energy', 'HD_LOCAL_VOL': 'step_std'}: 75 s, 2 findings, violations []
+   vac_overflow_val   measured 0.062424   expected 0.062424   check True
+   hd_val             measured 0.096106   expected 0.096106   check True
+   total              measured 8.617186   expected 8.617185   check True
+   units x10: vac_overflow_val 0.062424 -> 0.062424, hd_val 0.096106 -> 0.096106
+   head (vacuum_overflow) max over the batch: 0.17146116495132446
+   gradient norm per group (share of the group), every term:
+      casimir          head 2.934e-03 (0.001)  indicator 1.352e-03 (0.002)  trunk 3.480e-02 (0.001)
+      coherence        head 3.077e-01 (0.067)  indicator 8.456e-02 (0.137)  trunk 2.421e+00 (0.066)
+      crps             head 9.816e-01 (0.213)  indicator 9.294e-02 (0.150)  trunk 8.317e+00 (0.228)
+      dir              head 7.991e-01 (0.173)  indicator 7.048e-02 (0.114)  trunk 3.016e+00 (0.082)
+      hd               head 2.054e-02 (0.004)  indicator 2.076e-02 (0.034)  trunk 5.679e-01 (0.016)
+      inter_reg        head 4.580e-05 (0.000)  indicator 0.000e+00 (0.000)  trunk 0.000e+00 (0.000)
+      nll              head 1.032e+00 (0.224)  indicator 1.393e-01 (0.225)  trunk 9.638e+00 (0.264)
+      point            head 1.167e+00 (0.253)  indicator 1.390e-01 (0.225)  trunk 1.000e+01 (0.274)
+      t_perp           head 1.791e-01 (0.039)  indicator 3.022e-02 (0.049)  trunk 1.280e+00 (0.035)
+      trend            head 1.113e-01 (0.024)  indicator 3.016e-02 (0.049)  trunk 8.805e-01 (0.024)
+      vac_overflow     head 0.000e+00 (0.000)  indicator 7.310e-03 (0.012)  trunk 3.387e-01 (0.009)
+      vol              head 6.382e-03 (0.001)  indicator 2.557e-03 (0.004)  trunk 6.017e-02 (0.002)
+   [note] direction_prior dir_h0: dir_h0 at initialisation is 1.1816; BCE at a zero logit is ln 2 = 0.6931 and the direction head may start at most 0.25 from it: the direction skip or the head starts away from 0.5 (an untrained skip, 
+   [note] direction_prior dir_h2: dir_h2 at initialisation is 1.2243; BCE at a zero logit is ln 2 = 0.6931 and the direction head may start at most 0.25 from it: the direction skip or the head starts away from 0.5 (an untrained skip, 
+
+== default configuration, switches off (defaults): 127 s, 0 findings, violations []
+   vac_overflow_val   measured 0.074749   expected 0.074749   check True
+   hd_val             measured 0.083741   expected 0.083741   check True
+   total              measured 8.482777   expected 8.482777   check True
+   units x10: vac_overflow_val 0.074749 -> 0.074749, hd_val 0.083741 -> 0.083741
+   head (vacuum_overflow) max over the batch: 2.0247340202331543
+   gradient norm per group (share of the group), every term:
+      casimir          head 2.720e-02 (0.007)  indicator 2.109e-01 (0.005)  trunk 1.624e-01 (0.005)
+      coherence        head 2.670e-01 (0.072)  indicator 3.556e+00 (0.078)  trunk 2.782e+00 (0.077)
+      crps             head 7.112e-01 (0.191)  indicator 8.966e+00 (0.197)  trunk 7.470e+00 (0.208)
+      dir              head 1.307e-01 (0.035)  indicator 0.000e+00 (0.000)  trunk 0.000e+00 (0.000)
+      hd               head 6.595e-02 (0.018)  indicator 9.039e+00 (0.199)  trunk 4.103e+00 (0.114)
+      inter_reg        head 3.929e-05 (0.000)  indicator 0.000e+00 (0.000)  trunk 0.000e+00 (0.000)
+      nll              head 1.342e+00 (0.360)  indicator 8.712e+00 (0.191)  trunk 9.604e+00 (0.267)
+      point            head 9.203e-01 (0.247)  indicator 1.136e+01 (0.249)  trunk 9.797e+00 (0.272)
+      t_perp           head 2.583e-01 (0.069)  indicator 3.366e+00 (0.074)  trunk 1.862e+00 (0.052)
+      vac_overflow     head 0.000e+00 (0.000)  indicator 1.261e-01 (0.003)  trunk 1.253e-01 (0.003)
+      vol              head 6.782e-03 (0.002)  indicator 1.939e-01 (0.004)  trunk 7.843e-02 (0.002)
+
+== default configuration, switches on {'VAC_OVERFLOW_FORM': 'signal_energy', 'HD_LOCAL_VOL': 'step_std'}: 111 s, 0 findings, violations []
+   vac_overflow_val   measured 0.059815   expected 0.059815   check True
+   hd_val             measured 0.077181   expected 0.077181   check True
+   total              measured 8.395694   expected 8.395693   check True
+   units x10: vac_overflow_val 0.059815 -> 0.059815, hd_val 0.077181 -> 0.077181
+   head (vacuum_overflow) max over the batch: 0.23537497222423553
+   gradient norm per group (share of the group), every term:
+      casimir          head 2.720e-02 (0.007)  indicator 2.109e-01 (0.006)  trunk 1.624e-01 (0.005)
+      coherence        head 2.670e-01 (0.071)  indicator 3.556e+00 (0.094)  trunk 2.782e+00 (0.085)
+      crps             head 7.051e-01 (0.189)  indicator 8.890e+00 (0.235)  trunk 7.406e+00 (0.225)
+      dir              head 1.296e-01 (0.035)  indicator 0.000e+00 (0.000)  trunk 0.000e+00 (0.000)
+      hd               head 9.878e-02 (0.026)  indicator 1.539e+00 (0.041)  trunk 1.050e+00 (0.032)
+      inter_reg        head 3.929e-05 (0.000)  indicator 0.000e+00 (0.000)  trunk 0.000e+00 (0.000)
+      nll              head 1.330e+00 (0.356)  indicator 8.638e+00 (0.228)  trunk 9.522e+00 (0.290)
+      point            head 9.125e-01 (0.244)  indicator 1.126e+01 (0.298)  trunk 9.713e+00 (0.295)
+      t_perp           head 2.583e-01 (0.069)  indicator 3.366e+00 (0.089)  trunk 1.862e+00 (0.057)
+      vac_overflow     head 0.000e+00 (0.000)  indicator 1.736e-01 (0.005)  trunk 3.058e-01 (0.009)
+      vol              head 6.782e-03 (0.002)  indicator 1.939e-01 (0.005)  trunk 7.843e-02 (0.002)
+

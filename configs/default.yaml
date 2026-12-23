@@ -40,7 +40,8 @@ CALIB_DAMPING_VOL: null
 CALIB_DAMPING_PHYSICS: 0.0  # 0: bounded physics regularisers are never rescaled
 CALIB_OUTER: false  # also calibrate the outer group multipliers
 DELTA_SHRINKAGE: true  # serve beta x price-head delta, beta = clip(E[yd]/E[d^2], 0, 1) on the calibration block
-CONFORMAL_SCALE: realized_vol  # conformal interval scale: 'realized_vol' (window), 'sigma' (variance head) or 'none'
+CONFORMAL_SCALE: realized_vol  # conformal interval scale: 'realized_vol' (window), 'sigma' (the served variance), 'har' (the HAR reference, calibration/har.py; NT-319) or 'none'
+VARIANCE_CALIBRATION: none  # the served variance (NT-438): 'none' (the variance head), 'scale' (one k per horizon by CRPS on cal) or 'har' (the report's HAR reference); RUNBOOK "The served variance"
 
 # ---- loss_weights
 LAMBDA_LOCAL_TREND: 1.0  # retired term (always 0 in the objective)
@@ -69,10 +70,12 @@ LAMBDA_T_PERP: 0.1  # batch variance tracks batch residual energy
 LAMBDA_CASIMIR: 0.1  # disagreeing horizons need variance
 LAMBDA_VAC: 0.0  # vacuum bandwidth threshold (0 = off)
 LAMBDA_HD: 0.1  # variance ordered like realised volatility
+HD_LOCAL_VOL: level_std  # HD's volatility statistic: level_std (today) or step_std, the std of one-bar changes (NT-135)
 LAMBDA_IFE: 0.1  # cross-horizon correlation hinge
 RHO_MAX: 0.95  # max allowed cross-horizon correlation
 VACUUM_E_MAX: 1.0  # per-dimension energy ceiling of the vacuum layer
 LAMBDA_VAC_OVERFLOW: 0.1  # overflow tracks residual magnitude
+VAC_OVERFLOW_FORM: overflow  # overflow (today) or signal_energy, the reachable, exact-gradient form (NT-126)
 
 # ---- indicators
 MA_SPANS: [5, 10, 30]

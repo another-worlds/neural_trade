@@ -1,0 +1,112 @@
+..................FF.................................................... [ 25%]
+.....................................................FF................. [ 50%]
+........................................................................ [ 76%]
+.................s..................................................     [100%]
+================================== FAILURES ===================================
+_ test_direction_figure_says_its_reliability_bars_are_too_narrow_under_7236_samples[7235-True] _
+
+n = 7235, says = True
+
+    @pytest.mark.parametrize("n, says", [(7235, True), (7236, False)])
+    def test_direction_figure_says_its_reliability_bars_are_too_narrow_under_7236_samples(n, says):
+        """NT-446 rule 4: under 7,236 samples the reliability bars' hover says so (the subtitle and its laid-out margin
+        stay as they are); the bars stay (D-014)."""
+        from neural_trade.visualization.analytics_direction import direction_analytics_figure
+    
+        fig = direction_analytics_figure(_rule4_frame(n))
+>       bars = [t for t in fig.data if t.legendgroup == "cal" and t.error_y.array is not None]
+
+tests\test_interval_toolkit.py:335: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+.0 = <tuple_iterator object at 0x0000025D824E64A0>
+
+>   bars = [t for t in fig.data if t.legendgroup == "cal" and t.error_y.array is not None]
+E   AttributeError: 'Table' object has no attribute 'legendgroup'. Did you mean: 'legendrank'?
+
+tests\test_interval_toolkit.py:335: AttributeError
+_ test_direction_figure_says_its_reliability_bars_are_too_narrow_under_7236_samples[7236-False] _
+
+n = 7236, says = False
+
+    @pytest.mark.parametrize("n, says", [(7235, True), (7236, False)])
+    def test_direction_figure_says_its_reliability_bars_are_too_narrow_under_7236_samples(n, says):
+        """NT-446 rule 4: under 7,236 samples the reliability bars' hover says so (the subtitle and its laid-out margin
+        stay as they are); the bars stay (D-014)."""
+        from neural_trade.visualization.analytics_direction import direction_analytics_figure
+    
+        fig = direction_analytics_figure(_rule4_frame(n))
+>       bars = [t for t in fig.data if t.legendgroup == "cal" and t.error_y.array is not None]
+
+tests\test_interval_toolkit.py:335: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+.0 = <tuple_iterator object at 0x0000025DFEFAF340>
+
+>   bars = [t for t in fig.data if t.legendgroup == "cal" and t.error_y.array is not None]
+E   AttributeError: 'Table' object has no attribute 'legendgroup'. Did you mean: 'legendrank'?
+
+tests\test_interval_toolkit.py:335: AttributeError
+_______________ test_report_confidence_gap_goes_into_the_titles _______________
+
+viz_frame = PredictionFrame(y=array([[ -51.98533159,  234.55035663,   22.91743724],
+       [  46.07557245,   27.20227278,  190.503...25.79165762, 325.26644627, 229.06978017, ..., 291.12865555,
+       263.95506043,  94.82220386]))}, X_raw=None, meta={})
+viz_config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+
+    def test_report_confidence_gap_goes_into_the_titles(viz_frame, viz_config):
+        gap = {"gap": 0.0123, "ci": [0.002, 0.03], "verdict": "WORKS"}
+        report = {"n": len(viz_frame), "model": {"horizons": {h: {"confidence_gap": gap} for h in H}}}
+        fig = _conf(viz_frame, viz_config, report=report)
+        assert "gap +0.012<br>[+0.002, +0.030] WORKS" in _title(fig, 1, 2)
+        # a report scored on another block is not shown as if it described this one
+        other = {"n": len(viz_frame) + 1, "model": report["model"]}
+        fig2 = _conf(viz_frame, viz_config, report=other)
+        assert "+0.012 [+0.002, +0.030]" not in _title(fig2, 1, 2)
+>       assert "the report given scored" in fig2.layout.title.text
+E       assert 'the report given scored' in "<b>Direction confidence: is a more decided call a more accurate one?</b><br><span style='font-size:12px;color:#898781...t= for the eval report's own); row 3 gap: the same for the strategies' confidence, split at this block's median</span>"
+E        +  where "<b>Direction confidence: is a more decided call a more accurate one?</b><br><span style='font-size:12px;color:#898781...t= for the eval report's own); row 3 gap: the same for the strategies' confidence, split at this block's median</span>" = layout.Title({\n    'text': ('<b>Direction confidence: is a ' ... " at this block's median</span>")\n}).text
+E        +    where layout.Title({\n    'text': ('<b>Direction confidence: is a ' ... " at this block's median</span>")\n}) = Layout({\n    'annotations': [{'font': {'color': '#c3c2b7', 'size': 13},\n                     'showarrow': False,\n     ...11457174646],\n               'range': [0.41195300617752334, 0.8068135681328704],\n               'tickformat': '.0%'}\n}).title
+E        +      where Layout({\n    'annotations': [{'font': {'color': '#c3c2b7', 'size': 13},\n                     'showarrow': False,\n     ...11457174646],\n               'range': [0.41195300617752334, 0.8068135681328704],\n               'tickformat': '.0%'}\n}) = Figure({\n    'data': [{'customdata': {'bdata': ('AAAAAADAakBfZAWF+RTgP+i5/WaPpe' ... 'RaYXMg4T8cxezPh9PgP2fbBYLlDuA/')...                 'range': [0.41195300617752334, 0.8068135681328704],\n                          'tickformat': '.0%'}}\n}).layout
+
+tests\test_viz_confidence.py:306: AssertionError
+________________ test_report_accepts_an_eval_report_json_path _________________
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-6065/test_report_accepts_an_eval_re0')
+viz_frame = PredictionFrame(y=array([[ -51.98533159,  234.55035663,   22.91743724],
+       [  46.07557245,   27.20227278,  190.503...25.79165762, 325.26644627, 229.06978017, ..., 291.12865555,
+       263.95506043,  94.82220386]))}, X_raw=None, meta={})
+viz_config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+
+    def test_report_accepts_an_eval_report_json_path(tmp_path, viz_frame, viz_config):
+        import json
+    
+        gap = {"gap": -0.05, "ci": [-0.09, -0.02], "verdict": "INVERTED"}
+        path = tmp_path / "eval_report_test.json"
+        path.write_text(json.dumps({"n": len(viz_frame), "model": {"horizons": {h: {"confidence_gap": gap}
+                                                                                 for h in H}}}))
+        fig = _conf(viz_frame, viz_config, report=path)
+        assert "INVERTED" in _title(fig, 1, 1)
+        missing = _conf(viz_frame, viz_config, report=tmp_path / "absent.json")   # a run without a report
+>       assert "no eval report at absent.json" in missing.layout.title.text
+E       assert 'no eval report at absent.json' in "<b>Direction confidence: is a more decided call a more accurate one?</b><br><span style='font-size:12px;color:#898781...t= for the eval report's own); row 3 gap: the same for the strategies' confidence, split at this block's median</span>"
+E        +  where "<b>Direction confidence: is a more decided call a more accurate one?</b><br><span style='font-size:12px;color:#898781...t= for the eval report's own); row 3 gap: the same for the strategies' confidence, split at this block's median</span>" = layout.Title({\n    'text': ('<b>Direction confidence: is a ' ... " at this block's median</span>")\n}).text
+E        +    where layout.Title({\n    'text': ('<b>Direction confidence: is a ' ... " at this block's median</span>")\n}) = Layout({\n    'annotations': [{'font': {'color': '#c3c2b7', 'size': 13},\n                     'showarrow': False,\n     ...11457174646],\n               'range': [0.41195300617752334, 0.8068135681328704],\n               'tickformat': '.0%'}\n}).title
+E        +      where Layout({\n    'annotations': [{'font': {'color': '#c3c2b7', 'size': 13},\n                     'showarrow': False,\n     ...11457174646],\n               'range': [0.41195300617752334, 0.8068135681328704],\n               'tickformat': '.0%'}\n}) = Figure({\n    'data': [{'customdata': {'bdata': ('AAAAAADAakBfZAWF+RTgP+i5/WaPpe' ... 'RaYXMg4T8cxezPh9PgP2fbBYLlDuA/')...                 'range': [0.41195300617752334, 0.8068135681328704],\n                          'tickformat': '.0%'}}\n}).layout
+
+tests\test_viz_confidence.py:319: AssertionError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_viz_misc.py:644: no tracked ablation analysis
+FAILED tests/test_interval_toolkit.py::test_direction_figure_says_its_reliability_bars_are_too_narrow_under_7236_samples[7235-True]
+FAILED tests/test_interval_toolkit.py::test_direction_figure_says_its_reliability_bars_are_too_narrow_under_7236_samples[7236-False]
+FAILED tests/test_viz_confidence.py::test_report_confidence_gap_goes_into_the_titles
+FAILED tests/test_viz_confidence.py::test_report_accepts_an_eval_report_json_path
+4 failed, 279 passed, 1 skipped, 19 deselected, 1 warning in 351.17s (0:05:51)
+exit 1

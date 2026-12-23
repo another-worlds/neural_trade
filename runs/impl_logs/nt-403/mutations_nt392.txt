@@ -1,0 +1,90 @@
+git HEAD: 00184cb09fd4fa75f3b026bded8fa73c2ca08436 (src and tests committed; the label was corrected after the run, the script now prints it from git status)
+sources before: indicator_channels.py 36717599195b, discovered_indicators.py afeb72bb2f74
+
+M1 lines() keeps the layer's normalised channel (the inverse of channel_affine dropped): CAUGHT (1 of 1 tests failed, pytest exit 1, 38 s)
+    E   AssertionError: 
+    E   Not equal to tolerance rtol=0, atol=0.002
+    E   the view of rsi #0 rsi
+    E   Mismatched elements: 60 / 60 (100%)
+    E   Max absolute difference: 99.
+    E   Max relative difference: 1.08990754
+    E    x: array([-1.      ,  1.      ,  1.      ,  1.      ,  0.272686,  0.63473 ,
+    E           0.297141,  0.44135 ,  0.520418,  0.330724, -0.107206, -0.017075,
+    E           0.34336 , -0.126725, -0.155446, -0.681684, -0.676664, -0.635645,...
+    E    y: array([  0.      , 100.      , 100.      , 100.      ,  63.634319,
+    E           81.736504,  64.857025,  72.06749 ,  76.020905,  66.536224,
+    E           44.639698,  49.146244,  67.168015,  43.663769,  42.227707,...
+    2026-12-23 09:31:22.399053: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+    FAILED tests/test_viz_indicators.py::test_the_view_draws_each_channel_in_its_own_unit_under_the_layers_normalisation_nt136 - AssertionError: 
+    1 failed, 1 warning in 26.09s
+
+M2 family_lines ignores INDICATOR_WARMUP: CAUGHT (1 of 1 tests failed, pytest exit 1, 52 s)
+    E   AssertionError: 
+    E   Not equal to tolerance rtol=0, atol=0.00188308
+    E   family_lines, rsi rsi
+    E   Mismatched elements: 42 / 60 (70%)
+    E   Max absolute difference: 40.
+    E   Max relative difference: 0.66666667
+    E    x: array([  0.      , 100.      , 100.      , 100.      ,  63.634319,
+    E           81.736504,  64.857025,  72.067482,  76.020905,  66.536224,
+    E           44.63969 ,  49.146236,  67.168015,  43.663769,  42.227703,...
+    E    y: array([ 0.      , 60.      , 68.      , 74.399994, 58.049706, 71.33709 ,
+    E          60.962345, 67.439598, 71.655319, 64.316772, 45.215256, 49.219585,
+    E          65.988235, 44.012108, 42.569542, 17.115044, 17.119125, 18.933418,...
+    2026-12-23 09:32:09.834179: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+    FAILED tests/test_viz_indicators.py::test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392 - AssertionError: 
+    1 failed, 1 warning in 44.23s
+
+M3 indicator_lines (the numpy twin) ignores warmup: CAUGHT (1 of 1 tests failed, pytest exit 1, 38 s)
+    E   AssertionError: indicator_lines with the fill, rsi rsi: bar 1 off by 40, allowed 0.0942
+    E   assert 39.90584586530543 <= 0.0
+    E    +  where 39.90584586530543 = <built-in method max of numpy.ndarray object at 0x00000183DCFB8630>()
+    E    +    where <built-in method max of numpy.ndarray object at 0x00000183DCFB8630> = array([-9.41540680e-02,  3.99058459e+01,  3.19058459e+01,  2.55058520e+01,\n        5.49046261e+00,  1.03052608e+01,  3...8446e-02, -9.40493390e-02, -9.41133287e-02,\n       -9.41535132e-02, -9.41375437e-02, -9.41370193e-02, -9.41409339e-02]).max
+    2026-12-23 09:32:48.546262: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+    FAILED tests/test_viz_indicators.py::test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392 - AssertionError: indicator_lines with the fill, rsi rsi: bar 1 off by 40, allowed 0.0942
+    1 failed, 1 warning in 30.78s
+
+M4 family_lines ignores INDICATOR_VOLUME_FLOOR: CAUGHT (1 of 1 tests failed, pytest exit 1, 41 s)
+    E   AssertionError: 
+    E   Not equal to tolerance rtol=0, atol=0.0242228
+    E   family_lines, mfi mfi
+    E   Mismatched elements: 19 / 60 (31.7%)
+    E   Max absolute difference: 41.97225857
+    E   Max relative difference: 0.85866523
+    E    x: array([49.999699, 63.460358, 79.692665, 84.35643 , 65.153931, 76.369301,
+    E          65.048149, 71.741249, 77.675865, 80.851524, 58.37677 , 49.016663,
+    E          56.875862, 36.999695, 29.218605, 16.604248,  9.34493 ,  6.908559,...
+    E    y: array([49.999996, 50.227337, 50.676758, 50.762386, 50.326538, 50.62841 ,
+    E          50.315777, 50.423214, 50.511471, 50.498539, 50.140606, 49.98526 ,
+    E          50.091404, 49.800743, 49.697495, 49.358425, 48.959183, 48.880817,...
+    2026-12-23 09:33:28.061205: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+    FAILED tests/test_viz_indicators.py::test_the_view_and_family_lines_draw_the_layers_volume_floor_nt394 - AssertionError: 
+    1 failed, 1 warning in 34.54s
+
+M5 the view's layer is built without the run's three switches: CAUGHT (3 of 3 tests failed, pytest exit 1, 59 s)
+    E   AssertionError: 
+    E   Not equal to tolerance rtol=0, atol=0.00188308
+    E   the view of a run with the fill, rsi rsi
+    E   Mismatched elements: 42 / 60 (70%)
+    E   Max absolute difference: 40.
+    E   Max relative difference: 0.66666667
+    E    x: array([  0.      , 100.      , 100.      , 100.      ,  63.634319,
+    E           81.736504,  64.857025,  72.06749 ,  76.020905,  66.536224,
+    E           44.639698,  49.146244,  67.168015,  43.663769,  42.227707,...
+    E    y: array([ 0.      , 60.      , 68.      , 74.399994, 58.049706, 71.33709 ,
+    E          60.962345, 67.439598, 71.655319, 64.316772, 45.215256, 49.219585,
+    E          65.988235, 44.012108, 42.569542, 17.115044, 17.119125, 18.933418,...
+    2026-12-23 09:34:10.308222: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+    FAILED tests/test_viz_indicators.py::test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392 - AssertionError: 
+    FAILED tests/test_viz_indicators.py::test_the_view_and_family_lines_draw_the_layers_volume_floor_nt394 - AssertionError: 
+    FAILED tests/test_viz_indicators.py::test_the_view_draws_each_channel_in_its_own_unit_under_the_layers_normalisation_nt136 - AssertionError: 
+    3 failed, 1 warning in 49.51s
+
+M6 LAYER_SETTINGS does not list the three switches: CAUGHT (1 of 1 tests failed, pytest exit 1, 37 s)
+    E   AssertionError: the indicator layer reads Config.INDICATOR_NORMALIZE, Config.INDICATOR_VOLUME_FLOOR, Config.INDICATOR_WARMUP, which indicator_channels.LAYER_SETTINGS does not list: check whether it changes the units of the layer's input or of its channels (then model_input or CHANNEL_UNITS must follow it) and list it with what the view does about it
+    E   assert not ['INDICATOR_NORMALIZE', 'INDICATOR_VOLUME_FLOOR', 'INDICATOR_WARMUP']
+    FAILED tests/test_viz_indicators.py::test_every_registered_channel_has_a_unit_and_every_layer_setting_is_listed_nt403 - AssertionError: the indicator layer reads Config.INDICATOR_NORMALIZE, Config.INDICATOR_VOLUME_FLOOR, Config.INDICATOR_WARMUP, which indicator_channels.LAYER_SETTINGS does not list: check whether it changes the units of the layer's input or of its channels (then model_input or ...
+    1 failed, 1 warning in 27.31s
+
+sources after: indicator_channels.py 36717599195b, discovered_indicators.py afeb72bb2f74 (restored)
+every mutation caught: True

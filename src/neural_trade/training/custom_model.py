@@ -98,7 +98,9 @@ class _Accum:
     def result(self):
         if self._count is not None:
             return self._value / tf.maximum(self._count, 1.0)
-        return self._value
+        # The value, never the Variable itself: under run_functions_eagerly the Variable went into the epoch logs as it
+        # is, and Keras's CSVLogger (one of the default CALLBACKS) iterates it: "Cannot iterate over a scalar tensor".
+        return tf.convert_to_tensor(self._value)
 
     def reset_state(self):
         self._value.assign(0.0)
@@ -1473,9 +1475,12 @@ class CustomTrainModel(models.Model):
         if self._unsigned is not None:   # NT-320: the head's logits leave the list by name, with their labels
             y_pred_list, unsigned = self._unsigned.split(y_pred_list, _unsigned_labels_of(data))
         y_pred_9 = y_pred_list[:3 * self.n_horizons]
+        # vac_overflow stays out of val_loss (vacuum_overflow=None). At the default VAC_OVERFLOW_FORM the overflow head
+        # is 0 at eval (tanh^2 < E_max), so the term would only add a constant lambda; under signal_energy (NT-126) the
+        # head is live at eval, and the term still stays out.
         loss_components = self.custom_loss(x_window, y_true, y_pred_9, last_close,
                                            extended_trends,
-                                           vacuum_overflow=None,  # identically 0 at eval (tanh^2 < E_max): the term would be a constant lambda in every val_loss
+                                           vacuum_overflow=None,
                                            unsigned=unsigned)
 
         # IMPORTANT: do NOT prefix with "val_" here. Keras automatically prefixes

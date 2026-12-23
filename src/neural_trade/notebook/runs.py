@@ -14,9 +14,14 @@ directory itself (``RUN_DIR``), to load one of them.
 """
 from __future__ import annotations
 
+import json
 import os
+import re
 from pathlib import Path
-from typing import List, Optional, Union
+from typing import List, Optional, Tuple, Union
+
+#: A run id's leading UTC stamp (``experiments.run_context.RunContext.create``: ``YYYYMMDDTHHMMSSZ-...``)
+_STAMP = re.compile(r"^(\d{8}T\d{6}Z)")
 
 
 def _is_engine_run(run_dir: Path, root: Path) -> bool:
@@ -32,6 +37,29 @@ def _is_engine_run(run_dir: Path, root: Path) -> bool:
 STUDY_SUBTREES = ("experiments", "ablations")
 
 
+def run_created(run_dir: Path) -> Tuple[str, float]:
+    """The sort key of a run by when it was made (NT-158 (2)): ``created_utc`` from its meta.json, else the UTC stamp
+    its run id starts with (both ``YYYYMMDDTHHMMSSZ``, so they compare as text), else "" (made before any record);
+    the directory's modification time only breaks a tie. A copy, a checkout or a later write into the directory
+    changes its mtime, never when the run was made."""
+    created = ""
+    try:
+        meta = json.loads((Path(run_dir) / "meta.json").read_text(encoding="utf-8"))
+        value = meta.get("created_utc") if isinstance(meta, dict) else None
+        if isinstance(value, str) and _STAMP.match(value):
+            created = _STAMP.match(value).group(1)
+    except (OSError, ValueError):
+        pass
+    if not created:
+        m = _STAMP.match(Path(run_dir).name)
+        created = m.group(1) if m else ""
+    try:
+        mtime = os.path.getmtime(run_dir)
+    except OSError:
+        mtime = 0.0
+    return created, mtime
+
+
 def _is_study_run(run_dir: Path, root: Path) -> bool:
     try:
         parts = run_dir.relative_to(root).parts
@@ -43,7 +71,7 @@ def _is_study_run(run_dir: Path, root: Path) -> bool:
 def servable_runs(runs_dir: Union[str, Path] = "runs", *, include_engine_runs: bool = False,
                   include_study_runs: bool = False) -> List[Path]:
     """Run directories under ``runs_dir`` (searched recursively) that hold a serving bundle
-    (``artifacts/weights.h5``), newest first; engine runs only with ``include_engine_runs``, study
+    (``artifacts/weights.h5``), newest first by when they were made (:func:`run_created`); engine runs only with ``include_engine_runs``, study
     runs (``experiments/``, ``ablations/``) only with ``include_study_runs`` or ``include_engine_runs``."""
     root = Path(runs_dir)
     if not root.is_dir():
@@ -53,7 +81,7 @@ def servable_runs(runs_dir: Union[str, Path] = "runs", *, include_engine_runs: b
         found = {d for d in found if not _is_engine_run(d, root)}
     if not (include_engine_runs or include_study_runs):
         found = {d for d in found if not _is_study_run(d, root)}
-    return sorted(found, key=os.path.getmtime, reverse=True)
+    return sorted(found, key=lambda d: (run_created(d), str(d)), reverse=True)
 
 
 def pick_run(run_dir: Optional[Union[str, Path]] = None, runs_dir: Union[str, Path] = "runs", *,

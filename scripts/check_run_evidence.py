@@ -7,6 +7,10 @@
 A run id is ``YYYYMMDDTHHMMSSZ-<sha7>[-dirty]-<hash8>`` (experiments/run_context.py). A run directory
 is a directory under runs/, at any depth, whose name is a run id, alone or followed by ``-<suffix>``
 (runs/<id>/, runs/ablations/<name>/runs/<id>-<cell>/, runs/experiments/<name>/runs/<id>-<name>/).
+A seed ensemble's id (NT-315, NT-478) is ``ens-<configuration>__f<fold>__k<k>-<hex8>-<hex6>``
+(experiments/ensemble.py) and counts as a run id here: its record directory is named by the id, alone or
+followed by ``-r<n>`` (a retry: ``<store>/scenarios/<scenario>/ensembles/<id>-r2/``), and must have
+ensemble.json and result.json in git instead of config.yaml and meta.json.
 Citations are searched in docs/**/*.md, README.md, runs/**/REPORT.md, runs/**/report.md,
 runs/**/summary.md and the saved notebooks (notebooks/*.ipynb: every string in them, so the cell
 outputs and the widget state). A citation that carries a suffix (``<id>-all_on__s0__P1``) resolves by
@@ -23,7 +27,9 @@ A run made on another machine has no directory here. Its id is declared in runs/
 table: id, where it ran, why it is not here, the citing record): a listed id without a run directory
 passes and is counted as external in the summary line; a listed id that has a directory is checked
 like any other, and an unlisted id without a directory fails. The file declares ids, it is not a
-citing file.
+citing file. Only the first column of its table declares (an id in its prose or in another column does
+not), and only a tracked file counts: an untracked copy would pass here and fail in CI, so it is
+reported (a NOTE line) and not used (NT-161).
 
 Exit 0 with one summary line; exit 1 naming each failing run id, one file that cites it and the
 missing paths; exit 2 when the path is not in a git work tree. ``--list-untracked`` prints the
@@ -45,11 +51,16 @@ from typing import Iterable, Iterator, Optional
 REPO = Path(__file__).resolve().parent.parent
 # The sha has 7 digits unless git needs more to be unambiguous (visualization/comparison.py reads 7-40).
 RUN_ID = r"\d{8}T\d{6}Z-[0-9a-f]{7,40}(?:-dirty)?-[0-9a-f]{8}"
-CITATION = re.compile(rf"(?<![0-9A-Za-z])({RUN_ID})(?![0-9A-Za-z])")
+# NT-478: a seed ensemble's id (experiments/ensemble.py ensemble_id) and its record directory, a retry ending in
+# -r<n>. The configuration is a variant's name or a grid point's: up to 64 characters, with "__" between its parts
+ENSEMBLE_ID = r"ens-[A-Za-z0-9][A-Za-z0-9._-]{0,63}?__f-?\d+__k\d+-[0-9a-f]{8}-[0-9a-f]{6}"
+CITATION = re.compile(rf"(?<![0-9A-Za-z])({RUN_ID}|{ENSEMBLE_ID})(?![0-9A-Za-z])")
 RUN_DIR = re.compile(rf"({RUN_ID})(?:-.*)?")            # fullmatch against a directory name
+ENSEMBLE_DIR = re.compile(rf"({ENSEMBLE_ID})(?:-r\d+)?")
 REPORT_NAMES = frozenset({"REPORT.md", "report.md", "summary.md"})
 EXTERNAL = "runs/EXTERNAL_RUNS.md"                      # ids of runs made elsewhere (declarations, not citations)
 REQUIRED = ("config.yaml", "meta.json")                # what every cited run must have in git
+ENSEMBLE_REQUIRED = ("ensemble.json", "result.json")    # and every cited ensemble record
 
 
 def _count(n: int, word: str) -> str:
@@ -78,6 +89,7 @@ class CitedRun:
 class Evidence:
     runs: list                                      # CitedRun per cited id, sorted by id
     untracked: list                                 # the untracked light files of the cited runs, sorted
+    notes: list = field(default_factory=list)       # lines printed before the summary (an unused EXTERNAL_RUNS.md)
 
     @property
     def failing(self) -> list:
@@ -106,7 +118,7 @@ class Evidence:
             if not run.dirs:
                 lines.append("  no run directory under runs/, in git or on disk")
             lines += [f"  {why:9s} {path}" for path, why in run.missing]
-        return lines + [self.summary()]
+        return lines + [f"NOTE {n}" for n in self.notes] + [self.summary()]
 
 
 def toplevel(path) -> Optional[Path]:
@@ -117,6 +129,12 @@ def toplevel(path) -> Optional[Path]:
     except (OSError, subprocess.CalledProcessError):
         return None
     return Path(out) if out else None
+
+
+def _dir_id(name: str) -> Optional[str]:
+    """The run or ensemble id a directory name carries, or None."""
+    m = RUN_DIR.fullmatch(name) or ENSEMBLE_DIR.fullmatch(name)
+    return m.group(1) if m else None
 
 
 def _git_paths(top: Path, *args: str) -> set:
@@ -147,12 +165,29 @@ def cited_ids(path: Path) -> set:
     return {m.group(1) for m in CITATION.finditer(text)}
 
 
+_TABLE_RULE = re.compile(r"\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?")
+
+
+def declared_ids(path: Path) -> set:
+    """The run ids in the first column of the markdown table(s) of runs/EXTERNAL_RUNS.md: the declarations. An id
+    elsewhere (prose, another column, a header) declares nothing."""
+    out = set()
+    for line in path.read_text(encoding="utf-8", errors="replace").splitlines():
+        line = line.strip()
+        if not line.startswith("|") or _TABLE_RULE.fullmatch(line):
+            continue
+        first = line[1:].split("|", 1)[0].strip().strip("`").strip()
+        if CITATION.fullmatch(first):
+            out.add(first)
+    return out
+
+
 def _walk_runs(top: Path) -> tuple:
     """(report files, run directories) under runs/ on disk, repo-relative."""
     reports, dirs = [], set()
     for dirpath, dirnames, filenames in os.walk(top / "runs"):
         base = Path(dirpath).relative_to(top).as_posix()
-        dirs.update(f"{base}/{d}" for d in dirnames if RUN_DIR.fullmatch(d))
+        dirs.update(f"{base}/{d}" for d in dirnames if _dir_id(d))
         reports += [f"{base}/{n}" for n in filenames if n in REPORT_NAMES]
     return reports, dirs
 
@@ -177,7 +212,7 @@ def _run_dirs_in(paths: Iterable[str]) -> set:
     for path in paths:
         parts = path.split("/")
         for i in range(1, len(parts) - 1):
-            if RUN_DIR.fullmatch(parts[i]):
+            if _dir_id(parts[i]):
                 out.add("/".join(parts[: i + 1]))
     return out
 
@@ -190,12 +225,18 @@ def collect(top: Path) -> Evidence:
     for rel in citing_files(top, reports):
         for run_id in cited_ids(top / rel):
             cited.setdefault(run_id, []).append(rel)
-    external = cited_ids(top / EXTERNAL) if (top / EXTERNAL).is_file() else set()
     tracked = _git_paths(top, "ls-files")
+    external, notes = set(), []
+    if (top / EXTERNAL).is_file():
+        if EXTERNAL in tracked:
+            external = declared_ids(top / EXTERNAL)
+        else:
+            notes.append(f"{EXTERNAL} is not tracked by git: its declarations are not used (CI would not see them); "
+                         "commit it, or remove the local copy")
     untracked = _git_paths(top, "ls-files", "--others", "--exclude-standard")   # not ignored, not tracked
     dirs_by_id: dict = {}
     for d in disk_dirs | _run_dirs_in(tracked | untracked):
-        dirs_by_id.setdefault(RUN_DIR.fullmatch(d.rsplit("/", 1)[-1]).group(1), set()).add(d)
+        dirs_by_id.setdefault(_dir_id(d.rsplit("/", 1)[-1]), set()).add(d)
     runs, to_stage = [], set()
     for run_id in sorted(cited):
         run = CitedRun(run_id, cited[run_id], sorted(dirs_by_id.get(run_id, ())),
@@ -203,13 +244,13 @@ def collect(top: Path) -> Evidence:
         for d in run.dirs:
             missing = {p: "untracked" for p in untracked if p.startswith(d + "/")}
             to_stage.update(missing)
-            for name in REQUIRED:
+            for name in ENSEMBLE_REQUIRED if run_id.startswith("ens-") else REQUIRED:
                 p = f"{d}/{name}"
                 if p not in tracked and p not in missing:
                     missing[p] = "ignored" if (top / p).exists() else "absent"
             run.missing += sorted(missing.items())
         runs.append(run)
-    return Evidence(runs, sorted(to_stage))
+    return Evidence(runs, sorted(to_stage), notes)
 
 
 def main(argv=None) -> int:

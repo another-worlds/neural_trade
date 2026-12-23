@@ -55,11 +55,13 @@ writes, and applies the v3 rule to it (NT-404 point 3); it still reads a version
   the whole training block in inference mode (``training=False``: no dropout, no noise draw), with the weights after
   that step's update, and the number of loss terms whose non-finite mask fired. It changes no state the training
   reads: it reads the weights, and it puts the per-term mask counters back (:meth:`_ModelSweep._eval_graph`). The
-  objective is called as ``test_step`` calls it (``vacuum_overflow=None``): in inference mode the vacuum-overflow head
-  is exactly 0 (``tanh^2 <= 1 = VACUUM_E_MAX``), so passing it would only add a constant ``LAMBDA_VAC_OVERFLOW x
-  mean_res^2 / (mean_res^2 + 1e-8)``. The curve is that evaluation ``E_k`` (:class:`EvalCurveTracker`,
-  :func:`analyse_curve_v3`): divergence also on a non-finite training loss and on a masked term, the minimum's
-  ``rebound``, the statuses ``masked_at_start`` and ``plateau``, and the status order of section 3.
+  objective is called as ``test_step`` calls it (``vacuum_overflow=None``): at the default ``VAC_OVERFLOW_FORM`` the
+  vacuum-overflow head is exactly 0 in inference mode (``tanh^2 <= 1 = VACUUM_E_MAX``), so passing it would only add a
+  constant ``LAMBDA_VAC_OVERFLOW x mean_res^2 / (mean_res^2 + 1e-8)``; under ``signal_energy`` (NT-126) the head is
+  live there, and the evaluation leaves the term out as ``val_loss`` does. The curve is that evaluation ``E_k``
+  (:class:`EvalCurveTracker`, :func:`analyse_curve_v3`): divergence also on a non-finite training loss and on a
+  masked term, the minimum's ``rebound``, the statuses ``masked_at_start`` and ``plateau``, and the status order of
+  section 3.
 - ``band --rule v3`` (sections 5-6, :func:`derive_band_v3`): per group, ``L*`` the j-th smallest lower edge and
   ``U*`` the j-th largest upper edge of n >= 6 tests on distinct slices, ``j = max{j >= 1: P(Bin(n, 1/2) <= j - 1)
   <= 0.025}`` (:func:`order_statistic_j`), at full precision with their step index; the file
@@ -1012,8 +1014,9 @@ class _ModelSweep:
         calls the model and the objective, not ``test_step`` (whose epoch accumulators the step means are). The
         objective tallies the per-term mask counters (one vector variable, NT-355); they are read before and after
         it, and put back, so the evaluation counts nothing there. The objective is called as ``test_step`` calls it,
-        ``vacuum_overflow=None``: in inference mode the vacuum-overflow head is exactly 0, and its term would only add a
-        constant."""
+        ``vacuum_overflow=None``: at the default ``VAC_OVERFLOW_FORM`` the vacuum-overflow head is exactly 0 in
+        inference mode, and its term would only add a constant; under ``signal_energy`` (NT-126) the head is live
+        there, and the term stays out as it does from ``val_loss``."""
         tf = self.tf
         m = self.model
         counters = m._mask_counters._state

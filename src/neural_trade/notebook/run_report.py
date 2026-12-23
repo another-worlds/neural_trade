@@ -45,12 +45,32 @@ def load_checked_block(run_dir, block: str = "oos"):
     """``(PredictionFrame, Bars, extra)`` of ``run_dir``'s saved ``predictions_<block>.npz`` (``oos`` or
     ``cal``), checked against the block rebuilt from the run's own ``config.yaml`` (stored anchor timestamps,
     or content for a file without them) and by the future-information guard
-    (``experiments.scorer.load_checked_block``, NT-367). Raises ``ScoringError`` naming the run."""
-    from neural_trade.experiments.scorer import PREDICTION_FILES, load_checked_block as _checked, rebuilt_blocks
+    (``experiments.scorer.load_checked_block``, NT-367). Raises ``ScoringError`` naming the run.
+
+    NT-442: a run trained with another purge gap than today's split cuts its fold with
+    (``evaluation.frame.purge_gap_note``) gets the gaps named in that error, and when its block still lines up (the
+    out-of-sample block of the ``tscv`` layout, where only the calibration block moved) a ``UserWarning`` says that
+    the run was trained under the other gap."""
+    import warnings
+
+    from neural_trade.evaluation.frame import purge_gap_note
+    from neural_trade.experiments.scorer import (PREDICTION_FILES, ScoringError, load_checked_block as _checked,
+                                                 rebuilt_blocks)
 
     run_dir = Path(run_dir)
-    blocks = rebuilt_blocks(load_config(run_dir))
-    return _checked(run_dir / PREDICTION_FILES[block], blocks, run=run_dir.name)
+    cfg = load_config(run_dir)
+    note = purge_gap_note(run_dir, cfg)
+    blocks = rebuilt_blocks(cfg)
+    try:
+        out = _checked(run_dir / PREDICTION_FILES[block], blocks, run=run_dir.name)
+    except ScoringError as exc:
+        if note:
+            raise ScoringError(f"{exc}; {note}") from exc
+        raise
+    if note:
+        warnings.warn(f"{run_dir.name}: its {block} block lines up with today's, but {note}; its other blocks, and "
+                      "the model trained on them, belong to the old split", UserWarning, stacklevel=2)
+    return out
 
 
 def load_saved_blocks(run_dir) -> Dict[str, Any]:

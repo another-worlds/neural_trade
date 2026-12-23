@@ -1,0 +1,10 @@
+# NT-363: the slow census test's cases, with and without the monitor fields in the keys
+# head a6cb973d1340c55f43f8670385b8cd8a380a5108 (the working tree may hold uncommitted edits: see the commit that adds this log)
+# started 2026-12-23 08:17:43
+# cmd C:/Users/Step/miniforge3/envs/nt/python runs/impl_logs/nt-380/scripts/shipped_cases.py D:/Разобрать/nt/nt_380
+# env {"CUDA_VISIBLE_DEVICES": "-1", "NT_PREFLIGHT_WORKERS": "1", "PYTHONIOENCODING": "utf-8", "PYTHONPATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_380/src", "TF_CPP_MIN_LOG_LEVEL": "2"}
+census cases with the monitor fields out of the keys (NT-363): 42
+census cases with them in the keys (before NT-363):           48
+the cases the monitor fields alone added: ['scenarios/monitor_oos_v1_bt_h1.yaml:default', 'scenarios/monitor_oos_v1_ref_s11.yaml:default', 'scenarios/monitor_v2_noprobe.yaml:noprobe', 'scenarios/monitor_v5_cal_a.yaml:probe', 'scenarios/monitor_v6_ho_a.yaml:probe', 'scenarios/monitor_v6_pc.yaml:dir_x0001']
+
+# exit 0 at 2026-12-23 08:18:14 after 31 s
