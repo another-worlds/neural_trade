@@ -1,0 +1,62 @@
+7af3b62ca2777b6ba88cdf8df7e277fb7e45dcd7
+Wed Dec 23 07:35:34     2026
+============================= test session starts =============================
+platform win32 -- Python 3.10.21, pytest-9.0.3, pluggy-1.6.0
+rootdir: D:\Разобрать\nt\nt_470
+configfile: pyproject.toml
+plugins: anyio-4.13.0, cov-7.1.0, timeout-2.3.1, xdist-3.8.0
+created: 2/2 workers
+2 workers [14 items]
+..............                                                           [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=================================== PASSES ====================================
+============================== slowest durations ==============================
+60.64s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[exposure_fill_price_sign]
+60.58s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[exit_fill_one_bar_late]
+59.91s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[conformal_rank_minus_one]
+58.53s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[fee_x2]
+57.18s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[half_spread_dropped]
+55.40s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[slippage_sign_flipped]
+55.23s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[from_result_serves_raw_delta]
+54.65s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[sharpe_x1.001]
+53.80s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[primary_horizon_of_two]
+53.61s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[tiebreak_flipped]
+52.81s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[temperature_bound_missed]
+52.58s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[null_size_fixed_at_1]
+50.52s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[beta_not_clipped_at_0]
+49.04s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[delta_scale_x1.01]
+0.04s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[delta_scale_x1.01]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[beta_not_clipped_at_0]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[null_size_fixed_at_1]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[sharpe_x1.001]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[exposure_fill_price_sign]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[primary_horizon_of_two]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[exit_fill_one_bar_late]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[slippage_sign_flipped]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[from_result_serves_raw_delta]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[half_spread_dropped]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[conformal_rank_minus_one]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[temperature_bound_missed]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[fee_x2]
+(15 durations < 0.005s hidden.  Use -vv to show these durations.)
+=========================== short test summary info ===========================
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[delta_scale_x1.01]
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[beta_not_clipped_at_0]
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[exit_fill_one_bar_late]
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[conformal_rank_minus_one]
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[fee_x2]
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[exposure_fill_price_sign]
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[from_result_serves_raw_delta]
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[half_spread_dropped]
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[null_size_fixed_at_1]
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[primary_horizon_of_two]
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[sharpe_x1.001]
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[slippage_sign_flipped]
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[temperature_bound_missed]
+PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[tiebreak_flipped]
+================= 14 passed, 3 warnings in 416.79s (0:06:56) ==================
+Wed Dec 23 07:42:37     2026
