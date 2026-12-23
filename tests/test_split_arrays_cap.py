@@ -51,7 +51,8 @@ def _old_split_arrays(config, df, close):
         X, y, lc, ext, Xm = X[-cap:], y[-cap:], lc[-cap:], ext[-cap:], Xm[-cap:]
     folds = make_purged_splits(X.shape[0], lookback=config.LOOKBACK, horizon_steps=config.HORIZON_STEPS,
                                window_step=int(max(1, config.WINDOW_STEP)), n_folds=config.N_FOLDS,
-                               val_fraction=config.VAL_FRACTION, cal_fraction=config.CAL_FRACTION)
+                               val_fraction=config.VAL_FRACTION, cal_fraction=config.CAL_FRACTION,
+                               extended_trend_periods=config.EXTENDED_TREND_PERIODS)   # NT-193: the gap's reach
     fold = _select_fold(folds, config.FOLD_INDEX)
     out = {"fold": fold}
     for name in ("train", "val", "cal", "test"):
