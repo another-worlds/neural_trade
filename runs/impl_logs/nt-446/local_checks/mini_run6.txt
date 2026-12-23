@@ -1,0 +1,52 @@
+PASS tests/test_viz_variance.py::test_lrv_factor_matches_the_overlap_of_a_moving_sum 0.0s
+PASS tests/test_viz_variance.py::test_spearman_difference_interval_is_exact_when_every_resample_is_the_whole_series 1.3s
+PASS tests/test_viz_variance.py::test_binned_rms_intervals_widen_with_overlapping_targets 0.1s
+PASS tests/test_viz_variance.py::test_heavy_tails_are_reported_as_tails_not_as_a_too_wide_sigma 1.4s
+PASS tests/test_viz_variance.py::test_summary_numbers_match_a_direct_computation 0.1s
+PASS tests/test_viz_variance.py::test_realised_vol_baseline_is_drawn_and_scored_from_the_input_windows 1.6s
+PASS tests/test_viz_variance.py::test_no_baseline_without_windows 0.4s
+PASS tests/test_viz_variance.py::test_windows_of_the_wrong_length_are_rejected 0.0s
+PASS tests/test_viz_variance.py::test_coverage_band_accounts_for_overlapping_targets 0.0s
+PASS tests/test_viz_variance.py::test_errors_are_labelled_as_served_and_raw_heads_are_an_extra_view 1.0s
+PASS tests/test_viz_variance.py::test_overall_coverage_and_width_are_stated_and_width_is_drawn 0.0s
+PASS tests/test_viz_variance.py::test_no_misleading_mean_abs_error_line_and_no_dotted_lines 0.0s
+PASS tests/test_viz_variance.py::test_reference_lines_use_the_package_patterns_and_their_keys_match 0.0s
+PASS tests/test_viz_variance.py::test_beta_zero_is_stated_in_the_subtitle_and_errors_are_y 3.5s
+PASS tests/test_viz_variance.py::test_beta_zero_note_names_only_the_zero_horizons_and_needs_evidence 5.8s
+PASS tests/test_viz_variance.py::test_saved_notebook_outputs_carry_the_current_encoding 0.4s
+PASS tests/test_viz_variance.py::test_every_row_has_a_y_title_and_rows_2_to_4_share_a_scale 0.0s
+PASS tests/test_viz_variance.py::test_tail_axis_has_a_tick_below_one_and_every_point_inside_its_range 0.0s
+PASS tests/test_viz_variance.py::test_log_ticks_never_overprint_on_a_short_panel 0.0s
+PASS tests/test_viz_variance.py::test_figure_stays_within_the_size_budget 0.0s
+PASS tests/test_viz_variance.py::test_subtitle_names_the_block_and_the_sample_count 0.9s
+FAIL tests/test_viz_variance.py::test_row_headings_keep_a_fixed_pixel_gap_whatever_the_height
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_scratch_1223\nt446\mini_runner2.py", line 68, in <module>
+    fn(**{p: get(p) for p in inspect.signature(fn).parameters})
+  File "D:\Разобрать\nt\nt_scratch_1223\nt446\mini_runner2.py", line 68, in <dictcomp>
+    fn(**{p: get(p) for p in inspect.signature(fn).parameters})
+  File "D:\Разобрать\nt\nt_scratch_1223\nt446\mini_runner2.py", line 58, in get
+    fn = fx[name]
+KeyError: 'height'
+PASS tests/test_viz_variance.py::test_text_fits_a_1000_px_output 3.0s
+PASS tests/test_viz_variance.py::test_pit_band_is_drawn_as_edges_and_its_key_matches 0.1s
+PASS tests/test_viz_variance.py::test_no_empty_panel_with_and_without_intervals 1.8s
+PASS tests/test_viz_variance.py::test_registry_passes_the_new_options_through 1.3s
+PASS tests/test_viz_variance.py::test_full_conformal_coverage_builds_with_a_finite_positive_tail_range 0.9s
+PASS tests/test_viz_variance.py::test_variance_analytics_registry_entry_survives_full_coverage_on_a_short_block 0.7s
+FAIL tests/test_viz_variance.py::test_tiny_blocks_build_and_say_they_are_too_short
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_scratch_1223\nt446\mini_runner2.py", line 68, in <module>
+    fn(**{p: get(p) for p in inspect.signature(fn).parameters})
+  File "D:\Разобрать\nt\nt_scratch_1223\nt446\mini_runner2.py", line 68, in <dictcomp>
+    fn(**{p: get(p) for p in inspect.signature(fn).parameters})
+  File "D:\Разобрать\nt\nt_scratch_1223\nt446\mini_runner2.py", line 58, in get
+    fn = fx[name]
+KeyError: 'n'
+PASS tests/test_viz_variance.py::test_zero_first_half_width_prints_n_a_not_a_made_up_change 1.4s
+PASS tests/test_viz_variance.py::test_all_nan_intervals_show_no_conformal_coverage 0.7s
+PASS tests/test_viz_variance.py::test_partly_nan_intervals_score_coverage_on_the_finite_samples_only 1.0s
+PASS tests/test_viz_variance.py::test_constant_variance_builds_with_n_a_rank_correlations 0.6s
+PASS tests/test_viz_variance.py::test_log_ticks_refuse_a_range_a_log_axis_cannot_show 0.0s
+PASS tests/test_viz_variance.py::test_subtitle_names_the_interval_methods_and_that_their_size_is_not_held 1.9s
+TOTAL pass 33 fail 2; tensorflow loaded: False
