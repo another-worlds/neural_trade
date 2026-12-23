@@ -1,0 +1,142 @@
+run 51222557812 branch nt-403 head 047c29838a: failure
+  lint: success (0.3 min)
+  unit (shard 3): success (6.9 min)
+  cli-smoke: success (4.6 min)
+  unit (shard 5): failure (13.7 min)
+    [notice] seconds per test file (shard 5/5) | 272.4 tests/test_attention_head_pool.py
+240.5 tests/test_stability.py
+236.2 tests/test_lr_range.py
+128.5 tests/test_stored_config_fill.py
+111.7 tests/desk/test_strategy_api.py
+74.8 tests/test_window_sigma.py
+73.0 tests/test_pnl_utility.py
+35.4 tests/test_control_panel_repair.py
+30.6 tests/desk/test_lab_figures.py
+25.6 tests/test_viz_variance.py
+25.1 tests/test_data_plan.py
+24.4 tests/test_parallel_gpu_nt422.py
+17.2 tests/test_viz_analytics_all.py
+17.0 tests/registries/test_indicators_ohlcv.py
+14.1 tests/test_layering.py
+11.6 tests/test_viz_trade_analytics.py
+8.3 tests/test_viz_tables.py
+8.2 tests/test_gpu_regime.py
+7.3 tests/test_macd_ratio.py
+6.4 tests/test_leaderboard.py
+5.3 tests/registries/test_indicators.py
+3.7 tests/test_hub_cards.py
+2.9 tests/test_notebook_tooling.py
+2.8 tests/desk/test_lab_leaderboard.py
+1.8 tests/test_docs_guides.py
+1.1 tests/test_ta_rules.py
+0.7 tests/test_calibration.py
+0.7 tests/test_run_evidence.py
+0.4 tests/desk/test_sources.py
+0.3 tests/desk/test_cli.py
+0.3 tests/desk/test_fills.py
+0.2 tests/desk/test_core_model.py
+0.2 tests/test_qbox_losses.py
+0.2 tests/test_data_processor.py
+0.1 tests/test_preflight_configs.py
+0.0 tests/test_signal_raw_coherence.py
+0.0 tests/test_nt323_resume_identity.py
+0.0 tests/desk/test_params.py
+# total 1389.3 s over 38 files, 1573 tests
+    [notice] slowest tests (shard 5/5) |   124.21 s  tests/test_stability.py::test_short_run_on_the_default_config_has_zero_nonfinite_steps_and_finite_state
+  122.76 s  tests/test_stored_config_fill.py::test_every_stored_run_config_reads_with_the_six_values_it_was_written_with
+   93.84 s  tests/test_stability.py::test_probe_on_or_off_reaches_the_same_weights_after_n_steps
+   49.35 s  tests/test_lr_range.py::test_the_evaluation_changes_no_training_state_and_equals_an_independent_forward_pass[eager]
+   27.60 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-channels]
+   26.54 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-time]
+   26.43 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-time]
+   26.22 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-none]
+   26.04 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-none]
+   25.61 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-channels]
+   24.56 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-channels]
+   24.51 s  tests/test_window_sigma.py::test_train_steps_on_flat_and_wild_windows_stay_finite
+   23.86 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-time]
+   23.13 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-none]
+   20.70 s  tests/test_pnl_utility.py::test_planted_edge_above_cost_grows_the_position_and_improves_utility
+   20.27 s  tests/test_lr_range.py::test_a_guard_zeroed_step_moves_only_the_guard_counter_and_the_frozen_sweep_keeps_its_curve_s_status
+   19.75 s  tests/test_pnl_utility.py::test_no_edge_stays_flat[1]
+   19.50 s  tests/test_lr_range.py::test_the_command_writes_its_run_directory_and_both_sweeps_start_from_one_state
+   19.43 s  tests/test_pnl_utility.py::test_no_edge_stays_flat[0]
+   18.90 s  tests/test_lr_range.py::test_the_command_under_the_eval_curve[frozen]
+   18.85 s  tests/test_lr_range.py::test_the_command_under_the_eval_curve[configured]
+   18.43 s  tests/test_window_sigma.py::test_served_predictions_are_dollars_in_the_old_paths_units
+   17.14 s  tests/test_stability.py::test_probe_does_not_double_count_a_masked_step
+   16.81 s  tests/test_window_sigma.py::test_doubling_every_price_doubles_the_served_dollars_and_keeps_p_up
+   13.64 s  tests/test_lr_range.py::test_the_frozen_group_stays_bit_identical_and_the_swept_group_moves_under_every_optimizer[sgd_momentum]
+    [failure] failed: tests/test_notebook_tooling.py::test_committed_notebooks_pass_check | tests/test_notebook_tooling.py::test_committed_notebooks_pass_check - AssertionError: ==== 00_data_and_splits.ipynb 0.3 MB [2] fig 'Purged walk-forward split' traces=1 empty=[] figures=1 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0 OK ==== 01_train_and_monitor.ipynb 0.0 MB [1] NOT EXECUTED (no execution count) [2] NOT EXECUTED (no execution count) [4] NOT
+    [failure]  | Process completed with exit code 1.
+  unit (shard 2): failure (11.9 min)
+    [notice] seconds per test file (shard 2/5) | 548.0 tests/test_control_panel_repair2.py
+100.9 tests/test_nt041_repair.py
+87.0 tests/test_viz_indicators.py
+69.9 tests/test_horizons_n.py
+67.9 tests/test_nt033_baselines.py
+64.4 tests/test_calib_fail_loud.py
+50.9 tests/test_parallel_gpu_nt425.py
+34.6 tests/test_preflight_run.py
+22.2 tests/test_direction_skip_init.py
+15.0 tests/test_horizons_n_viz.py
+10.7 tests/test_edge_screenshot.py
+10.6 tests/test_applied_periods.py
+9.7 tests/desk/test_market_store.py
+9.7 tests/test_trunk_input_norm.py
+8.7 tests/test_served_epoch.py
+7.9 tests/test_prediction_alignment_nt310.py
+6.0 tests/test_live_panel.py
+4.8 tests/test_screen.py
+3.9 tests/desk/test_lab_runs.py
+3.1 tests/test_legacy_bundle.py
+2.9 tests/test_viz_misc.py
+1.7 tests/test_preflight_lr_band.py
+1.1 tests/test_cli.py
+1.0 tests/registries/test_metrics.py
+0.5 tests/desk/test_import_guard.py
+0.2 tests/test_eval_report_beta0.py
+0.2 tests/test_trade_info.py
+0.1 tests/test_statistics_module.py
+0.1 tests/test_notebooks_thin.py
+0.1 tests/test_notebook_figure_homes.py
+0.1 tests/test_hub_page.py
+0.0 tests/test_windowing.py
+0.0 tests/desk/test_predictions.py
+0.0 tests/registries/test_base_hardening.py
+0.0 tests/test_direction_labels.py
+0.0 tests/test_registry_base.py
+0.0 tests/test_losses.py
+# total 1143.8 s over 37 files, 647 tests
+    [notice] slowest tests (shard 2/5) |   239.93 s  tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[quick]
+  231.28 s  tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[quick]
+   48.55 s  tests/test_calib_fail_loud.py::test_calib_failure_is_recorded_in_meta_json_and_status_json
+   44.94 s  tests/test_nt041_repair.py::test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks
+   39.94 s  tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[optuna]
+   36.18 s  tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[optuna]
+   30.44 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N4]
+   23.97 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N2]
+   21.99 s  tests/test_nt033_baselines.py::test_the_frozen_twin_scenario_trains_with_the_switch_and_the_baselines_reach_the_leaderboard
+   19.01 s  tests/test_nt033_baselines.py::test_a_rule_only_optuna_sweep_tunes_the_strategy_parameters_without_a_gpu_or_a_network
+   18.62 s  tests/test_parallel_gpu_nt425.py::test_a_resumed_sweep_never_writes_1_over_an_unmarked_parallel_trial
+   17.90 s  tests/test_viz_indicators.py::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369
+   15.33 s  tests/test_nt041_repair.py::test_the_default_board_stays_at_zero_costs
+   15.13 s  tests/test_nt041_repair.py::test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[config]
+   15.09 s  tests/test_nt041_repair.py::test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[backtest]
+   14.18 s  tests/test_nt033_baselines.py::test_a_rule_cell_scores_the_same_block_and_costs_as_a_trained_cell
+   11.57 s  tests/test_parallel_gpu_nt425.py::test_a_driver_marked_parallel_cell_is_never_a_baseline_and_unmarked_counts_as_lone
+   10.98 s  tests/test_viz_indicators.py::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.01]
+   10.22 s  tests/test_viz_indicators.py::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_relative-0.01]
+    9.47 s  tests/test_preflight_run.py::test_a_run_that_only_loads_existing_weights_is_not_preflighted_or_blocked
+    9.36 s  tests/test_viz_indicators.py::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_relative-0.0]
+    9.25 s  tests/test_preflight_run.py::test_every_config_field_read_during_fit_has_a_row_in_preflight_json
+    9.15 s  tests/test_calib_fail_loud.py::test_value_mode_fail_loud_records_the_failure_instead_of_returning_none
+    9.03 s  tests/test_viz_indicators.py::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.0]
+    8.54 s  tests/test_served_epoch.py::test_a_run_that_reaches_the_epoch_cap_serves_the_best_validation_epoch
+    [failure] failed: tests/test_notebooks_thin.py::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour | tests/test_notebooks_thin.py::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour - AssertionError: {} assert set() == {'01_train_and_monitor.ipynb'} Extra items in the right set: '01_train_and_monitor.ipynb' Full diff: + set() - { - '01_train_and_monitor.ipynb', - }
+    [failure]  | Process completed with exit code 1.
+  unit (shard 1): success (10.0 min)
+  unit (shard 4): success (15.9 min)
+  coverage: skipped (-0.0 min)
+
+exit 1

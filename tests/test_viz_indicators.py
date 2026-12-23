@@ -1090,8 +1090,10 @@ _F32_REL = 2e-5
 #: weighs its window's edge bar by the fraction of the period p = 2 / alpha - 1, and its derivative in p is
 #: (x_edge - S) exp(30 d_edge / r) / sum(w): up to the window's range divided by that fraction. Where a window's extreme
 #: is the edge bar and the fraction is small, the alphas' last-bit difference above moves these channels by much more
-#: than float32 rounding, in the view as in any other run of the model at a period read back from its report
-#: (runs/impl_logs/nt-403/channels.txt). So step 2 holds them to float32 rounding at the view's own period logits.
+#: than float32 rounding, in the view as in any other run of the model at a period read back from its report (on
+#: this test's windows under window_sigma, %K by 1.1e-3 of its range and %D by 1.7e-4: the first draft held every
+#: channel to the model's own logits, runs/impl_logs/nt-403/tier0_c54af297.txt). So step 2 holds them to float32
+#: rounding at the view's own period logits.
 _SOFT = ("stoch_k", "stoch_d", "willr", "don_upper", "don_lower", "don_mid")
 #: NT-403's ratio floor "on": the largest Config allows (INDICATOR_RATIO_FLOOR's range is [0, 0.01]; model price
 #: units, about $3 at the bundled file's scale, times u under window_sigma). Where it binds on the test's windows:
@@ -1411,6 +1413,10 @@ def test_copies_applied_beyond_the_window_are_flagged_with_their_share_nt058():
     assert IE.beyond_text(share["macd_1_slow"]) == f"{IE.share_text(share['macd_1_slow'])} {IE.BEYOND_MARK}"
     assert (IE.beyond_text(0.0), IE.share_text(0.2), IE.share_text(99.8), IE.share_text(float("nan"))) == (
         "0%", "under 1%", "over 99%", "n/a")
+    # a positive share never reads 0% or 100% (format rounds a half to the even digit: 0.5 -> '0', 99.5 -> '100')
+    assert (IE.share_text(0.5), IE.share_text(0.51), IE.share_text(99.5), IE.share_text(100.0)) == (
+        "under 1%", "1%", "over 99%", "100%")
+    assert IE.beyond_text(0.5) == f"under 1% {IE.BEYOND_MARK}"
 
     # the 3x2 evolution figure: a triangle on the window line in the MACD panel's strip, the share in its hover
     fig = indicator_evolution(rows, Config(), applied=app)

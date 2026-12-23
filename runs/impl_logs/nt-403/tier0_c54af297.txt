@@ -1,0 +1,235 @@
+git rev-parse HEAD: c54af29733676fa24c057ab020b8eddd5fc5c534
+command: pytest -p no:cacheprovider -n 2 -q -m 'not slow' -k 'nt403 or nt369 or nt058'  tests/test_viz_indicators.py
+Wed Dec 23 06:02:55     2026
+bringing up nodes...
+bringing up nodes...
+
+....F....F.                                                              [100%]
+================================== FAILURES ===================================
+_ test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.0] _
+[gw0] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+tf = <module 'tensorflow' from 'C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\site-packages\\tensorflow\\__init__.py'>
+repo_root = WindowsPath('D:/Разобрать/nt/nt_403'), kind = 'window_sigma'
+floor = 0.0
+
+    @pytest.mark.data
+    @pytest.mark.parametrize("floor", [0.0, _FLOOR_ON])
+    @pytest.mark.parametrize("kind", ["window_relative", "window_sigma"])
+    def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_root, kind, floor):
+        """NT-403 criterion 1. The view drew ADX, +DI, -DI, MFI and OBV by running their families on the raw window, where
+        the soft gates (sharpness 10 per model price unit) acted per unit of quote currency. It now runs the model's own
+        layer on the window as the model receives it. On real windows of the bundled CSV and on one of them with a quiet
+        start (where the ratio floor binds, :data:`_QUIET_BARS`), under both window normalisers and with the floor off and
+        on, in three steps:
+    
+        1. the input: the window the view gives its layer is the one the model's layer reads, within four float32 ulps
+           of the window's largest value (window_sigma: u is computed on one window, not on the batch, so u, 1/u and
+           each product x/u may each round apart);
+        2. the same input: every channel the view computes, mapped into the panel's units with the model's price unit
+           (scale; window_sigma: scale x u) and volume unit, is the model's layer output on that input with the window's
+           meta_adjust, within float32 rounding (:func:`_tol` of :func:`_ref`);
+        3. end to end, against the model's own forward pass: ADX, +DI, -DI, MFI and OBV within float32 rounding, and RSI,
+           CCI, %K, ATR and the moving averages no further from it than the old path drew them. (A ratio of price
+           differences, as %K and %R, carries step 1's last-bit input differences up by its window's price span over its
+           own range, so step 2 is where all channels are held to float32 rounding.)"""
+        from neural_trade.indicators import Indicators, indicator_instances
+        from neural_trade.visualization.indicator_channels import WindowIndicators, model_input
+    
+        cfg, norm, Xm, lc, quiet, model = _nt403_case(tf, repo_root, kind, floor)
+        ci = list(cfg.INPUT_SERIES).index("close")
+        X_in = norm.transform(Xm, lc)                                   # the model's input, as prepare_datasets builds it
+        layer = model.get_layer("learnable_indicators")
+        # Config.override changes a config in place, so the floor-free twin is a copy (the first draft overrode cfg, and
+        # from the second window on cfg had no floor: CI run 51203748570)
+        bare_cfg = cfg.copy(INDICATOR_RATIO_FLOOR=0.0) if floor else None
+        assert layer.ratio_floor == floor == cfg.INDICATOR_RATIO_FLOOR, (layer.ratio_floor, floor, cfg.INDICATOR_RATIO_FLOOR)
+        outs = [layer.output, layer.input[0], layer.input[1]]           # its channels, the window it reads, meta_adjust
+        if kind == "window_sigma":
+            outs.append(model.get_layer("window_sigma_scale").output)
+        got = tf.keras.Model(model.inputs, outs)(X_in, training=False)
+        chans = np.asarray(got[0].numpy(), float)
+        x_model = got[1].numpy()
+        meta = got[2].numpy()
+        close_in = np.asarray(x_model, float)[..., ci]                  # the close as the layer reads it
+        u = np.asarray(got[3].numpy(), float)[:, 0] if kind == "window_sigma" else np.ones(len(Xm))
+        app = applied_periods(model, Xm, normalizer=norm, block="test")   # raw windows, normalised as the model saw them
+        assert app.attrs["normalizer"]["kind"] == kind
+        cols = [(name, i, spec.name) for name, raw in indicator_instances(cfg).items() for i in range(len(raw))
+                for spec in Indicators.get(name).channels]
+        assert chans.shape[-1] == len(cols) + 1
+        after, e2e, before, binds, same_q = {}, {}, {}, {}, None
+        for k in range(len(Xm)):
+            P, last, vol = float(norm.scale) * u[k], float(Xm[k, -1, ci]), float(norm.vol_scale)
+            x_view, units = model_input(Xm[k], cfg, normalizer=norm)
+            ulps = float(np.abs(x_view - x_model[k]).max()) / float(np.spacing(np.abs(x_model[k]).max()))
+            assert ulps <= 4.0, (kind, floor, k, ulps)                                                   # step 1
+            assert units.price == pytest.approx(P, rel=1e-6) and units.volume == vol
+            same = layer([tf.constant(x_view[None]), tf.constant(meta[k:k + 1])]).numpy()[0]
+            same_q = same if k == quiet else same_q
+            periods = app.iloc[k].to_dict()
+            view = WindowIndicators(Xm[k], cfg, normalizer=norm).lines(periods)
+            unit, _ = DI.input_price_unit(cfg, Xm[k, :, ci], target_scale=float(norm.scale))      # the old path
+            old = DI.family_lines(Xm[k], periods, cfg, price_unit=unit)
+            old.update({key: {_OLD_NAMES.get(key[:-2], {}).get(n, n): v for n, v in d.items()} for key, d in
+                        DI.indicator_lines(Xm[k, :, ci].astype(float), periods,
+                                           ratio_floor=floor * unit if floor else None).items()})
+            bare = WindowIndicators(Xm[k], bare_cfg, normalizer=norm).lines(periods) if floor else None
+            for j, (name, i, ch) in enumerate(cols):
+                c = chans[k, :, j]
+                mag = _ref(ch, c, close_in[k])
+                drawn = _model_units(ch, view[f"{name}_{i}"][ch], P, last, vol)
+                after[ch] = max(after.get(ch, 0.0), float(np.abs(drawn - same[:, j]).max()) / mag)
+                e2e[ch] = max(e2e.get(ch, 0.0), float(np.abs(drawn - c).max()) / mag)
+                if ch in old.get(f"{name}_{i}", {}):
+                    was = float(np.abs(_model_units(ch, old[f"{name}_{i}"][ch], P, last, vol) - c).max()) / mag
+                    before[ch] = max(before.get(ch, 0.0), was)
+                if bare is not None and ch in _FLOORED:
+                    off_floor = _model_units(ch, bare[f"{name}_{i}"][ch], P, last, vol)
+                    binds[ch] = max(binds.get(ch, 0.0), float(np.abs(drawn - off_floor).max()) / mag)
+        table = ", ".join(f"{ch} {after[ch]:.1e}/{e2e[ch]:.1e}" for ch in sorted(after))
+        off = {ch: e for ch, e in after.items() if not e <= _tol(ch)}                                   # step 2
+>       assert not off, (f"{kind}, ratio floor {floor:g}: on the model's input the view's channels differ from the "
+                         f"model's layer by more than float32 rounding ({_F32_REL:g} of _ref, %K, %D and %R "
+                         f"{_SOFT_REL:g}): {off}; every channel "
+                         f"(same input / end to end): {table}")
+E       AssertionError: window_sigma, ratio floor 0: on the model's input the view's channels differ from the model's layer by more than float32 rounding (2e-05 of _ref, %K, %D and %R 0.000122): {'stoch_k': 0.001125030517578125, 'stoch_d': 0.00014691932001800254}; every channel (same input / end to end): adx 7.8e-07/7.8e-07, atr 7.2e-08/7.2e-08, bb_lower 1.6e-07/1.6e-07, bb_mean 1.4e-07/1.4e-07, bb_percent 3.9e-07/3.9e-07, bb_upper 1.6e-07/1.6e-07, cci 3.9e-07/3.9e-07, don_lower 1.4e-06/1.4e-06, don_mid 7.2e-07/7.2e-07, don_upper 7.0e-07/7.0e-07, kelt_lower 2.6e-07/2.4e-07, kelt_mid 1.6e-07/1.4e-07, kelt_upper 2.1e-07/1.8e-07, ma 9.3e-08/9.3e-08, macd_cross 9.6e-08/9.6e-08, macd_hist 9.7e-08/9.7e-08, macd_line 1.4e-07/1.4e-07, macd_signal 9.2e-08/9.2e-08, mfi 1.9e-07/1.9e-07, minus_di 7.2e-07/7.2e-07, obv_osc 3.0e-07/3.0e-07, plus_di 6.5e-07/6.5e-07, rsi 2.1e-07/2.1e-07, stoch_d 1.5e-04/1.5e-04, stoch_k 1.1e-03/1.1e-03, vwap 1.7e-07/1.7e-07, willr 1.0e-06/1.0e-06
+E       assert not {'stoch_d': 0.00014691932001800254, 'stoch_k': 0.001125030517578125}
+
+tests\test_viz_indicators.py:1256: AssertionError
+---------------------------- Captured stdout call -----------------------------
+Dataset length after cleaning: 5000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-14 13:49:00+00:00
+Sequences with extended trends: (4921, 60), (4921, 3), Extended: (4921, 3)
+[INFO] Dataset Statistics:
+   Total sequences: 4921
+   Train sequences: 2801 (batches/epoch: 11)
+   Val sequences:   325   Cal sequences: 325   (purge gap: 80 sequences, fold 3)
+   Test sequences:  1230 (batches: 5)
+Variance context (NT-306): sequences with missing history per block {'train': 1381, 'val': 0, 'cal': 0, 'test': 0}
+Scale-free inputs (NT-107, window_sigma): sigma feature train mean -6.0181 std 0.3763, windows at the scale floor 0.05 per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+Dataset length after cleaning: 5000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-14 13:49:00+00:00
+_ test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.01] _
+[gw1] win32 -- Python 3.10.21 C:\Users\Step\miniforge3\envs\nt\python.exe
+
+tf = <module 'tensorflow' from 'C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\site-packages\\tensorflow\\__init__.py'>
+repo_root = WindowsPath('D:/Разобрать/nt/nt_403'), kind = 'window_sigma'
+floor = 0.01
+
+    @pytest.mark.data
+    @pytest.mark.parametrize("floor", [0.0, _FLOOR_ON])
+    @pytest.mark.parametrize("kind", ["window_relative", "window_sigma"])
+    def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_root, kind, floor):
+        """NT-403 criterion 1. The view drew ADX, +DI, -DI, MFI and OBV by running their families on the raw window, where
+        the soft gates (sharpness 10 per model price unit) acted per unit of quote currency. It now runs the model's own
+        layer on the window as the model receives it. On real windows of the bundled CSV and on one of them with a quiet
+        start (where the ratio floor binds, :data:`_QUIET_BARS`), under both window normalisers and with the floor off and
+        on, in three steps:
+    
+        1. the input: the window the view gives its layer is the one the model's layer reads, within four float32 ulps
+           of the window's largest value (window_sigma: u is computed on one window, not on the batch, so u, 1/u and
+           each product x/u may each round apart);
+        2. the same input: every channel the view computes, mapped into the panel's units with the model's price unit
+           (scale; window_sigma: scale x u) and volume unit, is the model's layer output on that input with the window's
+           meta_adjust, within float32 rounding (:func:`_tol` of :func:`_ref`);
+        3. end to end, against the model's own forward pass: ADX, +DI, -DI, MFI and OBV within float32 rounding, and RSI,
+           CCI, %K, ATR and the moving averages no further from it than the old path drew them. (A ratio of price
+           differences, as %K and %R, carries step 1's last-bit input differences up by its window's price span over its
+           own range, so step 2 is where all channels are held to float32 rounding.)"""
+        from neural_trade.indicators import Indicators, indicator_instances
+        from neural_trade.visualization.indicator_channels import WindowIndicators, model_input
+    
+        cfg, norm, Xm, lc, quiet, model = _nt403_case(tf, repo_root, kind, floor)
+        ci = list(cfg.INPUT_SERIES).index("close")
+        X_in = norm.transform(Xm, lc)                                   # the model's input, as prepare_datasets builds it
+        layer = model.get_layer("learnable_indicators")
+        # Config.override changes a config in place, so the floor-free twin is a copy (the first draft overrode cfg, and
+        # from the second window on cfg had no floor: CI run 51203748570)
+        bare_cfg = cfg.copy(INDICATOR_RATIO_FLOOR=0.0) if floor else None
+        assert layer.ratio_floor == floor == cfg.INDICATOR_RATIO_FLOOR, (layer.ratio_floor, floor, cfg.INDICATOR_RATIO_FLOOR)
+        outs = [layer.output, layer.input[0], layer.input[1]]           # its channels, the window it reads, meta_adjust
+        if kind == "window_sigma":
+            outs.append(model.get_layer("window_sigma_scale").output)
+        got = tf.keras.Model(model.inputs, outs)(X_in, training=False)
+        chans = np.asarray(got[0].numpy(), float)
+        x_model = got[1].numpy()
+        meta = got[2].numpy()
+        close_in = np.asarray(x_model, float)[..., ci]                  # the close as the layer reads it
+        u = np.asarray(got[3].numpy(), float)[:, 0] if kind == "window_sigma" else np.ones(len(Xm))
+        app = applied_periods(model, Xm, normalizer=norm, block="test")   # raw windows, normalised as the model saw them
+        assert app.attrs["normalizer"]["kind"] == kind
+        cols = [(name, i, spec.name) for name, raw in indicator_instances(cfg).items() for i in range(len(raw))
+                for spec in Indicators.get(name).channels]
+        assert chans.shape[-1] == len(cols) + 1
+        after, e2e, before, binds, same_q = {}, {}, {}, {}, None
+        for k in range(len(Xm)):
+            P, last, vol = float(norm.scale) * u[k], float(Xm[k, -1, ci]), float(norm.vol_scale)
+            x_view, units = model_input(Xm[k], cfg, normalizer=norm)
+            ulps = float(np.abs(x_view - x_model[k]).max()) / float(np.spacing(np.abs(x_model[k]).max()))
+            assert ulps <= 4.0, (kind, floor, k, ulps)                                                   # step 1
+            assert units.price == pytest.approx(P, rel=1e-6) and units.volume == vol
+            same = layer([tf.constant(x_view[None]), tf.constant(meta[k:k + 1])]).numpy()[0]
+            same_q = same if k == quiet else same_q
+            periods = app.iloc[k].to_dict()
+            view = WindowIndicators(Xm[k], cfg, normalizer=norm).lines(periods)
+            unit, _ = DI.input_price_unit(cfg, Xm[k, :, ci], target_scale=float(norm.scale))      # the old path
+            old = DI.family_lines(Xm[k], periods, cfg, price_unit=unit)
+            old.update({key: {_OLD_NAMES.get(key[:-2], {}).get(n, n): v for n, v in d.items()} for key, d in
+                        DI.indicator_lines(Xm[k, :, ci].astype(float), periods,
+                                           ratio_floor=floor * unit if floor else None).items()})
+            bare = WindowIndicators(Xm[k], bare_cfg, normalizer=norm).lines(periods) if floor else None
+            for j, (name, i, ch) in enumerate(cols):
+                c = chans[k, :, j]
+                mag = _ref(ch, c, close_in[k])
+                drawn = _model_units(ch, view[f"{name}_{i}"][ch], P, last, vol)
+                after[ch] = max(after.get(ch, 0.0), float(np.abs(drawn - same[:, j]).max()) / mag)
+                e2e[ch] = max(e2e.get(ch, 0.0), float(np.abs(drawn - c).max()) / mag)
+                if ch in old.get(f"{name}_{i}", {}):
+                    was = float(np.abs(_model_units(ch, old[f"{name}_{i}"][ch], P, last, vol) - c).max()) / mag
+                    before[ch] = max(before.get(ch, 0.0), was)
+                if bare is not None and ch in _FLOORED:
+                    off_floor = _model_units(ch, bare[f"{name}_{i}"][ch], P, last, vol)
+                    binds[ch] = max(binds.get(ch, 0.0), float(np.abs(drawn - off_floor).max()) / mag)
+        table = ", ".join(f"{ch} {after[ch]:.1e}/{e2e[ch]:.1e}" for ch in sorted(after))
+        off = {ch: e for ch, e in after.items() if not e <= _tol(ch)}                                   # step 2
+>       assert not off, (f"{kind}, ratio floor {floor:g}: on the model's input the view's channels differ from the "
+                         f"model's layer by more than float32 rounding ({_F32_REL:g} of _ref, %K, %D and %R "
+                         f"{_SOFT_REL:g}): {off}; every channel "
+                         f"(same input / end to end): {table}")
+E       AssertionError: window_sigma, ratio floor 0.01: on the model's input the view's channels differ from the model's layer by more than float32 rounding (2e-05 of _ref, %K, %D and %R 0.000122): {'stoch_k': 0.001125030517578125, 'stoch_d': 0.00016766821183393957}; every channel (same input / end to end): adx 9.2e-07/9.2e-07, atr 7.2e-08/7.2e-08, bb_lower 1.6e-07/1.6e-07, bb_mean 1.4e-07/1.4e-07, bb_percent 3.9e-07/3.9e-07, bb_upper 1.6e-07/1.6e-07, cci 3.9e-07/3.9e-07, don_lower 1.4e-06/1.4e-06, don_mid 7.2e-07/7.2e-07, don_upper 7.0e-07/7.0e-07, kelt_lower 2.6e-07/2.4e-07, kelt_mid 1.6e-07/1.4e-07, kelt_upper 2.1e-07/1.8e-07, ma 9.3e-08/9.3e-08, macd_cross 9.6e-08/9.6e-08, macd_hist 9.7e-08/9.7e-08, macd_line 1.4e-07/1.4e-07, macd_signal 9.2e-08/9.2e-08, mfi 1.9e-07/1.9e-07, minus_di 7.2e-07/7.2e-07, obv_osc 3.0e-07/3.0e-07, plus_di 6.5e-07/6.5e-07, rsi 2.1e-07/2.1e-07, stoch_d 1.7e-04/1.7e-04, stoch_k 1.1e-03/1.1e-03, vwap 1.7e-07/1.7e-07, willr 1.0e-06/1.0e-06
+E       assert not {'stoch_d': 0.00016766821183393957, 'stoch_k': 0.001125030517578125}
+
+tests\test_viz_indicators.py:1256: AssertionError
+---------------------------- Captured stdout call -----------------------------
+Dataset length after cleaning: 5000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-14 13:49:00+00:00
+Sequences with extended trends: (4921, 60), (4921, 3), Extended: (4921, 3)
+[INFO] Dataset Statistics:
+   Total sequences: 4921
+   Train sequences: 2801 (batches/epoch: 11)
+   Val sequences:   325   Cal sequences: 325   (purge gap: 80 sequences, fold 3)
+   Test sequences:  1230 (batches: 5)
+Variance context (NT-306): sequences with missing history per block {'train': 1381, 'val': 0, 'cal': 0, 'test': 0}
+Scale-free inputs (NT-107, window_sigma): sigma feature train mean -6.0181 std 0.3763, windows at the scale floor 0.05 per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+Dataset length after cleaning: 5000
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-14 13:49:00+00:00
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_viz_indicators.py: 168 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_viz_indicators.py::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.0]
+FAILED tests/test_viz_indicators.py::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.01]
+2 failed, 9 passed, 171 warnings in 110.02s (0:01:50)
+exit 1
+Wed Dec 23 06:04:47     2026

@@ -239,10 +239,11 @@ def beyond_window(values, lookback) -> float:
 def share_text(share) -> str:
     """A share of windows (%) in a label: '81%', 'under 1%' (above 0), 'over 99%' (below 100), 'n/a'. In words, not
     '<1%' / '>99%': plotly reads '<' and '>' in a text as the ends of a tag (a note holding both could lose the text
-    between them), and a table cell '<1%' made its row stand taller than the others in notebook 07's render."""
+    between them), and a table cell '<1%' made its row stand taller than the others in notebook 07's render. A share
+    of exactly 0.5 is 'under 1%': it would print '0%', as format rounds a half to the even digit."""
     if share is None or not np.isfinite(share):
         return "n/a"
-    if 0.0 < share < 0.5:
+    if 0.0 < share <= 0.5:
         return "under 1%"
     if 99.5 <= share < 100.0:
         return "over 99%"
