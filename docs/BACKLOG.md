@@ -2241,7 +2241,10 @@ chooses a clip value.
 
 **A training-free scoring golden tier (report, backtest, null, temperatures, betas) in CI**
 
-- **status:** in-progress (2026-12-23 04:17, the lead, D-088: the light test tiers NT-131 + NT-128, `implementer`,
+- **status:** in-progress (2026-12-23 06:34: implemented on nt-131 (code 79faac11, head 930a13e5, CI green, run
+  51215380082, with the new job without TensorFlow in 3.9 min; implementer 250,845 tokens, 122 min for the three); QA:
+  qa running).
+  Earlier: in-progress (2026-12-23 04:17, the lead, D-088: the light test tiers NT-131 + NT-128, `implementer`,
   branch `nt-131` on top of nt-055 7e7ef945; QA: `qa`).
 - **priority / type / role:** P2 / infra / implementer
 - **area:** scripts/golden_run.py, tests/fixtures/, .github/workflows/ci.yml
@@ -2292,7 +2295,10 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **A fast TF-free health tier: tf marker from fixtures, TF-free read_metrics, data pin, a TF-free CI job**
 
-- **status:** in-progress (2026-12-23 04:17, the lead, D-088: the light test tiers NT-131 + NT-128, `implementer`,
+- **status:** in-progress (2026-12-23 06:34: implemented on nt-131 (code 79faac11, head 930a13e5, CI green, run
+  51215380082, with the new job without TensorFlow in 3.9 min; implementer 250,845 tokens, 122 min for the three); QA:
+  qa running).
+  Earlier: in-progress (2026-12-23 04:17, the lead, D-088: the light test tiers NT-131 + NT-128, `implementer`,
   branch `nt-131` on top of nt-055 7e7ef945; QA: `qa`).
 - **priority / type / role:** P2 / infra / implementer
 - **area:** tests/conftest.py, src/neural_trade/telemetry/epoch_logger.py, tests/test_data_integrity.py (new), .github/workflows/ci.yml, docs/RUNBOOK.md
@@ -9480,7 +9486,10 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The CI scripts: follow-ups from QA of NT-055's batch (untested escaping and caps, silent cases, small texts)**
 
-- **status:** in-progress (filed 2026-12-23 by the lead, from QA of NT-055's batch; done with NT-131 and NT-128 on
+- **status:** in-progress (2026-12-23 06:34: implemented on nt-131 (code 79faac11, head 930a13e5, CI green, run
+  51215380082, with the new job without TensorFlow in 3.9 min; implementer 250,845 tokens, 122 min for the three); QA:
+  qa running).
+  Earlier: in-progress (filed 2026-12-23 by the lead, from QA of NT-055's batch; done with NT-131 and NT-128 on
   `nt-131`, because it edits the same scripts)
 - **priority / type / role:** P3 / infra / implementer; QA: with NT-131's batch
 - **area:** `scripts/ci_annotate.py`, `scripts/ci_shards.py`, `scripts/check_coverage.py`, `tests/test_ci_scripts.py`,
