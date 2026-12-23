@@ -1,7 +1,7 @@
 """NT-091/093/436: each new rule is removed in turn (a text replacement in the committed file), the tests that pin it
 run and must FAIL, then the file is restored from git (``git checkout -- <file>``). Prints one line per mutant.
 
-  PYTHONPATH=<tree>/src python mutate.py [--tf]     (without --tf: only the mutants whose tests need no TensorFlow)
+  PYTHONPATH=<tree>/src python mutate.py [--tf [--fake-tf=<plugin dir>]]     (without --tf: only the mutants whose tests need no TensorFlow)
 """
 from __future__ import annotations
 
@@ -65,8 +65,18 @@ MUTANTS = [  # (name, file, old, new, tests, needs TF)
 env = dict(os.environ, PYTHONPATH=str(ROOT / "src"), CUDA_VISIBLE_DEVICES="-1", PYTHONIOENCODING="utf-8")
 if not TF:
     env["NT_BLOCK_TF"] = "1"
+FAKE = [a.split("=", 1)[1] for a in sys.argv if a.startswith("--fake-tf=")]  # a stand-in TF plugin dir (no training)
+PLUG = ["-p", "faketf_plugin"] if FAKE else []
+if FAKE:
+    env["PYTHONPATH"] += os.pathsep + FAKE[0]
 head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-print(f"git {head}  mutants with{'' if TF else 'out'} TensorFlow", flush=True)
+print(f"git {head}  mutants with{'' if TF else 'out'} TensorFlow{' (stand-in: ' + FAKE[0] + ')' if FAKE else ''}",
+      flush=True)
+if TF:  # the tests must pass unmutated, or a KILLED below says nothing
+    every = sorted({t for m in MUTANTS if m[5] for t in m[4]})
+    r = subprocess.run([PY, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-n", "0", *PLUG, *every], cwd=ROOT,
+                       env=env, capture_output=True, text=True)
+    print("unmutated:", (r.stdout.strip().splitlines() or ["?"])[-1], flush=True)
 for name, rel, old, new, tests, needs_tf in MUTANTS:
     if needs_tf != TF:
         continue
@@ -77,7 +87,7 @@ for name, rel, old, new, tests, needs_tf in MUTANTS:
         continue
     path.write_bytes(text.replace(old, new).encode("utf-8"))
     try:
-        r = subprocess.run([PY, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-n", "0", "-x", *tests], cwd=ROOT,
+        r = subprocess.run([PY, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-n", "0", "-x", *PLUG, *tests], cwd=ROOT,
                            env=env, capture_output=True, text=True)
     finally:
         subprocess.run(["git", "checkout", "--", rel], cwd=ROOT, check=True)
