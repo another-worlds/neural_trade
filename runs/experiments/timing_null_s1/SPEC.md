@@ -78,4 +78,7 @@ N3 and N4 decide what this study says. N1 and N2 are reported with their false-a
   the unseen blocks are 1.81 and 1.83, with a standard error of 0.2), and rounding decides. In six of seven years the median network lands on its stored positions to four decimals.
 - **A second group of processes (10:06, after seeing only the count and the seconds of the first 16 markets, no score):** a market takes 465 seconds, so the first group would end just
   below 200. A second group computes the markets from number 200 up, in order, with the same clock. The verdict uses every market that either group finished.
+- **A third group (10:57, after seeing only the count of 88 markets and their seconds, no score):** the machine is fuller than at 10:06, a market takes 10 to 13 minutes, and the two groups would end
+  near 184, below the 200 that a verdict needs. A third group of eight or more processes computes the markets from number 300 up, in order, as soon as the running cell on the graphics card has
+  ended. None of its markets starts after 11:45. The verdict uses every market that any group finished; the score is looked at once, when all three are done.
 - **Decision rule for the study:** N3 speaks for the manual search and N5 for the network. If N5 fails, N4's pass is withdrawn as a statement about skill.

@@ -24,6 +24,7 @@ from followup import band  # noqa: E402  (policynet_s1: a trade only when the ta
 from search_null import YEARS, market  # noqa: E402
 
 L2, SEEDS, WARM, D = (0.05, 0.2, 0.8), range(8, 16), 200 * 24, 96
+GROUPS = {0: "net_null", 200: "net_null_b", 300: "net_null_c"}      # first market of a group -> its file (SPEC.md, second addendum)
 
 
 def run(seed):
@@ -63,10 +64,10 @@ if __name__ == "__main__":
         d = {y: np.array([np.abs(every[y, l2, s] - Z[f"prodf|{y}|{l2}|{s}"]).mean() for l2 in L2 for s in SEEDS]) for y in YEARS}
         print("mean difference to the stored positions of 24 networks, by year (median, largest):", {k: f"{np.median(v):.4f} {v.max():.4f}" for k, v in d.items()}, res)
         json.dump(res, open(HERE / "out/net_null_real.json", "w"))
-    elif sys.argv[1] == "report" and "final" not in sys.argv:                                              # no score is shown while one of the two groups may still run
-        print({g: sum(1 for _ in open(HERE / f"out/{g}.jsonl")) for g in ("net_null", "net_null_b") if (HERE / f"out/{g}.jsonl").exists()}, "markets; python net_null.py report final when both groups are done")
+    elif sys.argv[1] == "report" and "final" not in sys.argv:                                              # no score is shown while one of the groups may still run
+        print({g: sum(1 for _ in open(HERE / f"out/{g}.jsonl")) for g in GROUPS.values() if (HERE / f"out/{g}.jsonl").exists()}, "markets; python net_null.py report final when all groups are done")
     elif sys.argv[1] == "report":
-        real, L = json.load(open(HERE / "out/net_null_real.json")), [json.loads(a) for g in ("net_null", "net_null_b") if (HERE / f"out/{g}.jsonl").exists() for a in open(HERE / f"out/{g}.jsonl")]
+        real, L = json.load(open(HERE / "out/net_null_real.json")), [json.loads(a) for g in GROUPS.values() if (HERE / f"out/{g}.jsonl").exists() for a in open(HERE / f"out/{g}.jsonl")]
         L = list({a["seed"]: a for a in sorted(L, key=lambda a: a["seed"])}.values())
         out = dict(markets=len(L), real=real, rows={})
         for name, f in (("moments", lambda a: a["moments"]), ("sharpe", lambda a: a["sharpe"]), ("sharpe minus hold", lambda a: a["sharpe"] - a["hold"])):
@@ -81,7 +82,7 @@ if __name__ == "__main__":
     else:
         procs, N, first = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[4]) if len(sys.argv) > 4 else 0
         stop = datetime.datetime.combine(datetime.date.today(), datetime.time(*(int(v) for v in sys.argv[3].split(":"))))
-        f = HERE / ("out/net_null_b.jsonl" if first else "out/net_null.jsonl")                      # the second group of the addendum writes its own file
+        f = HERE / f"out/{GROUPS[first]}.jsonl"
         have = {json.loads(a)["seed"] for a in open(f)} if f.exists() else set()
         todo, t0 = iter([s for s in range(first, N) if s not in have]), time.time()
         with ProcessPoolExecutor(procs) as ex, open(f, "a") as h:
