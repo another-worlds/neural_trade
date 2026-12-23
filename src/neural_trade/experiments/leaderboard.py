@@ -46,6 +46,42 @@ configuration failed, and "incomplete" otherwise (still running, or interrupted,
 yet); the status text counts the failed and the incomplete cells. A failed or data-less row is never
 the winner: it sorts to the bottom of the dev ranking, as does a row whose dev net Sharpe is not a
 finite number.
+
+**Superseded cells (NT-168).** A scenario's store may hold a tracked ``supersede.json``
+(``<store>/scenarios/<scenario>/supersede.json``, :data:`SUPERSEDE_FILE`) that replaces a cell by its re-run, for
+example when a decision excludes a suspect cell (D-057)::
+
+    {"schema_version": 1,
+     "supersedes": [{"old_run_id": "<run id of the cell this store holds>",
+                     "new_run_dir": "runs/<other store>/scenarios/<scenario>/<run id>",
+                     "reason": "why", "decision": "D-057"}]}
+
+``new_run_dir`` is relative to the directory that holds the store (the repository for the default store
+``runs/``), or absolute; it may lie in another store. The old cell is never deleted or edited: the board leaves it
+out of every aggregate and names both cells in its notes and the row's status. A record that cannot be applied
+exactly fails loudly (:class:`SupersedeError`): an old run id the scenario does not hold, a new run that is
+missing, not scored, or of another scenario, configuration, fold, seed, role or config hash, two records for one
+cell. **Duplicate (fold, seed) pairs**: two scored cells of one configuration on the same fold and seed are never
+averaged as two seeds; both leave the aggregate and the row fails the ``duplicate_cells`` guard-rail, naming them
+(a supersede record chooses one).
+
+**Recorded rescores (NT-171).** A cell whose stored net Sharpe was computed at another cost profile than the
+board's may take its numbers from a recorded strategy-study rescore of the same cell
+(``<store>/scenarios/<scenario>/rescore/<study>-<stamp>/``, :mod:`neural_trade.experiments.rescore`): a study
+configuration of the cell's own strategy and parameters, whose costs (the cell's setup costs, the rescore's scenario
+``backtest:``, the configuration's ``backtest:``) give exactly the board's profile, and whose other backtest settings
+equal the cell's. The rescore must have read this cell (its ``meta.json`` lists the run id at the same run
+directory) after the cell was scored, and, when it recorded a predictions hash, from the same predictions; a rescore
+that fails one of these is refused with its reason, shown in the header. "After the cell was scored" needs both stamps:
+a rescore without its own ``created_utc``, or a cell without ``finished_utc`` in its result, cannot show the order and
+is refused. Among several usable rescores the newest by their own stamp (``created_utc``, then the directory name)
+wins, never a file time. A row fed by a rescore says so in its cost-profile cell and in the header, carries the mark
+``[r]`` (:data:`RESCORE_MARK`) beside its ranking value and on its bar, explained in the board's notes, and shows next
+to its random-null percentile (and in that guard-rail) how many random entries the rescore's null drew when that
+differs from the cells' own. The board's profile stays the scenario's (D-044: 0 by default).
+
+**Thresholds (NT-364).** The training-alarms column names the monitor thresholds file that watched each cell
+(:func:`cell_thresholds`); a board whose cells were watched by different files says so in its notes.
 """
 from __future__ import annotations
 
@@ -288,6 +324,305 @@ def _configuration_cost(profiles: Sequence[Optional[CostProfile]]) -> Tuple[Opti
     return None, "mixed: " + ", ".join(parts)
 
 
+# ------------------------------------------------------------------ superseded cells (NT-168)
+SUPERSEDE_FILE = "supersede.json"
+SUPERSEDE_SCHEMA_VERSION = 1
+_SUPERSEDE_KEYS = ("old_run_id", "new_run_dir", "reason", "decision")
+# the identity a re-run must share with the cell it replaces
+_SUPERSEDE_IDENTITY = ("scenario", "configuration", "fold", "seed", "role", "config_hash")
+
+
+RESCORE_MARK = "[r]"   # NT-171: beside the ranking value and on the bar of a row a recorded rescore fed
+
+
+class SupersedeError(ValueError):
+    """A supersede record cannot be applied exactly; the board is not built (never a silent fallback)."""
+
+
+def read_supersedes(store_root, scenario: str) -> List[Dict[str, Any]]:
+    """The records of ``<store_root>/scenarios/<scenario>/supersede.json`` ([] when there is no file), each with
+    ``source`` (the file) added. A malformed file raises :class:`SupersedeError`."""
+    from neural_trade.experiments.store import ENGINE_SUBTREE
+
+    path = Path(store_root) / ENGINE_SUBTREE / scenario / SUPERSEDE_FILE
+    if not path.is_file():
+        return []
+    try:
+        doc = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise SupersedeError(f"{path}: not readable JSON: {exc}") from exc
+    if not isinstance(doc, dict) or doc.get("schema_version") != SUPERSEDE_SCHEMA_VERSION \
+            or not isinstance(doc.get("supersedes"), list):
+        raise SupersedeError(f"{path}: expected {{'schema_version': {SUPERSEDE_SCHEMA_VERSION}, 'supersedes': [...]}}")
+    out = []
+    for i, rec in enumerate(doc["supersedes"]):
+        if not isinstance(rec, dict) or set(rec) != set(_SUPERSEDE_KEYS) \
+                or not all(isinstance(rec[k], str) and rec[k].strip() for k in _SUPERSEDE_KEYS):
+            raise SupersedeError(f"{path}: supersedes[{i}] must have exactly the non-empty strings "
+                                 f"{list(_SUPERSEDE_KEYS)}, got {rec!r}")
+        out.append({**rec, "source": path})
+    return out
+
+
+def _resolve_new_run(store_root: Path, text: str) -> Path:
+    p = Path(text)
+    return p if p.is_absolute() else Path(store_root).resolve().parent / p
+
+
+def apply_supersedes(rows: Sequence[Mapping[str, Any]], store_root) -> Tuple[List[Dict[str, Any]], List[str]]:
+    """``rows`` with every recorded supersede of their scenarios applied (see the module docstring), and one note
+    per applied record naming both cells. The new cell's row carries ``run_dir`` as an absolute path and
+    ``superseded_run_id``; the old cell's row is left out. Raises :class:`SupersedeError`."""
+    from neural_trade.experiments.store import read_run
+
+    out = [dict(r) for r in rows]
+    notes: List[str] = []
+    root = Path(store_root)
+    for scenario in dict.fromkeys(str(r.get("scenario")) for r in out):
+        records = read_supersedes(root, scenario)
+        seen: Dict[str, str] = {}
+        for rec in records:
+            old_id, where = rec["old_run_id"], f"{rec['source']}: {rec['old_run_id']}"
+            if old_id in seen:
+                raise SupersedeError(f"{where}: superseded twice ({seen[old_id]} and {rec['new_run_dir']})")
+            seen[old_id] = rec["new_run_dir"]
+            old = [r for r in out if str(r.get("scenario")) == scenario and r.get("run_id") == old_id]
+            if not old:
+                raise SupersedeError(f"{where}: the scenario {scenario!r} holds no cell with this run id")
+            new_dir = _resolve_new_run(root, rec["new_run_dir"])
+            if not (new_dir / "meta.json").is_file():
+                raise SupersedeError(f"{where}: the new run {rec['new_run_dir']} is missing ({new_dir} has no "
+                                     "meta.json)")
+            new, _ = read_run(new_dir, new_dir.parent.parent.parent)
+            if new.get("status") != "done":
+                raise SupersedeError(f"{where}: the new run {rec['new_run_dir']} is not scored "
+                                     f"(status {new.get('status')})")
+            differ = [f"{k} {old[0].get(k)!r} vs {new.get(k)!r}" for k in _SUPERSEDE_IDENTITY
+                      if old[0].get(k) is not None and new.get(k) is not None and old[0].get(k) != new.get(k)]
+            differ += [f"{k} missing on the new run" for k in ("scenario", "configuration", "fold", "seed", "role")
+                       if new.get(k) is None]
+            if differ:
+                raise SupersedeError(f"{where}: the new run {rec['new_run_dir']} is not a re-run of the same cell: "
+                                     + "; ".join(differ))
+            note = (f"`{scenario}` / `{new.get('configuration')}` fold {new.get('fold')} seed {new.get('seed')}: "
+                    f"cell {old_id} is superseded by {rec['new_run_dir']} ({rec['decision']}: {rec['reason']}); "
+                    "the old cell stays in the store and is left out of every number on this board.")
+            new.update(run_dir=new_dir.resolve().as_posix(), superseded_run_id=old_id, supersede_note=note)
+            # in the old cell's place (first-seen order decides ties); a copy of the new run in this store goes
+            out = [new if r is old[0] else r for r in out if r is old[0] or r.get("run_id") != new["run_id"]]
+            notes.append(note)
+    return out, notes
+
+
+def _split_duplicates(done: Sequence[Mapping[str, Any]]) -> Tuple[List[Mapping[str, Any]], List[str]]:
+    """(the scored cells without a duplicate (fold, seed), a description of each duplicate pair)."""
+    groups: Dict[Tuple[Any, Any], List[Mapping[str, Any]]] = {}
+    for r in done:
+        groups.setdefault((r.get("fold"), r.get("seed")), []).append(r)
+    dup = {k: v for k, v in groups.items() if len(v) > 1 and k[0] is not None and k[1] is not None}
+    if not dup:
+        return list(done), []
+    keep = [r for r in done if (r.get("fold"), r.get("seed")) not in dup]
+    text = [f"fold {f} seed {s}: {len(v)} scored cells ("
+            + ", ".join(str(r.get("run_id") or r.get("run_dir") or "?") for r in v) + ")"
+            for (f, s), v in sorted(dup.items(), key=lambda kv: (int(kv[0][0]), int(kv[0][1])))]
+    return keep, text
+
+
+# ------------------------------------------------------------------ recorded rescores (NT-171)
+_RESCORE_METRICS = {"sharpe_net": "sharpe_net", "total_return": "total_return", "max_drawdown": "max_drawdown",
+                    "n_trades": "n_trades", "buy_and_hold_return": "buy_and_hold/total_return",
+                    "random_percentile_return": "random_same_freq/percentile_total_return"}
+
+
+def _stamp(text: Any) -> Optional[str]:
+    """A UTC stamp as ``YYYYMMDDTHHMMSS`` (from the store's compact ``20260930T081536Z`` or an ISO time), else None."""
+    import re
+
+    m = re.match(r"^(\d{4})-?(\d{2})-?(\d{2})T(\d{2}):?(\d{2}):?(\d{2})", str(text or ""))
+    return "".join(m.groups()[:3]) + "T" + "".join(m.groups()[3:]) if m else None
+
+
+def recorded_rescores(store_root, scenario: str) -> List[Dict[str, Any]]:
+    """Every recorded rescore of ``scenario`` (``<store>/scenarios/<scenario>/rescore/*/meta.json``), newest first
+    by its own stamp (``created_utc``, then the directory name; never a file time). Unreadable ones are skipped."""
+    from neural_trade.experiments.rescore import RESCORE_SUBDIR
+    from neural_trade.experiments.store import ENGINE_SUBTREE
+
+    base = Path(store_root) / ENGINE_SUBTREE / scenario / RESCORE_SUBDIR
+    out = []
+    for d in sorted(base.iterdir()) if base.is_dir() else ():
+        meta = _read_json(d / "meta.json")
+        if not isinstance(meta, dict) or not isinstance(meta.get("cells"), list) \
+                or not isinstance(meta.get("configurations"), list) or not (d / "cells.csv").is_file():
+            continue
+        out.append({"dir": d, "name": d.name, "meta": meta, "stamp": _stamp(meta.get("created_utc")) or ""})
+    return sorted(out, key=lambda r: (r["stamp"], r["name"]), reverse=True)
+
+
+def _strategy_key(name: str, params: Mapping[str, Any]) -> Optional[Tuple[str, str]]:
+    """(strategy, its parameters with the class defaults filled, without the fields a calibration fit sets), or None
+    for an unknown strategy."""
+    from neural_trade.strategy.strategies import Strategies
+
+    try:
+        cls = Strategies.get(name)
+    except Exception:  # noqa: BLE001 - an unregistered name matches nothing
+        return None
+    fitted = {"long_above", "short_below", "median", *getattr(cls, "fitted_fields", ())}
+    full: Dict[str, Any] = {}
+    if dataclasses.is_dataclass(cls):
+        for f in dataclasses.fields(cls):
+            if f.default is not dataclasses.MISSING:
+                full[f.name] = f.default
+    full.update(params or {})
+    return name, json.dumps({k: v for k, v in sorted(full.items()) if k not in fitted}, sort_keys=True, default=str)
+
+
+def _backtest_full(params: Mapping[str, Any]) -> Dict[str, Any]:
+    """BacktestConfig's fields with ``params`` on top (an unknown key is kept, so it shows as a difference)."""
+    from neural_trade.strategy.backtest import BacktestConfig
+
+    return {**{f.name: f.default for f in dataclasses.fields(BacktestConfig)}, **dict(params or {})}
+
+
+def _setup_costs(run_dir: Path) -> Dict[str, float]:
+    """The run's setup costs from its config.yaml (as the rescore read them; {} for a run before NT-041)."""
+    from neural_trade.experiments.rescore import _cost_profile
+
+    return _cost_profile(run_dir)
+
+
+def _csv_rows(path: Path) -> List[Dict[str, str]]:
+    import csv
+
+    with open(path, encoding="utf-8", newline="") as fh:
+        return list(csv.DictReader(fh))
+
+
+def _csv_number(text: Any) -> Optional[float]:
+    if text is None or str(text).strip() == "":
+        return None
+    try:
+        return float(text)
+    except ValueError:
+        return None
+
+
+def _sha256(path: Path) -> Optional[str]:
+    import hashlib
+
+    try:
+        h = hashlib.sha256()
+        with open(path, "rb") as fh:
+            for chunk in iter(lambda: fh.read(1 << 20), b""):
+                h.update(chunk)
+        return h.hexdigest()
+    except OSError:
+        return None
+
+
+class _RescoreReader:
+    """Finds, per scored cell, the recorded rescore that gives its numbers at the board's cost profile."""
+
+    def __init__(self, store_root: Path, board: CostProfile):
+        self.root = Path(store_root)
+        self.board = board
+        self._by_scenario: Dict[str, List[Dict[str, Any]]] = {}
+        self._csv: Dict[Path, Dict[Tuple[str, str], Dict[str, str]]] = {}
+
+    def _records(self, scenario: str) -> List[Dict[str, Any]]:
+        if scenario not in self._by_scenario:
+            self._by_scenario[scenario] = recorded_rescores(self.root, scenario)
+        return self._by_scenario[scenario]
+
+    def _row(self, rec: Dict[str, Any], config_id: str, run_id: str) -> Optional[Dict[str, str]]:
+        path = rec["dir"] / "cells.csv"
+        if path not in self._csv:
+            self._csv[path] = {(r.get("config_id", ""), r.get("run_id", "")): r for r in _csv_rows(path)}
+        return self._csv[path].get((config_id, run_id))
+
+    def find(self, row: Mapping[str, Any]) -> Tuple[Optional[Dict[str, Any]], List[str]]:
+        """(the row's numbers from the newest usable rescore, or None; the refusals met on the way, each with its
+        reason). A rescore that does not cover the cell, has no configuration of its strategy at the board's
+        profile, is no refusal: it simply does not apply."""
+        refusals: List[str] = []
+        run_dir = self.root / str(row["run_dir"])
+        run_id = str(row.get("run_id") or "")
+        meta = _read_json(run_dir / "meta.json") or {}
+        eng = meta.get("engine") or {}
+        strat = eng.get("strategy") or {}
+        want = _strategy_key(str(strat.get("name") or row.get("strategy") or ""), strat.get("params") or {})
+        if want is None:
+            return None, refusals
+        cell_bt = _backtest_full(eng.get("backtest") or {})
+        finished = _stamp((_read_json(run_dir / RESULT_FILE) or {}).get("finished_utc"))
+        setup = None
+        for rec in self._records(str(row.get("scenario"))):
+            m, name = rec["meta"], rec["name"]
+            entries = [c for c in m["cells"] if isinstance(c, dict)
+                       and (c.get("run_id") == run_id or c.get("run_dir") == row.get("run_dir"))]
+            if not entries:
+                continue
+            c = entries[0]
+            if c.get("run_id") != run_id or c.get("run_dir") != row.get("run_dir"):
+                refusals.append(f"{name}: it read run {c.get('run_id')} at {c.get('run_dir')}, not this cell's "
+                                f"{run_id} at {row.get('run_dir')} (other predictions)")
+                continue
+            if not rec["stamp"] or not finished:
+                # the order cannot be shown without both stamps, so the rescore is not trusted (NT-171)
+                refusals.append(f"{name}: " + ("it records no created_utc" if not rec["stamp"] else
+                                               "the cell's result records no finished_utc")
+                                + ", so it cannot be shown to come after the cell was scored")
+                continue
+            if rec["stamp"] < finished:
+                refusals.append(f"{name}: made {rec['stamp']}, before the cell was scored ({finished}): not from "
+                                "the cell's stored predictions")
+                continue
+            hashes = c.get("predictions_sha256")
+            if isinstance(hashes, dict):
+                bad = [f for f, h in hashes.items() if _sha256(run_dir / str(f)) != h]
+                if bad:
+                    refusals.append(f"{name}: its recorded predictions hash differs from the cell's files ({bad})")
+                    continue
+            if setup is None:
+                setup = _setup_costs(run_dir)
+            scen_bt = dict(m.get("scenario_backtest") or {})
+            seeds_override = m.get("random_seeds_override")
+            for conf in m["configurations"]:
+                if not isinstance(conf, dict) or _strategy_key(str(conf.get("strategy")),
+                                                               conf.get("params") or {}) != want:
+                    continue
+                merged = {**scen_bt, **dict(conf.get("backtest") or {})}
+                prof = CostProfile.from_mapping({**_backtest_full({}), **setup, **merged})
+                if prof is None or prof.key() != self.board.key():
+                    continue
+                rb = _backtest_full({**merged, **({"random_seeds": int(seeds_override)}
+                                                  if seeds_override is not None else {})})
+                other = [k for k in sorted(set(rb) | set(cell_bt))
+                         if k not in COST_FIELDS and k not in ("random_seeds", "bar_minutes") and rb.get(k) != cell_bt.get(k)]
+                if other:
+                    refusals.append(f"{name} ({conf.get('id')}): backtest settings differ from the cell's: "
+                                    + ", ".join(f"{k} {rb.get(k)!r} vs {cell_bt.get(k)!r}" for k in other))
+                    continue
+                csv_row = self._row(rec, str(conf.get("id")), run_id)
+                if csv_row is None:
+                    refusals.append(f"{name} ({conf.get('id')}): cells.csv has no row for this cell")
+                    continue
+                values = {col: _csv_number(csv_row.get(src)) for col, src in _RESCORE_METRICS.items()}
+                if values["sharpe_net"] is None:
+                    refusals.append(f"{name} ({conf.get('id')}): no net Sharpe in cells.csv")
+                    continue
+                note = f"{name} ({conf.get('id')})"
+                null = None
+                if rb.get("random_seeds") != cell_bt.get("random_seeds"):
+                    null = f"{rb.get('random_seeds')} seeds (the cells': {cell_bt.get('random_seeds')})"
+                    note += f", random null of {rb.get('random_seeds')} seeds (the cell's: {cell_bt.get('random_seeds')})"
+                return {**values, **{k: getattr(prof, k) for k in COST_FIELDS}, "rescore": note,
+                        "rescore_name": name, "rescore_null": null}, refusals
+        return None, refusals
+
+
 def expected_dev_folds(rows: Iterable[Mapping[str, Any]], spec_folds: Optional[Iterable[int]] = None
                        ) -> Tuple[int, ...]:
     """The scenario's dev folds: every fold a cell (any status, any configuration) ran on in the dev
@@ -425,6 +760,13 @@ class LeaderboardRow:
     alarm_cells_monitored: int = 0
     alarm_cells_soft: int = 0
     alarm_cells_hard: int = 0
+    alarm_thresholds: Tuple[str, ...] = ()       # NT-364: the thresholds files that watched the monitored cells
+    superseded: Tuple[str, ...] = ()             # NT-168: one note per cell replaced by its re-run (both ids)
+    duplicates: Tuple[str, ...] = ()             # NT-168: each duplicate (fold, seed) pair, left out of the numbers
+    n_rescored: int = 0                          # NT-171: scored cells whose numbers come from a recorded rescore
+    rescores: Tuple[str, ...] = ()               # the rescores (directory and configuration) that fed them
+    rescore_refusals: Tuple[str, ...] = ()       # rescores refused for a cell of this row, with the reason
+    rescore_null: str = ""                       # 'random null of 20 seeds (the cells': 100) in k of n rescored cells'
 
 
 def _first(rows: Sequence[Mapping[str, Any]], key: str):
@@ -466,14 +808,56 @@ def cell_alarms(run_dir) -> Optional[Dict[str, Any]]:
     return alarm_summary(read_alarms(d))
 
 
+THRESHOLDS_NOT_RECORDED = "not recorded"
+
+
+def cell_thresholds(run_dir) -> Optional[str]:
+    """The monitor thresholds file that watched one cell (NT-364), from its ``monitor.json``: the registered name
+    (``v1``, ``v2``, ...), else the recorded file path (a file loaded by path, such as v6), ``"built in memory"`` when
+    the monitor recorded no file, :data:`THRESHOLDS_NOT_RECORDED` when the monitor ran but its record names nothing.
+    A monitor.json written before NT-333's ``thresholds_file`` (it records only ``thresholds_path`` and the sha256)
+    means v1, the file every run used then (``STORED_CONFIG_FILL``; as ``telemetry.run_view`` reads it). None when
+    the monitor did not run (no ``monitor.json`` and no ``alarms.jsonl``)."""
+    from neural_trade.core.config import MONITOR_THRESHOLDS_FILES, STORED_CONFIG_FILL
+    from neural_trade.telemetry.alarms import ALARMS_FILE
+
+    d = Path(run_dir)
+    if not (d / "monitor.json").is_file():
+        return THRESHOLDS_NOT_RECORDED if (d / ALARMS_FILE).is_file() else None
+    mon = _read_json(d / "monitor.json")
+    if not isinstance(mon, dict):
+        return THRESHOLDS_NOT_RECORDED
+    if mon.get("thresholds"):
+        return str(mon["thresholds"])
+    by_file = {v: k for k, v in MONITOR_THRESHOLDS_FILES.items()}
+    if "thresholds_file" in mon:
+        f = mon["thresholds_file"]
+        return by_file.get(str(f), str(f)) if f else "built in memory"
+    if mon.get("thresholds_path") or mon.get("thresholds_sha256"):
+        return str(STORED_CONFIG_FILL["MONITOR_THRESHOLDS"])
+    return THRESHOLDS_NOT_RECORDED
+
+
+def _counted(values: Sequence[str]) -> str:
+    counts: Dict[str, int] = {}
+    for v in values:
+        counts[v] = counts.get(v, 0) + 1
+    if len(counts) == 1:
+        return next(iter(counts))
+    return ", ".join(f"{k} ({n})" for k, n in sorted(counts.items(), key=lambda kv: (-kv[1], kv[0])))
+
+
 def alarm_columns(rows: Sequence[Mapping[str, Any]], store_root: Optional[Path]) -> Dict[str, Any]:
     """The alarm fields of one configuration's row: the cells the monitor ran in, the cells with a soft and a
-    hard alarm, and the text of the table column."""
-    sums = [cell_alarms(Path(store_root) / str(r["run_dir"]))
-            for r in rows if store_root is not None and r.get("run_dir")]
-    sums = [x for x in sums if x is not None]
+    hard alarm, the thresholds files that watched them (NT-364), and the text of the table column."""
+    dirs = [Path(store_root) / str(r["run_dir"]) for r in rows if store_root is not None and r.get("run_dir")]
+    pairs = [(cell_alarms(d), cell_thresholds(d)) for d in dirs]
+    pairs = [(s, t) for s, t in pairs if s is not None]
+    sums = [s for s, _ in pairs]
     if not sums:
         return {}
+    versions = tuple(sorted({t or THRESHOLDS_NOT_RECORDED for _, t in pairs}))
+    thresholds = "thresholds " + _counted([t or THRESHOLDS_NOT_RECORDED for _, t in pairs])
     soft = [x for x in sums if x["soft"]]
     hard = [x for x in sums if x["hard"]]
     names: Dict[str, int] = {}
@@ -481,21 +865,23 @@ def alarm_columns(rows: Sequence[Mapping[str, Any]], store_root: Optional[Path])
         for d in x["detectors"]:
             names[d] = names.get(d, 0) + 1
     if not names:
-        text = f"none ({len(sums)} cell{'s' * (len(sums) != 1)} monitored)"
+        text = f"none ({len(sums)} cell{'s' * (len(sums) != 1)} monitored; {thresholds})"
     else:
         parts = []
         if soft:
             parts.append(f"soft in {len(soft)} of {len(sums)} cells")
         if hard:
             parts.append(f"HARD in {len(hard)} of {len(sums)} cells")
-        text = ", ".join(parts) + ": " + ", ".join(f"{d} ({n})" for d, n in sorted(names.items(), key=lambda kv: (-kv[1], kv[0])))
+        text = (", ".join(parts) + ": " + ", ".join(f"{d} ({n})" for d, n in sorted(names.items(), key=lambda kv: (-kv[1], kv[0])))
+                + f"; {thresholds}")
     return {"alarms_text": text, "alarm_cells_monitored": len(sums), "alarm_cells_soft": len(soft),
-            "alarm_cells_hard": len(hard)}
+            "alarm_cells_hard": len(hard), "alarm_thresholds": versions}
 
 
 def _configuration_row(scenario: str, configuration: str, rows: Sequence[Mapping[str, Any]],
                         guard_rails: GuardRailSpec, *, board_cost: CostProfile, dev_folds: Sequence[int],
-                        store_root: Optional[Path], board_wide_folds: bool = False) -> LeaderboardRow:
+                        store_root: Optional[Path], board_wide_folds: bool = False,
+                        rescores: Optional[_RescoreReader] = None) -> LeaderboardRow:
     done = [r for r in rows if r.get("status") == "done"]
     failed = [r for r in rows if r.get("status") == "failed"]
     n_incomplete = len(rows) - len(done) - len(failed)
@@ -505,14 +891,45 @@ def _configuration_row(scenario: str, configuration: str, rows: Sequence[Mapping
         status = "done"
     else:
         status = "incomplete"
-    dev_agg = _aggregate([r for r in done if r.get("role") == "dev"])
-    test_agg = _aggregate([r for r in done if r.get("role") == "test"])
+    # NT-168: a duplicate (fold, seed) is never averaged as a seed; both cells leave the numbers
+    scored, duplicates = _split_duplicates(done)
+    coverage_rows = [r for r in rows if r.get("status") != "done" or any(r is k for k in scored)]
+    # NT-171: a cell scored at another profile than the board's takes its numbers from a recorded rescore
+    profiles = [_row_cost(r, store_root) for r in scored]
+    fed: List[str] = []
+    nulls: List[str] = []
+    refusals: List[str] = []
+    if rescores is not None:
+        for i, (r, p) in enumerate(zip(scored, profiles)):
+            if (p is not None and p.key() == board_cost.key()) or not r.get("run_dir"):
+                continue
+            got, why = rescores.find(r)
+            refusals += [f"{r.get('run_id')}: {w}" for w in why]
+            if got is not None:
+                scored[i] = {**r, **{k: got[k] for k in _RESCORE_METRICS}}
+                profiles[i] = CostProfile.from_mapping(got)
+                fed.append(got["rescore"])
+                if got.get("rescore_null"):
+                    nulls.append(got["rescore_null"])
+    dev_agg = _aggregate([r for r in scored if r.get("role") == "dev"])
+    test_agg = _aggregate([r for r in scored if r.get("role") == "test"])
     rails = _check_guard_rails(dev_agg.values, guard_rails, dev_agg.n_rows,
                           dev_agg.fold_values.get("n_trades"))
-    coverage = _fold_coverage(rows, dev_folds, board_wide=board_wide_folds)
+    if nulls:   # NT-171: the percentile of a fed row is not on the cells' own random null
+        null_text = _null_text(nulls, len(fed))
+        rails = [dataclasses.replace(g, detail=f"{g.detail} ({null_text})") if g.name == "beat_random_null" else g
+                 for g in rails]
+    coverage = _fold_coverage(coverage_rows, dev_folds, board_wide=board_wide_folds)
     if coverage is not None:
         rails.append(coverage)
-    cost, cost_text = _configuration_cost([_row_cost(r, store_root) for r in done])
+    if duplicates:
+        rails.append(GuardRail("duplicate_cells", "one scored cell per (fold, seed)", False,
+                               "left out of the numbers: " + "; ".join(duplicates)
+                               + " (record a supersede to choose one)"))
+    cost, cost_text = _configuration_cost(profiles)
+    if fed:
+        cost_text += (f"; {len(fed)} of {len(scored)} scored cells from a recorded rescore: "
+                      + _counted(fed))
     comparable = cost is not None and cost.key() == board_cost.key()
     if done:
         rails.append(GuardRail(
@@ -535,7 +952,21 @@ def _configuration_row(scenario: str, configuration: str, rows: Sequence[Mapping
         window_minutes=_first(rows, "window_minutes"), horizon_minutes=_horizon_minutes(rows),
         **alarm_columns(rows, store_root),
         n_cells=len(rows), n_failed=len(failed), errors=errors, n_incomplete=n_incomplete,
-        cost_profile=cost, cost_text=cost_text, board_cost=board_cost, cost_comparable=comparable or not done)
+        cost_profile=cost, cost_text=cost_text, board_cost=board_cost, cost_comparable=comparable or not done,
+        superseded=tuple(str(r["supersede_note"]) for r in rows if r.get("supersede_note")),
+        duplicates=tuple(duplicates), n_rescored=len(fed), rescores=tuple(dict.fromkeys(fed)),
+        rescore_refusals=tuple(refusals), rescore_null=_null_text(nulls, len(fed)) if nulls else "")
+
+
+def _null_text(nulls: Sequence[str], n_fed: int) -> str:
+    """``random null of 20 seeds (the cells': 100) in 9 rescored cells`` (NT-171)."""
+    return (f"random null of {'; '.join(dict.fromkeys(nulls))} in {len(nulls)} of {n_fed} rescored "
+            f"cell{'s' * (n_fed != 1)}")
+
+
+def rescore_mark(r: "LeaderboardRow") -> str:
+    """`` [r]`` when a recorded rescore fed some of the row's numbers (NT-171), else empty."""
+    return f" {RESCORE_MARK}" if r.n_rescored else ""
 
 
 def build_leaderboard(rows: Sequence[Mapping[str, Any]], *,
@@ -557,11 +988,21 @@ def build_leaderboard(rows: Sequence[Mapping[str, Any]], *,
     of their specs'), and a configuration whose scenario ran other folds fails ``fold_coverage`` naming them.
     A row whose cells were scored at another cost profile than ``board_cost`` is not comparable (as for one
     scenario). The winner is the top row of the one ranking that is not disqualified.
+
+    With ``store_root``, each scenario's recorded supersedes are applied first (NT-168; :class:`SupersedeError` when
+    one cannot be applied) and a cell scored at another profile than ``board_cost`` may take its numbers from a
+    recorded rescore (NT-171); see the module docstring.
     """
     per_scenario_rails = guard_rails if isinstance(guard_rails, Mapping) else None
     default_spec = guard_rails if guard_rails is not None and per_scenario_rails is None else DEFAULT_GUARD_RAILS
     board = board_cost if board_cost is not None else default_cost_profile()
     root = Path(store_root) if store_root is not None else None
+    reader = None
+    if root is not None:
+        # NT-168: recorded supersedes replace cells by their re-runs (SupersedeError when one cannot be applied);
+        # NT-171: recorded rescores may supply numbers at the board's profile
+        rows, _ = apply_supersedes(rows, root)
+        reader = _RescoreReader(root, board)
     order: List[Tuple[str, str]] = []
     groups: Dict[Tuple[str, str], List[Mapping[str, Any]]] = {}
     for r in rows:
@@ -583,7 +1024,7 @@ def build_leaderboard(rows: Sequence[Mapping[str, Any]], *,
                                 per_scenario_rails.get(scenario, DEFAULT_GUARD_RAILS) if per_scenario_rails is not None
                                 else default_spec,
                                 board_cost=board, dev_folds=folds[scenario], store_root=root,
-                                board_wide_folds=multi)
+                                board_wide_folds=multi, rescores=reader)
              for scenario, configuration in order]
 
     def sort_key(i: int):
@@ -644,11 +1085,28 @@ def _spec_config_profile(spec: Any) -> Dict[str, float]:
     return {k: v for k, v in prof.items() if v}
 
 
+def _spec_order(stored_dir: Path):
+    """The sort key of the stored specs ``<scenario>/specs/<spec hash>.json`` (NT-171): a spec's own stamp is the
+    newest ``created_utc`` of the scenario's run directories that recorded its hash (``meta.json`` engine
+    ``spec_hash``; a spec no run recorded has none and sorts first), then the hash (the file name). Never a file time,
+    which a checkout does not keep."""
+    stamps: Dict[str, str] = {}
+    scenario_dir = Path(stored_dir).parent
+    for d in scenario_dir.iterdir() if scenario_dir.is_dir() else ():
+        meta = _read_json(d / "meta.json") if d.is_dir() else None
+        h = ((meta or {}).get("engine") or {}).get("spec_hash") if isinstance(meta, dict) else None
+        if h:
+            stamp = _stamp(meta.get("created_utc")) or _stamp(d.name) or ""
+            stamps[str(h)] = max(stamps.get(str(h), ""), stamp)
+    return lambda p: (stamps.get(p.stem, ""), p.name)
+
+
 def find_scenario_spec(name: str, specs_dir="configs/scenarios", stored_dir=None) -> Tuple[Any, str]:
     """(spec, where) of scenario ``name``, found by the spec's ``name:`` key (a file may be named
     otherwise: ``reference.yaml`` is ``reference_default``): the first ``specs_dir/*.yaml`` whose name
     matches (a ``Scenario``), else the newest normalised spec the runner stored in ``stored_dir``
-    (``<store>/scenarios/<name>/specs/*.json``; a mapping with no leaderboard block), else (None, "")."""
+    (``<store>/scenarios/<name>/specs/*.json``; a mapping with no leaderboard block; newest by the spec's own
+    stamp, the newest run that recorded its hash, then by hash: :func:`_spec_order`), else (None, "")."""
     import yaml
 
     from neural_trade.experiments.scenario import Scenario
@@ -662,7 +1120,7 @@ def find_scenario_spec(name: str, specs_dir="configs/scenarios", stored_dir=None
         if isinstance(data, dict) and data.get("name") == name:
             return Scenario.from_yaml(path), path.name
     stored = Path(stored_dir) if stored_dir is not None else None
-    found = sorted(stored.glob("*.json"), key=lambda p: (p.stat().st_mtime, p.name)) if stored and stored.is_dir() else []
+    found = sorted(stored.glob("*.json"), key=_spec_order(stored)) if stored and stored.is_dir() else []
     for path in reversed(found):
         data = _read_json(path)
         if isinstance(data, dict):
@@ -723,6 +1181,10 @@ def _status_text(r: LeaderboardRow) -> str:
         parts.append(f"{r.n_failed} of {r.n_cells} cells failed")
     if r.n_incomplete and r.status != "incomplete":
         parts.append(f"{r.n_incomplete} of {r.n_cells} cells incomplete")
+    if r.superseded:
+        parts.append(f"{len(r.superseded)} cell{'s' * (len(r.superseded) != 1)} superseded by a re-run (see notes)")
+    if r.duplicates:
+        parts.append(f"{len(r.duplicates)} duplicate (fold, seed) pair{'s' * (len(r.duplicates) != 1)} left out")
     return r.status + (f" ({', '.join(parts)})" if parts else "")
 
 
@@ -749,16 +1211,46 @@ def cost_header(rows: Sequence[LeaderboardRow]) -> str:
     for r in rows:
         if r.status != "failed" and not r.cost_comparable:
             other[r.cost_text] = other.get(r.cost_text, 0) + 1
+    fed = [r for r in rows if r.n_rescored]
+    if fed:
+        # NT-171: say which rows' numbers come from a recorded rescore, and which rescores
+        names = list(dict.fromkeys(n for r in fed for n in r.rescores))
+        text += (f". {len(fed)} row{'s' * (len(fed) != 1)} take{'s' * (len(fed) == 1)} the numbers of "
+                 f"{sum(r.n_rescored for r in fed)} cells at this profile from a recorded rescore of the cells' stored "
+                 f"predictions (their stored net Sharpe was computed at another profile): " + "; ".join(names))
+    refused = [x for r in rows for x in r.rescore_refusals]
+    if refused:
+        text += f". Rescores refused for {len(refused)} cell reading{'s' * (len(refused) != 1)}: " + "; ".join(refused)
     if not other:
-        return text + "; every scored row's stored net Sharpe was computed at it."
+        return text + ("; every scored row's stored net Sharpe was computed at it." if not fed and not refused
+                       else "; every scored row is at this profile.")
     listed = "; ".join(f"{t} ({n} row{'s' * (n != 1)})" for t, n in other.items())
     return (text + f". Rows on this board use a different cost profile: {listed}. They are marked not "
             "comparable (guard-rail cost_profile) and cannot be the winner; they keep their place in the "
             "dev net Sharpe order.")
 
 
+def board_notes(rows: Sequence[LeaderboardRow]) -> List[str]:
+    """The board's notes beside its caption (NT-168, NT-364): every superseded cell with its re-run, the
+    duplicate (fold, seed) pairs left out, and a line when the cells were watched by different thresholds files."""
+    notes = [n for r in rows for n in r.superseded]
+    for r in rows:
+        if r.duplicates:
+            notes.append(f"`{r.scenario}` / `{r.configuration}`: duplicate (fold, seed) cells left out of the numbers "
+                         f"(never averaged as seeds): " + "; ".join(r.duplicates))
+    if any(r.n_rescored for r in rows):
+        notes.append(f"{RESCORE_MARK} marks a row some of whose scored cells take their numbers from a recorded "
+                     "rescore of their stored predictions at the board's cost profile, not from the stored net Sharpe; "
+                     "its cost-profile column names the rescore and how many cells it fed.")
+    versions = sorted({v for r in rows for v in r.alarm_thresholds})
+    if len(versions) > 1:
+        notes.append("Training alarms on this board come from different monitor thresholds files: "
+                     + ", ".join(versions) + "; each row's alarms column names its cells' files.")
+    return notes
+
+
 TABLE_HEADER = ("rank", "configuration", "status", "ranking: dev net Sharpe (spread, counts)",
-                "cost profile of the stored net Sharpe", "dev net return",
+                "cost profile of the net Sharpe (stored, or a recorded rescore's [r])", "dev net return",
                 "dev max drawdown", "dev trades", "dev buy & hold", "dev random-null percentile", "guard-rails",
                 "test net Sharpe (test, not used for ranking)", "test net return (test, not used for ranking)",
                 "test max drawdown (test, not used for ranking)", "test trades (test, not used for ranking)",
@@ -785,12 +1277,13 @@ def table_cells(r: LeaderboardRow, *, with_scenario: bool = False) -> List[str]:
     reads ``scenario / configuration`` (a board of several scenarios)."""
     fp = r.dataset_fingerprint
     return [_rank_text(r), row_name(r, with_scenario), _status_text(r),
-            _fmt_metric(r.dev, "sharpe_net", "{:+.3f}"), _cost_cell(r),
+            _fmt_metric(r.dev, "sharpe_net", "{:+.3f}") + rescore_mark(r), _cost_cell(r),
             _fmt_metric(r.dev, "total_return", "{:+.2%}", counts=False),
             _fmt_metric(r.dev, "max_drawdown", "{:.2%}", counts=False),
             _fmt_metric(r.dev, "n_trades", "{:.1f}", counts=False),
             _fmt_metric(r.dev, "buy_and_hold_return", "{:+.2%}", counts=False),
-            _fmt_metric(r.dev, "random_percentile_return", "{:.0f}", counts=False), _guard_text(r),
+            _fmt_metric(r.dev, "random_percentile_return", "{:.0f}", counts=False)
+            + (f" ({r.rescore_null})" if r.rescore_null else ""), _guard_text(r),
             _fmt_metric(r.test, "sharpe_net", "{:+.3f}"),
             _fmt_metric(r.test, "total_return", "{:+.2%}", counts=False),
             _fmt_metric(r.test, "max_drawdown", "{:.2%}", counts=False),
@@ -820,6 +1313,9 @@ def leaderboard_markdown(rows: Sequence[LeaderboardRow], *,
              "from the winner (VISION \"The yardstick\"). The **test-fold columns are test, not used for ranking** "
              "(D-020): shown for every row, never used to rank or choose.", "",
              cost_header(rows), ""]
+    notes = board_notes(rows)
+    if notes:
+        lines += ["Notes:", ""] + [f"- {n}" for n in notes] + [""]
     multi = len(scenarios) > 1
     if multi or isinstance(guard_rails, Mapping):
         # per scenario: each row is judged by its own scenario's thresholds, and the header says where they came from
@@ -849,7 +1345,8 @@ def leaderboard_markdown(rows: Sequence[LeaderboardRow], *,
 
 
 __all__ = ["COST_FIELDS", "DEFAULT_GUARD_RAILS", "CostProfile", "GuardRail", "GuardRailSpec", "LeaderboardRow",
-           "METRICS", "RANK_METRIC", "ROLES", "RoleAggregate", "TABLE_HEADER", "build_leaderboard",
-           "cell_cost_profile", "cost_header", "default_cost_profile", "describe_guard_rails",
+           "METRICS", "RANK_METRIC", "RESCORE_MARK", "ROLES", "RoleAggregate", "SUPERSEDE_FILE", "SupersedeError", "TABLE_HEADER",
+           "apply_supersedes", "board_notes", "build_leaderboard", "cell_thresholds", "read_supersedes",
+           "recorded_rescores", "rescore_mark", "cell_cost_profile", "cost_header", "default_cost_profile", "describe_guard_rails",
            "expected_dev_folds", "find_scenario_spec", "guard_rails_from_block", "leaderboard_for_scenario", "leaderboard_markdown",
            "row_name", "scenario_cost_profile", "scenario_guard_rails", "spec_parts", "table_cells", "winner"]
