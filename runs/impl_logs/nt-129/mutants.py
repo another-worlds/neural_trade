@@ -2,6 +2,8 @@
 tests named for it are run; a mutant is killed when those tests fail.
 
 Usage: python mutants.py <worktree> <scratch dir> [name ...]
+NT129_STUB_PATH, when set, is put first on the tests' PYTHONPATH (a tensorflow stand-in, so that these numpy-only
+tests run without loading TensorFlow while the machine's memory gate is closed).
 Writes <scratch dir>/results.txt (one line per mutant) and prints the table.
 """
 from __future__ import annotations
@@ -19,7 +21,9 @@ REPORT = "src/neural_trade/evaluation/report.py"
 STRAT = "src/neural_trade/strategy/strategies.py"
 
 T_PERF = ["tests/test_performance.py", "tests/test_trade_info.py"]
-T_ENGINE = ["tests/test_backtest.py", "tests/test_backtest_rules.py"]
+# the one engine-file test that needs a real TensorFlow (it runs the gate script on a stored run) is left out
+T_ENGINE = ["tests/test_backtest.py", "tests/test_backtest_rules.py",
+            "--deselect", "tests/test_backtest.py::test_backtest_gate_sets_bar_minutes_from_the_run_overrides"]
 T_REPORT = ["tests/test_eval_metrics.py", "-k", "nll or variance_block or crps"]
 T_LIB = ["tests/test_trade_info.py"]
 
@@ -129,11 +133,12 @@ def main() -> int:
     copy = scratch / "copy"
     if copy.exists():
         shutil.rmtree(copy)
-    for d in ("src", "tests"):
+    for d in ("src", "tests", "configs"):
         shutil.copytree(wt / d, copy / d, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
     shutil.copy2(wt / "pyproject.toml", copy / "pyproject.toml")
     env = {**os.environ, "CUDA_VISIBLE_DEVICES": "-1", "PYTHONIOENCODING": "utf-8", "NT_PREFLIGHT_WORKERS": "1",
-           "PYTHONPATH": str(copy / "src"), "PYTHONDONTWRITEBYTECODE": "1"}
+           "PYTHONPATH": os.pathsep.join([*filter(None, [os.environ.get("NT129_STUB_PATH")]), str(copy / "src")]),
+           "PYTHONDONTWRITEBYTECODE": "1"}
     lines = []
     guard = ["tests/test_backtest.py", "-k", "lookahead or probes or peek or nan or info"]
     todo = [(f"B{i} baseline", None, None, None, 0, t)

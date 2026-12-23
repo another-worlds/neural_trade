@@ -163,6 +163,16 @@ def test_a_short_gap_through_the_take_profit_fills_at_the_open_better_than_the_l
         assert tr.gross_pnl == pytest.approx(700.0, rel=1e-12)
 
 
+def test_a_short_bar_that_opens_exactly_at_a_level_exits_there_whatever_the_tiebreak():
+    # opens exactly at the stop 102 and its low 94 reaches the target too: the open is the bar's first price and
+    # is at the stop (>=), so SL at 102 even when the tiebreak favours the target
+    tr = _short_bar2(102.0, 103.0, 94.0, replace(PRICED, same_bar_tiebreak="tp_first"))
+    assert (tr.exit_reason, tr.exit_price) == ("SL", pytest.approx(102.0 * (1 + 3e-4), rel=1e-12))
+    # opens exactly at the target 95 and its high 103 reaches the stop: TP at 95 even when the stop goes first
+    tr = _short_bar2(95.0, 103.0, 94.0, replace(PRICED, same_bar_tiebreak="sl_first"))
+    assert (tr.exit_reason, tr.exit_price) == ("TP", pytest.approx(95.0 * (1 + 3e-4), rel=1e-12))
+
+
 @pytest.mark.parametrize("tiebreak, reason, level", [("sl_first", "SL", 102.0), ("tp_first", "TP", 95.0)])
 def test_a_short_bar_that_touches_both_levels_follows_the_tiebreak(tiebreak, reason, level):
     tr = _short_bar2(100.0, 103.0, 94.0, replace(PRICED, same_bar_tiebreak=tiebreak))
@@ -204,6 +214,18 @@ def test_the_null_percentile_is_high_for_a_better_strategy_and_low_for_a_worse_o
     # none (0)
     assert pct[1] == (100.0, 100.0, 100.0)
     assert pct[-1] == (0.0, 0.0, 0.0)
+
+
+def test_the_null_percentile_counts_only_seeds_strictly_below():
+    from neural_trade.strategy.backtest import random_same_frequency
+
+    # a constant price: the strategy and every random seed return exactly 0, so no seed is strictly below it
+    bars = Bars.from_close(np.full(60, 100.0))
+    s = _signals(60)
+    res = run_backtest(s, bars, Scripted(orders={5: Order("LONG", max_hold=5), 20: Order("SHORT", max_hold=5)}))
+    null = random_same_frequency(s, bars, res, seeds=5)
+    assert (null["percentile_total_return"], null["percentile_sharpe_net"], null["percentile_gross_return"]) == (
+        0.0, 0.0, 0.0)
 
 
 def test_end_of_window_marks_open_position_and_buy_and_hold():
