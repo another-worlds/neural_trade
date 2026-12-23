@@ -481,6 +481,7 @@ changes).
 | [NT-448](#nt-448) | P2 | bug | implementer-maths | todo | An epoch whose validation pass masked a non-finite term reads a low val_loss and can be served |
 | [NT-449](#nt-449) | P2 | bug | implementer-maths | todo | One non-finite batch in the loss-weight calibration makes a weight NaN for the whole run |
 | [NT-460](#nt-460) | P3 | polish | implementer-maths | todo | Non-finite steps in the diagnostics: what NT-385 and NT-387 left |
+| [NT-461](#nt-461) | P2 | infra | lead | in-progress | The slow suite on GitHub on request, off this machine |
 
 ## Items
 
@@ -9454,3 +9455,22 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
   5. The wide golden record is bit-identical.
 - **source:** NT-387's implementer (2026-12-23), findings 1, 2, 4, 5 and 6
   (`runs/impl_logs/nt-387/nan_sources_probe.log`).
+
+### NT-461
+
+**The slow suite on GitHub on request, off this machine**
+
+- **area:** `.github/workflows/slow.yml`, RUNBOOK "CI", OPERATING_MODEL "Test tiers"; lead-verified by its own runs
+- **depends on:** nothing (D-091)
+- **why:** the slow suite runs once per merge batch (D-059). On 2026-12-09 it took 72 minutes here at eight workers,
+  and it may start only without a GPU training and below 35 GB of commit. In the night of 2026-12-23 another session
+  trains on the GPU until 11:00, and agents waited at the memory gate for slow tests while their branches were already
+  green.
+- **acceptance:**
+  1. A push to `nt-*` whose head commit's message holds `[slow]` runs every slow-marked test exactly once, in parallel
+     parts; any other push runs none of them.
+  2. A failed test is readable without a login, by name and message; so are the seconds per test.
+  3. One run on today's `remediation/plan` lists what fails on Linux whatever the change. Each such test is explained:
+     fixed, or named in RUNBOOK as one that only this machine can judge.
+  4. RUNBOOK and OPERATING_MODEL say when the GitHub run replaces the local one.
+- **source:** the night of 2026-12-23 (D-088, D-091)
