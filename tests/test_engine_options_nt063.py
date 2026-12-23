@@ -358,17 +358,17 @@ def test_lambda_calibration_once_measures_once_and_freezes_the_same_weights_in_e
     from neural_trade.experiments.scenario import config_hash_of_dir
     from neural_trade.utils.env import git_sha
 
-    sc = Scenario.from_dict(_lc_spec(bars_csv))
+    sc = Scenario.from_dict(_lc_spec(bars_csv, seeds=[0]))           # 3 arms x folds -2 (dev) and -1 (test)
     store, measure, trainer = RunStore(tmp_path / "runs"), Measure(), LambdaTrainer()
     Runner(sc, store, trainer=trainer, measure=measure).run()
     assert len(measure.configs) == 1
     m = measure.configs[0]
     assert (m.FOLD_INDEX, m.SEED, m.LR) == (-2, 0, sc.base().LR)        # the shared configuration, no variant
-    assert len(trainer.seen) == 12 and all(cal is False for _, cal in trainer.seen.values())
+    assert len(trainer.seen) == 6 and all(cal is False for _, cal in trainer.seen.values())
     for key, (weights, _) in trainer.seen.items():
         want = dict(FROZEN, LAMBDA_SOFT_ECE=0.5) if key.startswith("ece") else FROZEN
         assert weights == want, key
-    assert trainer.seen["a__f-1__s1"][0] == trainer.seen["b__f-1__s1"][0]
+    assert trainer.seen["a__f-1__s0"][0] == trainer.seen["b__f-1__s0"][0]
     doc = json.loads((store.scenario_dir("tiny") / LOSS_WEIGHTS_FILE).read_text(encoding="utf-8"))
     assert doc["weights"] == FROZEN and doc["measured"] == MEASURED
     assert (doc["fold"], doc["seed"], doc["commit"]) == (-2, 0, git_sha())
@@ -385,7 +385,7 @@ def test_lambda_calibration_once_measures_once_and_freezes_the_same_weights_in_e
         else:
             assert lc["variant"] == {} and lc["frozen"] == FROZEN
     again = Runner(sc, store, trainer=trainer, measure=measure).run()
-    assert len(measure.configs) == 1 and again.ran == [] and len(again.skipped) == 12
+    assert len(measure.configs) == 1 and again.ran == [] and len(again.skipped) == 6
 
 
 def test_frozen_weights_are_another_result_than_each_cell_calibrating_itself_nt063(tmp_path, bars_csv):
@@ -393,15 +393,16 @@ def test_frozen_weights_are_another_result_than_each_cell_calibrating_itself_nt0
     and a spec without it keeps its cells, hashes and run ids."""
     from neural_trade.experiments.runner import cell_run_name
 
-    plain = Scenario.from_dict(spec(bars_csv, variants={"a": {}, "b": {"LR": 0.0005}}, run={"calibrate": True}))
-    frozen = Scenario.from_dict(_lc_spec(bars_csv, variants={"a": {}, "b": {"LR": 0.0005}}))
+    plain = Scenario.from_dict(spec(bars_csv, variants={"a": {}, "b": {"LR": 0.0005}}, run={"calibrate": True},
+                                    folds=[-2], seeds=[0]))
+    frozen = Scenario.from_dict(_lc_spec(bars_csv, variants={"a": {}, "b": {"LR": 0.0005}}, folds=[-2], seeds=[0]))
     assert frozen.settings_hash != plain.settings_hash and frozen.spec_hash != plain.spec_hash
     assert "lambda_calibration" not in plain.to_dict() and "lambda_calibration" not in plain.settings()
     store = RunStore(tmp_path / "runs")
     Runner(plain, store, trainer=FakeTrainer()).run()
     trainer = LambdaTrainer()
     report = Runner(frozen, store, trainer=trainer, measure=Measure()).run()
-    assert len(report.ran) == 8 and report.skipped == []           # none of the 8 self-calibrated cells counts
+    assert len(report.ran) == 2 and report.skipped == []           # neither self-calibrated cell counts
 
     def ident(s):
         return [(c.key, config_hash(cfg), cell_run_name(s.name, c.key)) for c, cfg in s.validate()]
@@ -476,6 +477,7 @@ def test_a_cell_that_finds_no_frozen_file_stops_and_done_cells_without_their_fil
 def test_two_runners_measure_once_the_second_waits_for_the_first_ones_file_nt063(tmp_path, bars_csv):
     """The measurement runs under a claim: a runner that finds the claim held measures nothing; it uses the file
     the holder writes, or refuses when none comes in time."""
+    import os
     import shutil
     import threading
 
@@ -493,14 +495,21 @@ def test_two_runners_measure_once_the_second_waits_for_the_first_ones_file_nt063
     with pytest.raises(ScenarioError, match="holds the claim"):
         Runner(sc, second, trainer=LambdaTrainer(), measure=measure, loss_weights_wait_s=0.3).run()
     src, dst = first.scenario_dir("tiny") / LOSS_WEIGHTS_FILE, second.scenario_dir("tiny") / LOSS_WEIGHTS_FILE
-    timer = threading.Timer(0.5, lambda: shutil.copyfile(src, dst))
+
+    def holder_writes():                                    # as the runner writes it: whole, never half
+        shutil.copyfile(src, dst.with_suffix(".tmp"))
+        os.replace(dst.with_suffix(".tmp"), dst)
+
+    timer = threading.Timer(0.5, holder_writes)
     timer.start()
     trainer = LambdaTrainer()
     report = Runner(sc, second, trainer=trainer, measure=measure, loss_weights_wait_s=30).run()
     timer.join()
     claims.release(LOSS_WEIGHTS_CLAIM)
     assert measure.configs == [] and len(report.ran) == 3
-    assert all(w == FROZEN for w, _ in trainer.seen.values())
+    for key, (weights, calibrate) in trainer.seen.items():
+        assert calibrate is False and weights == (dict(FROZEN, LAMBDA_SOFT_ECE=0.5) if key.startswith("ece")
+                                                  else FROZEN), key
 
 
 # ------------------------------------------------------------------ NT-063 (3): cap extension
@@ -541,7 +550,7 @@ def test_a_cell_at_its_cap_trains_once_more_at_twice_the_epochs_and_both_runs_st
     """Acceptance (3): a at its cap is extended once (same configuration, fold, seed, 2 x EPOCHS), b stopped early
     and is not; both runs of a stay, the extension says which run it extends, supersede.json says it replaces it,
     and it is the cell's result for the identity and a resume."""
-    from neural_trade.experiments.runner import CAP_EXTENSION_DECISION, SUPERSEDE_FILE
+    from neural_trade.experiments.runner import CAP_EXTENSION_DECISION, SUPERSEDE_FILE, plan_table
     from neural_trade.experiments.scenario import config_hash_of_dir
 
     sc = Scenario.from_dict(_cap_spec(bars_csv))
@@ -575,6 +584,9 @@ def test_a_cell_at_its_cap_trains_once_more_at_twice_the_epochs_and_both_runs_st
     assert b_short["cap"]["hit"] is False and b_short["cap"]["stopped_early"] is True
     again = Runner(sc, store, trainer=trainer).run()
     assert again.ran == [] and sorted(again.skipped) == ["a__f-2__s0", "b__f-2__s0"] and len(trainer.epochs) == 3
+    table = {row["cell"]: row for row in plan_table(Runner(sc, store).plan())}
+    assert table["a__f-2__s0"]["state"] == "done" and table["a__f-2__s0"]["replaced"] == {res_short["run_id"]: ext.name}
+    assert "replaced" not in table["b__f-2__s0"] and "extends" not in table["b__f-2__s0"]
     (store.scenario_dir("tiny") / SUPERSEDE_FILE).unlink()     # stopped between the extension and its record
     Runner(sc, store, trainer=trainer).run()
     assert json.loads((store.scenario_dir("tiny") / SUPERSEDE_FILE).read_text(encoding="utf-8")) == sup
@@ -645,6 +657,35 @@ def test_each_cell_records_its_gpu_free_reading_at_the_start_nt063(tmp_path, bar
     (row,) = store2.index.rows("tiny")
     assert _engine(store2.root / row["run_dir"])["gpu_at_start"]["free"] is None and row["status"] == "done"
 
+    def never():
+        raise AssertionError("a cell that trains no network read the GPU")
+
+    rules = Scenario.from_dict(spec(bars_csv, folds=[-1], seeds=[0], run={"train": False},
+                                    strategy={"name": "ta_ma_cross", "params": {"fast": 3, "slow": 10}}))
+    store3 = RunStore(tmp_path / "runs3")
+    Runner(rules, store3, trainer=FakeTrainer(), gpu_check=never).run()
+    (row,) = store3.index.rows("tiny")
+    assert row["status"] == "done"
+    assert _engine(store3.root / row["run_dir"])["gpu_at_start"] == {
+        "free": None, "detail": {"note": "run.train is false: no network, no GPU reading"}}
+
+
+def test_the_runners_gpu_reading_is_not_the_sweeps_launch_check_nt063(tmp_path, bars_csv, monkeypatch):
+    """The reading recorded in meta.json is the runner's own call: a sweep's launch checks
+    (sweep.nvidia_smi_gpu_check, which tests replace to count them) never see it."""
+    from neural_trade.experiments import sweep as sweep_mod
+
+    def launch_check(*a, **k):
+        raise AssertionError("the runner's reading went through the sweep's launch check")
+
+    monkeypatch.setattr(sweep_mod, "nvidia_smi_gpu_check", launch_check)
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "-1")
+    store = RunStore(tmp_path / "runs")
+    Runner(Scenario.from_dict(spec(bars_csv, folds=[-1], seeds=[0])), store, trainer=FakeTrainer()).run()
+    (row,) = store.index.rows("tiny")
+    assert _engine(store.root / row["run_dir"])["gpu_at_start"] == {
+        "free": True, "detail": {"note": "CUDA_VISIBLE_DEVICES=-1: a CPU run, no GPU check"}}
+
 
 @pytest.mark.slow
 def test_the_measurement_is_the_trainers_own_calibration_pass_and_a_cell_trains_with_it_nt063(tmp_path, bars_csv):
@@ -663,8 +704,13 @@ def test_the_measurement_is_the_trainers_own_calibration_pass_and_a_cell_trains_
     full = train_and_evaluate(config=cfg.copy(), force=True, calibrate=True, save_artifacts=False)
     assert isinstance(measured, dict) and not measured.get("calib_failed")
     assert set(measured) == set(full.calibration_lambdas)
+    # the same pass on the same Config, seed and data; rel 1e-4 leaves room for float32 rounding only (CPU forward
+    # passes can depend on the thread scheduling, NT-435): a pass on another Config or other data is far off
     for key, value in full.calibration_lambdas.items():
-        assert measured[key] == pytest.approx(value, rel=1e-6, abs=1e-9), key
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            assert measured[key] == pytest.approx(value, rel=1e-4, abs=1e-9), key
+        else:
+            assert measured[key] == value, key
     seen = []
 
     def trainer(ctx, *, calibrate, save_artifacts):
@@ -678,10 +724,17 @@ def test_the_measurement_is_the_trainers_own_calibration_pass_and_a_cell_trains_
     from neural_trade.core.config import Config
     from neural_trade.experiments.scenario import LOSS_WEIGHT_FIELDS
 
+    from neural_trade.experiments.runner import LOSS_WEIGHTS_FILE
+
     stored = Config.from_stored_yaml(store.root / row["run_dir"] / "config.yaml")
-    for key, field_ in LOSS_WEIGHT_FIELDS.items():
+    doc = json.loads((store.scenario_dir("tiny") / LOSS_WEIGHTS_FILE).read_text(encoding="utf-8"))
+    assert set(doc["weights"]) == {f for k, f in LOSS_WEIGHT_FIELDS.items() if k in measured}
+    for field_, value in doc["weights"].items():
+        assert float(getattr(stored, field_)) == value, field_          # the cell trained with exactly the file's
+    for key, field_ in LOSS_WEIGHT_FIELDS.items():                     # the runner's measurement is the same pass
         if key in measured:
-            assert float(getattr(stored, field_)) == pytest.approx(float(measured[key]), rel=1e-12), field_
+            assert doc["weights"][field_] == pytest.approx(float(measured[key]), rel=1e-4), field_
+    assert _engine(store.root / row["run_dir"])["lambda_calibration"]["weights_hash"] == doc["weights_hash"]
 
 
 def test_the_plan_names_the_measurement_and_the_possible_extensions_before_anything_trains_nt063(
@@ -719,5 +772,6 @@ def test_the_runbook_example_spec_parses_and_validates_nt063():
                             base_dir=REPO / "configs" / "scenarios")
     cells = sc.validate()
     assert len(cells) == 10 and sc.seeds_of(-4) == [2] and sc.lambda_calibration["fold"] == -7
+    assert sc.base().N_FOLDS == 8                                         # -7 and -6 are folds of the layout
     assert sc.run.cap_extension and sc.measurement_config().FOLD_INDEX == -7
     assert sc.measurement_config().LAMBDA_HD == sc.base().LAMBDA_HD          # the shared configuration, no variant

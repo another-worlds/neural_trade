@@ -539,6 +539,7 @@ New experiments go here, not into the frozen set.
 | Rebuild the index from the run directories | `$PY -m neural_trade.cli scenario reindex [--store runs]` |
 | Re-score a strategy study on the scenario's stored cells (CPU, no training) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario rescore configs/scenarios/reference.yaml --study configs/strategy_studies/example.yaml [--store runs] [--random-seeds N]` |
 | Score the scenario's seed ensembles from its stored cells (CPU, no training; NT-315, "Seed ensembles" below) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario ensemble configs/scenarios/reference.yaml [--store runs] [--out-store DIR]` |
+| The paired per-fold `sec_per_step` ratio of two arms from cells that trained next to each other (CPU, reads only; NT-324, "Options for pre-registered studies" below) | `$PY -m neural_trade.cli scenario speed SPEC --arms A B [--store runs] [--markdown]` |
 
 - **Re-running one cell from a checkout whose tracked `runs/` holds that scenario's cells (trap, NT-354, 2026-12-04):**
   the engine skips done and failed cells and resumes the rest. So `--max-cells 1` runs the next unfinished cell, not the
@@ -555,7 +556,9 @@ New experiments go here, not into the frozen set.
   search keys are `strategy.<param>` (ranges declared on the strategy). The manual-search baselines
   of the yardstick are `configs/scenarios/nt033_*.yaml` (learned, frozen twin with
   `FREEZE_INDICATOR_PERIODS`, three TA rules); the TA RSI is Wilder's, the network's RSI periods
-  are EMA spans (`strategy/ta_rules.py` docstring). Unknown keys,
+  are EMA spans (`strategy/ta_rules.py` docstring). The options for pre-registered studies
+  (`seeds_by_fold`, `lambda_calibration`, `run: {cap_extension}`) and the order cells train in: "Options for
+  pre-registered studies" below. Unknown keys,
   unknown or invalid Config values, unregistered components, folds the data does not have
   and engine-owned fields (FOLD_INDEX, SEED, MODEL_PATH, SCALER_PATH, ARTIFACTS_DIR,
   bar_minutes) are refused before anything trains. Run from the repository root: a relative
@@ -813,7 +816,7 @@ D-090. Each is off by default: a spec without it keeps every cell, hash and run 
 schema_version: 1
 name: ab_example
 base_config: ../default.yaml
-overrides: {DETERMINISTIC_GRU: true}                  # D-082
+overrides: {N_FOLDS: 8, DETERMINISTIC_GRU: true}      # 8 walk-forward folds (-1 is the test fold); D-082
 variants:
   control: {EPOCHS: 20, EARLY: 6}
   treatment: {EPOCHS: 20, EARLY: 6, LAMBDA_HD: 0.0}   # its own LAMBDA_HD stays: an ablation arm
@@ -831,7 +834,7 @@ run: {calibrate: true, cap_extension: true}
 | `lambda_calibration: {mode: once, fold, seed}` | The loss weights are measured once by the trainer's own calibration pass (`train_and_evaluate(loss_weights_only=True)`) on the shared configuration (`base_config` and `overrides`, no variant) at that dev fold and seed; the test fold is refused. Stored in `scenarios/<name>/lambda_calibration.json` (fold, fold_id, seed, configuration hash, commit, the weights and everything the pass returned) and never overwritten; one runner measures under a claim, a second waits for the file. Every cell trains with these weights and no pass of its own; a `LAMBDA_*` a variant sets stays its own; `ABLATE_LAMBDAS` applies last. A file of another configuration, fold, seed or commit, or a cell that finds no file, stops the run before training. Needs `run.calibrate` (default true). | settings hash; meta.json `engine.lambda_calibration` (frozen and variant fields), `engine.spec_values` |
 | `EPOCHS`, `EARLY` per arm | Config fields: a variant sets them. **Early stopping off** for an arm: set its `EARLY` to its `EPOCHS` or more; every epoch trains and the best-validation epoch is served, restored after training (D-011). A `CALLBACKS` list without `early_stopping` serves the last epoch instead: not for a study. | meta.json `engine.early_stopping` (`on`, `off`, `none`, the served epoch) |
 | `run: {cap_extension: true}` | A cell whose training ran all `EPOCHS` epochs without early stopping ending it is trained once more, same configuration, fold and seed, at 2 x `EPOCHS`; an extension is never extended. Both runs stay; the extension is the cell's result. Arms with early stopping off are refused. `scenario plan` names the possible extensions; a cell can cost up to three times its own training. | settings hash; result.json `cap` and `extends`; meta.json `engine.cap_extension`; `scenarios/<name>/supersede.json` (NT-441's record: the leaderboard, the comparator and the rescore use the extension) |
-| GPU-free reading (always) | Each cell records a 3-sample `nvidia-smi dmon` reading at its start (a record, not a gate; the sweep's launch gate is NT-422). | meta.json `engine.gpu_at_start` |
+| GPU-free reading (always) | Each cell that trains records a 3-sample `nvidia-smi dmon` reading at its start (about 3 s; a record, not a gate; the sweep's launch gate is NT-422). A `run.train: false` cell reads nothing. | meta.json `engine.gpu_at_start` |
 
 - **Identity.** An option that trains a cell with fields away from its spec values (the frozen weights, the doubled
   `EPOCHS`) records those fields' spec values in meta.json `engine.spec_values`; `config_hash_of_dir` computes the

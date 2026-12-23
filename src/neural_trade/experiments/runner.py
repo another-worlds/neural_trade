@@ -641,7 +641,7 @@ class Runner:
         if sc.run.cap_extension and todo:
             logger.info("[scenario %s] run.cap_extension: each of the %d cells to train may train once more at "
                         "2 x EPOCHS if it ends at its cap (%d of them are already at their cap)", sc.name, len(todo),
-                        sum(pc.state == "extend" or (pc.state == "failed" and pc.extends) for pc in todo))
+                        sum(pc.extends is not None for pc in todo))
         if todo:
             self.store.scenario_dir(sc.name).mkdir(parents=True, exist_ok=True)
             self._save_spec()
@@ -786,8 +786,10 @@ class Runner:
                   # NT-324: when the cell started, to the microsecond (created_utc has whole seconds), so the paired
                   # speed report (experiments.speed) can tell which runs trained next to each other
                   "started_utc": datetime.now(timezone.utc).isoformat(timespec="microseconds"),
-                  # NT-063 (4): the GPU-free reading at the cell's start (a record, not a gate)
-                  "gpu_at_start": self._gpu_reading()}
+                  # NT-063 (4): the GPU-free reading at the cell's start (a record, not a gate); a cell that trains no
+                  # network (run.train false) reads nothing
+                  "gpu_at_start": (self._gpu_reading() if sc.run.train else
+                                   {"free": None, "detail": {"note": "run.train is false: no network, no GPU reading"}})}
         if pc.spec_values:          # NT-063: the fields an engine option set away from the spec (config_hash_of_dir)
             engine["spec_values"] = dict(pc.spec_values)
         if pc.lambda_calibration:   # NT-063 (1): which weights were frozen, which are the variant's, and from where
@@ -923,9 +925,22 @@ def _cap_of(result, config: Config) -> Dict[str, Any]:
 
 
 def _default_gpu_check():
-    from neural_trade.experiments.sweep import nvidia_smi_gpu_check
+    """NT-063 (4): the GPU-free reading of RUNBOOK "GPU rules" at a cell's start: ``GPU_CHECK_SAMPLES`` one-second
+    ``nvidia-smi dmon`` samples, judged by the sweep's parser (sweep.gpu_status_from_dmon). The runner makes its own
+    call rather than calling sweep.nvidia_smi_gpu_check, the sweep's launch check, so that a reading recorded in a
+    cell's meta.json never counts as one of the sweep's launch checks (a test that replaces that check counts them)."""
+    import subprocess
 
-    return nvidia_smi_gpu_check(samples=GPU_CHECK_SAMPLES)
+    from neural_trade.experiments.sweep import GpuStatus, gpu_status_from_dmon
+
+    if os.environ.get("CUDA_VISIBLE_DEVICES") == "-1":
+        return GpuStatus(True, {"note": "CUDA_VISIBLE_DEVICES=-1: a CPU run, no GPU check"})
+    try:
+        text = subprocess.run(["nvidia-smi", "dmon", "-s", "um", "-c", str(GPU_CHECK_SAMPLES)], capture_output=True,
+                              text=True, timeout=GPU_CHECK_SAMPLES + 30).stdout
+    except (OSError, subprocess.SubprocessError) as exc:
+        return GpuStatus(False, {"error": f"nvidia-smi failed: {exc}"})
+    return gpu_status_from_dmon(text)
 
 
 def measure_loss_weights(config: Config) -> Optional[Dict[str, Any]]:
@@ -981,10 +996,14 @@ def run_order(planned: List[PlannedCell]) -> List[PlannedCell]:
 
 
 def plan_table(planned: List[PlannedCell]) -> List[Dict[str, Any]]:
-    """One row per cell for printing: key, configuration, fold, role, seed, state, earlier run ids."""
+    """One row per cell for printing: key, configuration, fold, role, seed, state, earlier run ids; with
+    run.cap_extension (NT-063 (3)) the run a pending extension extends (``extends``) and, for a cell whose extension
+    is done, which short run it replaces (``replaced``: short run id -> the extension's run id)."""
     return [{"cell": pc.key, "configuration": pc.cell.configuration.name, "fold": pc.cell.fold,
              "fold_id": pc.fold["fold_id"], "role": pc.role, "seed": pc.cell.seed, "state": pc.state,
              "runs": pc.runs, **({"extends": pc.extends} if pc.extends else {}),
+             **({"replaced": {short: Path(ext).name for short, ext, _ in pc.done_extensions}}
+                if pc.done_extensions else {}),
              # NT-172, NT-442: earlier runs of the cell key that are not its result, with the reason
              **({"not_reused": [dict(x) for x in pc.stale]} if pc.stale else {})} for pc in planned]
 

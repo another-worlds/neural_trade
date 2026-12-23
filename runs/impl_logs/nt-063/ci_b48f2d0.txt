@@ -1,0 +1,74 @@
+CI result for the head b48f2d0fe61a5e85c2863d9cdc3ac95cb5b4167a (printed by D:/Разобрать/nt/nt_scratch_1223/ci_result.py from the shared watcher's file)
+run 51222851312 branch nt-063 head b48f2d0fe6: failure
+  cli-smoke: success (4.6 min)
+  unit (shard 4): success (8.7 min)
+  unit (shard 5): success (19.0 min)
+  unit (shard 3): success (9.6 min)
+  lint: success (0.4 min)
+  unit (shard 2): success (10.8 min)
+  unit (shard 1): failure (15.8 min)
+    [notice] seconds per test file (shard 1/5) | 508.6 tests/test_sweep.py
+261.4 tests/test_engine_options_nt063.py
+118.4 tests/test_training_monitor.py
+74.9 tests/test_masked_steps_nt385.py
+57.8 tests/test_stored_prediction_checks_nt367.py
+55.6 tests/test_monitor_lr_clock_nt426.py
+54.7 tests/test_deterministic_gru.py
+46.0 tests/test_probe_values_nt340.py
+31.2 tests/test_epoch_metrics.py
+27.8 tests/test_temperature_scaling.py
+27.2 tests/test_screen_output_checks_nt423.py
+26.0 tests/test_ohlcv_input.py
+24.6 tests/test_indicator_ratio_floor.py
+19.8 tests/test_viz_analytics_all.py
+17.2 tests/test_nt309_honest_baselines.py
+13.2 tests/test_notebook_ui.py
+11.9 tests/test_comparator.py
+10.6 tests/test_macd_ratio.py
+5.7 tests/test_leaderboard.py
+5.6 tests/test_dataset_spec.py
+4.6 tests/test_preflight_infra.py
+3.9 tests/test_hub_cards.py
+3.4 tests/desk/test_lab_models.py
+2.2 tests/test_random_null.py
+1.9 tests/test_ablation_harness.py
+1.3 tests/test_ta_rules.py
+1.1 tests/test_run_report.py
+0.7 tests/test_permutation_importance.py
+0.7 tests/test_ci_scripts.py
+0.4 tests/registries/test_layers.py
+0.1 tests/test_viz_tables_zero_delta.py
+0.1 tests/desk/test_portfolio.py
+0.0 tests/test_signal_raw_coherence.py
+# total 1418.5 s over 33 files, 1402 tests
+    [notice] slowest tests (shard 1/5) |    55.43 s  tests/test_sweep.py::test_a_trial_unstable_only_in_its_rerun_seeds_cannot_win
+   48.85 s  tests/test_sweep.py::test_the_winner_and_the_rerun_order_follow_the_dev_seed_mean_not_the_test_column_nor_one_seed
+   45.96 s  tests/test_probe_values_nt340.py::test_probe_values_equal_the_old_per_group_probe_within_float32_rounding
+   44.36 s  tests/test_training_monitor.py::test_a_dead_loss_term_is_seen_in_a_real_probe_run
+   43.27 s  tests/test_engine_options_nt063.py::test_frozen_weights_are_another_result_than_each_cell_calibrating_itself_nt063
+   42.42 s  tests/test_engine_options_nt063.py::test_lambda_calibration_once_measures_once_and_freezes_the_same_weights_in_every_arm_nt063
+   37.92 s  tests/test_sweep.py::test_an_optuna_study_stops_after_two_trials_and_resumes_to_four_without_repeating
+   35.47 s  tests/test_masked_steps_nt385.py::test_a_probed_step_with_a_masked_term_counts_it_as_zero
+   34.74 s  tests/test_monitor_lr_clock_nt426.py::test_the_live_row_carries_lr_used_and_n_steps_and_the_gate_judges_what_the_optimizers_clock_says
+   33.18 s  tests/test_sweep.py::test_the_gpu_budget_is_printed_and_recorded_before_the_first_trial
+   32.49 s  tests/test_sweep.py::test_a_rerun_batch_above_the_watch_level_stops_launching_the_next
+   30.88 s  tests/test_sweep.py::test_a_failed_trial_is_recorded_as_failed_and_never_dropped
+   30.34 s  tests/test_sweep.py::test_the_top_trials_are_rerun_with_three_seeds_and_ranked_by_the_dev_seed_mean
+   30.16 s  tests/test_sweep.py::test_a_trial_with_a_non_finite_loss_is_failed_with_the_reason_and_told_to_optuna_as_fail
+   28.48 s  tests/test_sweep.py::test_the_rerun_takes_only_trials_that_pass_the_search_time_guard_rails
+   28.34 s  tests/test_masked_steps_nt385.py::test_a_probed_step_with_a_non_finite_gradient_counts_for_the_value_shares_only
+   24.18 s  tests/test_training_monitor.py::test_the_monitor_changes_no_number_of_the_run
+   23.68 s  tests/test_sweep.py::test_parallel_trials_launch_in_batches_with_the_gpu_check_between_them
+   22.38 s  tests/test_engine_options_nt063.py::test_two_runners_measure_once_the_second_waits_for_the_first_ones_file_nt063
+   21.34 s  tests/test_screen_output_checks_nt423.py::test_the_probe_is_bit_repeatable_under_the_default_networks_rewrite_setting
+   19.72 s  tests/test_sweep.py::test_an_interrupted_trial_is_finished_not_dropped_on_resume
+   19.62 s  tests/test_engine_options_nt063.py::test_paired_speed_leaves_out_arms_that_did_not_train_next_to_each_other_nt324
+   19.47 s  tests/test_sweep.py::test_two_runners_never_train_the_same_cell
+   18.87 s  tests/test_engine_options_nt063.py::test_cells_train_fold_major_with_the_arms_in_abba_order_nt324
+   18.71 s  tests/test_engine_options_nt063.py::test_the_order_changes_no_cell_hash_or_run_id_nt324
+    [failure] failed: tests/test_sweep.py::test_the_cli_exits_non_zero_when_the_rerun_is_stopped | tests/test_sweep.py::test_the_cli_exits_non_zero_when_the_rerun_is_stopped - assert (1 == 1 and '"state": "stopped"' in 'optuna sweep sw-optuna: GPU budget upper bound 0.06 h, expected 0.06 h (search 0.02 h for 2 trial(s) x 1 dev fold(s),...16\n },\n "value": 21.437663534495854,\n "state": "COMPLETE",\n "label": "optuna"\n }\n ]\n}\n' and 're-run stopped' in 'optuna sweep sw
+    [failure] failed: tests/test_engine_options_nt063.py::test_the_runbook_example_spec_parses_and_validates_nt063 | tests/test_engine_options_nt063.py::test_the_runbook_example_spec_parses_and_validates_nt063 - neural_trade.experiments.scenario.ScenarioError: /home/runner/work/neural_trade/neural_trade/configs/scenarios/example.yaml: cell control__f-6__s0 (FOLD_INDEX=-6, SEED=0): FOLD_INDEX must be in [-5, 4]
+    [failure] failed: tests/test_engine_options_nt063.py::test_a_capped_cell_whose_extension_failed_is_failed_and_a_retry_extends_it_again_nt063 | tests/test_engine_options_nt063.py::test_a_capped_cell_whose_extension_failed_is_failed_and_a_retry_extends_it_again_nt063 - TypeError: unsupported operand type(s) for +: 'int' and 'str'
+    [failure] failed: tests/test_engine_options_nt063.py::test_two_runners_measure_once_the_second_waits_for_the_first_ones_file_nt063 | tests/test_engine_options_nt063.py::test_two_runners_measure_once_the_second_waits_for_the_first_ones_file_nt063 - assert False + where False = all(<generator object test_two_runners_measure_once_the_second_waits_for_the_first_ones_file_nt063.<locals>.<genexpr> at 0x7f60805b3920>)
+    [failure]  | Process completed with exit code 1.
+  coverage: skipped (-0.0 min)
