@@ -1,6 +1,6 @@
 # SPEC: learned_fair_s1, did the gradient lose to the search only because it had a tenth of the budget? (stage 1, CPU)
 
-Written 2026-12-23, 07:18, before any score of this study.
+Written 2026-12-23, 07:16, before any score of this study.
 
 ## Why
 
