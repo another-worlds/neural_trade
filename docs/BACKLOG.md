@@ -2501,7 +2501,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The gross book of the backtest does not depend on the cost setting**
 
-- **status:** in-progress (2026-12-23 06:32: QA FAIL on the amendment's third bullet (qa, 311,004 tokens, 32 min for
+- **status:** in-progress (2026-12-23 06:50: repair round 1 done on nt-081 587b51b7 (code ebf2db9c, CI green, run
+  51218633461): one helper before_costs_return for every view of a gross return; QA round 2: qa running).
+  Earlier: in-progress (2026-12-23 06:32: QA FAIL on the amendment's third bullet (qa, 311,004 tokens, 32 min for
   the batch): the explorer, the trade view, the scorer and the null still show net-sized gross; repair round 1
   running).
   Earlier: in-progress (2026-12-23 05:46: implemented on nt-081 d94b15b6, code 1f72817b, CI green (run
