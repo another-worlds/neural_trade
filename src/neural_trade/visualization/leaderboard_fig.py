@@ -288,34 +288,95 @@ def remove_when_free(path, *, wait_s: float = CLEANUP_WAIT_S, poll_s: float = 0.
         time.sleep(poll_s)
 
 
-def _command_lines():
-    """(pid, command line) of every process this user can read, as an iterator. psutil when installed (it took 2-19 s
-    on this loaded Windows machine, so there it is only the fallback of the job object, NT-462);
-    otherwise /proc (Linux), ``ps`` (other POSIX) or a CIM query through PowerShell (Windows, about 1 s)."""
+def _windows_processes():
+    """(pid, image name) of every process, from one toolhelp snapshot: milliseconds, no command lines read."""
+    import ctypes
+    from ctypes import wintypes
+
+    class _Entry(ctypes.Structure):
+        _fields_ = [("dwSize", wintypes.DWORD), ("cntUsage", wintypes.DWORD), ("th32ProcessID", wintypes.DWORD),
+                    ("th32DefaultHeapID", ctypes.c_size_t), ("th32ModuleID", wintypes.DWORD),
+                    ("cntThreads", wintypes.DWORD), ("th32ParentProcessID", wintypes.DWORD),
+                    ("pcPriClassBase", wintypes.LONG), ("dwFlags", wintypes.DWORD),
+                    ("szExeFile", wintypes.WCHAR * 260)]
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.CreateToolhelp32Snapshot.restype = wintypes.HANDLE
+    snap = k32.CreateToolhelp32Snapshot(0x2, 0)                       # TH32CS_SNAPPROCESS
+    if not snap or snap == wintypes.HANDLE(-1).value:
+        raise OSError("no process snapshot")
     try:
-        import psutil
-    except ImportError:
-        psutil = None
-    if psutil is not None:
-        for p in psutil.process_iter(["pid", "cmdline"]):
-            cmd = p.info.get("cmdline")
-            if cmd:
-                yield p.info["pid"], " ".join(cmd)
-        return
+        entry = _Entry()
+        entry.dwSize = ctypes.sizeof(_Entry)
+        more = k32.Process32FirstW(wintypes.HANDLE(snap), ctypes.byref(entry))
+        while more:
+            yield int(entry.th32ProcessID), entry.szExeFile
+            more = k32.Process32NextW(wintypes.HANDLE(snap), ctypes.byref(entry))
+    finally:
+        k32.CloseHandle(wintypes.HANDLE(snap))
+
+
+def _windows_command_line(pid: int) -> Optional[str]:
+    """The command line of one process (NtQueryInformationProcess, class 60), or None when it cannot be read."""
+    import ctypes
+    from ctypes import wintypes
+
+    k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+    k32.OpenProcess.restype = wintypes.HANDLE
+    handle = k32.OpenProcess(0x1000, False, int(pid))                 # PROCESS_QUERY_LIMITED_INFORMATION
+    if not handle:
+        return None
+    try:
+        query = ctypes.WinDLL("ntdll").NtQueryInformationProcess
+        size = wintypes.ULONG(0)
+        query(wintypes.HANDLE(handle), 60, None, 0, ctypes.byref(size))  # asks for the size
+        if not size.value:
+            return None
+        buf = ctypes.create_string_buffer(size.value)
+        if query(wintypes.HANDLE(handle), 60, buf, size, ctypes.byref(size)) != 0:
+            return None
+
+        class _Unicode(ctypes.Structure):
+            _fields_ = [("Length", wintypes.USHORT), ("MaximumLength", wintypes.USHORT),
+                        ("Buffer", ctypes.c_void_p)]
+
+        text = _Unicode.from_buffer(buf)
+        return ctypes.wstring_at(text.Buffer, text.Length // 2) if text.Buffer and text.Length else None
+    finally:
+        k32.CloseHandle(wintypes.HANDLE(handle))
+
+
+def _command_lines(names=None):
+    """(pid, command line) of the processes this user can read, as an iterator; on Windows only those whose image name
+    is in ``names`` (case-insensitive) when given.
+
+    Windows: one toolhelp snapshot (pid and image name, milliseconds), then the command line of the named processes
+    only (NT-462 repair: psutil read all 799 command lines in 162-250 s on the loaded machine); a CIM query through
+    PowerShell when that fails. Elsewhere /proc (Linux) or ``ps`` (other POSIX), where ``names`` is not used."""
     if os.name == "nt":
+        wanted = {n.lower() for n in names} if names else None
+        try:
+            for pid, image in list(_windows_processes()):
+                if wanted is None or image.lower() in wanted:
+                    cmd = _windows_command_line(pid)
+                    if cmd:
+                        yield pid, cmd
+            return
+        except Exception:  # no snapshot: the slower CIM listing
+            logger.debug("no toolhelp snapshot; listing through CIM", exc_info=True)
         ps = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-CimInstance Win32_Process | "
-              "Select-Object ProcessId, CommandLine | ConvertTo-Json -Compress")
+              "Select-Object ProcessId, Name, CommandLine | ConvertTo-Json -Compress")
         try:
             raw = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True,
-                                 timeout=30).stdout.decode("utf-8", "replace")
+                                 timeout=60).stdout.decode("utf-8", "replace")
             rows = json.loads(raw or "[]")
         except (OSError, subprocess.SubprocessError, ValueError):
             return
         for row in rows if isinstance(rows, list) else [rows]:
-            if row.get("CommandLine"):
+            if row.get("CommandLine") and (wanted is None or str(row.get("Name", "")).lower() in wanted):
                 yield int(row["ProcessId"]), row["CommandLine"]
         return
-    elif Path("/proc").is_dir():
+    if Path("/proc").is_dir():
         for d in Path("/proc").iterdir():
             if d.name.isdigit():
                 try:
@@ -325,22 +386,24 @@ def _command_lines():
                 if cmd:
                     yield int(d.name), cmd
         return
-    else:
-        try:
-            out = subprocess.run(["ps", "-axww", "-o", "pid=,command="], capture_output=True,
-                                 timeout=30).stdout.decode("utf-8", "replace")
-        except (OSError, subprocess.SubprocessError):
-            return
+    try:
+        out = subprocess.run(["ps", "-axww", "-o", "pid=,command="], capture_output=True,
+                             timeout=30).stdout.decode("utf-8", "replace")
+    except (OSError, subprocess.SubprocessError):
+        return
     for line in out.splitlines():
         pid, _, cmd = line.strip().partition(" ")
         if pid.isdigit():
             yield int(pid), cmd
 
 
-def processes_holding(token: str) -> List[int]:
-    """The ids of the processes whose command line contains ``token`` (case-insensitive), this one excluded."""
+def processes_holding(token: str, *, names=None) -> List[int]:
+    """The ids of the processes whose command line contains ``token`` (case-insensitive), this one excluded; on
+    Windows only among the processes whose image name is in ``names``, when given (see :func:`_command_lines`)."""
     token, me = str(token).lower(), os.getpid()
-    return [pid for pid, cmd in _command_lines() if pid != me and token in cmd.lower()]
+    if not token.strip():
+        return []                                      # an empty token would match every process
+    return [pid for pid, cmd in _command_lines(names) if pid != me and token in cmd.lower()]
 
 
 def _kill(pid: int) -> None:
@@ -409,7 +472,7 @@ def _still_running(pid: int, mark) -> bool:
     return now is not None and (mark is None or now == mark)
 
 
-def stop_profile_processes(profile, *, wait_s: float = CLEANUP_WAIT_S, poll_s: float = 0.1) -> bool:
+def stop_profile_processes(profile, *, wait_s: float = CLEANUP_WAIT_S, poll_s: float = 0.1, names=None) -> bool:
     """Stop every process whose command line carries the browser profile folder ``profile`` (NT-462): the headless
     browser and its children, which outlive the launcher. Nothing else is touched: the folder is unique to one call,
     and processes are matched by it, never by the program's name. True when none of them is left; never raises.
@@ -418,12 +481,13 @@ def stop_profile_processes(profile, *, wait_s: float = CLEANUP_WAIT_S, poll_s: f
     retries, not the first attempt (on a loaded Windows machine one listing has taken over 10 s). After a stop the
     found ids are checked one by one, which is cheap; the listing is repeated only while time is left (a child may
     have started while its parent was being stopped). An id is told from a later process that reuses it by the
-    process's start time (Windows, Linux); on other systems a reused id would count as still running."""
+    process's start time (Windows, Linux); on other systems a reused id would count as still running. ``names``: the
+    image names to look among (Windows; :func:`processes_holding`)."""
     t0 = time.monotonic()
     found: dict = {}                                    # pid -> start mark, every process stopped so far
     while True:
         try:
-            pids = processes_holding(str(Path(profile)))
+            pids = processes_holding(str(Path(profile)), names=names)
         except Exception:  # a listing that fails must not turn a picture into an error
             logger.debug("could not list the processes of %s", profile, exc_info=True)
             if not found:
@@ -533,10 +597,13 @@ def edge_screenshot(edge, html_path, png, *, width: int, height: int, tries: int
     and write nothing. The browser outlives the launcher, so when the call returns or raises (the picture written,
     none in time, an interrupt) every process whose command line carries this call's profile folder is stopped first
     (NT-462). On Windows every process the launcher starts runs in a job object of this call (:class:`_KillJob`),
-    which is terminated; elsewhere, or when a job cannot be made, or when the profile folder is still held after
-    that, the processes whose command line carries the profile folder are stopped (:func:`stop_profile_processes`).
-    Other Edge processes, and other calls' browsers, are never touched. ``edge`` is the executable, or a command list (tests pass a stub browser). The caller owns
-    ``html_path`` and deletes it after this returns (with :func:`remove_when_free`)."""
+    which is terminated, and no process is listed. Elsewhere, or when a job cannot be made, the processes of the
+    launcher's image name whose command line carries the profile folder are stopped (:func:`stop_profile_processes`).
+    The profile folder's removal is retried for ``cleanup_s``; a terminated browser that still holds it after that
+    (minutes on a loaded machine) leaves it to :func:`remove_leftover_profiles`. Other Edge processes, and other
+    calls' browsers, are never touched. ``edge`` is the executable, or a command list (tests pass a stub browser).
+    The caller owns ``html_path`` and deletes it after this returns (with :func:`remove_when_free`). For many
+    pictures, one browser for all of them is far cheaper (``scripts/notebooks/render.py``)."""
     png = Path(png)
     cmd0 = [edge] if isinstance(edge, (str, Path)) else list(edge)
     for _ in range(tries):
@@ -570,15 +637,27 @@ def edge_screenshot(edge, html_path, png, *, width: int, height: int, tries: int
                     except subprocess.TimeoutExpired:
                         logger.warning("the Edge launcher (pid %s) did not end after kill", proc.pid)
             finally:
-                if job is None:
-                    stop_profile_processes(profile, wait_s=cleanup_s)
-                # a browser holds its profile folder while it runs: a folder that will not go means one is left
-                if not remove_when_free(profile, wait_s=min(cleanup_s, 3.0) if job is not None else cleanup_s):
-                    stop_profile_processes(profile, wait_s=cleanup_s)
-                    remove_when_free(profile, wait_s=cleanup_s)
+                if job is None:                     # no job: find the call's processes by its profile folder
+                    stop_profile_processes(profile, wait_s=cleanup_s, names={Path(str(cmd0[0])).name})
+                # with a job every process of the call is already stopped, so no listing: a terminated browser can
+                # take minutes to tear down on a loaded machine and holds the folder meanwhile; the removal is
+                # retried for cleanup_s and a folder still held is left to remove_leftover_profiles
+                if not remove_when_free(profile, wait_s=cleanup_s):
+                    logger.debug("the profile %s is still held; left for a later sweep", profile)
         if ok:
             return True
     return False
+
+
+def remove_leftover_profiles(folder, *, wait_s: float = 2.0) -> int:
+    """Delete the ``edge_profile_*`` folders that :func:`edge_screenshot` (or a render's browser) left in ``folder``
+    because a terminated browser still held them (NT-462). Each is retried for ``wait_s``; one still held stays. Only
+    this module's own folder names are touched. Returns how many are left."""
+    left = 0
+    for path in Path(folder).glob("edge_profile_*"):
+        if path.is_dir() and not remove_when_free(path, wait_s=wait_s):
+            left += 1
+    return left
 
 
 def write_png(fig, png, *, tries: int = 3, edge=None, wait_s: float = SCREENSHOT_WAIT_S) -> bool:
@@ -618,4 +697,4 @@ def leaderboard(data, config=None, **kw):
 
 
 __all__ = ["COLUMN_CHARS", "edge_screenshot", "find_edge", "leaderboard", "leaderboard_figure",
-           "remove_when_free", "wait_for_file", "wrap_cell", "write_png"]
+           "remove_leftover_profiles", "remove_when_free", "wait_for_file", "wrap_cell", "write_png"]

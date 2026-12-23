@@ -294,7 +294,7 @@ def test_concurrent_calls_stop_only_their_own_browsers(tmp_path, stop_by):
 
 
 def test_processes_are_found_without_psutil(tmp_path, monkeypatch, other_browser):
-    """psutil is optional (not in the CI requirements): the fallback listing finds the same process."""
+    """psutil is not needed (not in the CI requirements): the listing finds the stub browser without it."""
     monkeypatch.setitem(sys.modules, "psutil", None)            # import psutil now raises ImportError
     assert lf.processes_holding("edge_profile_other"), "the fallback did not see the stub browser"
     assert lf.processes_holding("edge_profile_no_such_folder_0f3a") == []
@@ -312,9 +312,9 @@ def test_a_listing_slower_than_the_wait_still_stops_what_it_found(tmp_path, monk
     _wait_for(beat)
     real = lf.processes_holding
 
-    def slow(token):
+    def slow(token, **kw):
         time.sleep(1.0)                                  # longer than the whole wait below
-        return real(token)
+        return real(token, **kw)
 
     monkeypatch.setattr(lf, "processes_holding", slow)
     t0 = time.monotonic()
@@ -325,7 +325,7 @@ def test_a_listing_slower_than_the_wait_still_stops_what_it_found(tmp_path, monk
 
 def test_a_process_that_will_not_stop_is_reported_by_its_id(tmp_path, monkeypatch):
     """After the stops, the found ids are judged one by one: a process that survives makes the call False."""
-    monkeypatch.setattr(lf, "processes_holding", lambda token: [4242])
+    monkeypatch.setattr(lf, "processes_holding", lambda token, **kw: [4242])
     monkeypatch.setattr(lf, "_kill", lambda pid: None)
     monkeypatch.setattr(lf, "_start_mark", lambda pid: 7)
     assert lf.stop_profile_processes(tmp_path / "edge_profile_x", wait_s=0.3, poll_s=0.05) is False
@@ -334,8 +334,126 @@ def test_a_process_that_will_not_stop_is_reported_by_its_id(tmp_path, monkeypatc
 def test_a_reused_id_is_not_taken_for_the_stopped_process(tmp_path, monkeypatch):
     marks = iter([1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2])  # the id now belongs to a process that started later
     calls = []
-    monkeypatch.setattr(lf, "processes_holding", lambda token: [] if calls else [4242])
+    monkeypatch.setattr(lf, "processes_holding", lambda token, **kw: [] if calls else [4242])
     monkeypatch.setattr(lf, "_kill", calls.append)
     monkeypatch.setattr(lf, "_start_mark", lambda pid: next(marks))
     assert lf.stop_profile_processes(tmp_path / "edge_profile_y", wait_s=0.3, poll_s=0.05) is True
     assert calls == [4242]
+
+
+# --------------------------------------------------------------------------- NT-462 repair 3: no listing with a job
+@pytest.mark.skipif(sys.platform != "win32", reason="the job object exists on Windows only")
+def test_a_call_whose_browser_is_in_a_job_lists_no_process(tmp_path, monkeypatch, other_browser):
+    """The job holds the whole tree, so stopping it needs no listing (QA: one listing of 799 processes took 162-250 s
+    on the loaded machine, on every try)."""
+    listings = []                       # recorded, not raised: the cleanup swallows a failing listing
+
+    def no_listing(*a, **kw):
+        listings.append(a)
+        return []
+
+    monkeypatch.setattr(lf, "processes_holding", no_listing)
+    monkeypatch.setattr(lf, "_command_lines", no_listing)
+    cmd, beat = _lingering_edge(tmp_path, 0.3)
+    assert lf.edge_screenshot(cmd, _html(tmp_path), tmp_path / "out.png", width=100, height=100, tries=1,
+                              wait_s=20, stable_s=0.3)
+    _settle(beat)
+    assert not _alive(beat) and not _alive(Path(str(beat) + ".child"))
+    assert not [p for p in tmp_path.glob("edge_profile_*") if p.is_dir()]
+    assert _alive(other_browser)
+    assert listings == [], "a process listing ran although the job held the browser"
+
+
+@pytest.mark.skipif(sys.platform != "win32", reason="image names filter the listing on Windows only")
+def test_the_windows_listing_reads_only_the_named_images_and_is_quick(tmp_path, other_browser):
+    t0 = time.monotonic()
+    assert lf.processes_holding("edge_profile_other", names={Path(sys.executable).name.upper()})
+    assert time.monotonic() - t0 < 30, "one snapshot and a few command lines, not every process's"
+    assert lf.processes_holding("edge_profile_other", names={"no_such_image.exe"}) == []
+
+
+def test_leftover_profile_folders_are_swept_and_nothing_else(tmp_path):
+    for name in ("edge_profile_a1", "edge_profile_b2"):
+        (tmp_path / name / "Default").mkdir(parents=True)
+        (tmp_path / name / "Default" / "Cookies").write_bytes(b"x")
+    (tmp_path / "keep_me").mkdir()
+    (tmp_path / "edge_profile_file.txt").write_text("a file, not a profile")
+    assert lf.remove_leftover_profiles(tmp_path, wait_s=1.0) == 0
+    assert sorted(p.name for p in tmp_path.iterdir()) == ["edge_profile_file.txt", "keep_me"]
+
+
+# --------------------------------------------------------------------------- render.py: one browser for a render
+def _render_module():
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts" / "notebooks"))
+    try:
+        import render
+    finally:
+        sys.path.pop(0)
+    return render
+
+
+def test_the_renderer_falls_back_to_one_browser_per_figure_after_two_failed_sessions(tmp_path, monkeypatch):
+    render = _render_module()
+    starts, closes, shots = [], [], []
+
+    def failing_start(self):
+        starts.append(self)
+        raise ConnectionError("no DevTools")
+
+    monkeypatch.setattr(render.EdgeSession, "start", failing_start)
+    monkeypatch.setattr(render.EdgeSession, "close", lambda self: closes.append(self))
+    monkeypatch.setattr(render, "shot", lambda edge, content, png, **kw: shots.append(png.name) or True)
+    r = render.Renderer("msedge.exe", tmp_path)
+    assert r.draw(_fig(), tmp_path / "a.png", width=400) is True
+    assert r.draw(_fig(), tmp_path / "b.png", width=400) is True
+    assert len(starts) == 2 and closes == starts, "every session that failed to start was closed"
+    assert shots == ["a.png", "b.png"]
+    r.close()
+
+
+def test_the_renderer_draws_every_figure_in_one_session(tmp_path, monkeypatch):
+    render = _render_module()
+    started, drawn = [], []
+    monkeypatch.setattr(render.EdgeSession, "start", lambda self: started.append(self) or self)
+    monkeypatch.setattr(render.EdgeSession, "close", lambda self: None)
+    monkeypatch.setattr(render.EdgeSession, "figure", lambda self, fig, png, width: drawn.append(png.name) or True)
+    monkeypatch.setattr(render.EdgeSession, "html", lambda self, html, png, width: drawn.append(png.name) or True)
+    monkeypatch.setattr(render, "shot", lambda *a, **kw: pytest.fail("fell back to one browser per figure"))
+    r = render.Renderer("msedge.exe", tmp_path)
+    for k in range(3):
+        assert r.draw(_fig(), tmp_path / f"f{k}.png", width=400)
+    assert r.draw("<div>Training health</div>", tmp_path / "h.png", width=400)
+    assert len(started) == 1 and drawn == ["f0.png", "f1.png", "f2.png", "h.png"]
+    r.close()
+
+
+@pytest.mark.slow
+@pytest.mark.skipif(sys.platform != "win32" or lf.find_edge() is None, reason="needs Windows and Microsoft Edge")
+def test_one_real_edge_draws_figures_and_html_and_leaves_nothing(tmp_path):
+    pytest.importorskip("websocket")
+    render = _render_module()
+    session = render.EdgeSession(lf.find_edge(), tmp_path)
+    try:
+        session.start()
+        pids = lf.processes_holding(str(session.profile), names={"msedge.exe"})
+        assert pids, "the session's browser carries its profile folder"
+        fig = _fig()
+        fig.update_layout(width=400, height=300, paper_bgcolor="#123456")
+        assert session.figure(fig, tmp_path / "f.png", width=400)
+        assert session.figure(fig, tmp_path / "g.png", width=400)       # the same page draws a second figure
+        assert session.html("<div style='height:500px;background:#fff'>Training health</div>", tmp_path / "h.png",
+                            width=400)
+    finally:
+        session.close()
+    from PIL import Image
+
+    with Image.open(tmp_path / "f.png") as img:
+        assert img.size == (400, 300) and img.convert("RGB").getpixel((2, 2)) == (0x12, 0x34, 0x56)
+    with Image.open(tmp_path / "h.png") as img:
+        assert img.size[1] >= 500
+    deadline = time.monotonic() + 30
+    while time.monotonic() < deadline and any(lf._start_mark(p) is not None for p in pids):
+        time.sleep(0.2)
+    assert all(lf._start_mark(p) is None for p in pids), "a browser process outlived the session"
+    # a terminated browser holds its folder until Windows has torn it down (40 s and more on the loaded machine)
+    assert lf.remove_leftover_profiles(tmp_path, wait_s=180) == 0
