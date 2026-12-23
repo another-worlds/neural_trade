@@ -187,6 +187,25 @@ def test_a_clip_the_training_step_stops_applying_fails_the_census(census_cfg, mo
     assert res["findings"][0]["detail"]["escalated"] == further
 
 
+# ------------------------------------------------------------------------------------------------ NT-380 criterion 4
+def test_a_reference_scale_weight_that_shows_only_in_the_gradients_is_observed_there():
+    """The gradient stage's second test on the reference network (re-QA of NT-338: its mutations MB and MD of that stage
+    were caught only by the block B corner test in ``test_preflight.py``). With every other weight at its default, the
+    direction weight at 1e-3 (a constructor argument of the training model) and the CRPS weight at 1e-4 (read by the
+    loss) move the total by about 1e-4 of it or less at x1.5, below the loss stage's tolerance, and the gradients of the
+    variables their terms reach by a third: each is an effect at the gradient stage, at its ordinary move. A gradient
+    stage that lost the variant's weights or computed the base's would show neither there; the further moves (NT-386)
+    would then find them at the loss stage, which this test refuses."""
+    weights = {"LAMBDA_DIR": 1e-3, "LAMBDA_CRPS": 1e-4}
+    res = pf.census(Config().copy(**weights), fields=list(weights))
+    assert res["findings"] == [], res["findings"]
+    for name, value in weights.items():
+        row = _row(res, name)
+        assert row["status"] == "effect" and row["stage"] == "gradient", row
+        assert row["moved_to"] == pytest.approx(1.5 * value) and "escalated_to" not in row, row
+        assert row["effect"]["observable"].startswith("grad.var"), row
+
+
 # ------------------------------------------------------------------------------------------------ NT-386
 def test_the_further_moves_are_larger_magnitudes_of_a_continuous_knob_the_config_accepts():
     specs, cfg = Config.field_specs(), Config()
@@ -224,3 +243,20 @@ def test_a_knob_the_code_does_not_read_still_fails_after_every_further_move(cens
     further = pf._escalated_moves(Config.field_specs()[name], census_cfg, row["moved_to"])
     assert further and row["escalated"] == further and "escalated_to" not in row
     assert [(f["kind"], f["field"]) for f in res["findings"]] == [("no_effect", name)]
+
+
+def test_a_knob_declared_to_do_nothing_is_not_moved_further(census_cfg, monkeypatch):
+    """A strict ``inactive_when`` declaration (WEIGHT_DECAY under adam) is checked at its ordinary move only: the further
+    moves are for a knob about to be reported as ``no_effect``, and a declared knob is not one."""
+    moves = []
+    real = pf._Census._stages
+
+    def stages(self, spec, var_cfg, built):
+        moves.append(getattr(var_cfg, spec.name))
+        return real(self, spec, var_cfg, built)
+
+    monkeypatch.setattr(pf._Census, "_stages", stages)
+    res = pf.census(census_cfg, fields=["WEIGHT_DECAY"])
+    row = _row(res, "WEIGHT_DECAY")
+    assert row["status"] == "declared_inactive" and res["findings"] == [], row
+    assert moves == [row["moved_to"]] and "escalated" not in row and "escalated_to" not in row
