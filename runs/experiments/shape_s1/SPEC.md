@@ -47,3 +47,17 @@ fitted by log score; HAR's sigma on Binance.
 
 **Not claimed:** the shape says nothing about direction and earns nothing by itself. A pass is a proposal for the calibration step (`VARIANCE_CALIBRATION`, NT-438), which
 then needs its own item.
+
+## Addendum of 10:37, 2026-12-23: does one fixed shape hold in calm and wild minutes alike?
+
+Written before `conditional.py` ran. The REPORT names this as not looked at. `extra.py` showed that a t with 4.5 degrees of freedom and one scale per horizon holds its 99% interval in 98.7% of
+the minutes on average. If that average hides 97% in the calm hours and 100% in the wild ones, the shape is not ready to be served (proposal NT-457).
+
+- **Data:** the 42 stored Binance cells and every third Bitstamp block, as in `extra.py`; 15 minutes; the scale fitted on the calibration block.
+- **Groups:** five by the predicted sigma (edges: the fifths of the calibration block's sigma) and four by the UTC hour (0 to 5, 6 to 11, 12 to 17, 18 to 23). A block counts in a group when it has at
+  least 300 minutes there; each group's figure is the mean over the blocks.
+- **V1:** in all nine groups, on Binance and on Bitstamp, the 99% interval of the t holds between 98.0% and 99.5%.
+- **V2:** in all nine groups, on both, its 90% interval holds between 87% and 93%.
+- **Shown beside:** the same for the Gaussian with one scale by CRPS, and for the network's own sigma as served.
+
+The blocks were all scored before; nothing is chosen from this.
