@@ -1388,6 +1388,10 @@ learning-rate change (what an autopilot may do is STATUS question F).
   pass over at most 256 fixed validation windows (spread of P(up), sigma against the target's spread, Bi-GRU output
   saturation). With `PROBE_GRADIENTS: true` the per-term gradient shares feed `grad_share_low/high`; without it they
   are recorded as skipped.
+- **When the output probe runs (NT-429).** When the epoch's validation pass ends (`on_test_end`), so its row describes
+  the weights that epoch trained. Early stopping restores the best weights in its own `on_epoch_end` at the stopping
+  epoch; a probe there read the restored epoch under the last epoch's label. A fit without validation probes at the
+  epoch end, and an `evaluate` outside `fit` adds no row. The epoch's cost (`seconds_epoch`) still counts the probe.
 - **Masked steps (NT-385, NT-387).** A masked step is one where a loss-term guard fired (`masked_<term>` > 0; the
   default, non-strict mode): the term's value was not finite and entered `total` as the guard's fallback, 0.
   - `contrib_*` (training and `val_`) is the batch-weighted mean over every step of each addend as it entered
@@ -1411,7 +1415,9 @@ learning-rate change (what an autopilot may do is STATUS question F).
     proportion to its masked steps, so a core term masked on nearly every step fires `value_share_low`; an alarm's
     detail names the guards that fired that epoch. An epoch with a non-finite `contrib_*` (strict mode, or a run
     logged before NT-385) has no shares and is not evaluated; the detectors used to share the loss among the finite
-    terms, which inflated the others.
+    terms, which inflated the others. An epoch whose every `contrib_*` is 0 has no shares either. Its skip reason says
+    why (NT-391): an all-masked epoch, with the guards' counts and its step count, or, when no guard counted a masked
+    step, a weighted loss of 0 on every step (are all the loss weights 0?).
   - Strict mode (`STRICT_LOSS_MASKS`) masks nothing: a non-finite term reaches `total`, the epoch's `loss`, its
     `contrib_*` and its step means, and `StabilityGuard` stops the run.
 - **Where it writes.** `<run dir>/alarms.jsonl` (one JSON line per alarm: `time`, `step`, `epoch`, `detector`,
@@ -1426,9 +1432,18 @@ learning-rate change (what an autopilot may do is STATUS question F).
   it). `v2` (the default), `v1`, or the path of another frozen `.yaml` file (read as given when it exists, else relative
   to the checkout); anything else, a missing file included, is refused by `Config.validate`. A stored config without the
   key reads as `v1` (`STORED_CONFIG_FILL`): every run before NT-333 was watched with v1. The trainer passes the field to
-  `build_monitor`, and the Callbacks registry entry reads it too. It is not part of a cell's resume identity
-  (`experiments/scenario.py`, NT-083): the monitor changes no trained number and v1 and v2 have the same hard alarms, so a
-  stored cell watched with v1 still counts as done for a spec cell that would use v2. The scenarios `monitor_v2` and
+  `build_monitor`, and the Callbacks registry entry reads it too.
+  - **Resume identity (NT-083, NT-366).** A registered version whose hard alarms and cadence equal v1's (v1, v2 and v3
+    today) is not part of a cell's resume identity (`experiments/scenario.py`): the monitor changes no trained number
+    and only a hard alarm stops a cell, so a stored cell watched with v1 still counts as done for a spec cell that
+    would use v2. A path is part of it: its file may stop a cell where another would not.
+  - **A stored config whose file is gone (NT-366).** A path that no longer exists loads from a stored config with a
+    warning and stays as text, so the run's config hash and identity still work; building a monitor from it fails. A
+    hand-written config with a missing file is still refused.
+  - **The live panel's lines (NT-366).** The panel draws threshold lines only from the file the run's `monitor.json`
+    records (its `thresholds_path`, or its `thresholds_file` for a record before NT-333). A run with no file recorded,
+    or no `monitor.json`, gets no lines, and the subtitle says the thresholds were not recorded.
+  - The scenarios `monitor_v2` and
   `monitor_v2_noprobe` pin `v1` (their study compares v1's live alarms with v2). A frozen file holds every severity,
   operator, threshold, the cadence and the on/off switch, with the rule that produced each value in its header; never
   edit one (D-064), a different set is a new file. `training.monitor.FROZEN_SHA256` holds each version's sha256 and
@@ -1477,8 +1492,41 @@ learning-rate change (what an autopilot may do is STATUS question F).
     stopped it. **`val_far_below_baseline` fired on neither:** when the direction head memorises a small block, it
     stays within 0.04 nats of the base rate on validation, below the healthy full-length runs' 0.085-0.099. So its
     sensitivity on the reference layout is not shown.
-  - **A new layout or a new detector calibration is a new file** (v4, ...): copy v3, keep its layouts, and add the
-    layout's keys and thresholds from its healthy runs by the same rule. NT-356's v4 (`grad_share_*`) starts from v3.
+  - **A new layout or a new detector calibration is a new file** (v4, ...): copy the newest file, keep its layouts, and
+    add the layout's keys and thresholds from its healthy runs by the file's rule.
+- **v4** (NT-370; by path only, not registered by name): `configs/monitor_thresholds_v4.yaml`, sha256
+  `e142fbc174dc68b8ec9fda1518f447372ed556905c5b6f616e4240a06dbb181d`. v3 with the `binance_timed` values of the two
+  overfitting detectors set by rule R_W (2.331 and 0.6737) on 42 healthy cells of the default network on 23 fold
+  windows. It stays opt-in (D-083): on the reference layout its values (v3's) fired on 4 and 2 of 6 held-out cells,
+  every alarm in the patience epochs (NT-382 below). Evidence: `runs/experiments/monitor_oos_v1/REPORT.md`.
+- **v5** (NT-356; by path only): `configs/monitor_thresholds_v5.yaml`, sha256
+  `44707b23e527cf75276925a2bf7a671f3a58a67eea61c7ea73452491ebdcafcc`. v2 plus the `binance_timed` layout and per-layout
+  values of `grad_share_low/high` on it, by R_W on 15 healthy probe-on cells (`PROBE_GRADIENTS: true`). v3's and v4's
+  overfitting values are not in it (D-083). Evidence: `runs/experiments/monitor_v5/REPORT.md`.
+- **v6** (NT-421; by path only): `configs/monitor_thresholds_v6.yaml`, sha256
+  `7d35a7685266ae1bb95264a107bc96fada7e2544419156228b7fcbecc9eef622`. v5 with the LR-clock gate (`min_lr_sum` 0.125,
+  below) on `grad_share_*` and their `binance_timed` values set on the judged epochs. Evidence:
+  `runs/experiments/monitor_v6/REPORT.md`.
+- **v7** (NT-382): pre-registered in `runs/experiments/monitor_v7/SPEC.md` (v6 plus v4's reference layout, the grace
+  below and R_W values of the two overfitting detectors); not written yet, because its held-out cells need the GPU.
+- **The served-epoch grace of `gap_growth` and `val_far_below_baseline`** (NT-382). Each takes an optional param
+  `grace_epochs`, a whole number of epochs, 0 or more. Absent or null, as in every file up to v6, they judge every
+  epoch, as before.
+  - **The rule.** Set, they judge the epochs up to the one the run serves and the epochs more than `grace_epochs` after
+    it, not the ones between: early stopping with that patience stops there, and their weights are never served
+    (D-011). The served epoch comes from `training.monitor.served_epoch_rule`: the best `val_loss` epoch (its first
+    strict minimum) when `CALLBACKS` holds `early_stopping`; else the last epoch, and every epoch is judged. After
+    NT-103 merges, that function's last line returns the run's `EPOCH_SELECT_METRIC` rule. The trainer's monitor
+    takes the rule from the run's Config when `build_monitor` builds it, before `fit`, so `fit` reads no more Config
+    fields than the preflight's rows cover (NT-325); a monitor built otherwise reads the model's Config when training
+    begins.
+  - **Live.** At each epoch the detector reports the worst value among the epochs it newly judges, each the detector's
+    value on the history up to that epoch. A new best epoch judges the earlier grace epochs at once; the alarm's detail
+    names the epoch it judged. At the run's end the judged set is the one above, so a replay gives the same worst value.
+    Rows without the served metric record the detector once as skipped.
+  - **Evidence.** `tests/test_monitor_grace_nt382.py` pins the rule. It also replays v1-v6 on 102 development cells
+    against a record that the code before the change made (`tests/fixtures/nt382_replay_before.json.gz`): every value
+    and every alarm is identical.
 - **The LR-clock gate of `grad_share_low/high`** (NT-426, for NT-421's v6). Each takes an optional param `min_lr_sum`,
   a summed learning rate. Absent or 0, as in every file up to v5, the detectors judge every probed epoch, as before.
   - **The rule.** Above 0, an epoch is judged only when its LR clock is at least the param. The clock is the sum over
@@ -1492,10 +1540,12 @@ learning-rate change (what an autopilot may do is STATUS question F).
   - **The keys.** The live epoch row carries both: `n_steps` from the monitor's own step count, and `lr_used` from
     `trainer.LearningRateInEffect`, the first callback of every fit. If an earlier row lacks either (a monitor fed by a
     loop without `LearningRateInEffect`), a gated detector records itself once as skipped and the detail names the key.
-    A malformed param (negative, not finite, a bool, not a number) raises `ValueError` when a detector first reads
-    it (the first epoch with a probe step), and that stops the run in every `MONITOR_MODE` but `off`.
-  - **Where it is set.** Only a new frozen file sets it. `tests/test_monitor_lr_clock_nt426.py` pins the rule. It also
-    shows that v1-v5, replayed on NT-356's 19 done cells, give the values and alarms they gave before the change.
+  - **A malformed param is refused when the file loads** (`load_thresholds`, NT-431), before any training: a
+    `min_lr_sum` that is negative, not finite, a bool or not a number, and a `grace_epochs` that is also a fraction or
+    text. The error names the file and the detector.
+  - **Where it is set.** Only a new frozen file sets it; `scripts/calibrate_monitor.py --min-lr-sum <x>` writes it into
+    both `grad_share_*` params (NT-431). `tests/test_monitor_lr_clock_nt426.py` pins the rule. It also shows that v1-v5,
+    replayed on NT-356's 19 done cells, give the values and alarms they gave before the change.
 - **The cause of `val_far_below_baseline`** quotes the healthy levels of the file in use, both nats above the base-rate
   BCE: a typical epoch (the median over every evaluated epoch) and the median run's worst epoch. v1: +0.06 and +0.19
   (NT-327's 157 runs that evaluate it); v2: +0.03 and +0.29 (its 18 cells). They live in
@@ -1507,8 +1557,13 @@ learning-rate change (what an autopilot may do is STATUS question F).
   `PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py --runs runs --out <dir>` replays
   every healthy stored `metrics.jsonl` through the same detector code (all of them are the calibration set), writes the file rounded outward, replays it, and prints each detector's false-alarm rate per population (control-like, hygiene, all; `false_alarm_rates_replayed.md`).
   `--tiny <json>` records the probe and step statistics stored runs lack on tiny healthy CPU trainings; `--write-yaml <file> --tiny-json <json>` writes the thresholds file.
-- **Cost.** The step hook reads one scalar every 10 batches; the epoch hook costs one probe forward pass per epoch.
-  Measured numbers: `runs/impl_logs/nt-327/cost.md`.
+  - **Rule R_W** (NT-370's, in the script since NT-383): `rw_rule` takes one statistic per fold window, the most
+    extreme over the window's runs (`per_window_worst`; windows by `fold_window`: the timed fold start, or the tscv
+    fold), and returns the threshold, k and the rate bound (k + 1)/(W + 1). `per_window_worst(..., params=...)` replays
+    with other params, such as `grace_epochs`. `tests/test_calibrate_monitor_rw_nt383.py` reproduces v4's `binance_timed`
+    values from NT-370's 42 calibration cells.
+- **Cost.** The step hook reads one scalar every 10 batches; the epoch hook costs one probe forward pass per epoch, and
+  `grace_epochs` a few microseconds of Python per epoch. Measured numbers: `runs/impl_logs/nt-327/cost.md`.
 
 ### Live training panel (NT-328, D-074)
 
