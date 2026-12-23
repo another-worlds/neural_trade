@@ -9,6 +9,20 @@ is 436bb250): v7's base is v6, not v4. v6 is the newest file, and it holds NT-35
 calibration and the LR clock. A v4-based v7 would split the files into two lines: one with the overfitting values,
 one with the gradient shares. Nothing else changed._
 
+_Amendment 2 (the lead, 2026-12-23, after `qa-deep` and before any GPU cell, any thresholds file and any replay): **the
+GPU round below does not run as designed.** Eight of its 13 Binance windows touch the five Binance blocks that nobody has
+scored and that are kept for one stage-3 confirmation (question B; D-089 point 4; RUNBOOK "The Binance blocks kept for
+one stage 3"):_
+- _B':-5, -4 and -3 score exactly on three of those blocks;_
+- _H2:-3 and H3:-5, -4 and -3 score half of their own block on them;_
+- _H3:-10 has its validation and calibration blocks on a fourth._
+
+_A monitor cell chooses nothing on its scores, but the engine scores and stores them all the same, so the blocks would no
+longer be unseen. They stay closed. Five Binance windows are left (H1:-7 and H3:-9 to -6), under this SPEC's own minimum
+of six per layout, so criterion 2 cannot be judged. The held-out cells need new windows: question B's data, or a run
+option that never scores the out-of-sample block. Two numbers to correct when the round is redesigned: 59 cells is the
+one-sided count (72 for the two-sided interval), and the budget at the longest stored wall of 621 s is 3.26 GPU-hours._
+
 ## Where this SPEC stops tonight
 
 The lead's order for NT-382: the statistic in code, then this SPEC alone, then the thresholds file alone (v7, opt-in by
