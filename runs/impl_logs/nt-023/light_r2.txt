@@ -1,0 +1,62 @@
+HEAD 813607eb4ba314676d850fde34084a1af6172372
+GO commit 55.4 of 82.5 GB, our runs 10.7 GB in 6 (1 big), GPU cell none, C: free 9.7 GB, waited 15 s | set NT_PREFLIGHT_WORKERS=1 for a golden run or anything that trains (its census takes 14 GB otherwise)
+........................................................................ [ 20%]
+........................................................................ [ 40%]
+........................................................................ [ 61%]
+...................................................F.................... [ 81%]
+.................................................................        [100%]
+================================== FAILURES ===================================
+___________ test_saved_notebook_outputs_carry_the_current_encoding ____________
+
+    def test_saved_notebook_outputs_carry_the_current_encoding():
+        """The notebooks are committed with the outputs of their last real run and are read without a
+        kernel, so a saved variance figure must look like one the module draws now: no dotted line, the
+        reference patterns of finding 6, and, when the notebook's own saved evaluation report says beta = 0,
+        the subtitle's beta = 0 line naming the same horizons. Notebooks 01 (cell 17) and 04 (cell 8) were
+        saved with dotted references and without that line before the fix."""
+        from neural_trade.visualization import analytics_variance as AV
+    
+        cells = _saved_variance_cells()
+        if not cells:
+            pytest.skip("no notebook was saved with a variance figure")
+        expected = {"diag": AV.DIAG_DASH, "uniform": None, "gauss1": AV.REF_DASH, "target": AV.REF_DASH}
+        for nb, i, figs, text in cells:
+            where = f"{nb} cell {i}"
+            assert len(figs) == 1, where
+            fig = figs[0]
+            groups = set()
+            for t in fig["data"]:
+                dash = (t.get("line") or {}).get("dash")
+                assert dash != T.TRAIN_DASH, (where, t.get("name"))
+                if t.get("legendgroup") in expected:
+                    groups.add(t["legendgroup"])
+>                   assert (dash or "solid") == (expected[t["legendgroup"]] or "solid"), (where, t.get("name"), dash)
+E                   AssertionError: ('09_candidate_run.ipynb cell 13', 'Gaussian rate (ratio 1)', '5px,4px')
+E                   assert '5px,4px' == '6px,3px'
+E                     
+E                     - 6px,3px
+E                     + 5px,4px
+
+tests\test_viz_variance.py:423: AssertionError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_viz_variance.py::test_tail_axis_ignores_lower_bounds_no_exceedance_supports[deadband]
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\scipy\stats\_stats_py.py:4881: ConstantInputWarning: An input array is constant; the correlation coefficient is not defined.
+    warnings.warn(stats.ConstantInputWarning(warn_msg))
+
+tests/test_viz_variance.py::test_sigma_at_the_clamp_gives_no_standardised_number[1.0]
+  D:\Разобрать\nt\nt_139\src\neural_trade\metrics\statistics.py:460: RuntimeWarning: Mean of empty slice.
+    x = x - x.mean()
+
+tests/test_viz_variance.py::test_sigma_at_the_clamp_gives_no_standardised_number[1.0]
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:190: RuntimeWarning: invalid value encountered in double_scalars
+    ret = ret.dtype.type(ret / rcount)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_viz_variance.py::test_saved_notebook_outputs_carry_the_current_encoding
+1 failed, 352 passed, 3 deselected, 4 warnings in 474.23s (0:07:54)
