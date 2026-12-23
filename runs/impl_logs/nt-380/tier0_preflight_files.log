@@ -1,0 +1,60 @@
+# tier 0: the preflight test files, not slow
+# head 6a181b350887c05eec86bf614185791514132abc (the working tree may hold uncommitted edits: see the commit that adds this log)
+# started 2026-12-23 05:59:07
+# cmd C:/Users/Step/miniforge3/envs/nt/python -m pytest -p no:cacheprovider -q -n 2 -m not slow --durations=25 tests/test_preflight_side_by_side.py tests/test_preflight_infra.py tests/test_preflight_census_stages.py tests/test_preflight_configs.py tests/test_preflight.py
+# env {"CUDA_VISIBLE_DEVICES": "-1", "NT_PREFLIGHT_WORKERS": "1", "PYTHONIOENCODING": "utf-8", "PYTHONPATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_380/src", "TF_CPP_MIN_LOG_LEVEL": "2"}
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 45%]
+........................................................................ [ 91%]
+.............                                                            [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_preflight_census_stages.py: 749 warnings
+tests/test_preflight_side_by_side.py: 354 warnings
+tests/test_preflight.py: 2231 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+tests/test_preflight_census_stages.py: 11 warnings
+tests/test_preflight.py: 8 warnings
+  D:\Разобрать\nt\nt_380\src\neural_trade\core\config.py:1373: DeprecationWarning: Config.TANH_SCALE is deprecated and has no effect (default 1.0)
+    self.validate()
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================ slowest 25 durations =============================
+50.07s call     tests/test_preflight_side_by_side.py::test_the_census_result_does_not_depend_on_the_number_of_shards
+44.41s call     tests/test_preflight.py::test_every_knob_that_moves_the_loss_or_a_gradient_has_its_read_recorded
+31.14s call     tests/test_preflight_census_stages.py::test_a_reference_scale_weight_that_shows_only_in_the_gradients_is_observed_there
+29.82s call     tests/test_preflight_census_stages.py::test_a_weight_at_1e_6_shows_its_effect_when_moved_further[LAMBDA_NLL_OUTER]
+29.25s call     tests/test_preflight_census_stages.py::test_a_weight_at_1e_6_shows_its_effect_when_moved_further[LAMBDA_VAR]
+28.55s call     tests/test_preflight.py::test_the_block_b_corner_gives_lambda_dir_an_effect_and_no_finding
+26.42s call     tests/test_preflight.py::test_a_configuration_that_differs_only_in_continuous_values_is_served_the_shared_census
+25.79s call     tests/test_preflight.py::test_a_hinge_knob_the_code_stops_reading_fails_the_census[LAMBDA_IFE-mutate]
+24.75s call     tests/test_preflight.py::test_a_hinge_knob_the_code_stops_reading_fails_the_census[LAMBDA_CASIMIR-mutate]
+24.12s call     tests/test_preflight_census_stages.py::test_a_clip_the_training_step_stops_applying_fails_the_census[the clip never on]
+22.98s call     tests/test_preflight.py::test_a_hinge_knob_the_code_stops_reading_fails_the_census[LAMBDA_VAC-_vac_threshold_fixed]
+22.31s call     tests/test_preflight_census_stages.py::test_a_clip_the_training_step_stops_applying_fails_the_census[a fixed clip value]
+20.08s call     tests/test_preflight.py::test_the_census_loads_plugins_so_a_plugin_optimizer_resolves_and_the_key_follows_the_plugin
+19.91s call     tests/test_preflight.py::test_the_census_runs_in_subprocesses_and_merges_their_shards
+19.88s call     tests/test_preflight.py::test_the_census_is_deterministic
+19.09s call     tests/test_preflight.py::test_lambda_inter_is_declared_inactive_when_every_layer_regulariser_is_zero
+18.09s call     tests/test_preflight_census_stages.py::test_a_clip_the_training_step_stops_applying_fails_the_census[the clip op does nothing]
+15.87s call     tests/test_preflight.py::test_weight_decay_under_adam_fails_without_its_declaration_and_passes_with_it
+14.49s call     tests/test_preflight.py::test_a_wrong_declaration_on_a_gradient_stage_knob_is_stale
+13.77s call     tests/test_preflight_census_stages.py::test_the_clip_is_a_knob_observed_at_its_own_stage
+13.61s call     tests/test_preflight.py::test_rho_max_is_declared_inactive_when_the_ife_weight_is_zero
+13.55s call     tests/test_preflight.py::test_the_census_finds_the_observable_that_each_kind_of_knob_moves
+13.49s call     tests/test_preflight.py::test_a_declaration_the_census_contradicts_is_a_stale_declaration
+12.99s call     tests/test_preflight.py::test_the_census_reads_what_only_the_training_step_reads_and_leaves_its_baseline_unchanged
+11.55s call     tests/test_preflight.py::test_a_wrong_declaration_on_an_update_stage_knob_is_stale[adamw-knobs1]
+157 passed, 3356 warnings in 392.87s (0:06:32)
+
+# exit 0 at 2026-12-23 06:05:43 after 395 s
