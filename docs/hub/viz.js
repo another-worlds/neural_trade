@@ -165,7 +165,9 @@ const V = (function(){
     items.forEach(it => { const li = lanes.findIndex(l => l.key === it.lane); if (li < 0) return; const k = it.lane + it.date; seen[k] = (seen[k] || 0) + 1;
       const yb = top + (li + 1) * laneH - 6, y = yb - 6 - (seen[k] - 1) * step, g = s("g", null, v);
       s("circle", {cx: X(it.date), cy: y, r: it.big ? 6.5 : r0, fill: it.color || lanes[li].color, stroke: K.surf, "stroke-width": 1.2}, g);
-      if (it.label) T(g, X(it.date) + 9, y + 4, it.label, {fs: 11.5, fw: 700, c: K.ink}); tip(g, it.tip); });
+      if (it.label){ const x = X(it.date), over = x + 9 + 7.5 * it.label.length > W;   // no room on the right: the label goes to the left of its dot
+        T(g, over ? x - 10 : x + 9, y + 4, it.label, {a: over ? "end" : "start", fs: 11.5, fw: 700, c: K.ink}); }
+      tip(g, it.tip); });
     return v; }
 
   // ---- a likelihood x impact grid with numbered markers

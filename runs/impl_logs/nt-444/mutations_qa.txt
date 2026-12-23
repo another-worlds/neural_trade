@@ -1,0 +1,16 @@
+target screen.py sha256 3cde594d5529
+Q1 joint telemetry counts at the clip (> to >=): KILLED rc=1 1 failed, 8 passed, 14 deselected, 1 warning in 5.06s
+     FAILED tests/test_screen_clip_nt444.py::test_the_joint_telemetry_counts_above_the_clip_not_at_it
+Q2 the sampler's skip off by one (index >= skip to > skip): KILLED rc=1 1 failed, 4 passed, 14 deselected, 1 warning in 4.97s
+     FAILED tests/test_screen_clip_nt444.py::test_a_non_finite_update_leaves_the_rules_denominator_and_the_joint_norms
+Q3 the split epoch skips one update more (skip - first + 1): KILLED rc=1 1 failed, 14 deselected, 1 warning in 4.03s
+     FAILED tests/test_screen_clip_nt444.py::test_a_joint_norm_above_the_clip_with_both_groups_below_is_not_clipped_and_one_group_above_is
+Q4 the rule judges the smaller group (max to min): KILLED rc=1 1 failed, 14 deselected, 1 warning in 4.79s
+     FAILED tests/test_screen_clip_nt444.py::test_a_joint_norm_above_the_clip_with_both_groups_below_is_not_clipped_and_one_group_above_is
+Q5 the report counts a failed row with an unjudged rule as not judged: KILLED rc=1 1 failed, 6 passed, 14 deselected, 1 warning in 5.07s
+     FAILED tests/test_screen_clip_nt444.py::test_a_trial_whose_judged_updates_are_all_non_finite_is_not_judged_on_this_rule_and_still_fails
+Q6 the rule fails a share equal to the limit (> to >=): KILLED rc=1 1 failed, 2 passed, 14 deselected, 1 warning in 5.08s
+     FAILED tests/test_screen_clip_nt444.py::test_the_larger_share_is_judged_as_a_lower_bound_of_either_group_being_scaled_down
+Q7 the snapshot is read one update late: KILLED rc=1 1 failed, 14 deselected, 1 warning in 4.60s
+     FAILED tests/test_screen_clip_nt444.py::test_a_joint_norm_above_the_clip_with_both_groups_below_is_not_clipped_and_one_group_above_is
+killed 7 of 7; restored sha256 3cde594d5529

@@ -6,12 +6,12 @@ round or a follow-up). Model and effort are in `.claude/agents/<role>.md`.
 
 | role | agents | tokens | minutes |
 |---|---|---|---|
-| qa-deep | 20 | 5,774,980 | 1,814 |
+| qa-deep | 21 | 6,051,967 | 1,848 |
 | implementer | 19 | 5,578,393 | 3,081 |
 | qa | 19 | 5,043,339 | 1,647 |
-| implementer-maths | 14 | 4,395,972 | 3,927 |
+| implementer-maths | 14 | 4,395,972 | 3,981 |
 | experimenter-maths | 1 | 350,954 | 196 |
-| all | 73 | 21,143,638 | 10,665 |
+| all | 74 | 21,420,625 | 10,753 |
 
 ## By work
 
@@ -52,7 +52,7 @@ order; the reports are in `D:/Разобрать/nt/nt_scratch_1223/qa*/`.
 | NT-434 | experimenter-maths: 351k (with NT-423 (1)) | qa-deep: 352k, PASS |
 | NT-438 | - (with NT-319 (1); the second session wrote it) | qa-deep: 309k, PASS |
 | NT-441 | implementer-maths: 358k (with NT-437 (1)(2)) | qa-deep: 300k, PASS, PASS |
-| NT-444 | implementer-maths: 354k | not checked yet |
+| NT-444 | implementer-maths: 354k | qa-deep: 277k, PASS |
 | NT-446 | implementer-maths: 302k (with NT-015) | qa-deep: 331k, FAIL, PASS |
 | NT-470 | implementer: 255k | lead-verified |
 | NT-478 | - (the author under NT-315) | qa: 218k, PASS |
@@ -129,7 +129,7 @@ order; the reports are in `D:/Разобрать/nt/nt_scratch_1223/qa*/`.
 | QA NT-343/138/161/462 notebook tooling batch | qa | 290,413 | 48+17+15 |
 | QA NT-151/079/057/468 strategy parameters batch | qa | 343,007 | 41+26 |
 | QA NT-091/093/436 screen batch | qa | 249,037 | 41+21 |
-| Implement NT-444 per-group clip rule | implementer-maths | 353,688 | 170 |
+| Implement NT-444 per-group clip rule | implementer-maths | 353,688 | 170+54 |
 | QA NT-380/386/363/402/440 preflight batch | qa-deep | 303,788 | 54+16 |
 | QA NT-126/135/089/090 loss-term maths | qa-deep | 276,099 | 52 |
 | QA NT-172/442/158 stored-cell batch | qa | 231,856 | 47 |
@@ -137,3 +137,4 @@ order; the reports are in `D:/Разобрать/nt/nt_scratch_1223/qa*/`.
 | QA NT-481 masked epoch selection | qa-deep | 210,379 | 36 |
 | QA NT-478 seed-ensemble leftovers | qa | 218,417 | 23 |
 | QA of the executed notebooks 01-10 | qa | 215,050 | 10 |
+| QA NT-444 clip rule | qa-deep | 276,987 | 34 |

@@ -487,7 +487,7 @@ function s5(el){
   const now = F.filter(f => stateOf(f) === "run"), next = F.filter(f => stateOf(f) === "queue").slice(0, 4);
   const later = all.filter(o => o.status !== "done" && o.status !== "dropped" && !inFlight.has(o.id));
   el.innerHTML = HD("состояние", "Цели и вехи", "статус вехи — по её задачам выхода") +
-  HL(`закрыта <span data-k="miles" data-v="${done}/${M.milestones.length}">${done}</span> ${plural(done, "веха", "вехи", "вех")} из ${M.milestones.length}; главное мерило не измерено`, live.some(q => q.id === "D") ? "владелец: вопрос D" : "") +
+  HL(`${plural(done, "закрыта", "закрыты", "закрыто")} <span data-k="miles" data-v="${done}/${M.milestones.length}">${done}</span> ${plural(done, "веха", "вехи", "вех")} из ${M.milestones.length}; главное мерило не измерено`, live.some(q => q.id === "D") ? "владелец: вопрос D" : "") +
   PN("Вехи MVP и их задачи выхода", "miles5", SRC("docs/ROADMAP.md", "ROADMAP"), '<div id="leg5"></div>') +
   PN("Главное мерило VISION: чего не хватает", "vis5", SRC("docs/VISION.md", "VISION")) +
   PN("Сейчас · дальше · позже", "nnl", SRC("docs/STATUS.md", "STATUS"));

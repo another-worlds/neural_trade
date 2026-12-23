@@ -1,0 +1,21 @@
+2026-12-23 13:37:00.603943: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+ordinary step
+  elements finite: True; joint norm 21.21320343017578
+  counted non-finite: 0.0; counted clipped: {'main': 0.0, 'indicator': 0.0}
+  clipped main gradients: [[9.0, 0.0], [0.0, 12.0]]; indicator [[15.0]]
+  main weights after one Adam step: [0.9990000128746033, 2.0] [3.0, 3.999000072479248]; indicator [4.999000072479248]
+one element of 1e20 in the main group (its square overflows float32)
+  elements finite: True; joint norm inf
+  counted non-finite: 0.0; counted clipped: {'main': 1.0, 'indicator': 0.0}
+  clipped main gradients: [[nan, nan], [nan, nan]]; indicator [[15.0]]
+  main weights after one Adam step: [nan, nan] [nan, nan]; indicator [4.999000072479248]
+one element of 1e18 in the main group (its square does not)
+  elements finite: True; joint norm 9.999999843067494e+17
+  counted non-finite: 0.0; counted clipped: {'main': 1.0, 'indicator': 0.0}
+  clipped main gradients: [[20.000001907348633, 0.0], [0.0, 2.4000000934092797e-16]]; indicator [[15.0]]
+  main weights after one Adam step: [0.9990000128746033, 2.0] [3.0, 4.0]; indicator [4.999000072479248]
+a NaN element (the guard's own case)
+  elements finite: False; joint norm nan
+  counted non-finite: 1.0; counted clipped: {'main': 0.0, 'indicator': 0.0}
+  clipped main gradients: [[0.0, 0.0], [0.0, 0.0]]; indicator [[0.0]]
+  main weights after one Adam step: [1.0, 2.0] [3.0, 4.0]; indicator [5.0]

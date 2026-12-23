@@ -474,7 +474,7 @@ changes).
 | [NT-450](#nt-450) | P2 | research | experimenter-maths | in-progress | The direction skip reads scale-free indicators computed inside the input window |
 | [NT-442](#nt-442) | P3 | bug | implementer | done | A resume counts a stored cell as done although the fold blocks have moved since it ran |
 | [NT-443](#nt-443) | P2 | bug | implementer | done | The variance figure with missing or extreme values: an exceedance axis of 17 decades, trailing lines that vanish, readouts that are not measurements |
-| [NT-444](#nt-444) | P2 | bug | implementer-maths | in-progress | The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead |
+| [NT-444](#nt-444) | P2 | bug | implementer-maths | done | The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead |
 | [NT-445](#nt-445) | P2 | bug | implementer | done | Rescore records: write each cell's predictions hash; the settings comparison leaves out the bar size |
 | [NT-446](#nt-446) | P2 | bug | implementer-maths | done | The report's paired block bootstrap and the figures' HAC bands keep the short blocks that NT-127 found oversized under persistent volatility |
 | [NT-447](#nt-447) | P3 | infra | implementer | done | The CI scripts: follow-ups from QA of NT-055's batch (untested escaping and caps, silent cases, small texts) |
@@ -547,10 +547,13 @@ changes).
 | [NT-515](#nt-515) | P2 | research | experimenter-maths | todo | The unsigned head against the HAR logistic: the study that decides whether it stays |
 | [NT-516](#nt-516) | P2 | bug | implementer | todo | The random-entry rank of a one-sided strategy counts the market's rise as skill |
 | [NT-517](#nt-517) | P3 | bug | implementer | todo | The last period row of an early-stopped run is the restored epoch, and the figures draw it as training |
-| [NT-518](#nt-518) | P2 | bug | lead | in-progress | The owner's page shows zero agent tokens and an old session's first-round results |
+| [NT-518](#nt-518) | P2 | bug | lead | done | The owner's page shows zero agent tokens and an old session's first-round results |
 | [NT-519](#nt-519) | P2 | feature | implementer-maths | todo | The start of the target move as a switch: the last price, the next open or one minute later |
 | [NT-520](#nt-520) | P2 | research | experimenter-maths | todo | The direction skip starts from a linear model of 19 indicators fitted on eight Bitstamp years |
 | [NT-521](#nt-521) | P3 | research | experimenter-maths | todo | A better formula for the size of moves: high-low variances and signed moves, or trees fitted on a year of minutes |
+| [NT-522](#nt-522) | P3 | polish | implementer | todo | The screen after NT-444: its exit code, an unknown epoch length, a reader that loads TensorFlow |
+| [NT-523](#nt-523) | P2 | feature | implementer | todo | The leaderboard shows at what cost per side each row comes out at zero |
+| [NT-524](#nt-524) | P3 | research | experimenter-maths | todo | "Fragile" by a measured correlation between folds, not by the share of common training bars |
 
 ## Items
 
@@ -2751,6 +2754,12 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
     when a step is skipped: list them.
   - The speed check is an interleaved CPU micro-timing of the train step, base against branch; the GPU timing waits
     for the fast regime (question N).
+- **lead's amendment (2026-12-23, criterion 2 confirmed by numbers):** the defect is real, not only read from the code
+  (`runs/impl_logs/nt-142/overflow.txt`, today's `_guard_and_clip` and one Adam step). One gradient element of 1e20 in
+  the main group: every element is finite, the group's norm is infinite, the step counts as clipped and not as
+  non-finite, the clipped gradients are NaN, and after the step every main weight is NaN. An element of 1e18 is
+  clipped correctly. So the finite test must read each group's norm, the one the clip divides by, and not only the
+  elements.
 - **source:** PR #15 review sweep (remote session, 2026-09-28; docs/research/2026-09-28-cpu-review-sweep/), re-checked against f9b60eb by the lead's read-only triage (2026-10-06): ITEM_ADDITIONS D (NT-036 residual)
 
 ### NT-143
@@ -10065,7 +10074,17 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead**
 
-- **status:** in-progress (2026-12-23 12:59, the lead: implemented on nt-444 at fd4edfd3 (`implementer-maths`, 342,447
+- **status:** done (2026-12-23 13:36, the lead: merged as 085a51e5, the code at fd4edfd3. `qa-deep` PASS on all five
+  criteria and the amendment (276,987 tokens; report `D:/Разобрать/nt/nt_scratch_1223/qa444/report.md`): its own
+  reference gives the same shares on 11 named cases and on 3,000 random histories. All 16 trials of `example_6h` pass,
+  the larger group's share at most 1 of 6 judged updates against the limit of 0.5, and both injected defects fail on
+  the clip rule itself. CI green on 1dc471a9 (run 51282801311), the slow suite green on the same commit (run
+  51282801380). The seven mutants QA prepared were run by the lead at 13:38: 7 of 7 are killed
+  (`runs/impl_logs/nt-444/mutations_qa.txt`). Two caveats of QA: trials 0 to 2 and the NLL defect ran on b9bb9c15,
+  before the ruling and two merges (they have no non-finite step, so the ruling changes none of their shares); and the
+  default skip of 6 updates comes from the same trials that have to pass, which decides nothing at shares this far from
+  the limit. Left for later: NT-522 and NT-460 (2)).
+  Earlier: in-progress (2026-12-23 12:59, the lead: implemented on nt-444 at fd4edfd3 (`implementer-maths`, 342,447
   tokens), the ruling of 12:05 included. 130 light tests pass and 9 of 9 mutants of the ruling are killed. Both injected
   defects fail on the clip rule itself: NLL weight x1000 at 30 of 30 judged updates, learning rate x100 at 11 of 11
   finite ones. 9 of the 16 trials of `example_6h` ran and passed; the lead runs the other seven. `qa-deep` is running,
@@ -10323,6 +10342,11 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   4. The live panel and the training dashboard say when a `masked_*` counter fired: the term, the epoch, the number of
      steps. A run without one looks as it does today.
   5. The wide golden record is bit-identical.
+- **lead's amendment (2026-12-23, from NT-444):** criterion 2 covers a norm that overflows to infinity as well, and
+  the steps after it. The epoch's running mean of `grad_global_norm` keeps the first NaN or infinite norm, so every
+  later logged step of that epoch is lost too: with the learning rate times 100 the screen counted 8 of 11 finite
+  steps (`runs/impl_logs/nt-444/cpu_run/nt444_defect_lr_x100_finite.jsonl`, `joint_grad_norm_steps`). The test has a
+  finite step after a non-finite one in the same epoch.
 - **source:** NT-387's implementer (2026-12-23), findings 1, 2, 4, 5 and 6
   (`runs/impl_logs/nt-387/nan_sources_probe.log`).
 
@@ -11741,6 +11765,15 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   hypothesis of its own, with its minimum effect, and counts it in the Holm correction. (2) The REPORT gives the
   verdict, D-090's break-even correlation and the cost: three trainings and three forward passes. (3) Serving an
   ensemble by default is a later decision.
+- **lead's amendment (2026-12-23), before the work starts:** the gain of +0.0161 belonged to the network before D-073.
+  On today's default the second session measured the ensemble on 14 Binance blocks from stored predictions
+  (`runs/experiments/ensemble_s1/REPORT.md`; the lead recomputed it with own code,
+  `runs/impl_logs/night-1223/checks/`): direction +0.0013 AUC [+0.0001, +0.0025], size +0.0007 CRPSS [+0.0005,
+  +0.0009]. Today's trainings hardly differ: the spread between seeds is 0.0036 of AUC against 0.0112 before.
+  - The stage 3 spends no hypothesis on direction. It registers the ensemble's size gain only if a minimum effect
+    below +0.0007 CRPSS is worth three trainings; otherwise the item is dropped with this evidence.
+  - Its SPEC takes the seed noise from its own first cells, not from the 0.025 of the old network (D-070's rule
+    stands).
 - **source:** NT-315's acceptance ("a pre-registered study on fresh folds")
 
 ### NT-515
@@ -11812,7 +11845,10 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The owner's page shows zero agent tokens and an old session's first-round results**
 
-- **status:** in-progress (2026-12-23 12:59, the lead: criteria 1 to 4 are on the plan at 69ac9157, criterion 5 follows
+- **status:** done (2026-12-23 13:36, the lead, lead-verified: criterion 5 added, the queue on the page keeps the
+  order of STATUS "Next"; CI green on 1dc471a9 (run 51282801311), which holds all five criteria; the page check passed
+  at 1440 and 390 px and the modules were looked at. With it: the label of the newest decision stays inside its card).
+  Earlier: in-progress (2026-12-23 12:59, the lead: criteria 1 to 4 are on the plan at 69ac9157, criterion 5 follows
   it; tests/test_hub_cards.py, test_hub_model.py and test_hub_page.py: 83 passed; the page check passes every check at
   1440 and 390 px; the desk, the tasks, the goals, the health and the experiments modules looked at; CI follows).
 - **priority / type / role:** P2 / bug / lead (the hub; lead-verified by its tests and the page check)
@@ -11912,3 +11948,87 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   2. Scored on blocks that no study of this project used, against the served HAR, in CRPSS and in the coverage of the
      99% interval.
 - **source:** the session «Торговые сети и алгоритмы» (D-089), 2026-12-23.
+
+### NT-522
+
+**The screen after NT-444: its exit code, an unknown epoch length, a reader that loads TensorFlow**
+
+- **status:** todo (filed 2026-12-23 by the lead).
+- **priority / type / role:** P3 / polish / implementer; lead-verified by its tests (D-060)
+- **area:** `src/neural_trade/cli.py` (`cmd_screen`), `src/neural_trade/experiments/screen.py` (`_GradNormSampler`),
+  `scripts/presentation/extract_math.py`, `docs/RUNBOOK.md` "Screen mode", tests
+- **depends on:** none
+- **why:** what the QA of NT-444 and its implementer found outside its criteria. No stored verdict depends on it.
+- **acceptance:**
+  1. `neural-trade screen` exits 0 after every run, also when every trial failed or was not judged, and RUNBOOK does
+     not say so. Either RUNBOOK says it, or an option makes the command exit with another code when a trial failed or
+     was not judged (the choice stated; the default stays).
+  2. When Keras does not know the length of an epoch, the model clears its clip counters after every batch, and the
+     clip rule is then not judged for the whole trial. Either the counters are kept to the epoch's end, or the row's
+     note says how to give the data a known length. A test with a data set of unknown length.
+  3. `scripts/presentation/extract_math.py` reads the stored rows without loading TensorFlow: `clip_fields` lives in a
+     module that does not import it (NT-131's rule). A test in the tier without TensorFlow.
+- **source:** `qa-deep` on NT-444 (2026-12-23), its P3 findings, and the second finding of NT-444's implementer
+
+### NT-523
+
+**The leaderboard shows at what cost per side each row comes out at zero**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the second session's `yardstick_s1`).
+- **priority / type / role:** P2 / feature / implementer; QA: `qa` (a number the owner reads)
+- **area:** `src/neural_trade/experiments/leaderboard.py`, `src/neural_trade/visualization/` (the leaderboard's figure
+  and table), notebook 06 through `scripts/notebooks/build.py`, `docs/RUNBOOK.md`, tests
+- **depends on:** none; it needs no answer to question L, because it changes no rank and no verdict
+- **why:** the board ranks at cost 0 (D-044), and a reader cannot see how far a row is from paying a real fee. None of
+  the 58 rows of `yardstick_s1` that trade is estimated to pay 1 bp per side; the best come out at zero at 0.51 and
+  0.78 bps, and Binance's spot taker fee is 10. One column says it for every row.
+- **acceptance:**
+  1. Each row carries its **break-even cost per side** on the dev folds: the fee at which its mean log growth is zero,
+     from two backtests of the stored predictions, at cost 0 and at 10 bps per side (the growth falls in a straight
+     line with the cost while the sizes do not depend on it), with a bootstrap interval over the folds. The board
+     stores no backtest at 10 bps today: the rescore writes it (NT-171's records). A row without it shows "not
+     measured", not a number.
+  2. It equals `runs/experiments/yardstick_s1/out/breakeven.json` on that study's rows (test on three of them), and
+     the engine run at the break-even cost gives a growth within 0.05% per block of zero (test on one row).
+  3. It stands beside the comparison with holding, and rows that hold all the time or trade fewer than 30 times are
+     marked, because their number says something about the market or about a few trades.
+  4. The rank, the guard-rails, the winner and the stored rows stay as they are (test).
+  5. The figure and the table of notebook 06 show it, with the 10 bps of the exchange as a reference line.
+- **source:** `runs/experiments/yardstick_s1/REPORT.md` "At what cost does each row come out at zero?" (2026-12-23,
+  checked by `qa-deep`); question L
+
+### NT-524
+
+**"Fragile" by a measured correlation between folds, not by the share of common training bars**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the second session's `fold_corr_s1`).
+- **priority / type / role:** P3 / research, then a small change of `comparator.py` / experimenter-maths, then
+  implementer-maths; QA: `qa-deep`
+- **area:** a new entry in `docs/DECISIONS.md` (it replaces the last sentence of D-090 (2)),
+  `src/neural_trade/experiments/comparator.py` (`_training_overlap`, the `fragile` flag and its words),
+  `docs/RUNBOOK.md` "Paired comparator", OPERATING_MODEL "What the folds share", tests
+- **depends on:** none; before the next stage-3 SPEC
+- **why:** D-090 calls a verdict fragile when its break-even correlation is below the folds' mean share of training
+  bars, and says itself that the share is a proxy. `runs/experiments/fold_corr_s1/REPORT.md` measured the correlation
+  on 261 consecutive Bitstamp blocks and eleven pairs of linear models. The lead recomputed it with own code
+  (`runs/impl_logs/night-1223/checks/foldcorr_check.txt`).
+  - Three to eight blocks apart, 77 to 92% common training minutes add +0.010 of correlation [-0.057, +0.076]; the
+    share would say +0.85.
+  - Neighbouring blocks still correlate (+0.22), and effects change over the years: a 95% interval over 5, 9 and 14
+    neighbouring blocks holds the mean of all years in 84, 79 and 74% of the cases; over blocks four months apart in
+    90%, a year apart in 93%.
+  - The label that follows: fragile below 0.25 for neighbouring folds, below 0.15 for folds one to six months apart,
+    no label for folds a year apart. D-073's gain above its minimum effect (break-even 0.07) would become fragile, and
+    `loss_prune_v1`'s `ece0` (0.413) would stop being so. No verdict changes.
+- **acceptance:**
+  1. The open part is settled or stated: for direct neighbours every pair shares half of its training minutes or more,
+     so the study cannot say whether the minutes matter there. The lead's own contrast at distance 1, made after the
+     numbers were known, is +0.093 [+0.017, +0.216] (`foldcorr_check2.txt`).
+  2. The same measure on trained networks where enough stored folds exist, or the sentence that the lines come from
+     linear models only.
+  3. The new entry gives the lines, their source and the table of the stored verdicts under the old and the new label.
+  4. The comparator computes the label from the spacing of the folds in time; a test per class of spacing; the stored
+     results' numbers stay, only the label can change.
+  5. OPERATING_MODEL says that a verdict SPEC prefers folds spread over the years, where the history allows it
+     (question B, option (c)).
+- **source:** `fold_corr_s1` (2026-12-23), D-090
