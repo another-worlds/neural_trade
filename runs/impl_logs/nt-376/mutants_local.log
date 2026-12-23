@@ -1,0 +1,26 @@
+19ed3ad514899ad4a75a2ad741f720cd2b3bf6a6
+=== stack_outside_tape: neural_trade/training/custom_model.py mutated; test tests/test_probe_values_nt340.py
+E             comparison failed
+E             Obtained: 0.0
+E             Expected: 0.22292591631412506 ± 2.2e-06
+2026-12-23 07:16:56.262819: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+FAILED tests/test_probe_values_nt340.py::test_probe_values_equal_the_old_per_group_probe_within_float32_rounding
+1 failed, 11 warnings in 200.01s (0:03:20)
+VERDICT stack_outside_tape: CAUGHT (test failed)
+=== crps_tally_dropped: neural_trade/losses/functions.py mutated; test tests/test_mask_counts_nt379.py
+E         Differing items:
+E         {'masked_crps_loss': 0.0} != {'masked_crps_loss': 2.0}
+E         Use -v to get more diff
+2026-12-23 07:21:42.010773: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+FAILED tests/test_mask_counts_nt379.py::test_mask_counters_count_every_guard_site_of_two_injected_terms_exactly
+1 failed, 17 warnings in 89.56s (0:01:29)
+VERDICT crps_tally_dropped: CAUGHT (test failed)
+=== screen_fits_on_val: neural_trade/experiments/screen.py mutated; test tests/test_trunk_input_norm.py::test_screen_statistics_never_read_validation_calibration_or_test_bars
+E        y: array([[ 1.875552,  1.811747,  1.971233, ..., -0.256839, -0.315378,
+E                0.      ],
+E              [ 1.711134,  1.870621,  1.950225, ..., -0.415991, -0.100612,...
+2026-12-23 07:23:28.183585: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+FAILED tests/test_trunk_input_norm.py::test_screen_statistics_never_read_validation_calibration_or_test_bars
+1 failed, 60 warnings in 104.85s (0:01:44)
+VERDICT screen_fits_on_val: CAUGHT (test failed)
+rc=0

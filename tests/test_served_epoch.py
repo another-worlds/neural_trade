@@ -127,7 +127,11 @@ def test_the_learning_rate_of_each_epoch_is_read_at_its_start_whatever_the_callb
     from neural_trade.telemetry.epoch_callback import JsonlEpochLogger
     from neural_trade.telemetry.epoch_logger import read_metrics
     from neural_trade.training.trainer import LearningRateInEffect
+    from neural_trade.utils.seeding import seed_everything
 
+    # NT-339, NT-376: fit shuffles with a TF random op, which raises under TF_DETERMINISTIC_OPS=1 unless a seed is set;
+    # without this the test passed only after an earlier test had seeded its worker
+    seed_everything(0)
     rng = np.random.default_rng(0)
     x = rng.normal(size=(64, 3)).astype("float32")
     y = x.sum(axis=1, keepdims=True)
