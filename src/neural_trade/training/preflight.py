@@ -14,14 +14,18 @@ run directory (``docs/RUNBOOK.md`` "Preflight: reading preflight.json").
    ``ABLATE_LAMBDAS``.
 2. **Every knob has an effect** (:func:`census`, in a CPU subprocess). A knob is a tunable field (and any field
    declared ``knob=True``, ``core/config.py``). On a fixed, seeded tiny batch each knob is moved (x1.5, the
-   next choice, flipped) and four observables are compared with the baseline, cheapest first, until one differs:
+   next choice, flipped) and five observables are compared with the baseline, cheapest first, until one differs:
    (a) the initial loss terms and the weight signature; (b) the loss terms at the activated state of the hinges
    (NT-338: synthetic price and variance heads that put every hinge of the loss past its threshold, so a knob of a
    term that is 0 at initialisation, such as LAMBDA_VAC, LAMBDA_IFE or RHO_MAX, still shows whether the code reads
-   it); (c) the gradient norms; (d) the parameter updates of a fixed gradient sequence through the variant's own
-   optimizers (so a learning rate, a momentum or a decay shows). A knob that changes none of them fails unless
-   Config declares it inactive in this configuration with a reason (``inactive_when``). Every knob goes through
-   every stage, a declared one included (NT-338), so a declaration that any stage contradicts fails as a stale
+   it); (c) the base gradients through the variant's own gradient clip, the code ``train_step`` runs
+   (``CustomTrainModel._guard_and_clip``), at a norm above the clip (NT-380: GRAD_CLIP_NORM); (d) the gradient norms;
+   (e) the parameter updates of a fixed gradient sequence through the variant's own optimizers (so a learning rate,
+   a momentum or a decay shows). A continuous knob that moves none of them is moved further, to its moved value times
+   1e3, 1e6 and 1e9 (NT-386: a small weight beside large ones moves no observable by the relative tolerance; a knob
+   the code does not read moves nothing at any value). A knob that changes none of them fails unless Config declares
+   it inactive in this configuration with a reason (``inactive_when``). Every knob goes through every stage, a
+   declared one included (NT-338), so a declaration that any stage contradicts fails as a stale
    declaration. The census runs in a subprocess so that nothing is built in the training process: the real model's
    initial weights, the Keras name counters and the TF op-seed stream are untouched (the golden run is unchanged).
    Its result is cached by a hash of the census-relevant Config values, the declared state of every knob, the code
@@ -106,6 +110,13 @@ ACTIVATED_VARIANCE = 0.25
 #: cannot be computed), drawn from a stream of their own (the census seed plus UNSIGNED_SEED_OFFSET), so every other
 #: draw of the census is the same with the head on or off
 UNSIGNED_RATE, UNSIGNED_MASKED, UNSIGNED_SEED_OFFSET = 0.3, 1.0 / 16.0, 320
+#: the gradient-clip stage (NT-380, :meth:`_Census._clip_obs`): each optimizer group's base gradients are scaled to the
+#: global norm CLIP_AMPLITUDE x max(1, the base GRAD_CLIP_NORM), above the base clip and above its moved value (x1.5,
+#: or 1.0 from 0), so that the clip acts in the base and in the variant whatever the census batch's own gradient norm
+CLIP_AMPLITUDE = 4.0
+#: NT-386: the further moves of a continuous knob whose ordinary move changed no observable, as factors of the
+#: ordinary move's value, tried in turn (:func:`_escalated_moves`)
+ESCALATION_FACTORS = (1e3, 1e6, 1e9)
 #: packages of neural_trade whose code the census exercises (the cache key hashes their sources)
 _CODE_PACKAGES = ("core", "models", "losses", "training", "indicators", "registries", "utils", "metrics", "data")
 #: single modules outside those packages whose code the census runs (NT-320: the unsigned head's logistic fit)
@@ -151,6 +162,17 @@ INFRA_MARKERS = ("DLL load failed", "paging file is too small", "paging file too
 #: seconds before the one retry of a census subprocess that failed for the machine (NT_PREFLIGHT_RETRY_WAIT)
 RETRY_WAIT_ENV = "NT_PREFLIGHT_RETRY_WAIT"
 RETRY_WAIT_S = 20.0
+#: the knob-census shards asked for by hand (otherwise a quarter of the logical CPUs, at most 5: :func:`_workers`)
+WORKERS_ENV = "NT_PREFLIGHT_WORKERS"
+#: NT-440: how many preflight subprocesses run side by side also respects the free commit charge
+#: (:func:`side_by_side_plan`): each counts at its peak private commit in GiB (until measured: the estimate of about
+#: 2 GB each), and COMMIT_RESERVE_GB stays free (NT_PREFLIGHT_COMMIT_RESERVE_GB)
+COMMIT_RESERVE_ENV = "NT_PREFLIGHT_COMMIT_RESERVE_GB"
+COMMIT_RESERVE_GB = 8.0
+#: the mathematics' two subprocesses (NT-326), by the parts they measure
+MATHS_COMMIT_GB = {"terms units gradient": 2.0, "overfit": 2.0}
+#: one knob-census shard, by the number of shards the knobs are split over (a shard of more knobs builds more models)
+CENSUS_SHARD_COMMIT_GB = {1: 2.0, 2: 2.0, 5: 2.0}
 
 
 def is_infrastructure_failure(returncode: Optional[int] = None, text: str = "") -> bool:
@@ -626,6 +648,29 @@ def _move(spec, cfg: Config):
     return None
 
 
+def _escalated_moves(spec, cfg: Config, moved_to) -> List[float]:
+    """NT-386: the further moves of a continuous knob (a float without choices) whose ordinary move ``moved_to``
+    changed no observable, in the order the census tries them: ``moved_to`` times each of :data:`ESCALATION_FACTORS`,
+    the values ``cfg`` accepts. A knob's effect counts only above the relative tolerance (``REL_TOL``) of an
+    observable, so a weight that is small beside the others shows none at x1.5: LAMBDA_VAR at 1e-6 on the reference
+    config moves the total by about 4e-7 of it and the gradients by less than the tolerance
+    (``runs/impl_logs/nt-338/tiny_weights.log``). Moved further, its term reaches the tolerance. A knob the code does
+    not read moves nothing at any value, so a further move adds no false effect; the tolerance is unchanged. Only the
+    larger magnitudes are tried: an upper bound of the field (``le``) ends the list."""
+    if spec.choices is not None or spec.type != "float" or isinstance(moved_to, bool) \
+            or not isinstance(moved_to, (int, float)) or moved_to == 0:
+        return []
+    out: List[float] = []
+    for factor in ESCALATION_FACTORS:
+        value = float(moved_to) * factor
+        try:
+            cfg.copy(**{spec.name: value})
+        except Exception:
+            break
+        out.append(value)
+    return out
+
+
 @dataclass
 class _Observation:
     values: Dict[str, float]
@@ -726,6 +771,8 @@ class _Census:
         self.step_reads: set = set()   # fields read by one train_step and one test_step (rows only, not the stages)
         self.step_error: Optional[str] = None
         self._base_grad: Optional[Dict[str, float]] = None
+        self._base_clip: Optional[Dict[str, float]] = None
+        self._base_total: Any = None
         self._base_delta: Optional[Dict[str, float]] = None
         self._base_activated: Optional[Dict[str, float]] = None
         self._activated: Optional[Tuple[List[Any], List[Any]]] = None
@@ -912,8 +959,10 @@ class _Census:
                                   vacuum_overflow=heads.vacuum_overflow, unsigned=unsigned)
         return _flat_floats("activated.", comps)
 
-    def _grad_obs(self, cfg: Config, built, *, keep: bool = False) -> Dict[str, float]:
-        """Stage (c): the gradient norms of the variant, per variable group and in all."""
+    def _gradients(self, cfg: Config, built):
+        """``cfg``'s training model over ``built`` and its gradients as ``train_step`` takes them: one forward with
+        ``training=True`` under a tape, the gradients of ``custom_loss(...).total`` in the order of the model's
+        trainable variables. Returns ``(model, variables, grads, total)``."""
         tf = self.tf
         from neural_trade.core.horizons import predictive_outputs_type
         from neural_trade.training.reset import reset_stateful_rngs
@@ -926,7 +975,12 @@ class _Census:
             comps = model.custom_loss(d["x"], d["y"], pred[:3 * model.n_horizons], d["last_close"], d["ext"],
                                       vacuum_overflow=heads.vacuum_overflow, unsigned=unsigned)
         variables = model.trainable_variables
-        grads = tape.gradient(comps.total, variables)
+        return model, variables, tape.gradient(comps.total, variables), comps.total
+
+    def _grad_obs(self, cfg: Config, built, *, keep: bool = False) -> Dict[str, float]:
+        """Stage (d): the gradient norms of the variant, per variable group and in all."""
+        tf = self.tf
+        model, variables, grads, total = self._gradients(cfg, built)
         out: Dict[str, float] = {}
         main = [g for g, v in zip(grads, variables) if g is not None and id(v) not in model._indicator_var_ids]
         ind = [g for g, v in zip(grads, variables) if g is not None and id(v) in model._indicator_var_ids]
@@ -936,14 +990,53 @@ class _Census:
             out[f"grad.var{i}"] = 0.0 if g is None else float(tf.norm(tf.convert_to_tensor(g)))
         if keep:
             self._grads = (variables, grads, set(model._indicator_var_ids))
+            self._base_total = total
         return out
 
+    def _base_gradients(self) -> None:
+        """The base configuration's gradients (``_grads``, ``_base_total``) and their gradient-stage observables
+        (``_base_grad``), computed once: the clip, gradient and update stages share them."""
+        if self._base_grad is None:
+            self._base_grad = self._grad_obs(self.cfg, self.base, keep=True)
+
+    def _clip_obs(self, cfg: Config, built) -> Dict[str, float]:
+        """Stage (c), NT-380: the base gradients through the variant's own gradient clip. The clip is the code
+        ``train_step`` runs between the gradients and the optimizers, :meth:`CustomTrainModel._guard_and_clip` (the
+        finite guard, the split into the two optimizer groups and each group's clip at the model's
+        ``grad_clip_norm``, which its constructor sets from GRAD_CLIP_NORM), called here, never a copy of its formula.
+        Each group's gradients are first scaled to the global norm ``CLIP_AMPLITUDE x max(1, GRAD_CLIP_NORM)`` of the
+        base configuration, above the base clip and its moved value, so that the clip acts (the census batch's own
+        gradients may be below it). The observables are the norms of the two clipped groups: the clip keeps each
+        group's direction, which the gradient stage observes. Like the update stage it sees the base gradients and
+        the variant's own code, so it costs no forward or backward pass of the variant; a knob that changes the
+        gradients themselves shows at the gradient stage after it."""
+        tf = self.tf
+        self._base_gradients()
+        _variables, grads, _ind_ids = self._grads
+        model, _pair = self._custom(cfg, built["model"])
+        mine = model.trainable_variables
+        if len(mine) != len(grads) or any(g is not None and tuple(g.shape) != tuple(v.shape)
+                                          for g, v in zip(grads, mine)):
+            raise RuntimeError("the gradient-clip stage needs the variant's trainable variables to have the base's "
+                               "shapes (a knob that changes them shows at the loss stage, in the weight signature)")
+        target = CLIP_AMPLITUDE * max(1.0, float(getattr(self.cfg, "GRAD_CLIP_NORM", 0.0) or 0.0))
+        ind_ids = model._indicator_var_ids
+        scaled = [None if g is None else tf.convert_to_tensor(g) for g in grads]
+        for indicator in (False, True):
+            idx = [i for i, v in enumerate(mine) if scaled[i] is not None and (id(v) in ind_ids) == indicator]
+            norm = float(tf.linalg.global_norm([scaled[i] for i in idx])) if idx else 0.0
+            if norm > 0.0 and math.isfinite(norm):
+                for i in idx:
+                    scaled[i] = scaled[i] * (target / norm)
+        nn_gvs, ind_gvs, _norm = model._guard_and_clip(scaled, self._base_total)
+        return {f"clip.norm_{tag}": float(tf.linalg.global_norm([g for g, _v in gvs])) if gvs else 0.0
+                for tag, gvs in (("main", nn_gvs), ("indicator", ind_gvs))}
+
     def _opt_obs(self, cfg: Config, built) -> Dict[str, float]:
-        """Stage (d): the parameter change after a fixed gradient sequence through the variant's optimizers."""
+        """Stage (e): the parameter change after a fixed gradient sequence through the variant's optimizers."""
         tf, np = self.tf, self.np
         from neural_trade.training.optim import build_optimizers
-        if getattr(self, "_grads", None) is None:
-            self._grad_obs(self.cfg, self.base, keep=True)
+        self._base_gradients()
         variables, grads, ind_ids = self._grads
         pair = build_optimizers(cfg)
         # fresh variables of the same shapes: applying updates to the real ones would change the baseline
@@ -963,6 +1056,45 @@ class _Census:
         return out
 
     # -- one knob
+    def _stages(self, spec, var_cfg: Config, built) -> Tuple[Optional[Dict[str, Any]], Optional[str]]:
+        """The first stage, cheapest first, whose observables differ between the base and ``var_cfg`` (over the model
+        ``built``): ``(the observable that changed most there, the stage)``, or ``(None, None)``.
+
+        Every knob goes through every stage until one shows an effect, a declared-inactive knob included (NT-338): a
+        declaration that any stage contradicts is stale, at whatever stage the knob acts (a learning rate or a decay
+        only on the updates, a straight-through gradient scale only on the gradients, the clip only on the clipped
+        gradients). A stage is skipped only when it provably cannot move: the stages after the first (the activated
+        state, the clip, the gradients) for a knob that neither the model build nor the training model's constructor
+        and loss read (the clip runs in the training model, at the value its constructor read), and the update stage
+        for a knob the optimizer builders do not read (it sees only the base gradients and the variant's optimizers,
+        which read the same fields with the same values as the base's when the knob is not one of them)."""
+        reads_loss = spec.name in self.reads or spec.name in self.loss_reads
+        effect = _first_difference(self.base_obs, self._loss_obs(var_cfg, built))
+        if effect is not None:
+            return effect, "loss"
+        if reads_loss:
+            if self._base_activated is None:
+                self._base_activated = self._activated_obs(self.cfg, self.base)
+            effect = _first_difference(self._base_activated, self._activated_obs(var_cfg, built))
+            if effect is not None:
+                return effect, "activated_loss"
+            if self._base_clip is None:
+                self._base_clip = self._clip_obs(self.cfg, self.base)
+            effect = _first_difference(self._base_clip, self._clip_obs(var_cfg, built))
+            if effect is not None:
+                return effect, "gradient_clip"
+            self._base_gradients()
+            effect = _first_difference(self._base_grad, self._grad_obs(var_cfg, built))
+            if effect is not None:
+                return effect, "gradient"
+        if spec.name in self.opt_reads:
+            if self._base_delta is None:
+                self._base_delta = self._opt_obs(self.cfg, self.base)
+            effect = _first_difference(self._base_delta, self._opt_obs(var_cfg, built))
+            if effect is not None:
+                return effect, "optimizer_update"
+        return None, None
+
     def knob(self, spec) -> Dict[str, Any]:
         cfg_dict = self.cfg.to_dict()
         inactive, strict = spec.inactive_rule(cfg_dict)
@@ -980,33 +1112,30 @@ class _Census:
         row["moved_to"] = new
         t0 = time.perf_counter()
         rebuilt = spec.name in self.reads
-        built = self._build(var_cfg) if rebuilt else self.base
         row["rebuilt_model"] = rebuilt
-        # Every knob goes through every stage until one shows an effect, a declared-inactive knob included (NT-338):
-        # a declaration that any stage contradicts is stale, at whatever stage the knob acts (a learning rate or a
-        # decay only on the updates, a straight-through gradient scale only on the gradients). A stage is skipped only
-        # when it provably cannot move: the loss stages after the first (the activated state, the gradients) for a
-        # knob that neither the model build nor the loss read, and the update stage for a knob the optimizer builders
-        # do not read (it sees only the base gradients and the variant's optimizers, which read the same fields with
-        # the same values as the base's when the knob is not one of them).
-        reads_loss = spec.name in self.reads or spec.name in self.loss_reads
-        effect = _first_difference(self.base_obs, self._loss_obs(var_cfg, built))
-        stage = "loss"
-        if effect is None and reads_loss:
-            if self._base_activated is None:
-                self._base_activated = self._activated_obs(self.cfg, self.base)
-            effect = _first_difference(self._base_activated, self._activated_obs(var_cfg, built))
-            stage = "activated_loss"
-        if effect is None and reads_loss:
-            if self._base_grad is None:
-                self._base_grad = self._grad_obs(self.cfg, self.base, keep=True)
-            effect = _first_difference(self._base_grad, self._grad_obs(var_cfg, built))
-            stage = "gradient"
-        if effect is None and spec.name in self.opt_reads:
-            if self._base_delta is None:
-                self._base_delta = self._opt_obs(self.cfg, self.base)
-            effect = _first_difference(self._base_delta, self._opt_obs(var_cfg, built))
-            stage = "optimizer_update"
+        effect, stage = self._stages(spec, var_cfg, self._build(var_cfg) if rebuilt else self.base)
+        if effect is None and not (inactive and strict):
+            # NT-386: about to be reported as no_effect. A continuous knob is moved further first, since a weight small
+            # beside the others moves no observable by the relative tolerance at x1.5 (_escalated_moves). A knob the
+            # code does not read moves nothing at any value, so this adds no false effect. A further move that cannot
+            # be observed for a reason other than the machine ends the escalation and leaves the no_effect.
+            tried: List[float] = []
+            for value in _escalated_moves(spec, self.cfg, new):
+                tried.append(value)
+                try:
+                    far = self.cfg.copy(**{spec.name: value})
+                    effect, stage = self._stages(spec, far, self._build(far) if rebuilt else self.base)
+                except Exception as exc:
+                    if is_infrastructure_exception(exc):
+                        raise
+                    logger.warning("preflight census: %s could not be observed at %r", spec.name, value, exc_info=True)
+                    row["escalation_error"] = f"{type(exc).__name__}: {exc}"
+                    break
+                if effect is not None:
+                    row["escalated_to"] = value
+                    break
+            if effect is None and tried:
+                row["escalated"] = tried
         row["seconds"] = round(time.perf_counter() - t0, 3)
         if effect is not None:
             row.update(effect=effect, stage=stage)
@@ -1090,16 +1219,21 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
                 findings.append(Finding("census_error", name, f"{name}: the census could not observe it: {exc!r}"))
         rows[name] = row
         if row["status"] == "no_effect":
-            what = (f"moving it from {row['value']!r} to {row['moved_to']!r} changes no initial loss term, no loss "
-                    f"term at the activated state of the hinges, no gradient norm and no optimizer update on the "
-                    f"census batch")
+            further = (" or further, to " + ", ".join(f"{v:g}" for v in row["escalated"])
+                       if row.get("escalated") else "")
+            what = (f"moving it from {row['value']!r} to {row['moved_to']!r}{further} changes no initial loss term, "
+                    f"no loss term at the activated state of the hinges, no clipped gradient norm, no gradient norm "
+                    f"and no optimizer update on the census batch"
+                    + (f" (a further move could not be observed: {row['escalation_error']})"
+                       if row.get("escalation_error") else ""))
             if row.get("declared_inactive"):    # a non-strict (hinge) declaration: the activated state must show it
                 text = (f"{name} is declared a term that is 0 at initialisation ({row['declared_inactive']}), but "
                         f"{what}: the code does not read it")
             else:
                 text = (f"{name}: {what}. Either the code never reads it, or it is inactive in this configuration: "
                         f"declare that in Config (inactive_when=...) with the reason")
-            findings.append(Finding("no_effect", name, text, detail={"moved_to": row["moved_to"]}))
+            findings.append(Finding("no_effect", name, text, detail={
+                "moved_to": row["moved_to"], **({"escalated": row["escalated"]} if row.get("escalated") else {})}))
         elif row["status"] == "stale_declaration":
             findings.append(Finding(
                 "stale_declaration", name, f"{name} is declared inactive here ({row['reason']}) but moving it "
@@ -1114,12 +1248,15 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
 _CODE_HASH: Optional[str] = None
 #: Config fields the census provably never reads (it builds synthetic windows): the seed, the mode itself, the
 #: data layout and selection and the training budget (EPOCH_SELECT_METRIC, NT-103, too: only the fit's callbacks read
-#: it); and SEEDED_STOCHASTIC_LAYERS, which the census sets to true
-#: whatever the run asks. They are left out of the cache keys so that the folds and seeds of a scenario, and the
-#: slices of a screen (DATA_END), share one census. Everything else is in the keys.
+#: it); SEEDED_STOCHASTIC_LAYERS, which the census sets to true whatever the run asks; and the training monitor's mode
+#: and thresholds file (NT-363: read only by the monitor callback the trainer builds, the screen's output checks and
+#: the reports, never by the model, the losses, the optimizers or the training step the census runs). They are left out
+#: of the cache keys so that the folds and seeds of a scenario, the slices of a screen (DATA_END) and the monitor
+#: variants of one network share one census. Everything else is in the keys.
 _NO_KEY = {"SEED", "PREFLIGHT", "EPOCHS", "EARLY", "FOLD_INDEX", "N_FOLDS", "FOLD_LAYOUT", "FOLD_STARTS", "TRAIN_MINUTES",
            "VAL_MINUTES", "CAL_MINUTES", "TEST_MINUTES", "MAX_SEQUENCE_COUNT", "SHUFFLE_BUFFER", "CSV_PATH",
-           "DATA_END", "DATA_END_PROTECTED_DAYS", "SEEDED_STOCHASTIC_LAYERS", "EPOCH_SELECT_METRIC"}
+           "DATA_END", "DATA_END_PROTECTED_DAYS", "SEEDED_STOCHASTIC_LAYERS", "EPOCH_SELECT_METRIC", "MONITOR_MODE",
+           "MONITOR_THRESHOLDS"}
 
 
 def _code_hash() -> str:
@@ -1275,12 +1412,150 @@ def prune_cache(directory: Path, *, max_age_days: float = CACHE_MAX_AGE_DAYS,
 
 
 def _workers() -> int:
-    """How many census subprocesses run side by side (NT_PREFLIGHT_WORKERS, default a quarter of the logical
-    CPUs, at most 5)."""
+    """How many knob-census subprocesses (shards) are asked for (NT_PREFLIGHT_WORKERS, default a quarter of the
+    logical CPUs, at most 5). Without NT_PREFLIGHT_WORKERS the free commit charge may lower it (NT-440,
+    :func:`side_by_side_plan`)."""
     try:
-        return max(1, int(os.environ["NT_PREFLIGHT_WORKERS"]))
+        return max(1, int(os.environ[WORKERS_ENV]))
     except (KeyError, ValueError):
         return max(1, min(5, (os.cpu_count() or 4) // 4))
+
+
+def _workers_asked() -> Optional[str]:
+    """Why the knob shards were set by hand (``NT_PREFLIGHT_WORKERS=k``), or None when they come from the CPU count."""
+    try:
+        return f"{WORKERS_ENV}={max(1, int(os.environ[WORKERS_ENV]))}"
+    except (KeyError, ValueError):
+        return None
+
+
+def _free_commit_gb() -> Optional[float]:
+    """NT-440: the machine's free commit charge in GiB, the commit limit less the commit charge (``GetPerformanceInfo``,
+    as ``RUNBOOK`` "Traps on this machine" reads them): what Windows can still promise before the page file grows. None
+    where there is no such reading (not Windows, or the call failed): the preflight then runs as before NT-440."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class _Performance(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD)] + [(n, ctypes.c_size_t) for n in (
+                "CommitTotal", "CommitLimit", "CommitPeak", "PhysicalTotal", "PhysicalAvailable", "SystemCache",
+                "KernelTotal", "KernelPaged", "KernelNonpaged", "PageSize")] + [(n, wintypes.DWORD) for n in (
+                    "HandleCount", "ProcessCount", "ThreadCount")]
+
+        info = _Performance()
+        info.cb = ctypes.sizeof(_Performance)
+        if not ctypes.WinDLL("psapi").GetPerformanceInfo(ctypes.byref(info), info.cb):
+            return None
+        return (int(info.CommitLimit) - int(info.CommitTotal)) * int(info.PageSize) / 2 ** 30
+    except Exception:   # the reading only limits the subprocesses: without it they run as before
+        logger.debug("preflight: no reading of the free commit charge", exc_info=True)
+        return None
+
+
+def _commit_reserve_gb() -> float:
+    """NT-440: the free commit charge (GiB) the preflight's subprocesses leave alone (NT_PREFLIGHT_COMMIT_RESERVE_GB,
+    default :data:`COMMIT_RESERVE_GB`)."""
+    try:
+        return max(0.0, float(os.environ[COMMIT_RESERVE_ENV]))
+    except (KeyError, ValueError):
+        return COMMIT_RESERVE_GB
+
+
+def _shard_commit_gb(k: int) -> float:
+    """NT-440: the measured peak commit (GiB) of one knob-census shard when the knobs are split over ``k`` shards: the
+    measurement at the nearest measured k at or below ``k`` (a shard of more knobs builds more models), the smallest
+    measured k below all of them."""
+    measured = sorted(CENSUS_SHARD_COMMIT_GB)
+    below = [m for m in measured if m <= int(k)]
+    return float(CENSUS_SHARD_COMMIT_GB[below[-1] if below else measured[0]])
+
+
+def _waves(sizes: Sequence[float], budget: float) -> List[List[int]]:
+    """NT-440: the jobs (indices into ``sizes``) in waves whose sizes add up to at most ``budget``, filled largest first
+    (first fit). A job larger than the budget runs alone, so every job runs and each wave runs at least one."""
+    waves: List[List[int]] = []
+    room: List[float] = []
+    for i in sorted(range(len(sizes)), key=lambda j: (-float(sizes[j]), j)):
+        for w, left in enumerate(room):
+            if float(sizes[i]) <= left:
+                waves[w].append(i)
+                room[w] = left - float(sizes[i])
+                break
+        else:
+            waves.append([i])
+            room.append(float(budget) - float(sizes[i]))
+    return [sorted(w) for w in waves]
+
+
+def side_by_side_plan(k: int, maths_parts: Sequence[str], knobs: bool, asked: Optional[str]) -> Dict[str, Any]:
+    """NT-440: how many of the preflight's subprocesses run side by side, and why.
+
+    ``k`` is the knob-census shards asked for, ``maths_parts`` the mathematics subprocesses that run (their keys in
+    :data:`MATHS_COMMIT_GB`), ``knobs`` whether the knob census runs, ``asked`` why ``k`` was set by hand (the caller's
+    ``workers`` or NT_PREFLIGHT_WORKERS: then the memory is not consulted, as before NT-440), or None.
+
+    Otherwise each subprocess counts at its measured peak commit (:func:`_shard_commit_gb`, :data:`MATHS_COMMIT_GB`),
+    the mathematics' in the same budget, and the budget is the free commit charge (:func:`_free_commit_gb`) less the
+    reserve (:func:`_commit_reserve_gb`). Every job runs side by side, as before NT-440, when the budget holds them all
+    or when there is no reading. Else the knob census takes fewer shards, down to one (fewer shards cost less in all:
+    each builds the base model once). When even one shard and the mathematics do not fit, the jobs run in waves that
+    each fit, one at a time at the least (:func:`_waves`). The census result does not depend on the shards
+    (``tests/test_preflight_side_by_side.py``).
+
+    Returns ``{"knob_shards", "maths_subprocesses", "jobs", "at_once", "waves" (lists of job indices in the order
+    :func:`_run_census` builds the jobs, the mathematics first; None: all at once), "reason", "free_commit_gb",
+    "reserve_gb", "need_gb", "asked_shards"}``."""
+    k = max(1, int(k))
+    maths_gb = [float(MATHS_COMMIT_GB[p]) for p in maths_parts]
+
+    def sizes(shards: int) -> List[float]:
+        return maths_gb + ([_shard_commit_gb(shards)] * shards if knobs else [])
+
+    free = None if asked else _free_commit_gb()
+    reserve = _commit_reserve_gb()
+    plan: Dict[str, Any] = {"asked_shards": k, "maths_subprocesses": len(maths_gb), "reserve_gb": reserve,
+                            "free_commit_gb": None if free is None else round(free, 2), "waves": None}
+    shards = k
+    if asked:
+        reason = f"{asked}: the memory is not consulted"
+    elif free is None:
+        reason = "no reading of the free commit charge on this platform: all side by side, as before NT-440"
+    else:
+        budget = free - reserve
+        if not sizes(k) or sum(sizes(k)) <= budget:     # (no job at all: nothing to limit)
+            reason = (f"room: they need {sum(sizes(k)):.1f} GiB, and {free:.1f} GiB of commit charge is free with "
+                      f"{reserve:g} GiB kept in reserve")
+        else:
+            fits = [j for j in range(k - 1, 0, -1) if knobs and sum(sizes(j)) <= budget]
+            shards = fits[0] if fits else 1 if knobs else k
+            if fits:
+                reason = (f"memory: {shards} knob shard(s) instead of {k}, so that they need {sum(sizes(shards)):.1f} "
+                          f"GiB of the {free:.1f} GiB free, {reserve:g} GiB kept in reserve")
+            else:
+                plan["waves"] = _waves(sizes(shards), budget)
+                reason = (f"memory: {sum(sizes(shards)):.1f} GiB needed, {free:.1f} GiB free with {reserve:g} GiB kept "
+                          f"in reserve, so {len(plan['waves'])} waves of at most "
+                          f"{max(len(w) for w in plan['waves'])} subprocess(es)")
+    n_jobs = len(sizes(shards))
+    plan.update(knob_shards=shards if knobs else 0, jobs=n_jobs, need_gb=round(sum(sizes(shards)), 2),
+                at_once=n_jobs if plan["waves"] is None else max(len(w) for w in plan["waves"]), reason=reason)
+    return plan
+
+
+def _retry_waves(sizes: Sequence[float], asked: Optional[str]) -> Tuple[Optional[List[List[int]]], Dict[str, Any]]:
+    """NT-440: the waves of the jobs that run again after a machine failure (NT-365), from a fresh reading of the free
+    commit charge: None (all at once) when they were set by hand, when there is no reading, or when they fit."""
+    free = None if asked else _free_commit_gb()
+    note: Dict[str, Any] = {"jobs": len(sizes), "free_commit_gb": None if free is None else round(free, 2)}
+    if free is None or sum(sizes) <= free - _commit_reserve_gb():
+        note["at_once"] = len(sizes)
+        return None, note
+    waves = _waves(sizes, free - _commit_reserve_gb())
+    note["at_once"] = max(len(w) for w in waves)
+    return waves, note
 
 
 def _cache_read(path: Path) -> Optional[Dict[str, Any]]:
@@ -1359,14 +1634,22 @@ class _CensusLock:
     others wait, then read the cache the holder wrote. A lock whose holder died or that is older than
     ``stale_after`` is taken over. ``waited`` says whether another process held it. If the folder cannot hold a lock
     (an OSError other than "exists"), the census runs without one, as before NT-381: a lock never blocks a run.
-    Two waiters that take over one stale lock at the same moment may both compute: the cost of before, not an error."""
+    Two waiters that take over one stale lock at the same moment may both compute: the cost of before, not an error.
 
-    def __init__(self, path: Path, stale_after: float):
+    NT-402: a waiter also stops after ``max_wait`` seconds of its own clock (default ``stale_after``) and computes
+    without the lock (``expired``; the holder's lock file is left alone). The lock's age bounds the wait on one live
+    holder already; this bounds the cases its age does not: a lock file dated in the future, and a waiter that loses
+    the race for the free lock to one new holder after another."""
+
+    def __init__(self, path: Path, stale_after: float, *, max_wait: Optional[float] = None):
         self.path, self.stale_after = Path(path), float(stale_after)
+        self.max_wait = float(stale_after) if max_wait is None else float(max_wait)
         self.held = False
         self.waited = False
+        self.expired = False
 
     def __enter__(self) -> "_CensusLock":
+        start = time.monotonic()
         while True:
             try:
                 self.path.parent.mkdir(parents=True, exist_ok=True)
@@ -1379,6 +1662,12 @@ class _CensusLock:
                     except OSError:
                         pass
                     continue
+                waited_s = time.monotonic() - start
+                if waited_s > self.max_wait:
+                    logger.warning("preflight: waited %.0f s for the census lock %s, whose holder still runs and is "
+                                   "not stale by the lock's age; computing without the lock", waited_s, self.path)
+                    self.expired = True
+                    return self
                 if not self.waited:
                     logger.info("preflight: another process computes this census (%s); waiting for it",
                                 self.path.name)
@@ -1402,19 +1691,44 @@ class _CensusLock:
             self.held = False
 
 
+def _run_planned(jobs: Sequence[Tuple[str, str, Path, List[str]]], env: Mapping[str, str], timeout: float,
+                 waves: Optional[Sequence[Sequence[int]]]) -> List[Dict[str, Any]]:
+    """NT-440: :func:`_run_jobs` for every job side by side (``waves`` None), or wave after wave (each a list of job
+    indices; the next starts when the last has ended), with one deadline of ``timeout`` for the whole call as before.
+    The outcomes are in the order of ``jobs``."""
+    if waves is None:
+        return _run_jobs(jobs, env, timeout)
+    deadline = time.monotonic() + float(timeout)
+    outcomes: List[Optional[Dict[str, Any]]] = [None] * len(jobs)
+    for wave in waves:
+        for i, outcome in zip(wave, _run_jobs([jobs[i] for i in wave], env, timeout, deadline=deadline)):
+            outcomes[i] = outcome
+    return [o for o in outcomes if o is not None]
+
+
 def _run_jobs(jobs: Sequence[Tuple[str, str, Path, List[str]]], env: Mapping[str, str],
-              timeout: float) -> List[Dict[str, Any]]:
+              timeout: float, *, deadline: Optional[float] = None) -> List[Dict[str, Any]]:
     """Start every job's subprocess side by side, wait for each, and return one outcome per job: ``data`` (its JSON
     output, or None when it failed), ``text`` (why it failed) and ``machine`` (whether the machine failed it,
     :func:`is_infrastructure_failure`; a knob census whose output holds an ``infrastructure_error`` finding counts as
     failed for the machine). Such an output also gives ``partial``: its other findings, the knobs that did finish
-    (NT-399), which :func:`_run_census` keeps beside the machine's failure."""
+    (NT-399), which :func:`_run_census` keeps beside the machine's failure.
+
+    NT-402: the children write UTF-8 (``PYTHONIOENCODING``, :func:`_run_census`), so their output is decoded as UTF-8,
+    an undecodable byte replaced: decoded with the locale's code page (cp1251 here) the Russian text of a memory
+    failure ("Файл подкачки слишком мал") never matched its marker, and a byte that code page lacks (0x98) raised in
+    the reader thread and lost the whole text. ``timeout`` bounds the whole call, all jobs together (they run side by
+    side): one deadline from the start, so that a call with k hung jobs ends after about ``timeout``, not k times it
+    (the census lock's staleness, :func:`run_census`, assumes a holder's attempt ends within it). ``deadline`` (a
+    ``time.monotonic()`` value) gives that deadline instead: the waves of one call share it (NT-440,
+    :func:`_run_planned`)."""
     started = []
+    deadline = time.monotonic() + float(timeout) if deadline is None else float(deadline)
     for _label, _where, out, cmd in jobs:
         Path(out).unlink(missing_ok=True)       # a retry never reads the output of the failed attempt
         try:
             started.append(subprocess.Popen(cmd, env=dict(env), stdout=subprocess.PIPE, stderr=subprocess.PIPE,
-                                            text=True))
+                                            text=True, encoding="utf-8", errors="replace"))
         except (OSError, MemoryError) as exc:  # Windows cannot even start it (WinError 1455: the paging file)
             started.append(exc)
     outcomes = []
@@ -1424,7 +1738,8 @@ def _run_jobs(jobs: Sequence[Tuple[str, str, Path, List[str]]], env: Mapping[str
             outcomes.append({"data": None, "text": text, "machine": is_infrastructure_exception(proc)})
             continue
         try:
-            stdout, stderr = proc.communicate(timeout=timeout)
+            # at least a second: a job that ended before the deadline still has its output pipes read to the end
+            stdout, stderr = proc.communicate(timeout=max(deadline - time.monotonic(), 1.0))
         except subprocess.TimeoutExpired:
             proc.kill()
             proc.communicate()
@@ -1478,7 +1793,10 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
       never served (:func:`servable`).
     * With the cache on, a census that must be computed is computed under a lock file of its key in the cache folder
       (:class:`_CensusLock`): another process that needs the same key (a screen's other shard) waits for it and then
-      reads the cache, so one census per key runs at a time. ``waited_for_lock`` is True on the waiter's result."""
+      reads the cache, so one census per key runs at a time. ``waited_for_lock`` is True on the waiter's result. The
+      wait is bounded (NT-402): a holder's census ends within its two attempts of ``timeout`` and the retry wait, so
+      its lock goes stale only after that; a waiter that has waited as long on its own clock computes without the
+      lock (``lock_wait_expired``)."""
     if os.environ.get(CENSUS_ENV, "").lower() == "skip":
         return {"status": "skipped", "reason": f"{CENSUS_ENV}=skip", "findings": [], "fields": {}, "cached": False,
                 "wall_seconds": 0.0}
@@ -1494,12 +1812,16 @@ def run_census(cfg: Config, *, fields: Optional[Sequence[str]] = None, use_cache
     if knobs_entry is not None and (mkey is None or maths_entry is not None):
         return _run_census(cfg, **kw)                       # all cached: no lock
     lock_key = key if knobs_entry is None else mkey
+    # a holder's census ends within two attempts of `timeout` each (_run_jobs: one deadline per attempt) and the
+    # retry wait; the 120 s cover the process starts and the cache writes
     stale_after = 2 * float(timeout) + _retry_wait() + 120.0
     with _CensusLock(cache / f"{lock_key}.lock", stale_after) as lock:
         res = _run_census(cfg, **kw)                        # it reads the cache again: the holder may have filled it
     if lock.waited:
         res["waited_for_lock"] = True
         res["wall_seconds"] = round(time.perf_counter() - t0, 3)
+    if lock.expired:     # NT-402: waited stale_after on a holder that still ran, then computed without the lock
+        res["lock_wait_expired"] = True
     return res
 
 
@@ -1539,9 +1861,14 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
                 f"measurement is spec {pm.SPEC} (training/preflight_maths.py SPEC), so its numbers do not apply")
         else:
             run_maths = True
-    k = workers or _workers()
     retried = False
+    side: Optional[Dict[str, Any]] = None
     if knobs_entry is None or run_maths:
+        # NT-440: how many subprocesses run side by side, by the free commit charge unless the shards were set by hand
+        maths_names = ["terms units gradient", "overfit"] if run_maths else []
+        asked = f"the caller asked for {workers} knob shard(s)" if workers else _workers_asked()
+        side = side_by_side_plan(workers or _workers(), maths_names, knobs_entry is None, asked)
+        k = max(1, side["knob_shards"])
         with tempfile.TemporaryDirectory(prefix="nt_preflight_") as tmp:
             cfg_path = Path(tmp) / "config.json"
             cfg_path.write_text(json.dumps(cfg.to_dict(), default=str), encoding="utf-8")
@@ -1566,7 +1893,12 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
                     cmd = [sys.executable, "-m", "neural_trade.training.preflight", "--census-json", str(cfg_path),
                            str(out), "--shard", str(i), str(k)] + (["--fields", *fields] if fields else [])
                     jobs.append((f"knob census shard {i + 1} of {k}", "(census)", out, cmd))
-            outcomes = _run_jobs(jobs, env, timeout)
+            sizes = [MATHS_COMMIT_GB[n] for n in maths_names] + [_shard_commit_gb(k)] * (len(jobs) - len(maths_names))
+            waves = side["waves"]
+            if waves is not None:      # the record names the subprocesses of each wave
+                side["waves"] = [[jobs[i][0] for i in wave] for wave in waves]
+                logger.warning("preflight: %s", side["reason"])
+            outcomes = _run_planned(jobs, env, timeout, waves)
             # NT-365: a job the machine failed runs once more, after a short wait; the others keep their result
             again = [j for j, o in zip(jobs, outcomes) if o["machine"]]
             retried = bool(again)
@@ -1575,7 +1907,8 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
                 logger.warning("preflight: %d census subprocess(es) failed for the machine (memory), not the config; "
                                "retrying once in %g s: %s", len(again), wait, "; ".join(j[0] for j in again))
                 time.sleep(wait)
-                redo = dict(zip((j[0] for j in again), _run_jobs(again, env, timeout)))
+                again_waves, side["retry"] = _retry_waves([s for j, s in zip(jobs, sizes) if j in again], asked)
+                redo = dict(zip((j[0] for j in again), _run_planned(again, env, timeout, again_waves)))
                 outcomes = [redo.get(j[0], o) for j, o in zip(jobs, outcomes)]
             maths_parts = [o["data"] for j, o in zip(jobs, outcomes) if o["data"] is not None and j[1] != "(census)"]
             parts = [o["data"] for j, o in zip(jobs, outcomes) if o["data"] is not None and j[1] == "(census)"]
@@ -1617,7 +1950,7 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
                     + "preflight subprocess failed: " + " | ".join(f"{lb}: {tx}" for lb, _w, tx, _m in failures),
                     "findings": findings, "retried": retried, "kept_findings": len(kept),
                     "fields": {}, "cached": False, "key": key, "exact_key": xkey, "maths_key": mkey,
-                    "wall_seconds": round(time.perf_counter() - t0, 3)}
+                    "side_by_side": side, "wall_seconds": round(time.perf_counter() - t0, 3)}
         if knobs_entry is None:
             knobs_entry = dict(parts[0])
             knobs_entry["fields"] = {n: row for part in parts for n, row in part["fields"].items()}
@@ -1662,6 +1995,8 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
         res["shared_from"] = shared
     if retried:     # NT-365: a subprocess failed for the machine and passed on its retry
         res["retried"] = True
+    if side is not None:    # NT-440: how many of its subprocesses ran side by side, and why
+        res["side_by_side"] = side
     return res
 
 

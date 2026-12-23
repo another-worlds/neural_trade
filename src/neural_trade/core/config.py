@@ -870,7 +870,7 @@ class Config:
 
     # ------------------------------------------------------------------ stability
     GRAD_CLIP_NORM: float = _f(20.0, "stability", "global-norm clip, per optimizer group", unit="dimensionless",
-                               ge=0.0)
+                               ge=0.0, knob=True)
     SEEDED_STOCHASTIC_LAYERS: bool = _f(
         False, "stability",
         "dropout (models/gru_attention.py) and VacuumSaturationNoise draw from a resettable "

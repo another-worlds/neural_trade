@@ -1,0 +1,79 @@
+run 51217256274 branch nt-380 head 0e27d318c2: failure
+  lint: success (0.3 min)
+  unit (shard 2): success (6.9 min)
+  unit (shard 1): success (13.9 min)
+  unit (shard 5): success (8.9 min)
+  unit (shard 3): success (16.7 min)
+  cli-smoke: success (3.7 min)
+  unit (shard 4): failure (9.0 min)
+    [notice] seconds per test file (shard 4/5) | 159.2 tests/test_preflight_maths.py
+139.2 tests/test_preflight.py
+98.6 tests/test_model_variants.py
+95.8 tests/test_control_panel.py
+66.4 tests/test_preflight_census_stages.py
+63.1 tests/test_train_smoke.py
+40.0 tests/test_monitor_mode.py
+38.0 tests/test_calib_zero_weights.py
+36.1 tests/test_calib_gradient_mode.py
+28.3 tests/test_rescore.py
+20.2 tests/test_bench_window_free.py
+20.0 tests/test_viz_confidence.py
+11.5 tests/test_calibration_pass.py
+10.9 tests/test_viz_direction.py
+9.8 tests/test_direction_signal.py
+8.7 tests/registries/test_models.py
+7.4 tests/test_frozen_twin.py
+7.4 tests/desk/test_db.py
+6.0 tests/test_live_panel_repair.py
+4.9 tests/desk/test_online_kernels.py
+3.6 tests/test_indicator_families.py
+3.6 tests/desk/test_lab_datasets.py
+3.6 tests/test_notebook_tooling.py
+3.4 tests/test_viz_noise_bands.py
+3.3 tests/test_screen_masked_and_outputs.py
+2.5 tests/test_direction_signal_surfaces.py
+2.2 tests/test_backtest.py
+0.8 tests/registries/test_visualizations.py
+0.8 tests/test_step_bookkeeping.py
+0.5 tests/desk/test_sim_broker.py
+0.5 tests/test_training_wiring.py
+0.4 tests/test_config_metadata.py
+0.1 tests/test_golden_run.py
+0.1 tests/registries/test_data_registries.py
+0.0 tests/test_lr_band_identity.py
+0.0 tests/desk/test_bus.py
+0.0 tests/desk/test_config.py
+0.0 tests/test_nt323_resume_identity.py
+0.0 tests/test_probe_neutral_nt373.py
+# total 897.2 s over 39 files, 755 tests
+    [notice] slowest tests (shard 4/5) |    37.89 s  tests/test_model_variants.py::test_variant_trains_one_cpu_epoch_and_serves_through_predictor[gru_small]
+   34.91 s  tests/test_model_variants.py::test_variant_trains_one_cpu_epoch_and_serves_through_predictor[linear_indicators]
+   26.35 s  tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[20.0-60]
+   24.30 s  tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[None-48]
+   20.85 s  tests/test_preflight_maths.py::test_the_first_training_step_uses_the_weights_the_census_judges
+   20.34 s  tests/test_preflight_maths.py::test_vol_is_checked_at_the_weight_it_trains_with
+   19.12 s  tests/test_preflight_maths.py::test_four_horizons_pass_and_a_defect_at_four_horizons_still_fails
+   16.05 s  tests/test_preflight.py::test_every_knob_that_moves_the_loss_or_a_gradient_has_its_read_recorded
+   15.65 s  tests/test_control_panel.py::test_the_board_puts_several_sweeps_on_one_board
+   14.24 s  tests/test_preflight_maths.py::test_every_active_loss_term_is_at_its_expectation_and_the_table_names_each
+   13.96 s  tests/test_calib_gradient_mode.py::test_gradient_mode_cost_is_reported
+   12.63 s  tests/test_preflight_maths.py::test_every_component_is_dimensionless_on_a_healthy_config
+   11.85 s  tests/test_control_panel.py::test_the_comparison_view_is_built_with_the_top_two_rows_and_a_compare_button
+   10.35 s  tests/test_model_variants.py::test_direction_deep_zero_init_starts_the_head_at_the_skip_logit_and_defaults_on
+   10.06 s  tests/test_preflight.py::test_the_census_runs_in_subprocesses_and_merges_their_shards
+    9.85 s  tests/test_rescore.py::test_only_finished_runs_of_the_specs_cells_are_used_and_the_newest_run_of_a_cell_wins
+    9.69 s  tests/test_direction_signal.py::test_no_signal_on_every_horizon_keeps_the_p_up_strategies_flat
+    9.58 s  tests/test_control_panel.py::test_executing_the_notebook_on_a_store_with_a_sweep_shows_it_and_still_launches_nothing
+    9.53 s  tests/test_control_panel.py::test_comparing_two_rows_draws_every_metric_per_horizon_with_both_spreads
+    9.34 s  tests/test_model_variants.py::test_gru_attention_gru_small_linear_indicators_all_registered_with_ten_heads
+    8.96 s  tests/test_calib_gradient_mode.py::test_gradient_mode_end_to_end_records_weights_and_gradient_shares
+    8.75 s  tests/test_preflight_census_stages.py::test_a_weight_at_1e_6_shows_its_effect_when_moved_further[LAMBDA_NLL_OUTER]
+    8.56 s  tests/test_preflight_census_stages.py::test_a_weight_at_1e_6_shows_its_effect_when_moved_further[LAMBDA_VAR]
+    8.45 s  tests/test_preflight_census_stages.py::test_a_reference_scale_weight_that_shows_only_in_the_gradients_is_observed_there
+    8.39 s  tests/test_control_panel.py::test_the_board_refreshes_while_the_run_index_changes_without_blocking_the_caller
+    [failure] failed: tests/test_preflight_census_stages.py::test_a_weight_at_1e_6_shows_its_effect_when_moved_further[LAMBDA_NLL_OUTER] | tests/test_preflight_census_stages.py::test_a_weight_at_1e_6_shows_its_effect_when_moved_further[LAMBDA_NLL_OUTER] - KeyError: 'escalated_to'
+    [failure] failed: tests/test_preflight_census_stages.py::test_a_weight_at_1e_6_shows_its_effect_when_moved_further[LAMBDA_VAR] | tests/test_preflight_census_stages.py::test_a_weight_at_1e_6_shows_its_effect_when_moved_further[LAMBDA_VAR] - KeyError: 'escalated_to'
+    [failure]  | Process completed with exit code 1.
+  coverage: skipped (0.0 min)
+
+exit 1
