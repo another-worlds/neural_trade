@@ -741,7 +741,8 @@ def strategy_comparison_figure(results: Dict[str, object], bars=None, *, height:
             continue
         r = results[n]
         nt = r.summary["n_trades"]
-        lab = f"{labels[n]} · {nt} trade{'s' if nt != 1 else ''}<br>net {_pct(v, 1)} · gross {_pct(g, 1)}"
+        unit = "rebalance" if getattr(r, "mode", "discrete") == "exposure" else "trade"   # NT-468: no round trips
+        lab = f"{labels[n]} · {nt} {unit}{'s' if nt != 1 else ''}<br>net {_pct(v, 1)} · gross {_pct(g, 1)}"
         null = (nulls or {}).get(n) if nulls is not None else r.baselines.get("random_same_freq")
         null = _usable_null(r, null)
         if null is not None:
@@ -762,7 +763,7 @@ def strategy_comparison_figure(results: Dict[str, object], bars=None, *, height:
                                if "percentile_gross_return" in null else ""))
         ticktext.append(lab)
         g_x.append(g), n_x.append(v), cols.append(style[n][0])
-        hov.append(f"{labels[n]}: {nt} trades, costs {r.summary.get('costs_paid', 0):,.0f} {L.quote()}")
+        hov.append(f"{labels[n]}: {nt} {unit}s, costs {r.summary.get('costs_paid', 0):,.0f} {L.quote()}")
     # the values are in the row labels (text on the bars would sit on the random-null markers)
     fig.add_trace(go.Bar(y=ypos + 0.2, x=g_x, width=0.36, orientation="h", name="before costs", showlegend=False,
                          marker=dict(color=[T.rgba(c, 0.15) for c in cols], line=dict(color=cols, width=1.5)),

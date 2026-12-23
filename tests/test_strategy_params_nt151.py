@@ -24,7 +24,7 @@ import yaml
 
 from neural_trade.core.exceptions import InvalidConfigurationError
 from neural_trade.evaluation.frame import HORIZONS, PredictionFrame
-from neural_trade.strategy import BacktestConfig, Bars, SignalFrame, Strategies, build_strategy, run_backtest
+from neural_trade.strategy import BacktestConfig, Bars, SignalFrame, Strategies, build_strategy
 from neural_trade.strategy.params import (backtest_params, build_backtest_config, check_strategy_params, load_params,
                                           resolve_strategy)
 from neural_trade.strategy.strategies import EnhancedMultiHorizonStrategy, fitted_params

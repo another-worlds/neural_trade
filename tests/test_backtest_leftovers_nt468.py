@@ -237,3 +237,16 @@ def test_a_baselines_own_random_null_is_not_drawn(discrete_run):
     (model_tick,) = [t for t in ticks if t.startswith("enhanced_multi_horizon")]
     assert "of random" not in bh_tick and "beats" in model_tick
     assert not [t for t in diamonds[0].text if t.startswith("buy_and_hold")]
+
+
+def test_the_comparison_row_of_an_exposure_strategy_counts_rebalances(exposure_run, discrete_run):
+    from neural_trade.visualization.trade_analytics import strategy_comparison_figure
+
+    vt, _, _ = exposure_run
+    res, bars, _ = discrete_run
+    fig = strategy_comparison_figure({"vol_target": vt, "enhanced_multi_horizon": res}, None)
+    ticks = list(fig.layout.yaxis2.ticktext)
+    (vt_tick,) = [t for t in ticks if t.startswith("vol_target")]
+    (model_tick,) = [t for t in ticks if t.startswith("enhanced_multi_horizon")]
+    assert f"{vt.summary['n_trades']} rebalances" in vt_tick and "trade" not in vt_tick
+    assert f"{res.summary['n_trades']} trades" in model_tick
