@@ -70,12 +70,13 @@ def drive(sampler, epochs):
     norm of ``nan`` is a non-finite update (the model's guard zeroes its gradients: no group is counted)."""
     model = types.SimpleNamespace(
         _step_means={"grad_global_norm": types.SimpleNamespace(total=_Num(), count=_Num())},
-        _grad_health={f"grad_clip_steps_{g}": _Counter() for g in ("main", "indicator")})
+        _grad_health={f"grad_clip_steps_{g}": _Counter() for g in ("main", "indicator")},
+        nonfinite_grad_steps=_Counter())   # the model's Keras Sum, zeroed by Keras at each epoch's begin
     sampler.model = model
     sampler.set_params({"epochs": len(epochs), "steps": max(len(e) for e in epochs)})
     hist = {"loss": [], "grad_clip_steps_main": [], "grad_clip_steps_indicator": [], "nonfinite_grad_steps": []}
     for e, updates in enumerate(epochs):
-        for c in model._grad_health.values():
+        for c in [*model._grad_health.values(), model.nonfinite_grad_steps]:
             c.v = 0.0
         mean = model._step_means["grad_global_norm"]
         mean.total.v = mean.count.v = 0.0
@@ -85,6 +86,7 @@ def drive(sampler, epochs):
             sampler.on_train_batch_begin(k)
             finite = norm == norm
             nonfinite += int(not finite)
+            model.nonfinite_grad_steps.v += float(not finite)
             model._grad_health["grad_clip_steps_main"].v += float(bool(main) and finite)
             model._grad_health["grad_clip_steps_indicator"].v += float(bool(ind) and finite)
             mean.total.v += norm
@@ -117,7 +119,8 @@ def verdict_new(epochs):
     larger = health.get("clipped_share_larger_group")
     return (f"{word}; larger group {larger if larger is None else round(larger, 4)} (main "
             f"{health.get('clipped_share_main')}, indicator {health.get('clipped_share_indicator')}, "
-            f"{health.get('clip_judged_updates')} judged updates, skip {new.DEFAULT_CLIP_SKIP_UPDATES} updates)"
+            f"{health.get('clip_judged_updates')} judged updates of which {health.get('clip_judged_nonfinite_updates')} "
+            f"non-finite, skip {new.DEFAULT_CLIP_SKIP_UPDATES} updates)"
             + (f"; {reasons[0]}" if reasons else "") + (f"; {notes[0]}" if notes else ""))
 
 

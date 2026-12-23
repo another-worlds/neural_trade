@@ -68,10 +68,13 @@ two groups' shares of the judged updates, and fails a trial when it is above ``m
 per epoch, so the share of updates on which EITHER group was scaled down (their union) is not known: the larger share is
 a lower bound of it, and ``health.clip_rule`` says so. The judged updates are every update after the first
 ``rules.clip_skip_updates`` (default :data:`DEFAULT_CLIP_SKIP_UPDATES`; an explicit ``rules.clip_skip_epochs`` skips
-whole epochs instead), a non-finite update included (it is an update; its guarded gradients are zero, so it is never
-counted clipped). A trial with no judged update, or whose counters cannot be read, is not judged on this rule: its share
-is ``null``, its row's ``notes`` and ``unjudged_rules`` say so, and :class:`ScreenReport` counts it apart from the
-passed trials. Before NT-444 the rule judged the joint norm of both groups at or above the clip, which nothing clips; the
+whole epochs instead). The shares are of the finite judged updates: the judged updates minus the judged non-finite ones
+(the history's ``nonfinite_grad_steps``; the lead's ruling of 2026-12-23). A non-finite update has no norm to compare
+with the clip (the guard zeroes its gradients, so the model never counts it clipped), and ``max_nonfinite_grad_steps``
+already judges it; counted as "not clipped" it would let the worst trial pass this rule. The row keeps both numbers
+(``health.clip_judged_updates``, ``health.clip_judged_nonfinite_updates``). A trial with no finite judged update, or
+whose counters cannot be read, is not judged on this rule: its share is ``null``, its row's ``notes`` and
+``unjudged_rules`` say so, and :class:`ScreenReport` counts it apart from the passed trials. Before NT-444 the rule judged the joint norm of both groups at or above the clip, which nothing clips; the
 joint norm stays in the row as telemetry (``joint_grad_norm_*``), and :func:`clip_fields` reads a stored row of either
 kind under one set of names.
 
@@ -158,8 +161,13 @@ DEFAULT_CLIP_SKIP_UPDATES = 6
 #: NT-444: the gradient groups ``CustomTrainModel`` clips separately and counts (``grad_clip_steps_<group>``)
 CLIP_GROUPS = ("main", "indicator")
 #: NT-444: what the clip rule judges, in words, written into every new row's ``health.clip_rule``
-CLIP_SHARE_BOUND = ("the larger of the two groups' shares of the judged updates whose pre-clip norm was above "
-                    "GRAD_CLIP_NORM: a lower bound of the share of judged updates on which either group was scaled down")
+CLIP_SHARE_BOUND = ("the larger of the two groups' shares of the finite judged updates whose pre-clip norm was above "
+                    "GRAD_CLIP_NORM: a lower bound of the share of finite judged updates on which either group was "
+                    "scaled down")
+#: NT-444 (the lead's ruling of 2026-12-23): the clip rule's denominator, in words, written beside the statement
+CLIP_SHARE_DENOMINATOR = ("the finite judged updates: the judged updates (clip_judged_updates) minus the judged "
+                          "non-finite ones (clip_judged_nonfinite_updates, from nonfinite_grad_steps); a non-finite "
+                          "update has no norm to compare with the clip, and max_nonfinite_grad_steps judges it")
 #: NT-444: the names a row's joint-norm telemetry had before NT-444 (the old ``clipped_share`` was the rule's value,
 #: with ``>=``) and has since. :func:`clip_fields` reads a stored row under the new names.
 JOINT_NORM_RENAMES = {"clipped_share": "joint_grad_norm_above_clip_share",
@@ -682,8 +690,10 @@ class _GradNormSampler(tf.keras.callbacks.Callback):
 
     * **The updates.** Every training update is counted, per epoch (``epoch_updates``, ``epoch_first_update``: the
       global index of each epoch's first update), whether it was logged or not and whether its gradients were finite
-      or not. These counts are the denominator of the clip rule's shares (:func:`_clip_health`): a non-finite update
-      is an update, its guarded gradients are zero and the model never counts it clipped.
+      or not. With the history's per-epoch ``nonfinite_grad_steps`` they give the clip rule's denominator
+      (:func:`_clip_health`): the finite judged updates, the judged updates minus the judged non-finite ones (a
+      non-finite update has no norm to compare with the clip; its guarded gradients are zero and the model never
+      counts it clipped).
     * **The skip.** The clip rule judges the updates after the first ``clip_skip_updates`` (global index >= the skip),
       or, with ``clip_skip_epochs``, every update of the epochs from that one on. Give one of the two; neither judges
       every update. The skipped opening updates carry the pre-training gradient (NT-092: the initial norm is far above
@@ -693,7 +703,9 @@ class _GradNormSampler(tf.keras.callbacks.Callback):
       first judged update falls inside an epoch, the sampler reads both counters once, at that update's
       ``on_train_batch_begin`` (``counters_at_first_judged``): ``_EpochTrainLogs`` zeroes them at each epoch's begin
       and after its last batch, so they then hold exactly the epoch's skipped updates, and the epoch's judged count is
-      its logged total minus this snapshot. When the epoch length is unknown (``params['steps']`` is ``None``),
+      its logged total minus this snapshot. The model's non-finite counter (``nonfinite_grad_steps``, a Keras ``Sum``
+      that Keras zeroes at each epoch's begin) is read at the same moment (``"nonfinite"``), for the same subtraction.
+      When the epoch length is unknown (``params['steps']`` is ``None``),
       ``_EpochTrainLogs`` zeroes them after every batch, the epoch totals hold only each epoch's last update, and
       ``counter_problem`` says so (the rule is then not judged).
     * **The joint norm** (telemetry; not judged since NT-444). ``grad_global_norm`` is the pre-clip norm of both
@@ -787,6 +799,9 @@ class _GradNormSampler(tf.keras.callbacks.Callback):
                 key = f"grad_clip_steps_{group}"
                 if health is not None and key in health:
                     snap[group] = _as_float(health[key].result())
+            nonfinite = getattr(self.model, "nonfinite_grad_steps", None)
+            if nonfinite is not None:
+                snap["nonfinite"] = _as_float(nonfinite.result())
         except Exception as exc:  # never break training; the rule is then not judged
             self.counter_problem = f"the clip counters could not be read at the first judged update: {exc}"
         self.counters_at_first_judged = snap
@@ -821,24 +836,35 @@ class _GradNormSampler(tf.keras.callbacks.Callback):
 
 
 def _clip_health(hist: Mapping[str, Sequence[Any]], sampler: _GradNormSampler) -> Dict[str, Any]:
-    """The clip rule's numbers of one trial (NT-444): each group's share of the judged updates whose pre-clip norm was
-    above ``GRAD_CLIP_NORM`` (the model's own per-epoch counters ``grad_clip_steps_<group>``, every update counted),
-    the larger of the two (what ``max_clipped_share`` judges; a lower bound of the share on which either group was
-    scaled down, which per-epoch counters cannot give), the judged updates (the denominator, non-finite updates
-    included), and ``clip_rule``, which states all this and, when nothing could be judged, why (``not_judged``).
+    """The clip rule's numbers of one trial (NT-444): each group's share of the finite judged updates whose pre-clip
+    norm was above ``GRAD_CLIP_NORM`` (the model's own per-epoch counters ``grad_clip_steps_<group>``, every update
+    counted), the larger of the two (what ``max_clipped_share`` judges; a lower bound of the share on which either
+    group was scaled down, which per-epoch counters cannot give), the judged updates and how many of them were
+    non-finite (``clip_judged_updates``, ``clip_judged_nonfinite_updates``), and ``clip_rule``, which states all this
+    and, when nothing could be judged, why (``not_judged``).
 
-    A judged epoch counts whole; the epoch the first judged update falls in counts its logged total minus the
-    counters the sampler read at that update (:class:`_GradNormSampler`). A group whose counter is not in the history
-    is left out (a model with one group); with neither, or with a counter that is non-finite, missing for an epoch or
-    larger than the epoch's judged updates, the rule is not judged."""
+    The denominator is the finite judged updates (:data:`CLIP_SHARE_DENOMINATOR`; the lead's ruling of 2026-12-23): the
+    judged updates minus the judged non-finite ones, from the history's per-epoch ``nonfinite_grad_steps``. A
+    non-finite update has no norm to compare with the clip (the guard zeroes its gradients, so the model never counts
+    it clipped), and ``max_nonfinite_grad_steps`` judges it; counted as "not clipped" it would let the worst trial pass
+    this rule (a learning rate x100: 11 of 11 finite judged updates clipped, read as 11 of 30).
+
+    A judged epoch counts whole; the epoch the first judged update falls in counts its logged totals minus the
+    counters the sampler read at that update (:class:`_GradNormSampler`), the non-finite counter included. A group
+    whose counter is not in the history is left out (a model with one group). The rule is not judged with neither
+    group; without ``nonfinite_grad_steps``; with a counter that is non-finite, missing for an epoch, negative, or
+    larger than the epoch's judged updates (a clip counter: than its finite judged updates); or with no finite judged
+    update (the non-finite rule fails such a trial)."""
     unit, skip = sampler.skip_unit, sampler.skip_n
     rule: Dict[str, Any] = {"judges": "clipped_share_larger_group", "statement": CLIP_SHARE_BOUND,
+                            "denominator": CLIP_SHARE_DENOMINATOR,
                             "counters": [f"grad_clip_steps_{g}" for g in CLIP_GROUPS],
                             "compare": "pre-clip group norm > GRAD_CLIP_NORM", "clip_norm": sampler.clip_norm,
                             "skip": {"unit": unit, "n": skip}, "updates": sampler.n_updates,
                             "first_judged_update": sampler.first_judged_update, "not_judged": None}
     out: Dict[str, Any] = {"clipped_share_main": None, "clipped_share_indicator": None,
-                           "clipped_share_larger_group": None, "clip_judged_updates": 0, "clip_rule": rule}
+                           "clipped_share_larger_group": None, "clip_judged_updates": 0,
+                           "clip_judged_nonfinite_updates": 0, "clip_rule": rule}
 
     def not_judged(reason: str) -> Dict[str, Any]:
         rule["not_judged"] = reason
@@ -849,9 +875,31 @@ def _clip_health(hist: Mapping[str, Sequence[Any]], sampler: _GradNormSampler) -
         return not_judged(sampler.counter_problem)
     if not groups:
         return not_judged("the training history has no grad_clip_steps_main or grad_clip_steps_indicator")
-    judged_total = 0
-    clipped = {g: 0.0 for g in groups}
+    if "nonfinite_grad_steps" not in hist:
+        return not_judged("the training history has no nonfinite_grad_steps, so the finite judged updates (the "
+                          "denominator) are not known")
     snap = sampler.counters_at_first_judged
+
+    def judged_count(key: str, snap_key: str, epoch: int, skipped_here: int) -> Tuple[Optional[float], Optional[str]]:
+        """An epoch's count in the history's ``key`` over its judged updates, or why it cannot be read."""
+        series = list(hist.get(key) or [])
+        if epoch >= len(series):
+            return None, f"the training history has no {key} for epoch {epoch}"
+        try:
+            count = float(series[epoch])
+        except (TypeError, ValueError):
+            count = float("nan")
+        if not math.isfinite(count):
+            return None, f"{key} of epoch {epoch} is not finite"
+        if skipped_here:   # the epoch the first judged update falls in: minus the counter read at it
+            if not snap or snap.get("epoch") != epoch or snap.get("batch") != skipped_here or snap_key not in snap:
+                return None, (f"the counters at the first judged update (epoch {epoch}, batch {skipped_here}) were "
+                              f"not read ({key})")
+            count -= float(snap[snap_key])
+        return count, None
+
+    judged_total, nonfinite_total = 0, 0.0
+    clipped = {g: 0.0 for g in groups}
     for epoch, (first, n_updates) in enumerate(zip(sampler.epoch_first_update, sampler.epoch_updates)):
         if unit == "epochs":
             skipped_here = n_updates if epoch < skip else 0
@@ -860,33 +908,35 @@ def _clip_health(hist: Mapping[str, Sequence[Any]], sampler: _GradNormSampler) -
         judged_here = n_updates - skipped_here
         if judged_here <= 0:
             continue
+        nonfinite, why = judged_count("nonfinite_grad_steps", "nonfinite", epoch, skipped_here)
+        if why:
+            return not_judged(why)
+        if nonfinite < 0 or nonfinite > judged_here:
+            return not_judged(f"nonfinite_grad_steps counts {nonfinite:g} non-finite updates of the {judged_here} "
+                              f"judged in epoch {epoch}: inconsistent")
+        finite_here = judged_here - nonfinite
         for g in groups:
-            series = list(hist.get(f"grad_clip_steps_{g}") or [])
-            if epoch >= len(series):
-                return not_judged(f"the training history has no grad_clip_steps_{g} for epoch {epoch}")
-            try:
-                count = float(series[epoch])
-            except (TypeError, ValueError):
-                count = float("nan")
-            if not math.isfinite(count):
-                return not_judged(f"grad_clip_steps_{g} of epoch {epoch} is not finite")
-            if skipped_here:   # the epoch the first judged update falls in: minus the counters read at it
-                if not snap or snap.get("epoch") != epoch or snap.get("batch") != skipped_here or g not in snap:
-                    return not_judged(f"the clip counters at the first judged update (epoch {epoch}, batch "
-                                      f"{skipped_here}) were not read")
-                count -= float(snap[g])
-            if count < 0 or count > judged_here:
-                return not_judged(f"grad_clip_steps_{g} counts {count:g} clipped updates of the {judged_here} judged "
-                                  f"in epoch {epoch}: inconsistent")
+            count, why = judged_count(f"grad_clip_steps_{g}", g, epoch, skipped_here)
+            if why:
+                return not_judged(why)
+            if count < 0 or count > finite_here:
+                return not_judged(f"grad_clip_steps_{g} counts {count:g} clipped updates of the {finite_here:g} "
+                                  f"finite judged in epoch {epoch}: inconsistent")
             clipped[g] += count
         judged_total += judged_here
+        nonfinite_total += nonfinite
     if judged_total == 0:
         what = (f"the first {skip} epochs (the trial ran {len(sampler.epoch_updates)})" if unit == "epochs"
                 else f"the first {skip} updates (the trial ran {sampler.n_updates})")
         return not_judged(f"no update after {what}")
     out["clip_judged_updates"] = judged_total
+    out["clip_judged_nonfinite_updates"] = int(round(nonfinite_total))
+    finite_total = judged_total - nonfinite_total
+    if finite_total <= 0:
+        return not_judged(f"none of the {judged_total} judged updates was finite (max_nonfinite_grad_steps judges "
+                          "them)")
     for g in groups:
-        out[f"clipped_share_{g}"] = clipped[g] / judged_total
+        out[f"clipped_share_{g}"] = clipped[g] / finite_total
     out["clipped_share_larger_group"] = max(out[f"clipped_share_{g}"] for g in groups)
     return out
 
@@ -895,7 +945,9 @@ def clip_fields(health: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
     """A row's clip numbers under the names since NT-444, for a stored row of either kind (the screen's name mapping).
 
     A row since NT-444 carries ``health.clip_rule``: its values are read as they are, and the judged share is
-    ``clipped_share_larger_group`` (``basis: "groups"``). A row before NT-444 carries the joint norm's telemetry under
+    ``clipped_share_larger_group`` (``basis: "groups"``); ``clip_judged_nonfinite_updates`` is ``None`` in a row written
+    before the lead's ruling of 2026-12-23 (its shares were of every judged update). A row before NT-444 carries the
+    joint norm's telemetry under
     the old names (:data:`JOINT_NORM_RENAMES`): ``clipped_share`` -> ``joint_grad_norm_above_clip_share``,
     ``grad_global_norm_max`` -> ``joint_grad_norm_max``, ``grad_global_norm_mean`` -> ``joint_grad_norm_mean``; its
     judged share is its old ``clipped_share`` (``basis: "joint"``: the joint norm at or above the clip, as its rule
@@ -904,14 +956,15 @@ def clip_fields(health: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
     h = health or {}
     if "clip_rule" in h:
         out = {k: h.get(k) for k in ("clipped_share_main", "clipped_share_indicator", "clipped_share_larger_group",
-                                     "clip_judged_updates", "joint_grad_norm_above_clip_share", "joint_grad_norm_max",
+                                     "clip_judged_updates", "clip_judged_nonfinite_updates",
+                                     "joint_grad_norm_above_clip_share", "joint_grad_norm_max",
                                      "joint_grad_norm_mean", "joint_grad_norm_steps")}
         rule = h.get("clip_rule") or {}
         out.update(judged_share=h.get("clipped_share_larger_group"), basis="groups",
                    not_judged=rule.get("not_judged") if isinstance(rule, Mapping) else None)
         return out
     out = {"clipped_share_main": None, "clipped_share_indicator": None, "clipped_share_larger_group": None,
-           "clip_judged_updates": None, "joint_grad_norm_steps": None}
+           "clip_judged_updates": None, "clip_judged_nonfinite_updates": None, "joint_grad_norm_steps": None}
     out.update({new: h.get(old) for old, new in JOINT_NORM_RENAMES.items()})
     out.update(judged_share=h.get("clipped_share"), basis="joint", not_judged=None)
     return out
@@ -1724,8 +1777,9 @@ def apply_rules(health: Mapping[str, Any], rules: Mapping[str, Any], *,
     ``notes``. A health of ``{}`` (a trial the preflight stopped before training) has nothing to note.
 
     The clip rule (NT-444) judges :func:`clip_fields`' ``judged_share``: the larger group's clipped share of a row
-    since NT-444, the joint-norm share of a stored row before it (judged as it was). A trial since NT-444 whose share
-    could not be judged (no update after the skip, counters that cannot be read: ``clip_rule.not_judged``) does not
+    since NT-444 (a share of the finite judged updates), the joint-norm share of a stored row before it (judged as it
+    was). A trial since NT-444 whose share could not be judged (no update after the skip, no finite judged update,
+    counters that cannot be read: ``clip_rule.not_judged``) does not
     fail on this rule: ``notes`` gets "clipped share not judged: <why>", and ``unjudged``, when given, the rule's name
     (:func:`run_trial` writes it into the row's ``unjudged_rules``; :class:`ScreenReport` counts such a row apart from
     the passed ones)."""
@@ -1739,10 +1793,13 @@ def apply_rules(health: Mapping[str, Any], rules: Mapping[str, Any], *,
         share, limit = clip["judged_share"], rules["max_clipped_share"]
         if share is not None and share > limit:
             if clip["basis"] == "groups":
+                judged, nonfinite = clip["clip_judged_updates"], clip["clip_judged_nonfinite_updates"]
+                of = (f"{judged} judged updates" if nonfinite is None   # a row before the ruling of 2026-12-23
+                      else f"{judged - nonfinite} finite judged updates ({judged} judged, {nonfinite} non-finite)")
                 reasons.append(f"clipped_share_larger_group {share:.4f} > {limit} (main "
                                f"{_fmt_share(clip['clipped_share_main'])}, indicator "
-                               f"{_fmt_share(clip['clipped_share_indicator'])} of {clip['clip_judged_updates']} judged "
-                               "updates; a lower bound of the share on which either group was scaled down)")
+                               f"{_fmt_share(clip['clipped_share_indicator'])} of {of}; a lower bound of the share on "
+                               "which either group was scaled down)")
             else:   # a stored row before NT-444: its own rule, its own text
                 reasons.append(f"clipped_share {share:.4f} > {limit}")
         elif share is None and clip["basis"] == "groups" and clip["not_judged"]:

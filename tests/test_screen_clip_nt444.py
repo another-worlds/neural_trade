@@ -4,9 +4,10 @@
 own global norm against ``GRAD_CLIP_NORM``, and counts per group the updates whose pre-clip norm was above the clip
 (``grad_clip_steps_main`` / ``grad_clip_steps_indicator``). Before NT-444 the rule judged the joint norm of both groups
 at or above the clip, which nothing clips. These tests pin, without training (a fake training loop that plays Keras and
-``_EpochTrainLogs`` for the sampler), the rule, its denominator, the skip in updates, the "not judged" rows, the names
-of the joint-norm telemetry and the reading of every committed screen row; one eager test runs the model's own
-``_guard_and_clip`` on chosen gradients, and one slow test trains a reused-graph group.
+``_EpochTrainLogs`` for the sampler), the rule, its denominator (the finite judged updates: the lead's ruling of
+2026-12-23), the skip in updates, the "not judged" rows, the names of the joint-norm telemetry and the reading of every
+committed screen row; one eager test runs the model's own ``_guard_and_clip`` on chosen gradients, and one slow test
+trains a reused-graph group.
 """
 from __future__ import annotations
 
@@ -55,11 +56,13 @@ class _Counter:
 
 
 class _FakeModel:
-    """What the sampler reads of a ``CustomTrainModel``: the joint norm's epoch Mean and the two clip counters."""
+    """What the sampler reads of a ``CustomTrainModel``: the joint norm's epoch Mean, the two clip counters and the
+    non-finite counter (a Keras ``Sum``, zeroed by Keras at each epoch's begin)."""
 
     def __init__(self, groups=CLIP_GROUPS):
         self._step_means = {"grad_global_norm": types.SimpleNamespace(total=_Num(), count=_Num())}
         self._grad_health = {f"grad_clip_steps_{g}": _Counter() for g in groups}
+        self.nonfinite_grad_steps = _Counter()
 
 
 class _History:
@@ -69,24 +72,29 @@ class _History:
 
 def drive(epochs, *, clip=CLIP, steps_known=True, groups=CLIP_GROUPS, model=None, **skip):
     """Play a training loop for a sampler: ``epochs`` is a list of epochs, each a list of updates
-    ``(joint_norm, main_above, indicator_above)``. As Keras and ``_EpochTrainLogs`` do: the counters and the joint
-    Mean are zeroed at each epoch's begin, the counters count every update, the history gets each epoch's totals.
+    ``(joint_norm, main_above, indicator_above)``; a joint norm of ``nan`` is a non-finite update, which the model's
+    guard zeroes, so no group counts it and ``nonfinite_grad_steps`` does. As Keras and ``_EpochTrainLogs`` do: the
+    counters and the joint Mean are zeroed at each epoch's begin, the counters count every update, the history gets
+    each epoch's totals.
     The skip is the trials' default (:data:`DEFAULT_CLIP_SKIP_UPDATES` updates) unless one is given. Returns
     ``(sampler, history)``."""
     model = model if model is not None else _FakeModel(groups)
     s = _GradNormSampler(clip, **(skip or {"clip_skip_updates": DEFAULT_CLIP_SKIP_UPDATES}))
     s.model = model
     s.set_params({"epochs": len(epochs), "steps": max((len(e) for e in epochs), default=0) if steps_known else None})
-    hist = {"loss": []}
+    hist = {"loss": [], "nonfinite_grad_steps": []}
     hist.update({f"grad_clip_steps_{g}": [] for g in groups})
+    nonfinite = getattr(model, "nonfinite_grad_steps", None) or _Counter()
     for e, updates in enumerate(epochs):
-        for c in getattr(model, "_grad_health", {}).values():
+        for c in [*getattr(model, "_grad_health", {}).values(), nonfinite]:
             c.v = 0.0
         mean = model._step_means["grad_global_norm"]
         mean.total.v, mean.count.v = 0.0, 0.0
         s.on_epoch_begin(e)
         for k, (norm, main, ind) in enumerate(updates):
             s.on_train_batch_begin(k)
+            assert math.isfinite(norm) or not (main or ind), "the model never counts a non-finite update clipped"
+            nonfinite.v += float(not math.isfinite(norm))
             flags = {"main": main, "indicator": ind}
             for g in groups:
                 counter = getattr(model, "_grad_health", {}).get(f"grad_clip_steps_{g}")
@@ -96,6 +104,7 @@ def drive(epochs, *, clip=CLIP, steps_known=True, groups=CLIP_GROUPS, model=None
             mean.count.v += 1.0
             s.on_train_batch_end(k)
         hist["loss"].append(1.0 / (e + 1))
+        hist["nonfinite_grad_steps"].append(nonfinite.v)
         for g in groups:
             hist[f"grad_clip_steps_{g}"].append(model._grad_health[f"grad_clip_steps_{g}"].v
                                                 if hasattr(model, "_grad_health") else 0.0)
@@ -186,14 +195,69 @@ def test_only_the_groups_the_history_has_are_judged():
 
 
 # ------------------------------------------------------------------ the denominator
-def test_a_non_finite_update_stays_in_the_counters_denominator_and_leaves_the_joint_norms():
-    """The amendment's denominator: a non-finite update is an update (the counters' denominator keeps it; the model
-    never counts it clipped), while the joint-norm telemetry drops it (its norm is no signal)."""
+def test_a_non_finite_update_leaves_the_rules_denominator_and_the_joint_norms():
+    """The lead's ruling of 2026-12-23: the denominator is the finite judged updates. A non-finite update has no norm
+    to compare with the clip (the model never counts it clipped): it leaves the rule's denominator, as it leaves the
+    joint-norm telemetry's. The row keeps the judged updates and how many of them were non-finite."""
     upd = [(10.0, False, False)] * 6 + [(30.0, True, False)] * 3 + [(math.nan, False, False)]
     h = health_of([upd])
-    assert h["clip_judged_updates"] == 4
-    assert h["clipped_share_main"] == pytest.approx(3 / 4)
+    assert (h["clip_judged_updates"], h["clip_judged_nonfinite_updates"]) == (4, 1)
+    assert h["clipped_share_main"] == 1.0 and h["clipped_share_larger_group"] == 1.0
     assert h["joint_grad_norm_steps"] == 3 and h["joint_grad_norm_above_clip_share"] == 1.0
+    assert "finite judged updates" in h["clip_rule"]["statement"]
+    assert h["clip_rule"]["denominator"].startswith("the finite judged updates")
+
+
+def test_a_trial_clipped_on_every_finite_update_has_share_one_whatever_its_non_finite_updates():
+    """The case behind the ruling (``LR`` x100 on example_6h's trial 8): 36 updates in 6 epochs of 6, the first epoch
+    skipped; of the 30 judged updates 19 are non-finite and main is above the clip on the other 11. The share is
+    11 of 11, not 11 of 30, and the trial fails on the clip rule itself, beside the non-finite rule."""
+    epochs = [[(25.0, True, False)] * 4 + [(math.nan, False, False)] * 2]   # skipped: the first 6 updates
+    for n_nonfinite in (4, 4, 4, 4, 3):
+        epochs.append([(math.nan, False, False)] * n_nonfinite + [(25.0, True, False)] * (6 - n_nonfinite))
+    h = health_of(epochs)
+    assert (h["clip_judged_updates"], h["clip_judged_nonfinite_updates"]) == (30, 19)
+    assert h["clipped_share_main"] == 1.0 and h["clipped_share_indicator"] == 0.0
+    assert h["clipped_share_larger_group"] == 1.0 and h["nonfinite_grad_steps"] == 21
+    ok, reasons = apply_rules(h, dict(RULES, max_nonfinite_grad_steps=0))
+    assert not ok and reasons == [
+        "nonfinite_grad_steps 21 > 0",
+        "clipped_share_larger_group 1.0000 > 0.5 (main 1.0000, indicator 0.0000 of 11 finite judged updates (30 judged, "
+        "19 non-finite); a lower bound of the share on which either group was scaled down)"]
+
+
+def test_a_trial_whose_judged_updates_are_all_non_finite_is_not_judged_on_this_rule_and_still_fails():
+    """No finite judged update: no share (``null``), the row says why, and the non-finite rule fails the trial, so the
+    report counts it failed, not "not judged"."""
+    h = health_of([[(10.0, False, False)] * 6, [(math.nan, False, False)] * 6])
+    assert h["clipped_share_larger_group"] is None and h["clipped_share_main"] is None
+    assert (h["clip_judged_updates"], h["clip_judged_nonfinite_updates"]) == (6, 6)
+    why = "none of the 6 judged updates was finite (max_nonfinite_grad_steps judges them)"
+    assert h["clip_rule"]["not_judged"] == why
+    notes, unjudged = [], []
+    ok, reasons = apply_rules(h, dict(RULES, max_nonfinite_grad_steps=0), notes=notes, unjudged=unjudged)
+    assert not ok and reasons == ["nonfinite_grad_steps 6 > 0"]
+    assert notes == [f"clipped share not judged: {why}"] and unjudged == ["max_clipped_share"]
+    report = ScreenReport("x", "", 1)
+    report.count({"passed": ok, "reasons": reasons, "unjudged_rules": unjudged})
+    assert (report.passed, report.failed, report.not_judged) == (0, 1, 0)
+
+
+def test_the_non_finite_counter_read_at_the_first_judged_update_is_subtracted():
+    """Three epochs of 4 updates and a skip of 6: the first judged update is epoch 1's third. Epoch 1 has one
+    non-finite update before it (skipped) and one after it (judged): the sampler reads the model's non-finite counter
+    there with the clip counters, so 1 of the 6 judged updates is non-finite, and main's 2 clipped updates are 2 of 5
+    (2 of 4 without the subtraction)."""
+    e0 = [(30.0, True, False)] * 4
+    e1 = [(math.nan, False, False), (30.0, True, False), (30.0, True, False), (math.nan, False, False)]
+    e2 = [(30.0, True, False)] + [(5.0, False, False)] * 3
+    s, hist = drive([e0, e1, e2], clip_skip_updates=6)
+    assert s.counters_at_first_judged == {"epoch": 1, "batch": 2, "update": 6, "main": 1.0, "indicator": 0.0,
+                                          "nonfinite": 1.0}
+    assert hist["nonfinite_grad_steps"] == [0.0, 2.0, 0.0]
+    h = _clip_health(hist, s)
+    assert (h["clip_judged_updates"], h["clip_judged_nonfinite_updates"]) == (6, 1)
+    assert h["clipped_share_main"] == pytest.approx(2 / 5)
 
 
 def test_the_joint_telemetry_counts_above_the_clip_not_at_it():
@@ -211,7 +275,8 @@ def test_the_skip_is_counted_in_updates_and_splits_an_epoch_at_the_first_judged_
     e1 = [(30.0, True, False)] * 2 + [(30.0, True, False)] * 2
     e2 = [(5.0, False, False)] * 4
     s, hist = drive([e0, e1, e2], clip_skip_updates=6)
-    assert s.counters_at_first_judged == {"epoch": 1, "batch": 2, "update": 6, "main": 2.0, "indicator": 0.0}
+    assert s.counters_at_first_judged == {"epoch": 1, "batch": 2, "update": 6, "main": 2.0, "indicator": 0.0,
+                                          "nonfinite": 0.0}
     assert s.first_judged_update == 6
     h = _clip_health(hist, s)
     assert h["clip_judged_updates"] == 6
@@ -279,7 +344,8 @@ def test_a_one_epoch_screen_does_not_pass_a_network_clipped_at_every_update(bars
 def test_counters_that_cannot_be_read_leave_the_rule_unjudged():
     """No counters in the history, an epoch length Keras did not know (``_EpochTrainLogs`` then keeps only each
     epoch's last update), a snapshot that was not read, a counter that is not finite, or one above the epoch's judged
-    updates: never a share."""
+    updates (a clip counter: above its finite judged updates); the same for ``nonfinite_grad_steps``, which gives the
+    denominator, missing, not finite, negative or above the judged updates: never a share."""
     upd = [[(30.0, True, True)] * 10]
     s, hist = drive(upd)
     for g in CLIP_GROUPS:
@@ -298,6 +364,30 @@ def test_counters_that_cannot_be_read_leave_the_rule_unjudged():
     hist["grad_clip_steps_main"] = [11.0]     # 11 - the 6 read at the first judged update > its 4 judged updates
     h = _clip_health(hist, s)
     assert "inconsistent" in h["clip_rule"]["not_judged"] and h["clipped_share_larger_group"] is None
+    # the non-finite counter, which gives the denominator
+    s, hist = drive(upd)
+    del hist["nonfinite_grad_steps"]
+    assert _clip_health(hist, s)["clip_rule"]["not_judged"] == (
+        "the training history has no nonfinite_grad_steps, so the finite judged updates (the denominator) are not "
+        "known")
+    for series, why in (([], "the training history has no nonfinite_grad_steps for epoch 0"),
+                        ([math.nan], "nonfinite_grad_steps of epoch 0 is not finite"),
+                        ([-1.0], "nonfinite_grad_steps counts -1 non-finite updates of the 4 judged in epoch 0: "
+                                 "inconsistent"),
+                        ([5.0], "nonfinite_grad_steps counts 5 non-finite updates of the 4 judged in epoch 0: "
+                                "inconsistent")):
+        hist["nonfinite_grad_steps"] = series
+        h = _clip_health(hist, s)
+        assert h["clip_rule"]["not_judged"] == why and h["clipped_share_larger_group"] is None
+    hist["nonfinite_grad_steps"] = [2.0]      # 2 of the 4 judged non-finite; main's 10 - the 6 read = 4 > 2 finite
+    h = _clip_health(hist, s)
+    assert h["clip_rule"]["not_judged"] == ("grad_clip_steps_main counts 4 clipped updates of the 2 finite judged in "
+                                            "epoch 0: inconsistent")
+    model = _FakeModel()
+    del model.nonfinite_grad_steps    # not on the model: the snapshot cannot read it
+    s, hist = drive(upd, model=model)
+    assert _clip_health(hist, s)["clip_rule"]["not_judged"] == (
+        "the counters at the first judged update (epoch 0, batch 6) were not read (nonfinite_grad_steps)")
 
 
 def test_the_spec_takes_one_unit_of_skip(bars_csv):

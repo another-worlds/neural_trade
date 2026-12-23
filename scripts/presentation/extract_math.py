@@ -52,6 +52,12 @@ def runs() -> list:
 
 
 def screens() -> list:
+    # NT-444: a row's clip numbers through the screen's own name mapping, so a row of either kind reads the same way:
+    # "clipped" is the share the clip rule judged (the joint norm's for a row before NT-444, the larger group's since),
+    # gmean and gmax the joint norm's telemetry (``grad_global_norm_*`` before NT-444, ``joint_grad_norm_*`` since).
+    # Imported here, not at the top: it imports TensorFlow, which the run curves above do not need.
+    from neural_trade.experiments.screen import clip_fields
+
     rows = []
     for d in sorted(glob.glob(str(REPO / "runs/screens/l1_*"))):
         block = Path(d).name.replace("l1_", "")
@@ -61,13 +67,14 @@ def screens() -> list:
                     continue
                 o = json.loads(line)
                 h = o.get("health") or {}
+                clip = clip_fields(h)
                 shares = h.get("loss_term_shares") or {}
                 top = max(shares, key=shares.get) if shares else None
                 cd = o.get("config_diff") or {}
                 rows.append({"block": block, "passed": bool(o.get("passed")), "seed": o.get("seed"),
                              "reason": (str((o.get("reasons") or [""])[0]).split(" ")[0] or None),
-                             "clipped": num(h.get("clipped_share")), "gmean": num(h.get("grad_global_norm_mean")),
-                             "gmax": num(h.get("grad_global_norm_max")), "nonfinite": h.get("nonfinite_grad_steps"),
+                             "clipped": num(clip["judged_share"]), "gmean": num(clip["joint_grad_norm_mean"]),
+                             "gmax": num(clip["joint_grad_norm_max"]), "nonfinite": h.get("nonfinite_grad_steps"),
                              "drop": num(h.get("train_loss_drop")), "top_term": top,
                              "top_share": num(shares.get(top)) if top else None,
                              "knobs": {k: (cd[k] if isinstance(cd.get(k), str) else num(cd.get(k))) for k in KNOBS if k in cd}})

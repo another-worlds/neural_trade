@@ -1313,15 +1313,20 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   against `GRAD_CLIP_NORM`, and counts per group the updates whose pre-clip norm was **above** the
   clip (`grad_clip_steps_main` / `grad_clip_steps_indicator`, every update, logged or not; at
   equality `tf.clip_by_global_norm` changes nothing, so the sampler's joint telemetry uses `>` too).
-  The row's `clipped_share_main` and `clipped_share_indicator` are each group's share of the judged
-  updates; the rule judges `clipped_share_larger_group`, the larger of the two, and fails a trial
-  whose share is above `max_clipped_share` (a share equal to it passes). The counters are per
-  epoch, so the share of updates on which EITHER group was scaled down is not known: the larger
-  share is a **lower bound** of it, and the row's `clip_rule` says so (with the counters, the
-  comparison, the clip norm, the skip, the trial's updates, the first judged update and, when
-  nothing could be judged, why). `clip_judged_updates` is the denominator: every update after the
-  skip, a non-finite one included (an update whose guarded gradients are zero, never counted
-  clipped); the joint telemetry instead drops a non-finite norm from its own denominator.
+  The row's `clipped_share_main` and `clipped_share_indicator` are each group's share of the
+  **finite judged updates**; the rule judges `clipped_share_larger_group`, the larger of the two,
+  and fails a trial whose share is above `max_clipped_share` (a share equal to it passes). The
+  counters are per epoch, so the share of updates on which EITHER group was scaled down is not
+  known: the larger share is a **lower bound** of it, and the row's `clip_rule` says so (with the
+  counters, the denominator, the comparison, the clip norm, the skip, the trial's updates, the
+  first judged update and, when nothing could be judged, why). The denominator is the finite judged
+  updates (the lead's ruling of 2026-12-23): `clip_judged_updates`, every update after the skip,
+  minus `clip_judged_nonfinite_updates`, the judged ones the history's `nonfinite_grad_steps`
+  counts. A non-finite update has no norm to compare with the clip (the guard zeroes its
+  gradients, so the model never counts it clipped), and `max_nonfinite_grad_steps` judges it;
+  counted as "not clipped" it let the worst trial pass this rule (`LR` x100 on `example_6h`'s
+  trial 8: 11 of 11 finite updates clipped, read as 11 of 30). The row keeps both numbers. The
+  joint telemetry drops a non-finite norm from its own denominator too.
   - **The skip is counted in updates:** `rules.clip_skip_updates`, default 6
     (`DEFAULT_CLIP_SKIP_UPDATES`). Rule, written before the count: the smallest N such that at every
     update after the first N at most half of `example_6h`'s calibrated CPU trials of today's default
@@ -1330,16 +1335,19 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
     (`runs/impl_logs/nt-444/skip_updates.py` and `skip_updates.txt`). When the first judged update
     falls inside an epoch, the sampler reads the two counters once, at that update's
     `on_train_batch_begin` (`_EpochTrainLogs` zeroes them at each epoch's begin and after its last
-    batch, so they then hold exactly the epoch's skipped updates), and that epoch counts its logged
-    total minus them. An explicit `rules.clip_skip_epochs` still skips whole epochs (the campaign_l1
+    batch, so they then hold exactly the epoch's skipped updates), and the model's
+    `nonfinite_grad_steps` (zeroed by Keras at each epoch's begin) with them; that epoch counts its
+    logged totals minus them. An explicit `rules.clip_skip_epochs` still skips whole epochs (the campaign_l1
     specs set it); a spec sets one of the two.
   - **Not judged.** A trial with no update after the skip (a one-epoch screen of 6 updates or fewer),
-    or whose counters cannot be read (not in the history; an unknown epoch length, under which
-    `_EpochTrainLogs` keeps only each epoch's last update; a counter that is not finite or above its
-    epoch's judged updates), gets `clipped_share_larger_group: null`, a note "clipped share not
-    judged: <why>" in `notes`, and `unjudged_rules: ["max_clipped_share"]`. It fails on no rule, and
-    the screen's summary counts it apart from the passed trials ("N not judged"; `passed + failed +
-    not_judged == ran`). Before NT-444 a one-epoch screen judged every update, the opening transient
+    with no finite judged update (`max_nonfinite_grad_steps` fails it), or whose counters cannot be
+    read (not in the history, `nonfinite_grad_steps` included; an unknown epoch length, under which
+    `_EpochTrainLogs` keeps only each epoch's last update; a counter that is not finite, negative, or
+    above its epoch's judged updates, a clip counter above its finite judged updates), gets
+    `clipped_share_larger_group: null`, a note "clipped share not
+    judged: <why>" in `notes`, and `unjudged_rules: ["max_clipped_share"]`. This rule does not fail
+    it; when no other rule does, the screen's summary counts it apart from the passed trials ("N not
+    judged"; `passed + failed + not_judged == ran`). Before NT-444 a one-epoch screen judged every update, the opening transient
     included (the old default skip of 1 epoch was clamped to `EPOCHS - 1`). A one-epoch screen whose
     epoch has more than 6 updates is judged on the updates after them, so a network clipped at every
     update still fails.

@@ -8,6 +8,10 @@ night's gate, ``--needs 3``, covers the chain).
 
 Usage (worktree root): PYTHONPATH=<worktree>/src CUDA_VISIBLE_DEVICES=-1 PYTHONIOENCODING=utf-8 \
     $PY runs/impl_logs/nt-444/mutations.py      Output: mutations.txt beside this file.
+
+``--ruling``: only the lines the lead's ruling of 2026-12-23 changed (the clip rule's denominator is the finite judged
+updates), R0 being the code before the ruling (a161e0a9); output ``mutations_ruling.txt``. A mutant there may replace
+several texts at once.
 """
 from __future__ import annotations
 
@@ -23,6 +27,32 @@ TARGET = ROOT / "src" / "neural_trade" / "experiments" / "screen.py"
 TESTS = ["tests/test_screen_clip_nt444.py", "tests/test_screen.py::test_apply_rules_pass_and_fail_with_reasons",
          "tests/test_screen.py::test_grad_norm_sampler_excludes_the_first_clip_skip_epochs_from_the_joint_telemetry"]
 
+RULING = "--ruling" in sys.argv[1:]
+MUTATIONS_RULING = [
+    ("the denominator keeps the non-finite updates",
+     [("    finite_total = judged_total - nonfinite_total\n", "    finite_total = judged_total\n")]),
+    ("the sampler reads 0 for the non-finite counter",
+     [('                snap["nonfinite"] = _as_float(nonfinite.result())',
+       '                snap["nonfinite"] = 0.0')]),
+    ("a missing non-finite counter counts as none",
+     [('    if "nonfinite_grad_steps" not in hist:\n', "    if False:\n"),
+      ('        nonfinite, why = judged_count("nonfinite_grad_steps", "nonfinite", epoch, skipped_here)\n'
+       "        if why:\n            return not_judged(why)\n",
+       '        nonfinite, why = judged_count("nonfinite_grad_steps", "nonfinite", epoch, skipped_here)\n'
+       "        if why:\n            nonfinite = 0.0\n")]),
+    ("no finite judged update gives a share of 0",
+     [("    if finite_total <= 0:\n", "    if False:\n"),
+      ('        out[f"clipped_share_{g}"] = clipped[g] / finite_total\n',
+       '        out[f"clipped_share_{g}"] = clipped[g] / max(finite_total, 1)\n')]),
+    ("the non-finite counter is not checked against the judged updates",
+     [("        if nonfinite < 0 or nonfinite > judged_here:\n", "        if nonfinite < 0:\n")]),
+    ("a negative non-finite count is accepted",
+     [("        if nonfinite < 0 or nonfinite > judged_here:\n", "        if nonfinite > judged_here:\n")]),
+    ("a clip counter is checked against the judged updates, not the finite ones",
+     [("            if count < 0 or count > finite_here:\n", "            if count < 0 or count > judged_here:\n")]),
+    ("the reason counts every judged update as finite",
+     [('else f"{judged - nonfinite} finite judged updates', 'else f"{judged} finite judged updates')]),
+]
 MUTATIONS = [
     ("the rule fails a share AT the limit (>=)",
      "        if share is not None and share > limit:", "        if share is not None and share >= limit:"),
@@ -59,19 +89,29 @@ def sha(data: bytes) -> str:
 
 original = TARGET.read_bytes()
 text = original.decode("utf-8")
-# M0: the code before the change, the branch's base (nt-091's head b25c1e40): the new tests must fail on it
-BEFORE = subprocess.run(["git", "show", "b25c1e40:src/neural_trade/experiments/screen.py"], cwd=ROOT,
+# M0 / R0: the code before the change (nt-091's head b25c1e40) or before the ruling (a161e0a9): the new tests must fail
+BASE_SHA, PREFIX = ("a161e0a9", "R") if RULING else ("b25c1e40", "M")
+BEFORE = subprocess.run(["git", "show", f"{BASE_SHA}:src/neural_trade/experiments/screen.py"], cwd=ROOT,
                         capture_output=True, check=True).stdout.decode("utf-8")
-MUTATIONS.insert(0, ("the code before the change (b25c1e40)", text, BEFORE))
+if RULING:
+    MUTATIONS = MUTATIONS_RULING
+    TESTS = ["tests/test_screen_clip_nt444.py"]
+    MUTATIONS.insert(0, (f"the code before the ruling ({BASE_SHA})", [(text, BEFORE)]))
+else:
+    MUTATIONS.insert(0, (f"the code before the change ({BASE_SHA})", text, BEFORE))
 lines = [f"NT-444 mutations of {TARGET.relative_to(ROOT).as_posix()} (sha256 {sha(original)[:12]}), tests: {TESTS}"]
 killed = 0
 try:
-    for i, (what, old, new) in enumerate(MUTATIONS):
-        n = text.count(old)
-        if n != 1:
-            lines.append(f"M{i} {what}: NOT APPLIED (the text occurs {n} times)")
+    for i, (what, *change) in enumerate(MUTATIONS):
+        pairs = change[0] if len(change) == 1 else [tuple(change)]
+        counts = [text.count(old) for old, _ in pairs]
+        if any(n != 1 for n in counts):
+            lines.append(f"{PREFIX}{i} {what}: NOT APPLIED (the texts occur {counts} times)")
             continue
-        TARGET.write_bytes(text.replace(old, new).encode("utf-8"))
+        mutated = text
+        for old, new in pairs:
+            mutated = mutated.replace(old, new)
+        TARGET.write_bytes(mutated.encode("utf-8"))
         t0 = time.perf_counter()
         proc = subprocess.run([sys.executable, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-n", "0", "-m",
                                "not slow", *TESTS], cwd=ROOT, capture_output=True, text=True, encoding="utf-8",
@@ -80,13 +120,13 @@ try:
         failed = [ln.split(" - ")[0] for ln in proc.stdout.splitlines() if ln.startswith("FAILED ")]
         status = "KILLED" if proc.returncode != 0 else "SURVIVED"
         killed += status == "KILLED"
-        lines.append(f"M{i} {what}: {status} ({time.perf_counter() - t0:.0f} s) {tail[0] if tail else ''}")
+        lines.append(f"{PREFIX}{i} {what}: {status} ({time.perf_counter() - t0:.0f} s) {tail[0] if tail else ''}")
         lines += [f"    {f}" for f in failed[:6]]
         print(lines[-1 - len(failed[:6])], flush=True)
 finally:
     TARGET.write_bytes(original)
     assert sha(TARGET.read_bytes()) == sha(original), "the target was not restored"
-lines.append(f"killed {killed} of {len(MUTATIONS)} (M0 is the code before the change); the target restored "
-             f"(sha256 {sha(TARGET.read_bytes())[:12]})")
-(HERE / "mutations.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+lines.append(f"killed {killed} of {len(MUTATIONS)} ({PREFIX}0 is the code before the "
+             f"{'ruling' if RULING else 'change'}); the target restored (sha256 {sha(TARGET.read_bytes())[:12]})")
+(HERE / ("mutations_ruling.txt" if RULING else "mutations.txt")).write_text("\n".join(lines) + "\n", encoding="utf-8")
 print("\n".join(lines[-1:]))
