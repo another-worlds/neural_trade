@@ -1,0 +1,41 @@
+2026-12-23T03:28:51 state D:\Разобрать\nt\nt_scratch_1223\nt-169\demo_state
+status (0.99 s, exit 1): BUSY commit 60.1 of 82.5 GB (+0.0 reserved), our runs 19.6 GB in 8, GPU cells 0, holders 0, disk free 14.4 GB, waited 0 s: our runs hold 19.6 GB in 8 processes (start below 9); commit 60.1 GB + 0.0 reserved = 60.1 GB (start below 55)
+03:28:52 5 processes ask at once for a 'test' start (--timeout 15 ):
+  demo-test-0: exit 1 after 16.6 s: BUSY commit 58.1 of 82.5 GB (+0.0 reserved), our runs 18.4 GB in 9, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: our runs hold 18.4 GB in 9 processes (start below 9); commit 58.1 GB + 0.0 reserved = 58.1 GB (start below 55)
+  demo-test-1: exit 1 after 16.6 s: BUSY commit 58.1 of 82.5 GB (+0.0 reserved), our runs 18.4 GB in 9, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: our runs hold 18.4 GB in 9 processes (start below 9); commit 58.1 GB + 0.0 reserved = 58.1 GB (start below 55)
+  demo-test-2: exit 1 after 16.6 s: BUSY commit 58.1 of 82.5 GB (+0.0 reserved), our runs 18.4 GB in 9, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: our runs hold 18.4 GB in 9 processes (start below 9); commit 58.1 GB + 0.0 reserved = 58.1 GB (start below 55)
+  demo-test-3: exit 1 after 16.6 s: BUSY commit 58.1 of 82.5 GB (+0.0 reserved), our runs 18.4 GB in 9, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: our runs hold 18.4 GB in 9 processes (start below 9); commit 58.1 GB + 0.0 reserved = 58.1 GB (start below 55)
+  demo-test-4: exit 1 after 16.6 s: BUSY commit 58.1 of 82.5 GB (+0.0 reserved), our runs 18.4 GB in 9, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: our runs hold 18.4 GB in 9 processes (start below 9); commit 58.1 GB + 0.0 reserved = 58.1 GB (start below 55)
+gate.log of the 'test' burst:
+2026-12-23T03:29:11 pid 42200 test demo-test-1: BUSY commit 58.1 of 82.5 GB (+0.0 reserved), our runs 18.4 GB in 9, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: our runs hold 18.4 GB in 9 processes (start below 9); commit 58.1 GB + 0.0 reserved = 58.1 GB (start below 55)
+2026-12-23T03:29:11 pid 49016 test demo-test-2: BUSY commit 58.1 of 82.5 GB (+0.0 reserved), our runs 18.4 GB in 9, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: our runs hold 18.4 GB in 9 processes (start below 9); commit 58.1 GB + 0.0 reserved = 58.1 GB (start below 55)
+2026-12-23T03:29:11 pid 50440 test demo-test-0: BUSY commit 58.1 of 82.5 GB (+0.0 reserved), our runs 18.4 GB in 9, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: our runs hold 18.4 GB in 9 processes (start below 9); commit 58.1 GB + 0.0 reserved = 58.1 GB (start below 55)
+2026-12-23T03:29:11 pid 34116 test demo-test-4: BUSY commit 58.1 of 82.5 GB (+0.0 reserved), our runs 18.4 GB in 9, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: our runs hold 18.4 GB in 9 processes (start below 9); commit 58.1 GB + 0.0 reserved = 58.1 GB (start below 55)
+2026-12-23T03:29:11 pid 22684 test demo-test-3: BUSY commit 58.1 of 82.5 GB (+0.0 reserved), our runs 18.4 GB in 9, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: our runs hold 18.4 GB in 9 processes (start below 9); commit 58.1 GB + 0.0 reserved = 58.1 GB (start below 55)
+
+03:29:11 5 processes ask at once for a 'cell' start (--timeout 15 ):
+  demo-cell-0: exit 1 after 16.6 s: BUSY commit 62.9 of 82.5 GB (+0.0 reserved), our runs 23.2 GB in 10, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: commit 62.9 GB + 0.0 reserved = 62.9 GB (start below 55)
+  demo-cell-1: exit 1 after 16.7 s: BUSY commit 62.9 of 82.5 GB (+0.0 reserved), our runs 23.2 GB in 10, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: commit 62.9 GB + 0.0 reserved = 62.9 GB (start below 55)
+  demo-cell-2: exit 1 after 16.7 s: BUSY commit 62.9 of 82.5 GB (+0.0 reserved), our runs 23.0 GB in 10, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: commit 62.9 GB + 0.0 reserved = 62.9 GB (start below 55)
+  demo-cell-3: exit 1 after 16.9 s: BUSY commit 63.0 of 82.5 GB (+0.0 reserved), our runs 23.9 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: commit 63.0 GB + 0.0 reserved = 63.0 GB (start below 55)
+  demo-cell-4: exit 1 after 16.9 s: BUSY commit 63.0 of 82.5 GB (+0.0 reserved), our runs 23.9 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: commit 63.0 GB + 0.0 reserved = 63.0 GB (start below 55)
+gate.log of the 'cell' burst:
+2026-12-23T03:29:29 pid 48012 cell demo-cell-2: BUSY commit 62.9 of 82.5 GB (+0.0 reserved), our runs 23.0 GB in 10, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: commit 62.9 GB + 0.0 reserved = 62.9 GB (start below 55)
+2026-12-23T03:29:30 pid 41108 cell demo-cell-1: BUSY commit 62.9 of 82.5 GB (+0.0 reserved), our runs 23.2 GB in 10, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: commit 62.9 GB + 0.0 reserved = 62.9 GB (start below 55)
+2026-12-23T03:29:30 pid 21844 cell demo-cell-0: BUSY commit 62.9 of 82.5 GB (+0.0 reserved), our runs 23.2 GB in 10, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: commit 62.9 GB + 0.0 reserved = 62.9 GB (start below 55)
+2026-12-23T03:29:30 pid 18240 cell demo-cell-3: BUSY commit 63.0 of 82.5 GB (+0.0 reserved), our runs 23.9 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: commit 63.0 GB + 0.0 reserved = 63.0 GB (start below 55)
+2026-12-23T03:29:30 pid 57828 cell demo-cell-4: BUSY commit 63.0 of 82.5 GB (+0.0 reserved), our runs 23.9 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: commit 63.0 GB + 0.0 reserved = 63.0 GB (start below 55)
+
+03:29:30 5 processes ask at once for a 'test' start (--timeout 15 --max-commit 95 --ours-max 200 --min-disk 1):
+  demo-test-0: exit 1 after 16.6 s: BUSY commit 64.2 of 82.5 GB (+5.2 reserved), our runs 24.4 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: another run started 16 s ago (spacing 60 s)
+  demo-test-1: exit 1 after 16.6 s: BUSY commit 64.3 of 82.5 GB (+5.2 reserved), our runs 24.4 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: another run started 16 s ago (spacing 60 s)
+  demo-test-2: exit 1 after 16.6 s: BUSY commit 64.2 of 82.5 GB (+5.2 reserved), our runs 24.4 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: another run started 16 s ago (spacing 60 s)
+  demo-test-3: exit 0 after 16.6 s: GO commit 63.0 of 82.5 GB (+0.0 reserved), our runs 23.3 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 0 s
+  demo-test-4: exit 1 after 16.6 s: BUSY commit 64.3 of 82.5 GB (+5.2 reserved), our runs 24.4 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: another run started 16 s ago (spacing 60 s)
+gate.log of the 'relaxed' burst:
+2026-12-23T03:29:33 pid 3456 test demo-test-3: GO commit 63.0 of 82.5 GB (+0.0 reserved), our runs 23.3 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 0 s
+2026-12-23T03:29:48 pid 31948 test demo-test-4: BUSY commit 64.3 of 82.5 GB (+5.2 reserved), our runs 24.4 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: another run started 16 s ago (spacing 60 s)
+2026-12-23T03:29:48 pid 47828 test demo-test-1: BUSY commit 64.3 of 82.5 GB (+5.2 reserved), our runs 24.4 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: another run started 16 s ago (spacing 60 s)
+2026-12-23T03:29:49 pid 55208 test demo-test-2: BUSY commit 64.2 of 82.5 GB (+5.2 reserved), our runs 24.4 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: another run started 16 s ago (spacing 60 s)
+2026-12-23T03:29:49 pid 39940 test demo-test-0: BUSY commit 64.2 of 82.5 GB (+5.2 reserved), our runs 24.4 GB in 11, GPU cells 0, holders 0, disk free 14.4 GB, waited 16 s: another run started 16 s ago (spacing 60 s)
+

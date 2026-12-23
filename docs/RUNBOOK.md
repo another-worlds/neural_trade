@@ -67,8 +67,8 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 | Task | Command | Time |
 |---|---|---|
 | Tests for what changed (tier 1, D-060) | `$PY scripts/test_changed.py --run` (list only without `--run`; `--base <ref>`) | under a minute |
-| Fast suite | `PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8` (the `PYTHONPATH` prefix is needed while the editable install points at the old path) | about 8.5 min at 8 workers on 2026-12-03 (504 s, `nt_qa/night_1203/fast_suite.log`); 3 min 26 s on 2026-10-01 with a smaller suite. Never two full suites at once (D-048) |
 | TF-free tier (NT-131): the tests that need no TensorFlow, with TensorFlow made unimportable | `NT_BLOCK_TF=1 PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not gpu and not slow and not tf" -n 4`. Use it for a change outside the model, training and the preflight (strategies, scoring, calibration, metrics, scripts, docs, CI) when memory is short: no worker loads TensorFlow. It is not a replacement for the fast suite before a merge. A test the `tf` marker missed fails with the section "NT-131 tf marker"; add it with `$PY tests/tf_free.py add-from-log <log>` (it appends to `tests/tf_tests.txt`), or mark it `@pytest.mark.tf`. `tests/tf_free.py` has the rule. The block covers the test processes, not a Python process that a test starts: a test whose subprocess imports TensorFlow passes here and fails only in CI. CI runs the same selection without TensorFlow installed (job `health`) | 2,720 tests on 2026-12-23 (420 of 3,140 deselected). Round 1 (before `tests/tf_tests.txt`): 19 min 27 s at `-n 4` on a machine loaded by a GPU cell and other agents, peak 3.0 GB resident and 14.2 GB committed over the whole process tree (32 processes, subprocesses included), 2026-12-23 (`runs/impl_logs/nt-131/`). CI job `health` (no TensorFlow installed): 3.9 min in run 51215380082, beside unit shards of 7.2-12.9 min, so it does not lengthen the run |
+| Fast suite | `PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8` (the `PYTHONPATH` prefix is needed while the editable install points at the old path) | about 8.5 min at 8 workers on 2026-12-03 (504 s, `nt_qa/night_1203/fast_suite.log`); 3 min 26 s on 2026-10-01 with a smaller suite. Never two full suites at once (D-048; the suite lock in `tests/conftest.py` enforces it, NT-169) |
 | Slow suite (training, CLI and predictor round trips, reproducibility, notebook execution on synthetic bars) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m slow -n 8` | ~4 min serial on an idle machine; 38 min seen when three suites ran at once (2026-10-01) |
 | Stability invariants (NT-036) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m stability` | not measured |
 | Lint | `$PY -m ruff check src tests scripts` (CI lints the same three with ruff 0.6.9, NT-056; locally 0.16.8) | seconds |
@@ -76,6 +76,72 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 | Refactor guard: a small deterministic CPU run (D-023: every module move) | `$PY scripts/golden_run.py record OUT.npz --setup wide` on the base commit, `$PY scripts/golden_run.py verify OUT.npz` after each move (verify reads the record's setup). A refactor verifies against the **wide** setup (NT-312: the timed walk-forward fold, the purge gaps, OHLCV with all 14 families); the committed wide record for the shipped defaults is `tests/fixtures/golden_nt312.npz` (see `tests/fixtures/golden_nt312.md`). The tiny setup (`--setup tiny`, the default of `record`) stays for the older records | wide: 168-416 s on 2026-12-04 (CPU, the machine loaded by other sessions); tiny: about 4 min 17 s the same night. Older tiny records: `tests/fixtures/golden_nt323.npz` (NT-323; pre-D-073 records need `--set` of the six old values, see `tests/fixtures/golden_nt323.md`) |
 | Scoring golden record (NT-128): the scorer without training or TensorFlow | `$PY scripts/golden_run.py verify tests/fixtures/golden_scoring.npz` (the record says its tier); after an intended change of a scoring number, re-record with `$PY scripts/golden_run.py record tests/fixtures/golden_scoring.npz --tier scoring` and commit the file. It scores seeded synthetic raw heads on the bundled CSV's real blocks through the calibration pipeline, every registered strategy with its random-entry null, and `evaluate(...).flat()`; verify prints each failing key with its difference. `tests/test_golden_scoring.py` checks it in the fast suite and, under `-m slow`, that four mutants of the scoring code fail it | record 15.6 s, verify 7-15 s, CPU, about 0.15 MB (`tests/fixtures/golden_scoring.npz`, 372 arrays; 2026-12-23) |
 | Regenerate TESTING_DOCUMENTATION.md | `CUDA_VISIBLE_DEVICES=-1 $PY scripts/test_inventory.py` | seconds |
+
+**The machine gate and the suite lock (NT-169, NT-428).** `scripts/machine_gate.py` is the one gate for every run on
+this machine that takes memory. It imports only the standard library and answers in about 0.2 s.
+
+- **Before a targeted test run, a golden run, a census or a CPU script:** run, for example,
+  `$PY scripts/machine_gate.py start --kind test --label "nt-123 tests of the indicator layer"`.
+  - `--kind` is one word: `test` for tests, `golden` for `scripts/golden_run.py`, `census` for a preflight census,
+    `train` for a CPU training or measurement script.
+  - A worktree branched before this script was merged has no `scripts/machine_gate.py`: run the main checkout's copy
+    by its full path, `$PY D:/Разобрать/nt/neural_trade/scripts/machine_gate.py start --kind test ...`. The state
+    directory is the same. A worktree whose `.git` link is broken (moved with the repository) gets `BUSY` naming the
+    link: use the main checkout's copy.
+  - Start only on `GO` (exit 0). One GO is one start, within a minute.
+  - It waits up to 9 minutes (`--timeout`; give the Bash tool `timeout: 600000`). `BUSY` (exit 1) prints the reasons.
+  - `status` (or `--timeout 0`) gives a reading, `FREE` or `BUSY`, and is never a permission. It also lists the
+    holders, the recent starts and who holds the suite lock.
+  - The limits are named constants at the top of the script, each with its reason. Options override them; agents do
+    not pass their own.
+- **A full suite takes the suite lock by itself.** `tests/conftest.py` does it on Windows outside CI for a full run:
+  no test file, node or sub-folder argument and no `-k`, so `-m "not slow"`, `-m slow` and a bare `pytest` all count.
+  - It waits for the lock and prints who holds it (pid, command, since when). It then waits for the machine gate as a
+    full suite (commit under 35 GB, no GPU cell running or waiting), printing the reasons every 30 s and the way out:
+    Ctrl-C, then a targeted run, or the whole suite on GitHub with `[ci]` (D-091).
+  - While it waits it does not block GPU cells; once it has the lock and its GO it does. When a cell and a suite both
+    wait, the cell goes first.
+  - `--markers`, `--fixtures`, `--fixtures-per-test` and `--collect-only` take no lock. A checkout without
+    `scripts/machine_gate.py` takes none and says so in one line.
+  - The lock is an OS file lock. It is freed when the run ends, is interrupted or is killed.
+  - A targeted run, an xdist worker, CI, Linux and a pytest started inside a suite never take it.
+  - `NT_SUITE_LOCK=lock` keeps the lock without the machine gate; `NT_SUITE_LOCK=off` turns both off.
+- **The state** is in one directory for every worktree: `nt-machine/` in the repository's common git directory
+  (`git rev-parse --git-common-dir`), or `$NT_MACHINE_STATE`. It holds `gate.log` (every decision), `starts.jsonl`,
+  `holders/`, `waiters/`, `suite.lock` with `suite.owner.json`, and `ci/` (the CI watcher, below). A holder or a
+  waiter whose process is gone is abandoned: the next reading removes it.
+- **What a GO needs** (the script's docstring has the full list):
+  - no quiet window, and no lock file named in `$NT_GATE_FOREIGN_LOCKS`;
+  - no GO in the last 60 s; and a start of ours counts as a big run (below) from its GO until a run of ours created
+    after it reaches 3 GB, or for 180 s, so a run whose memory shows late does not let a third one in;
+  - fewer than two big runs of ours, and under 13 GB in all our heavy Python processes together. A run is a Python
+    process with its Python descendants, outside the GPU cells and the suite; big is 3 GB or more, and a golden
+    run always is. This is the rule "at most two agents with TensorFlow work at once", measured directly
+    (2026-12-23, 03:33: a 9 GB total counted one test run and three light mutation loops as full, and nothing
+    could start);
+  - the commit charge, plus what recent starts and running cells will still take, stays below the kind's line:
+    55 GB for tests and cells, 62 GB for tests while a cell runs, 35 GB for a suite;
+  - a running `golden_run.py` counts 16 GB from its start, its children included, while its census may run: while
+    it is younger than 7 minutes, has a Python child, or names no `--setup` (a second census follows). After that
+    it counts its own tree plus 1 GB (2026-12-23, 03:22: two golden runs past their census, 3.5 GB each, counted
+    as 32 GB and kept eleven requests waiting). So a second golden run waits
+    before the first one's census exists (2026-12-23, 03:01: two golden runs 14 s apart took 28 GB and C: fell to
+    5.0 GB; the root cause is NT-440). A run that knows its own size says so: `start --needs 16`, or
+    `hold --kind train --needs 16 -- neural-trade scenario run ...`, which reserves the size until the run's process
+    tree holds it;
+  - C: has room for the page file: its free space plus what the page file has grown above its 16 GB at rest (commit
+    limit minus physical memory, minus 16) is at least 12 GB, and 7 GB are free in any case. Free space alone said BUSY
+    for good after the page file grew from 16 to 18.6 GB at 06:41 on 2026-12-23 and stayed. The BUSY line names both
+    numbers; `--min-disk`, `--pagefile-rest` and `--disk-floor` change them. Where physical memory cannot be read
+    (Linux) the rule is 12 GB free;
+  - a reading that fails counts as busy, and so does a holder file that cannot be read (the line names it; remove it
+    once its run is over). A file named in `$NT_GATE_FOREIGN_LOCKS` blocks while its `pid=` process lives, or, without
+    a pid, for an hour after its last change.
+  - The decision runs under an OS lock, so processes that ask at once get one GO between them. The night of
+    2026-12-23 at 02:14 shows why: several test runs started in the same seconds beside a GPU cell that was still
+    growing to 25 GB. The commit charge reached 94.7 GB and C: fell to 0.6 GB.
+- **Another driver's cell lock** in the scratch format of 2026-12-23 (a `pid=<n>` line) counts as a running cell when it
+  is named in `$NT_GATE_FOREIGN_CELL_LOCKS`.
 
 **CI.** GitHub Actions `ci` (lint + unit on Linux CPU, `requirements-ci.txt`).
 
@@ -121,18 +187,37 @@ CI pins the local
 env's versions of plotly, narwhals, pandas, scikit-learn, scipy and jinja2 (NT-001: CI tests what
 the owner runs; the size budgets stay version-specific). The other pins still differ from the local
 env (for example numpy 1.23.5, matplotlib 3.7.5, ruff 0.6.9), so green locally does not guarantee
-green on CI. After every push, check the branch head (the GitHub CLI is not installed; job logs
-need auth, the run list does not):
+green on CI. After every push, check the branch head through the machine's one CI watcher (NT-439), never with your
+own API calls (the 60 requests an hour are shared; "Rate limit" below):
 
 ```bash
-curl -s "https://api.github.com/repos/another-worlds/neural_trade/actions/runs?branch=remediation/plan&per_page=5" \
-  | $PY -c "import json,sys; [print(r['head_sha'][:7], r['name'], r['status'], r['conclusion']) for r in json.load(sys.stdin)['workflow_runs']]"
+$PY scripts/actions_watch.py wait <sha>          # waits up to 45 min on the watcher's files; --now for one look
 ```
 
-For one run's jobs (public, no auth): `curl -s https://api.github.com/repos/another-worlds/neural_trade/actions/runs/<run id>/jobs`.
-Job logs need auth. Failing test names do not: each `unit (shard n)` job writes each failed test as an
-annotation (NT-001), readable at `curl -s https://api.github.com/repos/another-worlds/neural_trade/check-runs/<job id>/annotations`
-(the job id from the jobs call above).
+- **The outcome.** The first word and the exit code give it:
+  - `GREEN` 0;
+  - `RED` 1, with the failed jobs and the failing tests' names (the shards' annotations, NT-001);
+  - `UNKNOWN` 2: no result yet, or no run for the commit;
+  - `CANCELLED` 3: a later push to the branch cancelled it;
+  - `SKIPPED` 4: a work branch's head without `[ci]`.
+  - It also says when the watcher's last reading is more than 15 minutes old.
+- **One watcher per machine,** started by the lead (it refuses to start beside a live one):
+  `$PY scripts/actions_watch.py run --until 11:30` (local time).
+  - It reads the run list at most every 3 minutes, and each finished run's jobs and failed jobs' annotations once.
+  - It keeps 10 requests in reserve and sleeps until the limit's reset when 15 or fewer are left.
+  - Network errors and rate-limit answers go to `errors.log`.
+  - Its requests carry only a generic user agent (`ci-watcher`): no name, address or token. The repository comes from
+    the `origin` remote.
+- **Its files** are in the machine gate's state directory under `ci/` (`--dir` overrides it):
+  - `runs.json`: the last 40 runs;
+  - `<sha>.json` and `<sha7>.txt` per finished head: its jobs with their minutes and the failed jobs' annotations;
+  - `errors.log`.
+- **By hand, when no watcher runs** (public, no auth, each call is one of the 60):
+  - the run list: `curl -s "https://api.github.com/repos/another-worlds/neural_trade/actions/runs?branch=remediation/plan&per_page=5"`;
+  - one run's jobs: `.../actions/runs/<run id>/jobs`;
+  - a job's annotations: `.../check-runs/<job id>/annotations`.
+  - Job logs need auth.
+
 Wait at most 30 minutes for a run (OPERATING_MODEL, definition of done).
 
 **CI on request for a work branch (D-091).** A push to `nt-*` starts a run whose jobs are all skipped, unless the
@@ -145,7 +230,8 @@ git commit --allow-empty -m "NT-<id>: full suite on GitHub [ci]"      # or put [
 git push origin nt-<id>
 ```
 
-Push once per finished state and wait for the result: a later push to the same branch cancels the run. The marker
+Push once per finished state and wait for the result (`$PY scripts/actions_watch.py wait <sha>`): a later push to
+the same branch cancels the run. The marker
 counts only in the head commit of the push. A push that changes nothing outside the workflow's `paths-ignore` list
 (for example only `runs/**`) starts no run at all, with or without the marker. **An empty commit pushed on its own is
 such a push** (2026-12-23: a trial merge waited 35 minutes for a run that never started): push the marker together with
@@ -188,7 +274,8 @@ Open pull requests (remote sessions open them into `remediation/plan`; D-033):
 session and agent on this machine shares them: a 30-second poll loop plus a few agents' checks used them
 all within the hour, and every call then returns `403 rate limit exceeded` until the `X-RateLimit-Reset`
 time (`curl -s -i ... | grep -i x-ratelimit`). Poll a run at most every 3 minutes, and prefer one check
-after the run's usual duration (about 10 minutes for `ci`). The web page
+after the run's usual duration (about 10 minutes for `ci`). Since NT-439 one watcher (`actions_watch.py run`)
+spends them for everybody, and every agent reads its files. The web page
 `https://github.com/another-worlds/neural_trade/actions/runs/<run id>` is not under that limit and says
 "In progress" while a run is going, but its job results are not reliably readable without a browser.
 
@@ -299,6 +386,30 @@ adds:
 
 - **Default: one GPU job at a time.** The lead's notebook routine (01 trains about 5 minutes) is one
   GPU job like any other.
+- **The launch gate for a GPU cell** (NT-428; `scripts/machine_gate.py`, "Tests, lint, coverage, docs"). A study
+  driver checks that the GPU is free (above) and then asks the machine gate for each cell:
+  - in Python: `with machine_gate.hold("cell", expect_gb=25, label="<study> <cell>") as h:`, start the cell, then
+    `h.add_pid(proc.pid)`;
+  - from a shell: `$PY scripts/machine_gate.py hold --kind cell --label "<study> <cell>" -- <command>`.
+
+  The driver imports the script by path (`sys.path.insert(0, "<repo>/scripts")`, then `import machine_gate`); it
+  imports neither TensorFlow nor `neural_trade`. While the cell waits for memory, the gate holds back other starts.
+  While the cell runs, it is marked as a holder (pid, start, expected memory). Later requests reserve the memory the
+  cell will still take: about 25 GB over its first 4 minutes on the Binance timed layout.
+- **Which test runs block a cell's launch, and why** (NT-428). NT-417's driver waited 83.5 of its 252 minutes for
+  `pytest -n` runs, every one of them targeted, and never for the commit charge. A cell now waits for:
+  - a **full suite**: a pytest run with no test file, node or sub-folder argument (`-m "not slow" -n 8`, `-m slow`,
+    `tests`), or the suite lock held. A full suite at `-n 8` commits 20-40 GB and grows for minutes; next to a 25 GB
+    cell that passes the commit limit (2026-12-05: 84.6 and 90 GB);
+  - a pytest run with **more than 4 xdist workers**, even with test paths: such a run commits about a full suite's
+    memory;
+  - another live GPU cell (one at a time on the Binance timed layout, the note under D-087), a quiet window, the
+    commit charge (under 55 GB plus the reserves) and C: (12 GB of free space plus the page file's growth,
+    7 GB free in any case).
+
+  A targeted run (`pytest <files> -n 2`, 5-6 GB) does not block a launch: the commit line with its reserves covers
+  it. A GPU cell never waits for a collect-only run or for an xdist worker by itself. In the other direction, a full
+  suite does not start while a cell runs.
 - **The tactical session (D-063):** runs its ultra-short screen trials (at most 2 minutes each) in
   parallel with the MVP session's GPU job; neither waits for the other. A slower MVP `sec_per_step`
   measured while tactical trials ran is not evidence for D-018: re-measure with the GPU otherwise idle.
@@ -1989,8 +2100,13 @@ included.
   - Such a failure is infrastructure, not a result: re-run the test alone. The training preflight classifies these
     failures itself, retries the census once and never caches them (NT-365, NT-381; "When the machine kills the
     census").
-  - Before a suite, check the commit charge: `$o=Get-CimInstance Win32_OperatingSystem;
-    ($o.TotalVirtualMemorySize-$o.FreeVirtualMemory)/1MB` gives GB used.
+  - **The check is a tool now (NT-169, NT-428).** Before a test run, a golden run, a census or a GPU cell, ask
+    `scripts/machine_gate.py` ("Tests, lint, coverage, docs"; GPU rules, "The launch gate for a GPU cell"). It reads
+    the commit charge, C:, our heavy processes and the running cells, and counts what recent starts will still take.
+    A full suite takes the suite lock by itself. The hand checks below are the incident history; the numbers they
+    gave are the gate's constants.
+  - By hand, only when the gate cannot run: `$o=Get-CimInstance Win32_OperatingSystem;
+    ($o.TotalVirtualMemorySize-$o.FreeVirtualMemory)/1MB` gives the GB used.
   - Under load, run the census tests apart from the suite at `-n 2`.
   - `scripts/golden_run.py` runs the preflight, which starts about 6 census subprocesses of about 2 GB each. Four golden
     verifies at once hit the limit (QA of NT-355, 2026-12-04): run golden verifies one at a time.
@@ -2013,12 +2129,20 @@ included.
     - **Since then:** start a full suite (fast or slow, `-n 8`) only when the commit is under **35 GB**, C: has at least
       10 GB free and no other `pytest ... -n` run is on the machine. Run the slow suite at `-n 8` only when no GPU
       training runs, otherwise at `-n 3`. An experimenter launches a GPU cell only while no full suite runs. The 45 GB
-      figure above still applies to a single census or golden run.
+      figure above still applies to a single census or golden run. (Since NT-169 the gate applies these rules: a
+      suite starts below 35 GB, a census or a golden run below 55 GB with its own memory reserved.)
   - **A quiet window needs a gate that sees the job (2026-12-05).** During NT-329's GPU timing, another agent's fast suite
     ran for about 75 s. Its gate looked for processes matching `lr-range`, while the measurement ran in process under
     `runs/experiments/lr_range_v2/driver.py`, and a quoting bug made the failed query count as "none running". Gate a
     quiet window on a lock file that the job writes or on GPU use (`nvidia-smi` sm and fb), not on a process name, and
-    treat a failed check as "busy".
+    treat a failed check as "busy". (Since NT-169: hold the window with `machine_gate.py hold --kind quiet -- <command>`;
+    while it is held the gate refuses every other start.)
+  - **Starts in the same seconds (2026-12-23, 02:01-02:03 and 02:13-02:15).** A scratch gate checked the commit charge
+    before each start. Several test runs asked within the same seconds, beside a GPU cell that had started less than 4
+    minutes before and was still growing to about 25 GB. Each run read the commit before the others had taken memory.
+    The commit reached 90 and then 94.7 GB, and C: fell to 2.7 and then 0.6 GB free. Since then the gate decides under
+    an OS lock, gives one GO per 60 s and reserves what each recent start and each running cell will still take
+    (`scripts/machine_gate.py`, `tests/test_machine_gate.py`).
   - GPU studies are hit too: 3 of NT-370's 24 GPU runs trained to the end and then failed in scoring with a
     MemoryError while other agents' suites ran (2026-12-04). A memory guard before each launch (50 GB) reduced
     this but did not prevent it.
@@ -2031,7 +2155,8 @@ included.
   speed. The sweep refuses N cells that do not fit the card and watches the step rate while they run (GPU rules,
   "Parallel sweep trials" points 4-6); a study driver of its own that runs cells in parallel must apply the same two
   checks (`experiments/gpu_parallel.py`: `memory_check`, `StepRateWatch`), not only error signatures, and start each
-  cell with `NT_PARALLEL_CELLS=<cells at once>` so its run record carries the mark (NT-425, point 6).
+  cell with `NT_PARALLEL_CELLS=<cells at once>` so its run record carries the mark (NT-425, point 6). Each launch goes
+  through the machine gate's cell hold (GPU rules, "The launch gate for a GPU cell", NT-428).
 - **Determinism:** `TF_DETERMINISTIC_OPS=1`, set by `import neural_trade`, already enables op determinism in TF 2.10 (`enable_op_determinism()` adds nothing); same-seed GPU runs still differ (NT-074). A GPU-free check can read a median sm of about 40% from the desktop alone: judge by fb (memory).
 
 - **CUDA on Windows.** TF 2.10 finds CUDA 11.2 / cuDNN 8.1 only through PATH. `import
