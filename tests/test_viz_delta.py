@@ -660,7 +660,7 @@ def test_without_raw_heads_a_zero_served_delta_has_no_scatter_statistics(fig_nor
 def test_without_raw_heads_every_row_with_nothing_to_draw_is_a_strip(fig_noraw0, fig_block):
     """Row 5 already shrank to a strip while rows 2-4 kept their full height with boxed notes: every
     row with nothing to draw on any horizon is now the same text strip under its heading."""
-    from neural_trade.visualization.analytics_delta import STRIP_PX
+    from neural_trade.visualization.analytics_delta import FOOT_LINE_PX, STRIP_PX
 
     plot = _plot_px(fig_noraw0)
     for row in (2, 3, 4, 5):
@@ -668,13 +668,15 @@ def test_without_raw_heads_every_row_with_nothing_to_draw_is_a_strip(fig_noraw0,
             _, ya = _axes(fig_noraw0, row, j)
             dom = fig_noraw0.layout["yaxis" + ya[1:]].domain
             assert (dom[1] - dom[0]) * plot == pytest.approx(STRIP_PX, abs=1), (row, j)
-    # every row is a strip: the figure is the block figure less what the four rows saved (same table and gaps)
+    # every row is a strip: the figure is the block figure less what the four rows saved (same table), and less the two
+    # lines of NT-446's decile note, which each of the four gaps of the block figure has room for
     rows = 0.0
     for row in (2, 3, 4, 5):
         _, ya = _axes(fig_block, row, 1)
         dom = fig_block.layout["yaxis" + ya[1:]].domain
         rows += (dom[1] - dom[0]) * _plot_px(fig_block)
-    assert fig_noraw0.layout.height == pytest.approx(fig_block.layout.height - rows + 4 * STRIP_PX, abs=2)
+    assert fig_noraw0.layout.height == pytest.approx(
+        fig_block.layout.height - rows + 4 * STRIP_PX - 4 * 2 * FOOT_LINE_PX, abs=2)
     heads = [t for t in _texts(fig_noraw0) if t.startswith("<b>")]
     assert len(heads) == 4 and all("not drawn." in t for t in heads)
     assert sum("The served delta is 0 on every horizon" in t for t in heads) == 4

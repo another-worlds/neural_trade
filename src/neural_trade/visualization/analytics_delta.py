@@ -330,6 +330,8 @@ def delta_analytics_figure(frame, config=None, *, raw_delta: Optional[Dict[str, 
     table0 = min(0.35 * avail0, TABLE_PX)
     rows_px = [(avail0 - table0) * r for r in ROW_SHARES]
     rows_tab, foot = _table_rows(st, config, served_known), _footer(st, served_known)
+    if not strips[3]:                  # NT-446 rule 4: a saved figure says it too, not the decile bars' hover alone
+        foot = foot + [s for s in short_block_note("decile bars", n, sep="<br>").split("<br>") if s]
     table_need = 24 + sum(table_rows_px(rows_tab, _TABLE_WIDTHS[:1] + [1] * n_h, DESIGN_PX - MARGIN_L - MARGIN_R,
                                         size=11, row_px=21)) + 6
     gap_px = max(gap0, FOOT_LINE_PX * len(foot) + 90)

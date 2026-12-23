@@ -350,13 +350,25 @@ def test_direction_figure_says_its_reliability_bars_are_too_narrow_under_7236_ba
 
 @pytest.mark.parametrize("n, says", [(7235, True), (7236, False)])
 def test_delta_figure_says_its_decile_bars_are_too_narrow_under_7236_samples(n, says):
-    """NT-446 rule 4: under 7,236 samples the decile bars' hover says so; the bars stay (D-014)."""
+    """NT-446 rule 4: under 7,236 samples the figure says so under its table, where a saved picture shows it, and in the
+    decile bars' hover; the bars stay (D-014) and no panel gets shorter."""
     from neural_trade.visualization.analytics_delta import BINNED_NAME, delta_analytics_figure
 
+    note = ST.short_block_note("decile bars", 7235, sep="<br>")
     fig = delta_analytics_figure(_rule4_frame(n))
     bars = [t for t in fig.data if t.name == BINNED_NAME and t.error_y.array is not None]
     assert len(bars) == 3
-    assert all((ST.short_block_note("decile bars", 7235, sep="<br>") in t.hovertemplate) is says for t in bars)
+    assert all((note in t.hovertemplate) is says for t in bars)
+    foot = [a.text for a in fig.layout.annotations if "Magnitude ordering" in (a.text or "")]
+    assert len(foot) == 1 and foot[0].endswith("<br>" + note) is says and foot[0].count(note) == int(says)
+    lay = fig.layout
+    plot = lay.height - lay.margin.t - lay.margin.b
+    panels = {ax: round(plot * (getattr(lay, ax).domain[1] - getattr(lay, ax).domain[0])) for ax in
+              ("yaxis", "yaxis4", "yaxis7", "yaxis10")}
+    ref = delta_analytics_figure(_rule4_frame(7236)).layout
+    ref_plot = ref.height - ref.margin.t - ref.margin.b
+    for ax, px in panels.items():
+        assert abs(px - ref_plot * (getattr(ref, ax).domain[1] - getattr(ref, ax).domain[0])) <= 1.0, ax
 
 
 @pytest.mark.parametrize("n, says", [(2999, True), (3000, False)])

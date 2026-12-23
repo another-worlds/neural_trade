@@ -690,7 +690,7 @@ class EvalReport:
         short = short_block_note("confidence gap", self.n)        # NT-446 rule 4: '' from 3,000 bars on
         L += ["## Confidence gap (accuracy of the more confident half minus the less confident half)", "",
               f"95% CI: paired moving-block bootstrap, blocks of max({BLOCK}, {BLOCK_PER_HORIZON} x the horizon) "
-              "bars." + (f" The {short}." if short else ""), "",
+              "bars." + (f" Note: {short}." if short else ""), "",
               "| horizon | gap | 95% CI | verdict |", "|---|---|---|---|"]
         for h in self.horizons:
             g = self.model["horizons"][h]["confidence_gap"]
