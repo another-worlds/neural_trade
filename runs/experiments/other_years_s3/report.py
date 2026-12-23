@@ -1,4 +1,4 @@
-"""other_years_s3: the tests of SPEC.md. Written before any cell of the study ran.
+"""other_years_s3: the tests of SPEC.md. Written before any cell of the study ran; made stricter while the pilot was training, before any score (SPEC.md, "Corrections before any score").
 
 python report.py selftest -> the same code on a stored Binance cell, against numbers that earlier studies stored for it
 python report.py check    -> which cells are there, whether their minutes and closes are the planned ones and whether the engine's own numbers agree; differences only, no score
@@ -8,6 +8,7 @@ import glob
 import importlib.util
 import json
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -57,6 +58,7 @@ def cell(d, market, first, s, csv):
     hc, ho = g(Rc) * c["last_close"][:, None], g(Rt) * o["last_close"][:, None]
     out = dict(none=[], scale=[], har=[], k=[], hold={}, crps={}, centred=dict(none=[], scale=[], har=[]))
     held, off["har"], off["net"], off["auc"] = {a: [] for a in ("none", "scale", "har")}, 0.0, 0.0, 0.0
+    off["no_har"] = int(any(f"baseline/har/h{j}/variance/crps" not in res["scores"] for j in range(3)))                 # without the engine's own HAR there is nothing to compare with: said, not passed over
     for j, h in enumerate(H):
         y, dtr = o["y"][:, j], ahead(tr, h)
         c0 = float(np.mean(C.crps(y - dtr.mean(), np.full(len(y), dtr.std()))))
@@ -126,23 +128,50 @@ def selftest():
     print("differences from the stored numbers of A-6:", {k: f"{v:+.1e}" for k, v in gap.items()})
     for x in (off, off2):
         print("against the engine's own numbers:", {k: f"{v:.1e}" for k, v in x.items()})
-    fine = all(x["rows"] == 0 and max(x["close"], x["move"], x["har"], x["net"]) < 1e-6 and x["auc"] < 1e-9 for x in (off, off2))
+    fine = all(x["rows"] == 0 and max(x["close"], x["move"], x["har"], x["net"]) < 1e-6 and x["auc"] < 1e-9 for x in (off, off2)) and off["no_har"] == 1 and off2["no_har"] == 0
     return 0 if max(abs(v) for v in gap.values()) < 1e-5 and fine else 1
 
 
+NONE = "not there"
+OWN = ("MODEL_PATH", "SCALER_PATH", "ARTIFACTS_DIR")                          # the run's own files
+FREE = ("CSV_PATH", "FOLD_STARTS", "SEED") + OWN                             # what may differ between the cells
+
+
+def odd(d, f, first):
+    """What differs from the plan in how a cell was trained: every setting of the project's defaults and of the cell's file, every other setting against the first cell, the code, the training minutes."""
+    cfg, spec = (yaml.safe_load(open(q, encoding="utf-8")) for q in (d / "config.yaml", HERE / f"cell_specs/b{f['block']}.yaml"))
+    want = {**yaml.safe_load(open(WT / "configs/default.yaml", encoding="utf-8")), **spec["overrides"], "SEED": f["seed"], "FOLD_INDEX": -2}
+    same = lambda a, b: a == b or str(a) == str(b) or (isinstance(a, (int, float)) and isinstance(b, (int, float)) and float(a) == float(b))  # noqa: E731
+    out = [f"{k} is {cfg.get(k)!r}, planned {v!r}" for k, v in want.items() if v is not None and k not in OWN and not same(cfg.get(k), v)]
+    sha = json.load(open(d / "env.json", encoding="utf-8"))["git"].split("-")[0]
+    tree = subprocess.run(["git", "-C", str(WT), "rev-parse", f"{sha}:src"], capture_output=True, text=True).stdout.strip()
+    changed = subprocess.run(["git", "-C", str(WT), "status", "--porcelain", "--", "src", "configs/default.yaml"], capture_output=True, text=True).stdout.strip()
+    if first:
+        out += [f"{k} is {cfg.get(k, NONE)!r}, in the first cell {first[0].get(k, NONE)!r}" for k in sorted(set(cfg) | set(first[0])) if k not in FREE and cfg.get(k, NONE) != first[0].get(k, NONE)]
+        out += [] if tree == first[1] else [f"other code: src {tree[:8]}, in the first cell {first[1][:8]}"]
+    out += [f"changed files: {changed}"] if changed or not tree else []
+    b, minute = json.load(open(d / "meta.json", encoding="utf-8"))["blocks"]["train"], np.load(C.DEEP / "bitstamp/minute.npy", mmap_mode="r")
+    day = lambda i: pd.Timestamp(int(minute[i]) * 60, unit="s")  # noqa: E731
+    t0 = pd.Timestamp(b["first_timestamp"]).tz_localize(None)
+    out += [] if b["n"] == TRAIN and t0 == day(f["oos"] - LAY) else [f"trained on {b['n']} minutes from {t0}, planned {TRAIN} from {day(f['oos'] - LAY)}"]
+    return out, (cfg, tree)
+
+
 def main(check):
-    R, problems = {}, []
+    R, problems, first = {}, [], None
     for f in json.load(open(HERE / "folds.json", encoding="utf-8")):
         k = f"b{f['block']}"
         ds = [Path(p) for p in sorted(glob.glob(str(WT / f"runs/scenarios/other_years_s3/*-{k}__f-2__s{f['seed']}-*"))) if Path(p, "result.json").exists() and json.load(open(Path(p, "result.json"), encoding="utf-8")).get("status") == "done"]
         if len(ds) != 1:
             problems.append(f"{k}: {len(ds)} finished cells")
             continue
-        cfg = yaml.safe_load(open(ds[0] / "config.yaml", encoding="utf-8"))
+        strange, mine = odd(ds[0], f, first)
+        first = first or mine
+        problems += [f"{k}: {q}" for q in strange]
         out, off = cell(ds[0], "bitstamp", f["first"], f["oos"], f["csv"])
-        bad = [n for n, v, lim in (("rows", off["rows"], 0), ("close", off["close"], 1e-6), ("move", off["move"], 1e-6), ("auc", off["auc"], 1e-9), ("har", off["har"], 1e-6), ("net", off["net"], 1e-6)) if v > lim]
-        if bad or cfg["DETERMINISTIC_GRU"] is not True or cfg["SEED"] != f["seed"] or off["usable"] < 1:
-            problems.append(f"{k}: {bad} {({a: float(f'{b:.2g}') for a, b in off.items()})}, deterministic {cfg['DETERMINISTIC_GRU']}, seed {cfg['SEED']}")
+        bad = [n for n, v, lim in (("rows", off["rows"], 0), ("close", off["close"], 1e-6), ("move", off["move"], 1e-6), ("auc", off["auc"], 1e-9), ("har", off["har"], 1e-6), ("net", off["net"], 1e-6), ("no_har", off["no_har"], 0)) if v > lim]
+        if bad or off["usable"] < 1:
+            problems.append(f"{k}: {bad} {({a: float(f'{b:.2g}') for a, b in off.items()})}")
         R[k] = dict(day=f["day"], run=ds[0].name, off=off, **out)
     print(f"{len(R)} of 15 cells; problems: {problems or 'none'}")
     if check:
@@ -170,8 +199,8 @@ def main(check):
         for v in ("V1", "V2"):
             T[v].update(effect=EFFECT[v], break_even_zero=even(T[v], 0.0), break_even_effect=even(T[v], EFFECT[v]))
             out["verdicts"][v] = "confirmed" if T[v]["lo"] >= EFFECT[v] and rail else "har is worse" if T[v]["hi"] <= -EFFECT[v] else "not confirmed"
-        d = T["direction, network - its start, today's move"]
-        out["verdicts"].update(rail=rail, D1="equal" if d["lo"] > -EQUAL and d["hi"] < EQUAL else "not shown equal")
+        D = [T[f"direction, network - its start, {w}"] for w in ("today's move", "the later move")]                      # both: today's move carries the jump of the last price (bounce_audit_s1)
+        out["verdicts"].update(rail=rail, D1="equal" if all(d["lo"] > -EQUAL and d["hi"] < EQUAL for d in D) else "not shown equal")
     json.dump(R, open(HERE / "out/scores.json", "w", encoding="utf-8"), indent=0)
     json.dump(out, open(HERE / "out/report.json", "w", encoding="utf-8"), indent=1)
     s = lambda c: f"{c['mean']:+.4f} [{c['lo']:+.4f}, {c['hi']:+.4f}] up {c['up']}/{c['n']}, worst {c['worst']:+.4f}, sd {c['sd']:.4f}"  # noqa: E731
