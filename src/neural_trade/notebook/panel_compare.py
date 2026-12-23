@@ -5,7 +5,9 @@ leaderboard rows, per horizon, with its spread over folds and seeds, and the pai
 the cells of the chosen role (``dev``: the folds the ranking uses; ``test``: shown, never ranks, D-020) are
 aggregated as the leaderboard does (D-046: the unit of inference is the fold): the value is the mean over
 folds of each fold's seed-mean, the *fold sd* is the sample sd between those fold means, the *seed sd* is the
-mean over folds of the sd across a fold's seeds. One figure per metric group (direction, Gaussian direction,
+mean over folds of the sd across a fold's seeds. A scenario's supersede record (NT-168) is applied first, by the
+leaderboard's one function and with its loud errors, so a replaced cell's re-run stands in its place here as on
+the board (NT-441). One figure per metric group (direction, Gaussian direction,
 served delta, raw delta, variance, confidence gap, sample sizes, coherence, backtest); one panel per metric;
 one dot per configuration and horizon in the horizon's colour (h0 blue, h1 orange, h2 green, more horizons
 extend the palette), a whisker for the fold sd and a thinner grey line below it for the seed sd, the metric's
@@ -33,7 +35,8 @@ from pathlib import Path
 from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 from neural_trade.evaluation.report import GAUSS_CONST_NA_KEYS, SERVED_DELTA_NA_KEYS
-from neural_trade.experiments.store import RunStore
+from neural_trade.experiments.leaderboard import scenario_rows
+from neural_trade.experiments.store import RunStore, read_run
 from neural_trade.visualization import theme as T
 
 logger = logging.getLogger(__name__)
@@ -137,7 +140,9 @@ def _is_served_na(key: str, zero: set) -> bool:
 
 def aggregate_configuration(store: RunStore, rows: Sequence[Mapping[str, Any]], *, role: str = "dev") -> ConfigScores:
     """:class:`ConfigScores` of one configuration from its index ``rows`` (all one scenario and configuration):
-    the cells of ``role`` that finished, every score key read from the index's ``scores`` table."""
+    the cells of ``role`` that finished, every score key read from the index's ``scores`` table. A row that a
+    supersede record put in a cell's place (``superseded_run_id``, :func:`aggregate_selection`) is read from its own
+    files, since the re-run may sit in another store."""
     rows = [r for r in rows if r.get("role") == role and r.get("status") == "done"]
     scenario = str(rows[0]["scenario"]) if rows else ""
     configuration = str(rows[0]["configuration"]) if rows else ""
@@ -145,7 +150,11 @@ def aggregate_configuration(store: RunStore, rows: Sequence[Mapping[str, Any]], 
     per_cell = []
     zero_cells: Dict[str, int] = {}
     for r in rows:
-        scores = store.index.scores(r["run_id"])
+        if r.get("superseded_run_id"):
+            rerun = Path(str(r["run_dir"]))
+            scores = read_run(rerun, rerun.parent.parent.parent)[1]
+        else:
+            scores = store.index.scores(r["run_id"])
         zero = zero_beta_horizons(store.root / str(r["run_dir"]), role)
         for k in list(scores):
             if _is_served_na(k, zero):
@@ -176,10 +185,16 @@ def aggregate_configuration(store: RunStore, rows: Sequence[Mapping[str, Any]], 
 
 
 def aggregate_selection(store: RunStore, selection: Sequence[Tuple[str, str]], *, role: str = "dev") -> List[ConfigScores]:
-    """:class:`ConfigScores` for each (scenario, configuration) of ``selection``, in the order given."""
+    """:class:`ConfigScores` for each (scenario, configuration) of ``selection``, in the order given. Each
+    scenario's supersede record is applied to ALL its index rows first (a record names a cell of any of its
+    configurations), then the configuration's rows are taken: :func:`~neural_trade.experiments.leaderboard.scenario_rows`,
+    which raises its ``SupersedeError`` on a record it cannot apply, as the board does (NT-168, NT-441)."""
     out = []
+    applied: Dict[str, List[Dict[str, Any]]] = {}
     for scenario, configuration in selection:
-        rows = [r for r in store.index.rows(scenario) if r.get("configuration") == configuration]
+        if scenario not in applied:
+            applied[scenario] = scenario_rows(store, scenario)
+        rows = [r for r in applied[scenario] if r.get("configuration") == configuration]
         cs = aggregate_configuration(store, rows, role=role)
         if not rows:
             cs = ConfigScores(f"{scenario} / {configuration}", scenario, configuration, role, 0, ())
@@ -423,12 +438,57 @@ def _html_table(head: Sequence[str], rows: Sequence[Sequence[Any]]) -> str:
     return f"<table style='margin:4px 0'><tr>{th}</tr>{body}</table>"
 
 
+def _report_md_html(lines: Sequence[str]) -> str:
+    """Lines of the comparator's ``report.md`` (its superseded cells, its section on what the folds share) as HTML in
+    report.md's own words: a heading, paragraphs, a bullet list and a pipe table, with **bold** and `code`."""
+    def inline(text: str) -> str:
+        out = html.escape(text)
+        out = re.sub(r"\*\*(.+?)\*\*", r"<b>\1</b>", out)
+        return re.sub(r"`([^`]+)`", r"<code>\1</code>", out)
+
+    blocks: List[str] = []
+    items: List[str] = []
+    table: List[List[str]] = []
+
+    def flush() -> None:
+        if items:
+            blocks.append("<ul style='margin:2px 0'>" + "".join(f"<li>{inline(i)}</li>" for i in items) + "</ul>")
+            items.clear()
+        if table:
+            blocks.append(_html_table(table[0], table[1:]))
+            table.clear()
+
+    for line in lines:
+        if line.startswith("- "):
+            items.append(line[2:])
+            continue
+        if line.startswith("|"):
+            cells = [c.strip() for c in line.strip().strip("|").split("|")]
+            if not all(c and set(c) <= {"-", ":"} for c in cells):        # not the |---| line under the header
+                table.append(cells)
+            continue
+        flush()
+        if line.startswith("## "):
+            blocks.append(f"<b>{inline(line[3:])}</b>")
+        elif line.strip():
+            blocks.append(inline(line))
+    flush()
+    return "<br>".join(blocks)
+
+
 def result_html(doc: Mapping[str, Any], spec, result_dir: Optional[Path] = None) -> str:
     """Everything NT-032's stored result says (D-014), read-only: the verdict with its interval, the non-inferiority
     result, the guard-rails, the per-fold and per-pair tables (run ids included), the excluded pairs, the registration,
-    and the stored ``report.md`` itself."""
+    and the stored ``report.md`` itself. The cells a supersede record replaced (NT-441) come first and what the folds
+    share (the break-even correlations and the shared training bars, D-090, NT-437) after the excluded pairs, both in
+    report.md's words; a result stored before those fields shows as it did."""
+    from neural_trade.experiments.comparator import fold_dependence_markdown, superseded_markdown
+
     est = doc.get("estimate") or {}
     parts = []
+    superseded = superseded_markdown(doc.get("superseded") or [])
+    if superseded:
+        parts.append(_report_md_html(superseded))
     if doc.get("refusal_reason"):
         parts.append(f"<b>Refused</b>: {html.escape(str(doc['refusal_reason']))}")
     else:
@@ -458,6 +518,9 @@ def result_html(doc: Mapping[str, Any], spec, result_dir: Optional[Path] = None)
     excluded = doc.get("excluded_pairs") or []
     parts.append(f"<b>Excluded pairs</b>: {len(excluded)}"
                  + (_html_table(("pair",), [(json.dumps(e, default=str),) for e in excluded]) if excluded else ""))
+    shared = fold_dependence_markdown(doc.get("break_even_correlation") or [], doc.get("folds_share"))
+    if shared:
+        parts.append(_report_md_html(shared))
     reg = doc.get("registration") or {}
     if reg:
         parts.append(f"registered {html.escape(str(reg.get('declared')))} (effective {html.escape(str(reg.get('effective')))}, "

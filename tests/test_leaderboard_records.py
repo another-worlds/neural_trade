@@ -11,8 +11,8 @@ from pathlib import Path
 import pytest
 
 from neural_trade.experiments.leaderboard import (
-    SupersedeError, board_notes, build_leaderboard, cell_thresholds, cost_header, find_scenario_spec,
-    leaderboard_markdown, scenario_cost_profile, table_cells, TABLE_HEADER,
+    SupersedeError, apply_supersedes, board_notes, build_leaderboard, cell_thresholds, cost_header, find_scenario_spec,
+    leaderboard_markdown, scenario_cost_profile, scenario_rows, table_cells, TABLE_HEADER,
 )
 from neural_trade.experiments.store import RunStore
 
@@ -178,6 +178,98 @@ def test_the_real_loss_prune_v1_board_uses_the_f39_rerun():
     assert ece0.dev.values["sharpe_net"] == pytest.approx(1.4916, abs=5e-4)    # BACKLOG NT-168: 1.492, not 1.597
     assert ece0.dev.fold_values["sharpe_net"][-39] == pytest.approx(5.17, abs=5e-3)
     assert len(ece0.superseded) == 1 and old in ece0.superseded[0] and new in ece0.superseded[0]
+
+
+# ------------------------------------------------------------------ NT-441: part of a scenario
+def _two_configurations(store, scenario=S, *, old_status="done"):
+    """cfg and other on folds -3 and -2; returns cfg's fold -2 cell, which the records below replace."""
+    _run(store, "20260101T000000Z-a-cfg-f3", fold=-3, sharpe=1.0, scenario=scenario)
+    old = _run(store, "20260101T000100Z-a-cfg-f2", fold=-2, sharpe=9.0, status=old_status, scenario=scenario)
+    _run(store, "20260101T000200Z-a-oth-f3", configuration="other", fold=-3, sharpe=2.0, scenario=scenario)
+    _run(store, "20260101T000300Z-a-oth-f2", configuration="other", fold=-2, sharpe=4.0, scenario=scenario)
+    return old
+
+
+def _rerun_record(store, old, scenario=S):
+    new = _run(store / "re", "20260105T000000Z-b-cfg-f2", fold=-2, sharpe=3.0, scenario=scenario)
+    _supersede(store, [{"old_run_id": old.name, "new_run_dir": f"runs/re/scenarios/{scenario}/{new.name}",
+                        "reason": "r", "decision": "D-1"}], scenario=scenario)
+    return new
+
+
+def test_a_part_of_a_scenario_gets_the_cells_of_the_whole_board(tmp_path):
+    """One configuration's rows, chosen before or after the records, build the row the whole board builds; a part
+    whose rows hold no cell of a record is not stopped by it; applying the records twice changes nothing."""
+    store = tmp_path / "runs"
+    old = _two_configurations(store)
+    new = _rerun_record(store, old)
+    st = RunStore(store, store / "idx.sqlite")
+    rows = st.sync(S)
+    whole = {r.configuration: r for r in build_leaderboard(rows, store_root=st.root)}
+    assert whole["cfg"].dev.values["sharpe_net"] == pytest.approx(2.0)          # (1 + 3) / 2: the re-run in place
+    assert whole["other"].dev.values["sharpe_net"] == pytest.approx(3.0) and not whole["other"].superseded
+    for name in ("cfg", "other"):
+        before = [r for r in rows if r["configuration"] == name]               # chosen by identity, then applied
+        after = scenario_rows(st, S, keep=lambda r, n=name: r["configuration"] == n)   # applied, then chosen
+        for part in (before, after):
+            (row,) = build_leaderboard(part, store_root=st.root)
+            assert row.dev.values == whole[name].dev.values and row.superseded == whole[name].superseded
+    assert sorted(r["run_id"] for r in after) == sorted(r["run_id"] for r in rows if r["configuration"] == "other")
+    cfg = scenario_rows(st, S, keep=lambda r: r["configuration"] == "cfg")
+    assert sorted(r["run_id"] for r in cfg) == sorted(["20260101T000000Z-a-cfg-f3", new.name])
+    applied, notes = apply_supersedes(rows, st.root)
+    again, notes_again = apply_supersedes(applied, st.root)
+    assert again == applied and len(notes) == 1 and notes_again == notes    # applied once; its note stays
+    old_row = next(r for r in rows if r["run_id"] == old.name)
+    assert apply_supersedes(applied + [old_row], st.root)[0] == applied     # the old cell never returns beside it
+
+
+def test_the_part_is_chosen_after_the_records_so_a_failed_cell_gives_way_to_its_rerun(tmp_path):
+    """The replaced cell failed and its re-run scored: the scored cells of the scenario hold the re-run (a sweep's
+    trial score reads its done cells this way)."""
+    store = tmp_path / "runs"
+    old = _two_configurations(store, old_status="failed")
+    new = _rerun_record(store, old)
+    st = RunStore(store, store / "idx.sqlite")
+    st.sync(S)
+    done = scenario_rows(st, S, keep=lambda r: r["status"] == "done" and r["configuration"] == "cfg")
+    assert sorted(r["run_id"] for r in done) == sorted(["20260101T000000Z-a-cfg-f3", new.name])
+    (row,) = build_leaderboard(done, store_root=st.root)
+    assert row.dev.values["sharpe_net"] == pytest.approx(2.0) and row.dev.n_rows == 2
+
+
+@pytest.mark.parametrize("case, match", [
+    ("missing", "is missing"), ("unscored", "not scored"), ("configuration", "configuration 'cfg' vs 'other'"),
+    ("no_old", "holds no cell"), ("twice", "superseded twice"), ("malformed", "exactly the non-empty strings")])
+def test_a_wrong_record_outside_the_part_is_refused_as_on_the_whole_board(tmp_path, case, match):
+    """The part holds only the configuration 'other'; the record names a cell of 'cfg' (or none): checked against the
+    whole scenario, with the whole board's error, never skipped."""
+    store = tmp_path / "runs"
+    old = _two_configurations(store)
+    kw = {"fold": -2}
+    if case == "unscored":
+        kw["status"] = "failed"
+    elif case == "configuration":
+        kw["configuration"] = "other"
+    new_id = "20260105T000000Z-b-cfg"
+    if case != "missing":
+        _run(store / "re", new_id, **kw)
+    rec = {"old_run_id": "nope" if case == "no_old" else old.name,
+           "new_run_dir": f"runs/re/scenarios/recs/{new_id}", "reason": "r", "decision": "D-1"}
+    recs = [rec, rec] if case == "twice" else [rec]
+    if case == "malformed":
+        recs = [{**rec, "decision": ""}]
+    _supersede(store, recs)
+    st = RunStore(store, store / "idx.sqlite")
+    rows = st.sync(S)
+    other = [r for r in rows if r["configuration"] == "other"]
+    with pytest.raises(SupersedeError, match=match) as whole:
+        build_leaderboard(rows, store_root=st.root)
+    with pytest.raises(SupersedeError, match=match) as part:
+        build_leaderboard(other, store_root=st.root)
+    with pytest.raises(SupersedeError, match=match):
+        scenario_rows(st, S, keep=lambda r: r["configuration"] == "other")
+    assert str(part.value) == str(whole.value)
 
 
 # ------------------------------------------------------------------ NT-171: recorded rescores
@@ -513,3 +605,54 @@ def test_a_half_written_file_does_not_end_the_polling(tmp_path, monkeypatch):
     n.clear()
     p._poll(stop, 0.0)
     assert p.board_error is None and "Board refresh failed" not in _status(p)
+
+
+# ------------------------------------------------------------------ NT-441: the compare tab
+def _compare_panel(tmp_path, *, draw_comparison=True):
+    """A panel on sweep sw1 with two configurations on its board (and its comparison drawn); returns (panel, the
+    store, cfg's fold -2 cell)."""
+    pytest.importorskip("ipywidgets")
+    from neural_trade.notebook.control_panel import ControlPanel
+
+    store = tmp_path / "runs"
+    sid = "sw1"
+    (store / "sweeps" / sid).mkdir(parents=True)
+    (store / "sweeps" / sid / "sweep.json").write_text(json.dumps(
+        {"sweep_id": sid, "scenario": sid, "mode": "quick", "state": "done", "trials": []}), encoding="utf-8")
+    old = _two_configurations(store, sid)
+    RunStore(store).sync(sid)
+    p = ControlPanel(store=str(store), specs_dir=str(tmp_path / "none"), root=tmp_path)
+    if draw_comparison:
+        p.comparison()
+    else:
+        p.board()
+    return p, store, old
+
+
+def _note(p):
+    return p._w["compare_note"].value
+
+
+def test_the_compare_button_shows_a_refusal_in_the_comparisons_status_line(tmp_path):
+    p, store, old = _compare_panel(tmp_path)
+    assert "2 cell(s)" in _note(p) and p._w["compare_figs"].children                 # a comparison is drawn
+    bad = _supersede(store, [{"old_run_id": old.name, "new_run_dir": "runs/gone", "reason": "r", "decision": "D-1"}],
+                     scenario="sw1")
+    p._w["compare_go"].click()                                     # the button's callback: shown, never raised
+    assert "Comparison refused: a supersede record cannot be applied" in _note(p)
+    assert "is missing" in _note(p) and str(bad) in _note(p) and "press Compare again" in _note(p)
+    assert p._w["compare_verdict"].value == "" and p._w["compare_figs"].children == ()  # nothing from a refused store
+    with pytest.raises(SupersedeError):                            # a call in a cell still raises
+        p.compare()
+    bad.unlink()
+    p._w["compare_go"].click()
+    assert "refused" not in _note(p) and "2 cell(s)" in _note(p) and p._w["compare_figs"].children
+
+
+def test_a_new_comparison_view_raises_in_the_cell_and_keeps_the_refusal_on_screen(tmp_path):
+    p, store, old = _compare_panel(tmp_path, draw_comparison=False)
+    _supersede(store, [{"old_run_id": old.name, "new_run_dir": "runs/gone", "reason": "r", "decision": "D-1"}],
+               scenario="sw1")
+    with pytest.raises(SupersedeError, match="is missing"):
+        p.comparison()
+    assert "Comparison refused" in _note(p) and p._w["compare_figs"].children == ()

@@ -1,0 +1,10 @@
+NT-441 round 3: local tier 0 did not start; the memory gate (D:/Разобрать/nt/nt_scratch_1223/gate.py) said BUSY three times.
+The same tests ran on GitHub in the fast suite of run 51229086851 on 8e942569 (green; ci_8e942569.txt).
+Tests asked for: tests/test_comparator_supersede_and_folds.py tests/test_leaderboard_records.py tests/test_comparator.py
+  tests/test_sweep.py::test_a_supersede_record_gives_a_trial_its_rerun_for_score_health_and_the_winner
+  tests/test_sweep.py::test_a_wrong_supersede_record_stops_the_sweep_whichever_trials_cell_it_names
+  tests/test_rescore.py::test_a_supersede_record_puts_the_cells_rerun_from_another_store_in_its_place
+Gate readings (2026-12-23, local time):
+gate: BUSY commit 64.0 of 82.5 GB, our runs 3.2 GB in 2 (0 big), GPU cell running, C: free 10.1 GB, waited 545 s: commit 64.0 GB (start below 62) (exit 1) at 07:19:37
+gate: BUSY commit 60.2 of 82.5 GB, our runs 25.1 GB in 5 (1 big), GPU cell running, C: free 10.1 GB, waited 544 s: our runs hold 25.1 GB in 5 processes (start below 13); commit 71.3 GB (start below 62); the gate's own lock is busy (exit 1) at 07:31:06
+gate: BUSY commit 70.2 of 82.5 GB, our runs 57.5 GB in 16 (4 big), GPU cell none, C: free 10.0 GB, waited 546 s: locks ['gpu_cell.wait']; our runs hold 57.5 GB in 16 processes (start below 13); 4 runs of 3 GB or more are going (at most 2); commit 70.2 GB (start below 55) (exit 1) at 07:41:46

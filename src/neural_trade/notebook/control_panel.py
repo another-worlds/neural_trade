@@ -646,6 +646,35 @@ class ControlPanel:
             w["compare_figs"].children = tuple(outs) + (tbl,)
         return {"figures": figs, "configs": configs, "verdict": verdict, "table": table}
 
+    def _compare_shown(self, selection: Optional[Sequence[Tuple[str, str]]] = None, *, role: Optional[str] = None,
+                       metric: Optional[str] = None) -> Optional[Dict[str, Any]]:
+        """``compare`` for the Compare button, where a raised error would be seen by nobody (NT-441): a refusal (a
+        supersede record that cannot be applied) or a failure goes into the comparison's status line, as the board's
+        does, and returns None."""
+        try:
+            return self.compare(selection, role=role, metric=metric)
+        except Exception as exc:   # noqa: BLE001 - every failure is shown where the button is
+            self._show_compare_error(exc)
+            return None
+
+    def _show_compare_error(self, exc: BaseException) -> None:
+        """The refusal in the comparison's status line; the verdict and the figures are cleared, so nothing on screen
+        comes from a store the comparison refused."""
+        from neural_trade.experiments.leaderboard import SUPERSEDE_FILE, SupersedeError
+
+        if isinstance(exc, SupersedeError):
+            what = (f"Comparison refused: a supersede record cannot be applied: {exc}. Fix or remove that "
+                    f"{SUPERSEDE_FILE} (the file named at the start of the message)")
+        else:
+            what = f"Comparison failed: {type(exc).__name__}: {exc}"
+        text = f"{what}. No comparison is drawn; press Compare again once it is fixed."
+        logger.warning("%s", text, exc_info=not isinstance(exc, SupersedeError))
+        w = self._w
+        if "compare_box" in w:
+            w["compare_note"].value = f"<b style='color:#c0392b'>&#9888; {html.escape(text)}</b>"
+            w["compare_verdict"].value = ""
+            w["compare_figs"].children = ()
+
     def comparison(self):
         """The comparison view: row selector, role, metric for the exploratory pairs, the verdict, the figures."""
         import ipywidgets as w
@@ -662,11 +691,16 @@ class ControlPanel:
         note, verdict = w.HTML(), w.HTML()
         figs = w.VBox([])
         rows.observe(lambda ch: None if self._syncing else setattr(self, "selection", list(ch["new"])), names="value")
-        go.on_click(lambda _: self.compare(list(rows.value), role=role.value, metric=metric.value))
+        go.on_click(lambda _: self._compare_shown(list(rows.value), role=role.value, metric=metric.value))
         box = w.VBox([w.HBox([rows, w.VBox([role, metric, go])]), note, verdict, figs])
-        self._w.update(compare_box=box, compare_rows=rows, compare_note=note, compare_verdict=verdict, compare_figs=figs)
+        self._w.update(compare_box=box, compare_rows=rows, compare_note=note, compare_verdict=verdict, compare_figs=figs,
+                       compare_go=go)
         self._sync_selection_options()
-        self.compare()
+        try:
+            self.compare()
+        except Exception as exc:   # raised in the cell, and also kept on the comparison's status line
+            self._show_compare_error(exc)
+            raise
         return box
 
     # ------------------------------------------------------------------ the launcher widgets
