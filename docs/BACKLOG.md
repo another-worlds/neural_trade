@@ -508,6 +508,12 @@ changes).
 | [NT-485](#nt-485) | P3 | bug | implementer | todo | A flag given as the text "false" turns on, and "OFF" for "off" retrains a finished cell |
 | [NT-486](#nt-486) | P2 | bug | implementer-maths | todo | One missing prediction stops the scoring of a whole cell; a served change of exactly 0 is recorded as a measured skill |
 | [NT-487](#nt-487) | P3 | polish | implementer | todo | Analytics figures: the leftovers of NT-020 and NT-443 |
+| [NT-488](#nt-488) | P3 | bug | implementer | todo | Supersede records: the readers that still ignore them, and their messages |
+| [NT-489](#nt-489) | P3 | test | implementer | todo | Test and CI leftovers of the night of 2026-12-23 |
+| [NT-490](#nt-490) | P3 | cleanup | implementer | todo | Modules that still load TensorFlow when they are imported |
+| [NT-491](#nt-491) | P2 | bug | implementer | todo | A missing confidence, strength or agreement passes the strategies' entry gates |
+| [NT-492](#nt-492) | P3 | bug | implementer | todo | Backtest and book leftovers of NT-081, NT-145, NT-146 and NT-150 |
+| [NT-493](#nt-493) | P2 | research | implementer-maths | todo | The NLL's share of the gradient at initialisation differs by 12% between the GPU and the CPU |
 
 ## Items
 
@@ -10457,3 +10463,121 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 - **acceptance:** each point is fixed or refused with a reason; no overlap or clipping at 900, 1000 and 1100 px
   (`tests/_viz_layout.py`); the two helpers live in a module that loads without TensorFlow.
 - **source:** the implementer of NT-020 and NT-443 (2026-12-23).
+
+### NT-488
+
+**Supersede records: the readers that still ignore them, and their messages**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-441, NT-063 and their QA)
+- **priority / type / role:** P3 / bug / implementer; QA: qa
+- **area:** `src/neural_trade/cli.py`, `src/neural_trade/notebook/longrun.py`, `scripts/calibrate_monitor.py`,
+  `src/neural_trade/experiments/runner.py`, `experiments/leaderboard.py`, `src/neural_trade/desk/lab/`,
+  `scripts/notebooks/build.py` (notebook 06's text), tests
+- **depends on:** NT-441, NT-063 (merged)
+- **why:** a supersede record names the run that replaces another one. The comparator, the leaderboard and the index
+  follow it since NT-168 and NT-441; these places do not, or say it badly:
+  - `notebook/longrun.py` and `scripts/calibrate_monitor.py` read the replaced run;
+  - the desk's run browser does not mark a replaced run;
+  - the sweep command ends in a traceback on a bad record, and the advice for two records that name each other is
+    unclear;
+  - the file's name is written twice (`SUPERSEDE_FILE` in `runner.py` and in `leaderboard.py`);
+  - `lone_runs` picks the older of two runs made within one second;
+  - 20 of 128 stored specs do not recompute to the hash in their file name: say why, or repair the reader.
+- **acceptance:** each point fixed with a test, or refused with its reason; the verdicts of the stored compares do not
+  change.
+- **source:** the implementers and the QA of NT-441 and NT-063 (2026-12-23).
+
+### NT-489
+
+**Test and CI leftovers of the night of 2026-12-23**
+
+- **status:** todo (filed 2026-12-23 by the lead)
+- **priority / type / role:** P3 / test / implementer; lead-verified with the mutants' log (D-060)
+- **area:** `tests/`, `.github/workflows/`, `tests/tools/`, `scripts/actions_watch.py`
+- **depends on:** NT-131, NT-169, NT-376 (merged)
+- **why:** seen tonight, none of them blocking:
+  - `test_a_real_parallel_optuna_sweep_trains_on_cpu_in_two_processes_through_the_cli` needs a trade from a network
+    trained for one epoch, so it depends on the machine's rounding (red once on GitHub, run 51232988108, green in run
+    51221269695);
+  - some tests may sync the repository's real run index;
+  - `test_control_panel_repair2` takes three times its earlier time on GitHub;
+  - `test_the_lock_waits_for_another_process` times out on a loaded machine; the probe test of NT-346 takes 200 to 325
+    s there and one of NT-379 takes 90 s;
+  - the engine test compares `commit_sha`, which changes when a commit lands during the run;
+  - the shard table was measured on one run: measure it on three, and try six shards;
+  - `edge_screenshot` returns no picture and no error for a relative path.
+- **acceptance:** each point fixed or refused with its reason; no test loses a check.
+- **source:** the night's CI runs and reports (2026-12-23).
+
+### NT-490
+
+**Modules that still load TensorFlow when they are imported**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-131 and NT-129)
+- **priority / type / role:** P3 / cleanup / implementer; QA: none (mechanical, D-060) if the golden records are equal
+- **area:** `src/neural_trade/metrics/registry.py`, `src/neural_trade/experiments/screen.py`,
+  `src/neural_trade/evaluation/applied_periods.py`, `src/neural_trade/visualization/indicator_evolution.py`,
+  `src/neural_trade/cli.py`, `tests/test_scoring_path_without_tf.py`
+- **why:** scoring, reports and the light test tier load without TensorFlow since NT-128 and NT-131, but these modules
+  bring it back when a caller imports them. `indicator_evolution` also orders the families differently without it. The
+  command line's advice to install the `tf` extra is wrong on this machine.
+- **acceptance:** the listed modules import without TensorFlow (the guard test lists them), or the reason they cannot
+  is written beside the import; the family order does not depend on TensorFlow; both golden records are equal.
+- **source:** the implementers of NT-131, NT-129 and NT-470 (2026-12-23).
+
+### NT-491
+
+**A missing confidence, strength or agreement passes the strategies' entry gates**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-129 and NT-170)
+- **priority / type / role:** P2 / bug / implementer; QA: qa
+- **area:** `src/neural_trade/strategy/strategies.py`, `strategy/signals.py`, tests
+- **depends on:** NT-129 (merged)
+- **why:** the gates are written as "skip when the value is below the line". Every comparison with NaN is false, so a
+  bar whose confidence, strength or agreement is missing is not skipped: the strategy may enter on it.
+- **acceptance:**
+  1. A bar with a missing value in any gate opens nothing; one test per strategy and gate, on both sides.
+  2. The count of such bars in the stored predictions (expected 0), so the REPORT says whether any stored number
+     moves.
+  3. The scoring golden record is equal, apart from its `edge/nan` keys, which are re-recorded.
+- **source:** the implementer of NT-129 and NT-170 (2026-12-23).
+
+### NT-492
+
+**Backtest and book leftovers of NT-081, NT-145, NT-146 and NT-150**
+
+- **status:** todo (filed 2026-12-23 by the lead)
+- **priority / type / role:** P3 / bug / implementer; QA: qa (numbers)
+- **area:** `src/neural_trade/strategy/backtest.py`, `src/neural_trade/desk/engine/`,
+  `runs/experiments/nt388_big_moves_s1/analyze.py`, `runs/experiments/nt398_hour_holds_s1/analyze.py`
+- **why:**
+  - the discrete buy-and-hold at a cost holds slightly more than its equity (exposure above 1.0), because the entry
+    fee is paid after the position is sized;
+  - the desk's simulated broker may still use the stop order of before NT-150;
+  - the two `analyze.py` scripts would mix the old and the new meaning of `percentile_gross_return` if they ran again
+    on a mix of old and new cells.
+- **acceptance:** each point fixed with a test, or its effect measured and stated as acceptable; no stored verdict
+  changes without a dated note in its REPORT.
+- **source:** the implementers and the QA of NT-081 and NT-145 to NT-150 (2026-12-23).
+
+### NT-493
+
+**The NLL's share of the gradient at initialisation differs by 12% between the GPU and the CPU**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the QA of NT-434)
+- **priority / type / role:** P2 / research / implementer-maths (gradients, D-077); QA: qa-deep
+- **area:** `src/neural_trade/training/preflight_maths.py`, `src/neural_trade/losses/functions.py`; evidence under
+  `runs/impl_logs/nt-493/`
+- **depends on:** NT-434 (merged)
+- **why:** the same weights and the same batch should give the same gradient on both devices up to float32 rounding. The
+  QA of NT-434 split the joint gradient norm by loss term at initialisation: the NLL's term is 107.9 on the GPU and
+  96.4 on the CPU (12% apart), while the totals agree, and nobody explained it. Single training steps also show
+  indicator gradient spikes on one device and not on the other. If the difference comes from an operation (a reduction
+  order, a fused kernel, a variance floor), the preflight's bounds, made on the CPU, are off for the GPU.
+- **acceptance:**
+  1. The first operation whose output or gradient differs beyond rounding, found by a bisection of the forward and
+     backward pass on fixed weights and one batch.
+  2. A statement of whether the preflight's share bounds and the clip rule's calibration depend on the device, with
+     numbers.
+  3. A test that pins the agreement, if there is a fix.
+- **source:** the QA of NT-434 (2026-12-23); the screen runs of NT-382.
