@@ -27,6 +27,7 @@ from __future__ import annotations
 
 import argparse
 import datetime as dt
+import http.client
 import importlib.util
 import json
 import os
@@ -52,6 +53,9 @@ BACKOFF_S = 600.0
 WAIT_POLL_S = 20.0
 #: A watcher reading older than this is reported as stale by ``wait``.
 STALE_S = 900.0
+#: Jobs and annotations are read only for the newest this many finished runs: a fresh state directory would spend
+#: about 43 requests on old runs in its first round (QA of NT-439), most of the hour's 60.
+JOBS_FOR_NEWEST = 10
 
 GREEN, RED, UNKNOWN, CANCELLED, SKIPPED = "GREEN", "RED", "UNKNOWN", "CANCELLED", "SKIPPED"
 EXIT = {GREEN: 0, RED: 1, UNKNOWN: 2, CANCELLED: 3, SKIPPED: 4}
@@ -190,24 +194,28 @@ class Watcher:
             runs.append({"id": r["id"], "branch": r.get("head_branch"), "sha": r.get("head_sha"),
                          "status": r.get("status"), "conclusion": r.get("conclusion"), "event": r.get("event"),
                          "created": r.get("created_at"), "updated": r.get("updated_at"),
+                         "attempt": int(r.get("run_attempt") or 1),
                          "ci_marker": "[ci]" in msg, "message": msg[:300]})
         _write(self.out / "runs.json", json.dumps({"read_at": dt.datetime.now().isoformat(timespec="seconds"),
                                                    "read_at_epoch": self.clock(), "left": self.left,
                                                    "reset": self.reset, "runs": runs}, indent=1, ensure_ascii=False))
+        newest = {x["id"] for x in sorted((x for x in runs if x["status"] == "completed"), key=lambda x: -x["id"])
+                  [:JOBS_FOR_NEWEST]}
         for r in sorted(runs, key=lambda x: x["id"]):
             if r["status"] != "completed":
                 continue
             old = _read(self.out / f"{r['sha']}.json")
-            if old and (old.get("run_id", 0) > r["id"] or (old.get("run_id") == r["id"] and old.get("complete"))):
-                continue
-            res = {"run_id": r["id"], "branch": r["branch"], "sha": r["sha"], "conclusion": r["conclusion"],
-                   "jobs": [], "complete": True}
+            if old and (old.get("run_id", 0) > r["id"] or (old.get("run_id") == r["id"] and old.get("complete")
+                                                           and int(old.get("attempt", 1)) >= r["attempt"])):
+                continue                              # a re-run (a newer attempt) replaces the older result
+            res = {"run_id": r["id"], "attempt": r["attempt"], "branch": r["branch"], "sha": r["sha"],
+                   "conclusion": r["conclusion"], "jobs": [], "complete": True}
             if r["conclusion"] == "cancelled":
                 res["outcome"] = CANCELLED
             elif str(r["branch"]).startswith("nt-") and not r["ci_marker"]:
                 res["outcome"] = SKIPPED              # D-091: a work branch's head without [ci] skips every job
-            elif not self.spare():
-                continue                              # the reserve: read this run's jobs in a later round
+            elif not self.spare() or r["id"] not in newest:
+                continue                              # the reserve, or an old run: read its jobs later, if ever
             else:
                 jobs = self.get(f"/actions/runs/{r['id']}/jobs?per_page=30").get("jobs", [])
                 for j in jobs:
@@ -241,7 +249,7 @@ class Watcher:
             except RateLimited as e:
                 self.error(str(e))
                 pause = max(self.period, min(3600.0, (e.reset - self.clock() + 5.0) if e.reset else BACKOFF_S))
-            except (urllib.error.URLError, OSError, ValueError, KeyError, TypeError) as e:
+            except (urllib.error.URLError, http.client.HTTPException, OSError, ValueError, KeyError, TypeError) as e:
                 self.error(f"{type(e).__name__}: {e}")
                 pause = self.period
             if once or (until is not None and self.clock() + pause >= until):
@@ -291,8 +299,16 @@ def look(out: Path, sha: str, now: float) -> tuple[str, str, bool]:
     sha = sha.strip().lower()
     found = sorted(out.glob(f"{sha}*.json")) if len(sha) >= 7 else []
     results = [r for r in (_read(p) for p in found) if isinstance(r, dict) and "outcome" in r]
+    data = _read(out / "runs.json") or {}
     if results:
-        res = max(results, key=lambda r: r.get("run_id", 0))
+        res = max(results, key=lambda r: (r.get("run_id", 0), int(r.get("attempt", 1))))
+        newer = [r for r in data.get("runs", []) if r.get("id") == res.get("run_id")
+                 and int(r.get("attempt", 1)) > int(res.get("attempt", 1))]
+        if newer:
+            r = newer[0]
+            return UNKNOWN, (f"{UNKNOWN} run {r['id']} on {r.get('branch')} is re-run (attempt {r.get('attempt')}, "
+                             f"{r.get('status')}); the result of attempt {res.get('attempt', 1)} "
+                             f"({res['outcome']}) no longer counts"), False
         o = res["outcome"]
         text = f"{o} run {res['run_id']} on {res['branch']} head {res['sha'][:10]}: {res['conclusion']}"
         if o == RED:
@@ -307,7 +323,6 @@ def look(out: Path, sha: str, now: float) -> tuple[str, str, bool]:
         elif o == SKIPPED:
             text += " (every job skipped: the head commit's message has no [ci], D-091)"
         return o, text, o != RED or res.get("complete", True)
-    data = _read(out / "runs.json")
     if not data:
         return UNKNOWN, f"{UNKNOWN} the watcher has written nothing in {out} (is `actions_watch.py run` running?)", False
     age = now - float(data.get("read_at_epoch", now))

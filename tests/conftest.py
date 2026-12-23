@@ -16,6 +16,7 @@ import functools
 import importlib.util
 import os
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -56,7 +57,10 @@ def _machine_gate():
 
     mod = _sys.modules.get("machine_gate")
     if mod is None:
-        spec = _ilu.spec_from_file_location("machine_gate", REPO_ROOT / "scripts" / "machine_gate.py")
+        path = REPO_ROOT / "scripts" / "machine_gate.py"
+        if not path.is_file():
+            return None
+        spec = _ilu.spec_from_file_location("machine_gate", path)
         mod = _ilu.module_from_spec(spec)
         _sys.modules["machine_gate"] = mod
         spec.loader.exec_module(mod)
@@ -73,7 +77,11 @@ def pytest_configure(config):
     want = os.environ.get("NT_SUITE_LOCK", "").lower()
     if os.name != "nt" and not want.startswith("force"):
         return
-    config._nt_suite_lock = _machine_gate().pytest_suite_lock(config)
+    gate = _machine_gate()
+    if gate is None:
+        sys.stderr.write("suite lock: scripts/machine_gate.py is missing in this checkout; no suite lock taken\n")
+        return
+    config._nt_suite_lock = gate.pytest_suite_lock(config)
 
 
 def pytest_unconfigure(config):

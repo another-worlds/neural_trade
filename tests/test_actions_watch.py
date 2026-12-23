@@ -2,6 +2,7 @@
 runs the scratch watcher saved on 2026-12-23) and a fake clock; it never calls the real API."""
 from __future__ import annotations
 
+import http.client
 import importlib.util
 import json
 import sys
@@ -350,3 +351,69 @@ def test_a_round_on_the_run_list_saved_on_the_night_of_2026_12_23(tmp_path):
     running = next(r["sha"] for r in saved["runs"] if r["status"] != "completed")
     o, text = aw.wait(tmp_path / "ci", running[:7], 0, clock=clock, sleep=clock.sleep)
     assert o == "UNKNOWN" and text.startswith("UNKNOWN run ")
+
+
+# ------------------------------------------------------------------------------------------ repair round 1 (QA)
+
+
+def test_a_dropped_connection_mid_body_is_survived(tmp_path):
+    """http.client.IncompleteRead is no OSError: it killed the watcher (QA of NT-439)."""
+    clock = Clock()
+    api = FakeAPI()
+    api.fail_next = [http.client.IncompleteRead(b"{\"workflow_runs\": [", 4000), http.client.BadStatusLine("")]
+    w, _, _ = watcher(tmp_path, api, clock)
+    w.run(until=clock.t + 3 * aw.MIN_PERIOD_S + 1)
+    log = (tmp_path / "ci" / "errors.log").read_text(encoding="utf-8").splitlines()
+    assert "IncompleteRead" in log[0] and "BadStatusLine" in log[1]
+    assert (tmp_path / "ci" / "runs.json").exists()
+
+
+def test_a_re_run_replaces_the_first_attempts_result(tmp_path):
+    api = FakeAPI()
+    w, _, _ = watcher(tmp_path, api)
+    w.run(None, once=True)
+    out = tmp_path / "ci"
+    assert aw.look(out, SHA_RED, 1_000_000.0)[0] == "RED"
+    red = next(r for r in RUNS["workflow_runs"] if r["head_sha"] == SHA_RED)
+    rerun = {**red, "status": "in_progress", "conclusion": None, "run_attempt": 2}
+    api_runs = {"workflow_runs": [rerun if r is red else r for r in RUNS["workflow_runs"]]}
+
+    def fetch(url, base=api):
+        if url.endswith("/actions/runs?per_page=40"):
+            base.urls.append(url)
+            return 200, {"X-RateLimit-Remaining": "40"}, api_runs
+        return base(url)
+    w.fetch = fetch
+    w.run(None, once=True)
+    o, text, final = aw.look(out, SHA_RED, 1_000_000.0)
+    assert o == "UNKNOWN" and not final and "attempt 2" in text, text
+    api_runs["workflow_runs"] = [{**rerun, "status": "completed", "conclusion": "success"} if r is rerun else r
+                                 for r in api_runs["workflow_runs"]]
+    JOBS_GREEN = {"jobs": [job(21, "lint", "success", 1), job(22, "unit (shard 2)", "success", 11)]}
+
+    def fetch2(url):
+        if "/runs/48197793166/jobs" in url:
+            return 200, {"X-RateLimit-Remaining": "38"}, JOBS_GREEN
+        return fetch(url)
+    w.fetch = fetch2
+    w.run(None, once=True)
+    o, text, final = aw.look(out, SHA_RED, 1_000_000.0)
+    assert o == "GREEN" and final, text
+    assert json.loads((out / f"{SHA_RED}.json").read_text())["attempt"] == 2
+
+
+def test_a_fresh_watcher_reads_jobs_only_for_the_newest_runs(tmp_path):
+    many = {"workflow_runs": [run(1000 + i, "remediation/plan", f"{i:040x}", "completed", "success", "x")
+                              for i in range(40)]}
+    calls = []
+
+    def fetch(url):
+        calls.append(url)
+        if url.endswith("/actions/runs?per_page=40"):
+            return 200, {"X-RateLimit-Remaining": "59"}, many
+        return 200, {"X-RateLimit-Remaining": "50"}, {"jobs": [job(1, "lint", "success", 1)]}
+    w = aw.Watcher(tmp_path / "ci", "owner/repo", fetch=fetch, clock=lambda: 1.0, sleep=lambda s: None,
+                   say=lambda m: None)
+    w.run(None, once=True)
+    assert len(calls) == 1 + aw.JOBS_FOR_NEWEST
+    assert all(f"/runs/{1000 + i}/jobs" in "".join(calls) for i in range(30, 40))

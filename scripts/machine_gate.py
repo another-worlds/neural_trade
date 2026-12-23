@@ -23,22 +23,30 @@ repository's common git directory (``git rev-parse --git-common-dir``), found fr
 1. no live *quiet* holder (a timing window, RUNBOOK "GPU rules"), no foreign lock file (``$NT_GATE_FOREIGN_LOCKS``);
 2. a GPU cell: no other live cell, no suite holding the lock, and no full pytest suite on the machine, by its command
    line (a pytest run with no test file, node or sub-folder argument, or with more than :data:`MAX_TARGETED_WORKERS`
-   xdist workers; NT-428). A targeted ``pytest <files> -n 2`` does not block a cell: the commit charge covers it;
-3. a full suite: no live GPU cell (RUNBOOK: a full suite and a GPU cell never run together);
+   xdist workers; NT-428). A targeted ``pytest <files> -n 2`` does not block a cell: the commit charge covers it. A
+   full suite that still waits (for the suite lock or for its GO; it marks itself in ``suite_waiting/``) does not
+   block a cell either: a suite blocks cells only once it has been let go;
+3. a full suite: no live GPU cell and no GPU cell that waits for memory (RUNBOOK: a full suite and a GPU cell never
+   run together). **When both wait, the cell goes first**: a waiting suite never holds a cell back, and a waiting
+   cell holds the suite back;
 4. anything else: no GPU cell that waits for memory (a waiter younger than :data:`WAITER_MAX_AGE_S`);
 5. nobody got a GO in the last :data:`SPACING_S` seconds, so the next one sees the memory the last one took;
 6. tests, golden runs, censuses and CPU training (:func:`our_runs`): fewer than :data:`MAX_RUNS` big runs (a run is a
    Python process with its Python descendants, outside the holders' trees; big is :data:`RUN_GB` or more, a golden
    run always is) and less than :data:`OURS_MAX_GB` in all our heavy processes together. This is the RUNBOOK rule
-   "at most two agents with TensorFlow work at once", measured directly;
+   "at most two agents with TensorFlow work at once", measured directly. A start of ours counts as one of the big
+   runs from its GO until its run shows (a run of ours created after the GO that reached :data:`RUN_GB`) or
+   :data:`START_SHOW_S` have passed (:func:`pending_starts`); a start that expects less than :data:`RUN_GB` does not;
 7. the commit charge plus what recent starts, holders and running heavy commands will still take (:func:`reserve_gb`,
    :data:`KNOWN_HEAVY`: a golden run counts 16 GB while its census may still run, its children included, and its own
    tree plus 1 GB after it; ``--needs`` says a run's own size) stays below the kind's limit (:data:`KINDS`;
    :data:`MAX_COMMIT_WITH_CELL_GB` while a cell runs);
 8. the page-file disk has :data:`MIN_DISK_FREE_GB` free.
 
-A reading that fails counts as busy. A holder or a waiter whose process is gone is abandoned and removed. The gate's
-decision runs under an OS file lock, so several processes that ask at once get one GO between them.
+A reading that fails counts as busy, and so does a holder file that cannot be read or a state directory that a broken
+worktree link points to (the BUSY line names the file). A holder or a waiter whose process is gone is abandoned and
+removed. The gate's decision runs under an OS file lock, so several processes that ask at once get one GO between
+them.
 
 This file imports only the standard library (``psutil`` lazily, for the command lines of Python processes), and a
 reading takes about a quarter of a second on this machine: it never imports TensorFlow or ``neural_trade``.
@@ -68,6 +76,9 @@ SPACING_S = 60.0
 OURS_MAX_GB = 13.0
 #: A run (a Python process with its Python descendants) is big from this much on; a golden run always is.
 RUN_GB = 3.0
+#: A start of ours counts as a big run until its run shows, at most this long: a run reaches 3 GB within about two
+#: minutes (QA of NT-169: with the 60 s spacing alone, runs whose memory showed after 75-150 s let a third one in).
+START_SHOW_S = 180.0
 #: Fewer big runs than this may run when one of ours starts: RUNBOOK "at most two agents with TensorFlow work at once"
 #: (2026-12-04/05 and 2026-12-23: C: filled through the page file with more).
 MAX_RUNS = 2
@@ -84,8 +95,16 @@ PAGEFILE_DISK = "C:/" if os.name == "nt" else "/"
 MAX_TARGETED_WORKERS = 4
 #: A GPU cell that waits for memory keeps other starts out for at most this long (the scratch gpu_cell.wait rule).
 WAITER_MAX_AGE_S = 1200.0
-#: How long the gate waits for its own decision lock before it answers busy.
+#: How long the gate waits for its own decision lock before it answers busy (never longer than the request's
+#: --timeout; a reading, --timeout 0, waits at most MUTEX_READING_WAIT_S).
 MUTEX_WAIT_S = 30.0
+MUTEX_READING_WAIT_S = 2.0
+#: A file of $NT_GATE_FOREIGN_LOCKS without a "pid=" line blocks for at most this long after its last change; one with
+#: a pid blocks while that process lives (a leftover gpu_cell.wait would otherwise block every start for ever).
+FOREIGN_NO_PID_MAX_AGE_S = 3600.0
+#: A hint printed with every waiting message: how to stop waiting without switching the lock off.
+WAY_OUT = ("to stop waiting: Ctrl-C, then run only the test files you need (a targeted run takes no lock), or push "
+           "with [ci] in the head commit's message for the whole suite on GitHub (D-091)")
 POLL_S = 5.0
 
 
@@ -154,9 +173,15 @@ SUITE_ENV = "NT_SUITE_LOCK"            # off | lock (no machine gate) | on (defa
 SUITE_HELD_ENV = "NT_SUITE_LOCK_HELD"  # set in a suite's process: a pytest it starts never waits for its parent's lock
 
 
+class StateError(RuntimeError):
+    """The state directory cannot be found or used (a broken worktree link): the gate answers busy."""
+
+
 def git_common_dir(start: Path | None = None) -> Path | None:
     """The repository's common git directory, read from the ``.git`` entry above ``start`` (no git process): a
-    directory in the main checkout, a ``gitdir:`` file in a worktree whose ``commondir`` points back."""
+    directory in the main checkout, a ``gitdir:`` file in a worktree whose ``commondir`` points back. A ``.git`` file
+    that points to a directory that does not exist (a worktree moved with its repository) raises
+    :class:`StateError`, so the state never splits into a second place."""
     here = (start or Path(__file__)).resolve()
     for d in [here, *here.parents]:
         g = d / ".git"
@@ -165,12 +190,21 @@ def git_common_dir(start: Path | None = None) -> Path | None:
         if g.is_file():
             try:
                 gitdir = Path(g.read_text(encoding="utf-8").split("gitdir:", 1)[1].strip())
-                if not gitdir.is_absolute():
-                    gitdir = (d / gitdir).resolve()
-                common = gitdir / "commondir"
-                return (gitdir / common.read_text(encoding="utf-8").strip()).resolve() if common.exists() else gitdir
             except (OSError, IndexError):
                 break
+            if not gitdir.is_absolute():
+                gitdir = (d / gitdir).resolve()
+            if not gitdir.is_dir():
+                raise StateError(f"{g} points to {gitdir}, which does not exist (a broken worktree link: run the "
+                                 f"main checkout's scripts/machine_gate.py by its full path, or repair the worktree)")
+            common = gitdir / "commondir"
+            try:
+                found = (gitdir / common.read_text(encoding="utf-8").strip()).resolve() if common.exists() else gitdir
+            except OSError as e:
+                raise StateError(f"{common} cannot be read: {e}") from e
+            if not found.is_dir():
+                raise StateError(f"{common} points to {found}, which does not exist (a broken worktree link)")
+            return found
     try:
         out = subprocess.run(["git", "rev-parse", "--git-common-dir"], cwd=str(here.parent), capture_output=True,
                              text=True, encoding="utf-8", timeout=10)
@@ -185,8 +219,8 @@ def state_dir() -> Path:
         p = Path(env)
     else:
         common = git_common_dir()
-        if common is None:
-            raise RuntimeError(f"no git directory above {__file__}; set {STATE_ENV}")
+        if common is None or not common.is_dir():
+            raise StateError(f"no git directory above {__file__}; set {STATE_ENV}")
         p = common / "nt-machine"
     p.mkdir(parents=True, exist_ok=True)
     return p
@@ -248,8 +282,12 @@ class FileLock:
 
 
 def _write_json(path: Path, obj) -> None:
+    _write_text(path, json.dumps(obj, ensure_ascii=False))
+
+
+def _write_text(path: Path, text: str) -> None:
     tmp = path.with_name(f"{path.name}.{os.getpid()}.tmp")
-    tmp.write_text(json.dumps(obj, ensure_ascii=False), encoding="utf-8")
+    tmp.write_text(text, encoding="utf-8")
     for _ in range(20):                        # a reader may hold the file open for a moment (Windows)
         try:
             os.replace(tmp, path)
@@ -440,8 +478,8 @@ def parse_pytest_args(argv) -> PytestArgs:
     while i < len(it):
         a = it[i]
         nxt = it[i + 1] if i + 1 < len(it) else None
-        if a in ("--collect-only", "--co"):
-            co = True
+        if a in ("--collect-only", "--co", "--markers", "--fixtures", "--funcargs", "--fixtures-per-test"):
+            co = True                           # lists, runs no test
         elif a in _VALUE_OPTS:
             if a == "-k":
                 kw = nxt
@@ -530,7 +568,9 @@ class State:
     holders: list = field(default_factory=list)     # dicts: id, kind, pids, created, start, expect_gb, growth_s, label
     waiters: list = field(default_factory=list)     # dicts: pid, created, since, label
     starts: list = field(default_factory=list)      # dicts: t, kind, expect_gb, growth_s, pid, label
-    foreign: list = field(default_factory=list)     # paths of foreign lock files that exist
+    foreign: list = field(default_factory=list)     # dicts of foreign lock files that exist: path, pid, age
+    suite_waiting: list = field(default_factory=list)   # dicts: pid, created, since, label (a full suite not let go)
+    broken: list = field(default_factory=list)      # holder files that could not be read
 
 
 def _alive(pid: int, created, procs_by_pid: dict) -> bool:
@@ -548,10 +588,23 @@ def live_holders(state: State, reading: Reading, now: float | None = None) -> li
             if any(_alive(pid, (h.get("created") or {}).get(str(pid)), by) for pid in h.get("pids", []))]
 
 
+def _alive_python(pid: int, created, by: dict) -> bool:
+    """A waiter's process is always a Python process: a pid reused by any other program is not it (the start times of
+    other programs are not read)."""
+    p = by.get(int(pid))
+    return p is not None and _is_python(p.name) and _alive(pid, created, by)
+
+
 def live_waiters(state: State, reading: Reading, now: float, limits: Limits) -> list:
     by = {p.pid: p for p in reading.procs}
     return [w for w in state.waiters
-            if now - float(w.get("since", 0)) < limits.waiter_max_age_s and _alive(w["pid"], w.get("created"), by)]
+            if now - float(w.get("since", 0)) < limits.waiter_max_age_s and _alive_python(w["pid"], w.get("created"),
+                                                                                           by)]
+
+
+def live_suite_waiters(state: State, reading: Reading) -> list:
+    by = {p.pid: p for p in reading.procs}
+    return [w for w in state.suite_waiting if _alive_python(w["pid"], w.get("created"), by)]
 
 
 def _decay(expect: float, growth: float, age: float) -> float:
@@ -606,9 +659,31 @@ def our_runs(procs, exclude, now: float, limits: Limits | None = None):
         while r.ppid in py and r.ppid != r.pid:
             r = py[r.ppid]
         trees[r.pid] = trees.get(r.pid, 0.0) + p.private_gb
-    big = sum(x >= limits.run_gb for x in trees.values()) + len(heavy_runs)
+    big_created = [py[r].created for r, x in trees.items() if x >= limits.run_gb]
+    by = {p.pid: p for p in procs}
+    big_created += [by[k[0]].created for k in heavy_runs]
     total = sum(sizes) + sum(k[1] for k in heavy_runs)
-    return total, len(sizes) + len(heavy_runs), big, heavy_runs
+    return total, len(sizes) + len(heavy_runs), len(big_created), heavy_runs, big_created
+
+
+def pending_starts(starts, big_created, now: float, limits: Limits | None = None, held_gos=()) -> int:
+    """Starts of ours whose run has not shown yet: a start that expects :data:`RUN_GB` or more, younger than
+    :data:`START_SHOW_S`, with no big run of ours created at or after its GO left to match it (each run matches one
+    start, the earliest first). A start that became a holder is counted as the holder."""
+    limits = limits or Limits()
+    free = sorted(c for c in big_created if c is not None)
+    n = 0
+    for s in sorted(starts, key=lambda s: float(s["t"])):
+        t0 = float(s["t"])
+        if (s.get("kind") not in OURS_KINDS or float(s.get("expect_gb", 0)) < limits.run_gb
+                or now - t0 >= START_SHOW_S or t0 in held_gos):
+            continue
+        shown = next((c for c in free if c >= t0 - 1.0), None)
+        if shown is None:
+            n += 1
+        else:
+            free.remove(shown)
+    return n
 
 
 def reserve_gb(state: State, holders: list, now: float, procs=()) -> float:
@@ -657,7 +732,7 @@ class Verdict:
         if head is None:
             head = "GO" if self.go else "BUSY"
         if r is None:
-            body = "the machine could not be read"
+            body = "no decision"
         else:
             cells = [h for h in self.holders if h.get("kind") == "cell"]
             body = (f"commit {r.commit_gb:.1f} of {r.commit_limit_gb:.1f} GB (+{self.load_gb - r.commit_gb:.1f} "
@@ -683,8 +758,15 @@ def decide(kind: str, reading: Reading | None, state: State, now: float, limits:
     cells = [h for h in holders_other if h.get("kind") == "cell"]
     suites = [h for h in holders_other if h.get("kind") == "suite"]
     quiet = [h for h in holders_other if h.get("kind") == "quiet"]
-    if state.foreign:
-        why.append(f"foreign locks {state.foreign}")
+    by_pid = {p.pid: p for p in reading.procs}
+    foreign = [x["path"] for x in state.foreign
+               if (by_pid.get(x["pid"]) is not None if x.get("pid") is not None
+                   else x.get("age_s", 0.0) < FOREIGN_NO_PID_MAX_AGE_S)]
+    if foreign:
+        why.append(f"foreign locks {foreign}")
+    if state.broken:
+        why.append(f"a holder file cannot be read ({', '.join(map(str, state.broken))}): a failed check is busy; "
+                   f"remove it once you know its run is over")
     if quiet:
         why.append(f"a quiet window is held ({_who(quiet[0])})")
     if kind == "quiet" and holders_other:
@@ -696,10 +778,19 @@ def decide(kind: str, reading: Reading | None, state: State, now: float, limits:
             why.append(f"a full suite holds the lock ({_who(suites[0])})")
         if not reading.cmdlines_ok:
             why.append("the command lines of Python processes could not be read (psutil): a failed check is busy")
-        for pid, what in blocking_pytest(reading.procs, max_workers=limits.max_targeted_workers, exclude=me):
+        waiting_suites = {int(w["pid"]) for w in live_suite_waiters(state, reading)}
+        launchers = {by_pid[p].ppid for p in waiting_suites if by_pid[p].ppid in by_pid
+                     and pytest_argv(by_pid[by_pid[p].ppid].cmdline) is not None}
+        for pid, what in blocking_pytest(reading.procs, max_workers=limits.max_targeted_workers,
+                                         exclude=me | waiting_suites | launchers):
             why.append(f"{what} runs (pid {pid})")
     if kind == "suite" and cells:
         why.append(f"a GPU cell runs ({_who(cells[0])}): a full suite and a GPU cell never run together")
+    if kind == "suite":
+        waiting_cells = [w for w in live_waiters(state, reading, now, limits) if int(w["pid"]) not in me]
+        if waiting_cells:
+            why.append(f"a GPU cell waits for memory (pid {waiting_cells[0]['pid']}, {waiting_cells[0].get('label', '')})"
+                       f": when both wait, the cell goes first")
     if kind not in ("cell", "suite"):
         waiting = [w for w in live_waiters(state, reading, now, limits) if int(w["pid"]) not in me]
         if waiting:
@@ -708,10 +799,12 @@ def decide(kind: str, reading: Reading | None, state: State, now: float, limits:
     if last is not None and now - last < limits.spacing_s:
         why.append(f"another run started {now - last:.0f} s ago (spacing {limits.spacing_s:g} s)")
     held = tree(reading.procs, [pid for h in holders for pid in h.get("pids", [])]) | me
-    ours_total, n_heavy, n_big, heavy_runs = our_runs(reading.procs, held, now, limits)
-    if kind in OURS_KINDS and n_big >= limits.max_runs:
-        why.append(f"{n_big} big runs of ours are going ({limits.run_gb:g} GB or more each, a golden run always; "
-                   f"start below {limits.max_runs})")
+    ours_total, n_heavy, n_big, heavy_runs, big_created = our_runs(reading.procs, held, now, limits)
+    n_pending = pending_starts(state.starts, big_created, now, limits, held_gos={h.get("go_t") for h in holders})
+    if kind in OURS_KINDS and n_big + n_pending >= limits.max_runs:
+        pend = f", {n_pending} started and not shown yet" if n_pending else ""
+        why.append(f"{n_big + n_pending} big runs of ours are going ({limits.run_gb:g} GB or more each, a golden run "
+                   f"always{pend}; start below {limits.max_runs})")
     if kind in OURS_KINDS and ours_total >= limits.ours_max_gb:
         why.append(f"our runs hold {ours_total:.1f} GB in {n_heavy} processes (start below {limits.ours_max_gb:g})")
     load = reading.commit_gb + reserve_gb(state, holders_other, now, reading.procs)
@@ -749,6 +842,7 @@ class Gate:
         self.reader, self.clock, self.sleep, self.limits = reader, clock, sleep, limits or Limits()
         self.say = say or (lambda msg: print(msg, file=sys.stderr, flush=True))
         self.mutex = FileLock(self.root / "gate.mutex")
+        self.mutex_wait_s = MUTEX_WAIT_S
         self.starts_path = self.root / "starts.jsonl"
 
     # ---- state
@@ -756,9 +850,16 @@ class Gate:
         st = State()
         for path in sorted((self.root / "holders").glob("*.json")):
             h = _read_json(path)
-            if isinstance(h, dict):
+            if isinstance(h, dict) and isinstance(h.get("pids"), list):
                 h["_path"] = str(path)
                 st.holders.append(h)
+            elif path.exists():                 # unreadable, not just removed meanwhile: fail closed
+                st.broken.append(path)
+        for path in sorted((self.root / "suite_waiting").glob("*.json")):
+            w = _read_json(path)
+            if isinstance(w, dict) and "pid" in w:
+                w["_path"] = str(path)
+                st.suite_waiting.append(w)
         for path in sorted((self.root / "waiters").glob("*.json")):
             w = _read_json(path)
             if isinstance(w, dict):
@@ -774,8 +875,14 @@ class Gate:
         except OSError:
             pass
         for p in filter(None, os.environ.get(FOREIGN_LOCKS_ENV, "").split(os.pathsep)):
-            if Path(p).exists():
-                st.foreign.append(p)
+            try:
+                text = Path(p).read_text(encoding="utf-8", errors="replace")
+                age = time.time() - Path(p).stat().st_mtime
+            except OSError:
+                continue
+            pids = [int(v.strip()) for k, _, v in (ln.partition("=") for ln in text.splitlines())
+                    if k.strip().lower() == "pid" and v.strip().isdigit()]
+            st.foreign.append({"path": p, "pid": pids[0] if pids else None, "age_s": age})
         for p in filter(None, os.environ.get(FOREIGN_CELLS_ENV, "").split(os.pathsep)):
             h = foreign_cell(Path(p))
             if h is not None:
@@ -803,9 +910,7 @@ class Gate:
         self._write_starts(st.starts)
 
     def _write_starts(self, starts) -> None:
-        tmp = self.starts_path.with_name(f"starts.{os.getpid()}.tmp")
-        tmp.write_text("".join(json.dumps(s) + "\n" for s in starts), encoding="utf-8")
-        os.replace(tmp, self.starts_path)
+        _write_text(self.starts_path, "".join(json.dumps(s) + "\n" for s in starts))
 
     def log(self, line: str) -> None:
         path = self.root / "gate.log"
@@ -817,15 +922,19 @@ class Gate:
 
     # ---- one decision
     def check(self, kind: str, *, record: bool, label: str = "", expect_gb: float | None = None,
-              growth_s: float | None = None, self_pids=()) -> Verdict:
+              growth_s: float | None = None, self_pids=(), lock_wait_s: float | None = None) -> Verdict:
         # The reading (0.2-1 s, several seconds when many processes ask at once) is taken before the decision lock:
         # the lock serialises only the state (the last GO, the holders), which is what keeps two GOs apart.
         try:
             reading, err = self.reader(), None
         except Exception as e:  # noqa: BLE001  a failed check counts as busy
             reading, err = None, f"{type(e).__name__}: {e}"
-        if not self.mutex.acquire(MUTEX_WAIT_S):
-            return Verdict(False, ["the gate's own lock is busy"], None)
+        wait = self.mutex_wait_s if lock_wait_s is None else max(0.0, min(self.mutex_wait_s, lock_wait_s))
+        t0 = time.monotonic()
+        if not self.mutex.acquire(wait):
+            return Verdict(False, [f"the gate's own decision lock ({self.root / 'gate.mutex'}) stayed busy for "
+                                   f"{time.monotonic() - t0:.0f} s: another request is deciding, or hangs; no decision"],
+                           None)
         try:
             now = self.clock()
             st = self.load(now)
@@ -853,8 +962,10 @@ class Gate:
         waiter = None
         try:
             while True:
+                left = (MUTEX_READING_WAIT_S if timeout == 0 else
+                        None if timeout is None else max(MUTEX_READING_WAIT_S, timeout - (self.clock() - t0)))
                 v = self.check(kind, record=timeout != 0, label=label, expect_gb=expect_gb, growth_s=growth_s,
-                               self_pids=self_pids)
+                               self_pids=self_pids, lock_wait_s=left)
                 waited = self.clock() - t0
                 if timeout == 0:
                     v.go = False
@@ -873,7 +984,8 @@ class Gate:
                 if wait_marker and waiter is None and not any("foreign" in r or "quiet" in r for r in v.reasons):
                     waiter = self._add_waiter(label)
                 if not quiet and self.clock() - last_said >= every_s:
-                    self.say(f"machine gate: waiting ({kind} {label}): {v.line('BUSY', waited)}")
+                    hint = f" ({WAY_OUT})" if kind == "suite" else ""
+                    self.say(f"machine gate: waiting ({kind} {label}): {v.line('BUSY', waited)}{hint}")
                     last_said = self.clock()
                 self.sleep(POLL_S)
         finally:
@@ -885,6 +997,15 @@ class Gate:
         path = self.root / "waiters" / f"{os.getpid()}.json"
         _write_json(path, {"pid": os.getpid(), "created": _created(os.getpid()), "since": self.clock(),
                            "label": label})
+        return path
+
+    # ---- a full suite that waits (it does not block GPU cells while it waits)
+    def add_suite_waiter(self, label: str = "", pid: int | None = None) -> Path:
+        pid = pid or os.getpid()
+        d = self.root / "suite_waiting"
+        d.mkdir(parents=True, exist_ok=True)
+        path = d / f"{pid}.json"
+        _write_json(path, {"pid": pid, "created": _created(pid), "since": self.clock(), "label": label})
         return path
 
     # ---- holders
@@ -978,8 +1099,11 @@ class SuiteLock:
     as a ``suite`` holder, so no GPU cell starts beside it."""
 
     def __init__(self, root: Path | None = None, *, label: str = "", expect_gb: float | None = None,
-                 gate: bool = True, say=None, clock=time.time, sleep=time.sleep, every_s: float = 30.0):
+                 gate: bool = True, say=None, clock=time.time, sleep=time.sleep, every_s: float = 30.0,
+                 reader=None):
         self.root = Path(root) if root is not None else state_dir()
+        self.reader = reader
+        self.waiting: Path | None = None
         self.lock = FileLock(self.root / "suite.lock")
         self.owner_path = self.root / "suite.owner.json"
         self.label, self.expect_gb, self.use_gate = label, expect_gb, gate
@@ -990,16 +1114,36 @@ class SuiteLock:
     def owner(self) -> dict:
         return _read_json(self.owner_path) or {}
 
+    def _gate(self) -> Gate:
+        kw = {} if self.reader is None else {"reader": self.reader}
+        return Gate(self.root, clock=self.clock, sleep=self.sleep, say=self.say, **kw)
+
+    def _stop_waiting(self) -> None:
+        if self.waiting is not None:
+            with contextlib.suppress(OSError):
+                os.remove(self.waiting)
+            self.waiting = None
+
     def acquire(self, timeout: float | None = None) -> bool:
         t0 = self.clock()
         last = -1e18
+        try:
+            self.waiting = self._gate().add_suite_waiter(self.label)
+        except OSError:
+            self.waiting = None
+        try:
+            return self._acquire(t0, last, timeout)
+        finally:
+            self._stop_waiting()
+
+    def _acquire(self, t0: float, last: float, timeout: float | None) -> bool:
         while not self.lock.try_acquire():
             if timeout is not None and self.clock() - t0 >= timeout:
                 return False
             if self.clock() - last >= self.every_s:
                 o = self.owner()
                 self.say(f"suite lock: waiting for pid {o.get('pid', '?')} ({o.get('label', 'unknown')}, since "
-                         f"{o.get('since', '?')}, {o.get('cwd', '')}); {self.clock() - t0:.0f} s so far")
+                         f"{o.get('since', '?')}, {o.get('cwd', '')}); {self.clock() - t0:.0f} s so far; {WAY_OUT}")
                 last = self.clock()
             self.sleep(1.0)
         try:
@@ -1013,7 +1157,7 @@ class SuiteLock:
                                       "since": time.strftime("%Y-%m-%dT%H:%M:%S")})
         os.environ[SUITE_HELD_ENV] = str(os.getpid())
         if self.use_gate:
-            g = Gate(self.root, clock=self.clock, sleep=self.sleep, say=self.say)
+            g = self._gate()
             left = None if timeout is None else max(1e-3, timeout - (self.clock() - t0))
             v = g.request("suite", timeout=left, label=self.label, expect_gb=self.expect_gb,
                           self_pids=[os.getpid()], every_s=self.every_s)
@@ -1022,9 +1166,11 @@ class SuiteLock:
                 return False
             self.holder = Holder(g, g.add_holder("suite", [os.getpid()], label=self.label, expect_gb=self.expect_gb,
                                                  go_t=getattr(v, "go_t", None)))
+        self._stop_waiting()                   # let go: from now on the suite blocks GPU cells
         return True
 
     def release(self) -> None:
+        self._stop_waiting()
         if self.holder is not None:
             self.holder.release()
             self.holder = None
@@ -1071,14 +1217,24 @@ def pytest_suite_lock(config, *, env=None, platform=None, say=None) -> SuiteLock
     if hasattr(config, "workerinput"):
         return None
     mode = suite_mode(env, platform)
-    if mode == "off" or getattr(config.option, "help", False) or getattr(config.option, "collectonly", False):
+    opt = config.option
+    if mode == "off" or any(getattr(opt, k, False) for k in ("help", "collectonly", "markers", "showfixtures",
+                                                              "show_fixtures_per_test", "version")):
         return None
     args = parse_pytest_args([str(a) for a in config.invocation_params.args])
+    source = getattr(config, "args_source", None)
+    if source is not None:                     # pytest's own parse knows every plugin's options (`--count 3 -n 8`)
+        paths = tuple(str(a) for a in config.args) if getattr(source, "name", "") == "ARGS" else ()
+        args = PytestArgs(paths, getattr(opt, "keyword", "") or None, args.marker, args.workers, args.collect_only)
     root = Path(str(config.rootpath))
     if not is_full_suite(args, root=root, cwd=Path(str(config.invocation_params.dir))):
         return None
     label = "pytest " + " ".join(str(a) for a in config.invocation_params.args)
-    lock = SuiteLock(label=label[:200], expect_gb=suite_expect_gb(args), gate=mode == "on", say=say)
+    try:
+        lock = SuiteLock(label=label[:200], expect_gb=suite_expect_gb(args), gate=mode == "on", say=say)
+    except StateError as e:
+        import pytest
+        raise pytest.UsageError(f"machine gate: BUSY, the state directory cannot be used: {e}") from e
     lock.acquire()
     return lock
 
@@ -1131,7 +1287,11 @@ def main(argv=None) -> int:
         p.add_argument("--max-cells", type=int, default=1)
         p.add_argument("command", nargs=argparse.REMAINDER)
     a = ap.parse_args(argv)
-    gate = Gate(limits=_limits_from(a))
+    try:
+        gate = Gate(limits=_limits_from(a))
+    except (StateError, OSError) as e:
+        print(f"BUSY the machine gate's state directory cannot be used: {e}")
+        return 1
     if a.needs is not None:
         a.expect_gb = a.needs
         if a.cmd == "start":

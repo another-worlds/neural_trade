@@ -214,3 +214,57 @@ def test_a_killed_waiting_suite_leaves_the_lock_free(tmp_path):
     full = _pytest(proj, env, "-m", "not slow")
     out, err = full.communicate(timeout=180)
     assert full.returncode == 0 and "waiting" not in err, (out, err)
+
+
+# ------------------------------------------------------------------------------------------ repair round 1 (QA)
+
+
+@pytest.mark.parametrize("flag", ["markers", "showfixtures", "show_fixtures_per_test"])
+def test_listing_options_take_no_lock(tmp_path, monkeypatch, flag):
+    monkeypatch.setenv(mg.STATE_ENV, str(tmp_path / "state"))
+    cfg = fake_config([], tmp_path)
+    setattr(cfg.option, flag, True)
+    assert mg.pytest_suite_lock(cfg, env={"NT_SUITE_LOCK": "force-lock"}) is None
+
+
+def test_pytests_own_parse_decides_full_or_targeted(tmp_path, monkeypatch):
+    """`--count 3 -n 8` (a plugin's option with a value) is a full suite: the 3 is not a test path."""
+    monkeypatch.setenv(mg.STATE_ENV, str(tmp_path / "state"))
+    monkeypatch.delenv(mg.SUITE_HELD_ENV, raising=False)
+    env = {"NT_SUITE_LOCK": "force-lock"}
+    cfg = fake_config(["--count", "3", "-n", "8"], tmp_path)
+    cfg.option.keyword = ""
+    cfg.args, cfg.args_source = [str(tmp_path / "tests")], SimpleNamespace(name="TESTPATHS")
+    lock = mg.pytest_suite_lock(cfg, env=env)
+    try:
+        assert lock is not None
+    finally:
+        lock.release()
+    cfg.args, cfg.args_source = ["tests/test_x.py"], SimpleNamespace(name="ARGS")
+    assert mg.pytest_suite_lock(cfg, env=env) is None
+    cfg.args, cfg.option.keyword = [], "foo"
+    assert mg.pytest_suite_lock(cfg, env=env) is None
+
+
+def test_the_waiting_messages_name_a_way_out(tmp_path):
+    said = []
+    held = mg.SuiteLock(tmp_path / "state", label="holder", gate=False, say=lambda m: None)
+    assert held.acquire(timeout=5)
+    try:
+        waiting = mg.SuiteLock(tmp_path / "state", label="second", gate=False, say=said.append)
+        assert not waiting.acquire(timeout=0.5)
+    finally:
+        held.release()
+    assert said and "Ctrl-C" in said[0] and "[ci]" in said[0] and "off" not in said[0]
+
+
+def test_conftest_without_the_script_takes_no_lock_and_says_so(tmp_path, monkeypatch, capsys):
+    from tests import conftest
+    monkeypatch.setattr(conftest, "REPO_ROOT", tmp_path)
+    monkeypatch.delitem(sys.modules, "machine_gate", raising=False)
+    monkeypatch.setenv("NT_SUITE_LOCK", "force")
+    cfg = SimpleNamespace()
+    conftest.pytest_configure(cfg)
+    assert getattr(cfg, "_nt_suite_lock", None) is None
+    err = capsys.readouterr().err
+    assert err.count("\n") == 1 and "scripts/machine_gate.py is missing" in err

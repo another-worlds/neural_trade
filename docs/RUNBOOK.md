@@ -78,8 +78,14 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 **The machine gate and the suite lock (NT-169, NT-428).** `scripts/machine_gate.py` is the one gate for every run on
 this machine that takes memory. It imports only the standard library and answers in about 0.2 s.
 
-- **Before a targeted test run, a golden run, a census or a CPU script:** run
-  `$PY scripts/machine_gate.py start --kind test|golden|census|train --label "<who and what>"`.
+- **Before a targeted test run, a golden run, a census or a CPU script:** run, for example,
+  `$PY scripts/machine_gate.py start --kind test --label "nt-123 tests of the indicator layer"`.
+  - `--kind` is one word: `test` for tests, `golden` for `scripts/golden_run.py`, `census` for a preflight census,
+    `train` for a CPU training or measurement script.
+  - A worktree branched before this script was merged has no `scripts/machine_gate.py`: run the main checkout's copy
+    by its full path, `$PY D:/Разобрать/nt/neural_trade/scripts/machine_gate.py start --kind test ...`. The state
+    directory is the same. A worktree whose `.git` link is broken (moved with the repository) gets `BUSY` naming the
+    link: use the main checkout's copy.
   - Start only on `GO` (exit 0). One GO is one start, within a minute.
   - It waits up to 9 minutes (`--timeout`; give the Bash tool `timeout: 600000`). `BUSY` (exit 1) prints the reasons.
   - `status` (or `--timeout 0`) gives a reading, `FREE` or `BUSY`, and is never a permission. It also lists the
@@ -89,7 +95,12 @@ this machine that takes memory. It imports only the standard library and answers
 - **A full suite takes the suite lock by itself.** `tests/conftest.py` does it on Windows outside CI for a full run:
   no test file, node or sub-folder argument and no `-k`, so `-m "not slow"`, `-m slow` and a bare `pytest` all count.
   - It waits for the lock and prints who holds it (pid, command, since when). It then waits for the machine gate as a
-    full suite (commit under 35 GB, no GPU cell), printing the reasons every 30 s.
+    full suite (commit under 35 GB, no GPU cell running or waiting), printing the reasons every 30 s and the way out:
+    Ctrl-C, then a targeted run, or the whole suite on GitHub with `[ci]` (D-091).
+  - While it waits it does not block GPU cells; once it has the lock and its GO it does. When a cell and a suite both
+    wait, the cell goes first.
+  - `--markers`, `--fixtures`, `--fixtures-per-test` and `--collect-only` take no lock. A checkout without
+    `scripts/machine_gate.py` takes none and says so in one line.
   - The lock is an OS file lock. It is freed when the run ends, is interrupted or is killed.
   - A targeted run, an xdist worker, CI, Linux and a pytest started inside a suite never take it.
   - `NT_SUITE_LOCK=lock` keeps the lock without the machine gate; `NT_SUITE_LOCK=off` turns both off.
@@ -99,7 +110,8 @@ this machine that takes memory. It imports only the standard library and answers
   waiter whose process is gone is abandoned: the next reading removes it.
 - **What a GO needs** (the script's docstring has the full list):
   - no quiet window, and no lock file named in `$NT_GATE_FOREIGN_LOCKS`;
-  - no GO in the last 60 s, so the next request sees the memory the last one took;
+  - no GO in the last 60 s; and a start of ours counts as a big run (below) from its GO until a run of ours created
+    after it reaches 3 GB, or for 180 s, so a run whose memory shows late does not let a third one in;
   - fewer than two big runs of ours, and under 13 GB in all our heavy Python processes together. A run is a Python
     process with its Python descendants, outside the GPU cells and the suite; big is 3 GB or more, and a golden
     run always is. This is the rule "at most two agents with TensorFlow work at once", measured directly
@@ -116,7 +128,9 @@ this machine that takes memory. It imports only the standard library and answers
     `hold --kind train --needs 16 -- neural-trade scenario run ...`, which reserves the size until the run's process
     tree holds it;
   - C: has 12 GB free;
-  - a reading that fails counts as busy.
+  - a reading that fails counts as busy, and so does a holder file that cannot be read (the line names it; remove it
+    once its run is over). A file named in `$NT_GATE_FOREIGN_LOCKS` blocks while its `pid=` process lives, or, without
+    a pid, for an hour after its last change.
   - The decision runs under an OS lock, so processes that ask at once get one GO between them. The night of
     2026-12-23 at 02:14 shows why: several test runs started in the same seconds beside a GPU cell that was still
     growing to 25 GB. The commit charge reached 94.7 GB and C: fell to 0.6 GB.
