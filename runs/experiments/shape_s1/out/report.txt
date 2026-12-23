@@ -1,0 +1,30 @@
+261 Bitstamp blocks, 2018-03-01 to 2025-07-03; CRPSS at 10, 15, 20 minutes
+  gauss  0.0786  0.0776  0.0769
+  t      0.0797  0.0789  0.0784
+  emp    0.0798  0.0789  0.0784
+  emp  - gauss, 10 min: +0.0011 [+0.0010, +0.0013]  up in 260 of 261
+  emp  - gauss, 15 min: +0.0013 [+0.0011, +0.0015]  up in 260 of 261   S1 fails
+  emp  - gauss, 20 min: +0.0015 [+0.0013, +0.0017]  up in 259 of 261
+  t    - gauss, 10 min: +0.0011 [+0.0009, +0.0012]  up in 253 of 261
+  t    - gauss, 15 min: +0.0013 [+0.0011, +0.0014]  up in 256 of 261   S2 fails
+  t    - gauss, 20 min: +0.0014 [+0.0012, +0.0017]  up in 256 of 261
+  emp - t, 15 min: +0.0001 [+0.0000, +0.0001]  up in 163 of 261
+  emp  by year, 15 min: 2018 +0.0025  2019 +0.0016  2020 +0.0012  2021 +0.0010  2022 +0.0015  2023 +0.0014  2024 +0.0007  2025 +0.0005
+  t    by year, 15 min: 2018 +0.0024  2019 +0.0016  2020 +0.0011  2021 +0.0010  2022 +0.0014  2023 +0.0014  2024 +0.0006  2025 +0.0004
+  Bitstamp: median df 4.7, log score of t against a Gaussian -0.1412 a minute; gauss holds 52.2 88.0 96.2%, misses by 3.9 2.5 2.8; t holds 49.7 90.1 98.6%, misses by 3.2 1.9 0.5; emp holds 50.2 89.8 98.9%, misses by 3.2 1.9 0.3
+Binance, 23 blocks, sigma of net: CRPSS at 15 min gauss 0.0886  t 0.0902  emp 0.0902
+  emp  - gauss, 23 blocks            +0.0016 [+0.0013, +0.0018] up in 23 of 23, break-even correlation 0.67 / None   S3 fails
+  emp  - gauss, 14 seen              +0.0016 [+0.0014, +0.0019] up in 14 of 14, break-even correlation 0.71 / None
+  emp  - gauss, 9 of unseen_days_s2  +0.0014 [+0.0010, +0.0019] up in 9 of 9, break-even correlation 0.51 / None
+  t    - gauss, 23 blocks            +0.0015 [+0.0013, +0.0017] up in 23 of 23, break-even correlation 0.67 / None
+  t    - gauss, 14 seen              +0.0016 [+0.0013, +0.0019] up in 14 of 14, break-even correlation 0.7 / None
+  t    - gauss, 9 of unseen_days_s2  +0.0014 [+0.0010, +0.0019] up in 9 of 9, break-even correlation 0.51 / None
+  Binance, net: median df 3.9, log score of t against a Gaussian -0.0973 a minute; gauss holds 53.8 87.9 96.2%, misses by 4.8 2.5 2.8; t holds 50.8 90.3 99.0%, misses by 3.1 1.8 0.4; emp holds 50.8 90.3 99.0%, misses by 3.1 1.8 0.3
+Binance, 23 blocks, sigma of har: CRPSS at 15 min gauss 0.0949  t 0.0960  emp 0.0960
+  emp  - gauss, 23 blocks            +0.0011 [+0.0009, +0.0012] up in 23 of 23, break-even correlation 0.6 / None
+  emp  - gauss, 14 seen              +0.0010 [+0.0009, +0.0012] up in 14 of 14, break-even correlation 0.7 / None
+  emp  - gauss, 9 of unseen_days_s2  +0.0011 [+0.0007, +0.0016] up in 9 of 9, break-even correlation 0.4 / None
+  t    - gauss, 23 blocks            +0.0011 [+0.0008, +0.0013] up in 23 of 23, break-even correlation 0.52 / None
+  t    - gauss, 14 seen              +0.0010 [+0.0008, +0.0012] up in 14 of 14, break-even correlation 0.64 / None
+  t    - gauss, 9 of unseen_days_s2  +0.0012 [+0.0007, +0.0017] up in 9 of 9, break-even correlation 0.35 / None
+  Binance, har: median df 4.6, log score of t against a Gaussian -0.0887 a minute; gauss holds 52.2 87.6 96.2%, misses by 3.8 2.4 2.8; t holds 49.8 89.8 98.7%, misses by 2.4 1.7 0.4; emp holds 50.0 89.6 98.9%, misses by 2.5 1.6 0.4

@@ -1,5 +1,7 @@
 # timing_s1: REPORT (stage 1, CPU, 2026-12-23)
 
+Checked by an independent recomputation with its own code, 08:36: both tests, no look-ahead. Two sentences were softened after it.
+
 **Answer.** No. Letting the network choose the minute of a trade that must happen anyway saved 3 bps a trade in 2020 to 2022 and **nothing that can be shown since 2023**.
 Both tests fail.
 
@@ -19,12 +21,13 @@ SPEC and code: commit cc29ce39 (07:14), before any score. First results: this co
 | deep network, 4-hour forecast | +3.86 | +2.63 | +2.36 | -0.28 | +1.63 | -0.98 |
 | linear model, 4-hour forecast | +1.68 | +1.74 | +0.01 | +0.04 | +0.44 | -0.19 |
 
-- **The edge died with the old market,** as everywhere this night: every one of the 12 variants of the deep network saved money in 2020 to 2022 (+0.7 to +2.9 bps, all intervals
-  above zero), none does since 2023.
+- **The edge is not shown since 2023:** every one of the 12 variants of the deep network saved money in 2020 to 2022 (+0.7 to +2.9 bps, all intervals above zero), and none has an
+  interval above zero since. 2024 alone gave +1.63 bps, so a saving of the size asked for is not excluded either: the interval reaches +1.15.
 - **At the moments when slow rules trade, the forecast is worth even less:** +0.6 bps [-2.1, +3.8] in 2020 to 2022. These rules buy after a rise, when the forecast of a fall is
   common and often wrong.
-- **What is left** is a small effect of the linear model at 10 to 20 minutes: +0.25 bps [+0.11, +0.40] since 2023 with a wait of up to 4 hours. It is one of 24 variants looked
-  at, and it is a fortieth of the cost of one side.
+- **What is left** is a small effect of the linear model at 10 to 20 minutes: +0.25 bps [+0.11, +0.40] since 2023 with a wait of up to 4 hours. Five of the 12
+  linear variants have a lower bound above zero since 2023 (10 to 20 minutes with waits of 1, 4 and 12 hours; 1 hour with 4 and 12), all at most +0.31 bps, a thirtieth of the cost
+  of one side; one variant is below zero (4 hours, wait of 30 minutes, -0.09 [-0.18, -0.01]). 24 variants were looked at.
 - **In the account** of the best five rules nothing changes: Sharpe 1.67 to 1.70 since 2023, 1.39 to 1.37 since 2020.
 
 ## Limits

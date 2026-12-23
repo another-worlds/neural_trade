@@ -46,8 +46,10 @@ network as the project serves and scores it, with no scale. That is not like for
 
 - HAR - network, 14 folds: +0.0158 as served, +0.0079 [+0.0049, +0.0109] with the scale, 14 of 14. V120 is at HAR's level (set B: 0.1034
   against 0.1037), not above it.
-- **The scale alone is worth +0.0079 [+0.0031, +0.0126], 13 of 14 folds.** The network's sigma is too wide in 12 of 14 folds; the mean
-  factor is 0.87. One number per horizon from the calibration block repairs it, with no training.
+- **The scale alone is worth +0.0079 [+0.0031, +0.0126], 13 of 14 folds.** The scale that is best for CRPS is below 1 in 12 of 14 folds; the
+  mean factor is 0.87. One number per horizon from the calibration block gives the gain, with no training. **It does not mean that the sigma is too
+  wide** (corrected after `shape_s1`): as a standard deviation it is right (the moves divided by it have a root mean square of 1.01). For a
+  heavy-tailed move a narrower Gaussian has the better CRPS, and its 99% interval then holds 96%.
 - What stays: the network ranks and shapes the size of moves a little worse than a linear model of past volatility.
 
 **What the other half is not.** SeriesNet's size part trained on squared price changes, as the default network is, reaches 0.0900 on set A;
@@ -88,7 +90,8 @@ an exponential head 0.0934, eighteen features and the exponential head 0.0952, H
 
 - Its direction head behaves like its own 13-feature skip (0.5249 against 0.5273 on set A). A linear layer on 19 indicators reached 0.5382
   there, but on set B the same comparison fails (H2). The direct test inside the default network is NT-450 (`ind_skip_s2`).
-- Its served sigma should get one scale per horizon from the calibration block: about half of the gap to HAR (NT-438).
+- Its forecast of size should get one scale per horizon from the calibration block: about half of the gap to HAR (NT-438). The scaled number is good
+  for CRPS only. It is about 15% below the standard deviation, so sizes, stops and probabilities of large moves need the unscaled one (`shape_s1`).
 - Whether the default network can find a planted combination at all is `planted_indicator_v1`.
 
 ## Corrections (after the independent check)
