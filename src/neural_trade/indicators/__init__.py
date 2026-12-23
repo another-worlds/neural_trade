@@ -14,7 +14,9 @@ from .base import (
     ChannelSpec,
     FamilyContext,
     IndicatorFamily,
+    WARMUP_MODES,
     ParamSpec,
+    channel_affine,
     compute_reference,
     m_single_ewma,
     m_soft_extremum,
@@ -27,6 +29,6 @@ from . import families_ohlcv  # noqa: F401  (registers the ten OHLCV families, N
 Indicators._initialized = True
 
 __all__ = ["BASE_SERIES", "ChannelSpec", "DERIVED_SERIES", "FamilyContext",
-           "IndicatorFamily", "Indicators", "META_SCALE", "ParamSpec", "compute_reference",
-           "indicator_instances", "m_single_ewma", "m_soft_extremum",
+           "IndicatorFamily", "Indicators", "META_SCALE", "ParamSpec", "WARMUP_MODES", "channel_affine",
+           "compute_reference", "indicator_instances", "m_single_ewma", "m_soft_extremum",
            "num_learnable_logits"]

@@ -1,0 +1,261 @@
+lock created 2026-12-23 01:27:08
+git 88bf4ddc73a75edf69618a1a650b64825fed9af3  TF 2.10.0  GPUs 1  CUDA_VISIBLE_DEVICES=None  NT_PREFLIGHT_CENSUS=skip
+[screen example_6h_nt423_fresh_on_r0] trial 1/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+2026-12-23 01:27:22.076811: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+2026-12-23 01:27:24.931466: W tensorflow/core/common_runtime/gpu/gpu_bfc_allocator.cc:42] Overriding orig_value setting because the TF_FORCE_GPU_ALLOW_GROWTH environment variable is set. Original config value was 0.
+2026-12-23 01:27:24.932320: I tensorflow/core/common_runtime/gpu/gpu_device.cc:1616] Created device /job:localhost/replica:0/task:0/device:GPU:0 with 9404 MB memory:  -> device: 0, name: NVIDIA GeForce RTX 4070 Ti, pci bus id: 0000:01:00.0, compute capability: 8.9
+Dataset length after cleaning: 12811
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-20 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+2026-12-23 01:27:34.036029: I tensorflow/stream_executor/cuda/cuda_blas.cc:1614] TensorFloat-32 will be used for the matrix multiplication. This will only be logged once.
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+2026-12-23 01:28:16.103303: I tensorflow/stream_executor/cuda/cuda_dnn.cc:384] Loaded cuDNN version 8100
+2026-12-23 01:28:20.130287: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "--version"'
+2026-12-23 01:28:20.131392: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "--version"'
+2026-12-23 01:28:20.131411: W tensorflow/stream_executor/gpu/asm_compiler.cc:80] Couldn't get ptxas version string: INTERNAL: Couldn't invoke ptxas.exe --version
+2026-12-23 01:28:20.134387: E tensorflow/core/platform/windows/subprocess.cc:287] Call to CreateProcess failed. Error code: 2, command: '"ptxas.exe" "C:\Users\Step\AppData\Local\Temp\/tempfile-WS028-STP-bf4c-46192-6633ed0a92263" "-o" "C:\Users\Step\AppData\Local\Temp\/tempfile-WS028-STP-bf4c-46192-6633ed0a92b78" "-arch=sm_89" "--warn-on-spills"'
+2026-12-23 01:28:20.134786: W tensorflow/stream_executor/gpu/redzone_allocator.cc:314] INTERNAL: Failed to launch ptxas
+Relying on driver to perform ptx compilation. 
+Modify $PATH to customize ptxas location.
+This message will be only logged once.
+WARNING:tensorflow:Callback method `on_train_batch_end` is slow compared to the batch time (batch time: 0.2523s vs `on_train_batch_end` time: 0.3949s). Check your callbacks.
+[screen example_6h_nt423_fresh_on_r0] trial 2/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1247..217.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+[screen example_6h_nt423_fresh_on_r0] trial 3/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 0)
+Dataset length after cleaning: 24331
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-28 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 24252 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.06816..344.6, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+[screen example_6h_nt423_fresh_on_r0] trial 4/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1314..221.3, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+rep 0 fresh_on     trials 4 (ran 4, skipped 0)  wall mean 77.044 s  checks mean 5.954 s  score mean 12.918 s  checks skipped 0  arm total 308.6 s
+[screen example_6h_nt423_fresh_off_r0] trial 1/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+Dataset length after cleaning: 12811
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-20 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+WARNING:tensorflow:5 out of the last 9 calls to <function CustomTrainModel.train_epoch_logs.<locals>._all at 0x0000012A937FA560> triggered tf.function retracing. Tracing is expensive and the excessive number of tracings could be due to (1) creating @tf.function repeatedly in a loop, (2) passing tensors with different shapes, (3) passing Python objects instead of tensors. For (1), please define your @tf.function outside of the loop. For (2), @tf.function has reduce_retracing=True option that can avoid unnecessary retracing. For (3), please refer to https://www.tensorflow.org/guide/function#controlling_retracing and https://www.tensorflow.org/api_docs/python/tf/function for  more details.
+screen rules: output checks skipped: MONITOR_MODE is off: no monitor, so no output checks
+[screen example_6h_nt423_fresh_off_r0] trial 2/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1247..217.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+WARNING:tensorflow:6 out of the last 11 calls to <function CustomTrainModel.train_epoch_logs.<locals>._all at 0x0000012A9F9D3490> triggered tf.function retracing. Tracing is expensive and the excessive number of tracings could be due to (1) creating @tf.function repeatedly in a loop, (2) passing tensors with different shapes, (3) passing Python objects instead of tensors. For (1), please define your @tf.function outside of the loop. For (2), @tf.function has reduce_retracing=True option that can avoid unnecessary retracing. For (3), please refer to https://www.tensorflow.org/guide/function#controlling_retracing and https://www.tensorflow.org/api_docs/python/tf/function for  more details.
+screen rules: output checks skipped: MONITOR_MODE is off: no monitor, so no output checks
+[screen example_6h_nt423_fresh_off_r0] trial 3/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 0)
+Dataset length after cleaning: 24331
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-28 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 24252 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.06816..344.6, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+screen rules: output checks skipped: MONITOR_MODE is off: no monitor, so no output checks
+[screen example_6h_nt423_fresh_off_r0] trial 4/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1314..221.3, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+screen rules: output checks skipped: MONITOR_MODE is off: no monitor, so no output checks
+rep 0 fresh_off    trials 4 (ran 4, skipped 0)  wall mean 71.999 s  checks mean 0.000 s  score mean 7.132 s  checks skipped 4  arm total 288.4 s
+[screen example_6h_nt423_grouped_on_r0] trial 1/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+Dataset length after cleaning: 12811
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-20 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+WARNING:tensorflow:5 out of the last 5 calls to <function build_output_probe.<locals>.<lambda> at 0x00000129F7201A20> triggered tf.function retracing. Tracing is expensive and the excessive number of tracings could be due to (1) creating @tf.function repeatedly in a loop, (2) passing tensors with different shapes, (3) passing Python objects instead of tensors. For (1), please define your @tf.function outside of the loop. For (2), @tf.function has reduce_retracing=True option that can avoid unnecessary retracing. For (3), please refer to https://www.tensorflow.org/guide/function#controlling_retracing and https://www.tensorflow.org/api_docs/python/tf/function for  more details.
+[screen example_6h_nt423_grouped_on_r0] trial 2/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1247..217.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+[screen example_6h_nt423_grouped_on_r0] trial 3/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 0)
+Dataset length after cleaning: 24331
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-28 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 24252 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.06816..344.6, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+[screen example_6h_nt423_grouped_on_r0] trial 4/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1314..221.3, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+rep 0 grouped_on   trials 4 (ran 4, skipped 0)  wall mean 47.392 s  checks mean 3.972 s  score mean 8.432 s  checks skipped 0  arm total 193.4 s
+[screen example_6h_nt423_grouped_off_r0] trial 1/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+Dataset length after cleaning: 12811
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-20 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+screen rules: output checks skipped: MONITOR_MODE is off: no monitor, so no output checks
+[screen example_6h_nt423_grouped_off_r0] trial 2/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1247..217.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+screen rules: output checks skipped: MONITOR_MODE is off: no monitor, so no output checks
+[screen example_6h_nt423_grouped_off_r0] trial 3/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 0)
+Dataset length after cleaning: 24331
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-28 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 24252 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.06816..344.6, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+screen rules: output checks skipped: MONITOR_MODE is off: no monitor, so no output checks
+[screen example_6h_nt423_grouped_off_r0] trial 4/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 1)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1314..221.3, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+screen rules: output checks skipped: MONITOR_MODE is off: no monitor, so no output checks
+rep 0 grouped_off  trials 4 (ran 4, skipped 0)  wall mean 46.234 s  checks mean 0.000 s  score mean 4.852 s  checks skipped 4  arm total 190.7 s
+[screen example_6h_nt423_fresh_on_r1] trial 1/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+stopping the measurement after repeat 0 at 2026-12-23 01:43:43 (decision: one repeat; see measure_gpu.md)
+Успешно: Процесс, с идентификатором 46192, успешно завершен.
+exit code 1 at 2026-12-23 01:43:44
+lock removed 2026-12-23 01:43:45

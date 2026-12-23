@@ -1,0 +1,108 @@
+2026-12-23 03:52:41.094404: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-23 03:52:41.101485: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-23 03:52:41.101801: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-23 03:52:41.102448: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+TF 2.10.0  GPUs 0  calibrate True  overrides {'N_FOLDS': 2, 'VAL_FRACTION': 0.1, 'CAL_FRACTION': 0.1, 'MAX_SEQUENCE_COUNT': 4500, 'DATA_END_PROTECTED_DAYS': 2.0, 'TRAIN_METRICS_EVERY': 1, 'FOLD_INDEX': -2}  trials [1, 2, 3] of 16
+Dataset length after cleaning: 12811
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-20 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1247..217.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+[calib] Warm-up forward passes over 1/6 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/6 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.472727  1.0000 → 1.5183
+  λ_point        med=0.598706  1.0000 → 1.1988
+  λ_long         med=0.910788  1.0000 → 0.7881
+  λ_trend        med=0.629848  0.0000 → 0.0000
+  λ_dir          med=0.584330  1.0000 → 1.2283
+  λ_var          med=1.991496  1.0000 → 0.3604
+  λ_vol          med=0.350191  0.0000 → 0.1000
+  λ_crps         med=0.831258  1.0000 → 0.8635
+  λ_ece          med=0.179602  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=1.227588  0.1000 → 0.1000
+  λ_casimir      med=0.023281  0.1000 → 0.1000
+  λ_hd           med=0.923326  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.717758  d_global=1.0  warmup=1/6  sample=1/6  clamp=[0.1, 20.0]
+WARNING:tensorflow:Callback method `on_train_batch_end` is slow compared to the batch time (batch time: 1.9450s vs `on_train_batch_end` time: 1.9526s). Check your callbacks.
+trial 1 {'LR': 0.0001, 'BATCH_SIZE': 64} 2025-10-20T00:00:00 seed 1: clipped_share 0.16666666666666666 norm max 23.854248046875 mean 16.458601633707683; steps 12; main med 18.1 ind med 4.744; passed True []; wall 460.1 s
+Dataset length after cleaning: 24331
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-28 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 24252 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.06816..344.6, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+[calib] Warm-up forward passes over 1/6 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/6 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.431312  1.0000 → 1.2852
+  λ_point        med=0.386345  1.0000 → 1.4348
+  λ_long         med=0.455014  1.0000 → 1.2182
+  λ_trend        med=0.468928  0.0000 → 0.0000
+  λ_dir          med=0.506418  1.0000 → 1.0946
+  λ_var          med=1.782312  1.0000 → 0.3110
+  λ_vol          med=0.279757  0.0000 → 0.1000
+  λ_crps         med=0.625238  1.0000 → 0.8866
+  λ_ece          med=0.157213  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=0.526524  0.1000 → 0.1000
+  λ_casimir      med=0.079989  0.1000 → 0.1000
+  λ_hd           med=1.036721  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.554312  d_global=1.0  warmup=1/6  sample=1/6  clamp=[0.1, 20.0]
+trial 2 {'LR': 0.0001, 'BATCH_SIZE': 64} 2025-10-28T00:00:00 seed 0: clipped_share 0.16666666666666666 norm max 98.9700698852539 mean 27.545711263020834; steps 12; main med 14.39 ind med 4.644; passed True []; wall 552.0 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1314..221.3, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+[calib] Warm-up forward passes over 1/6 batches (5% of epoch) to build the graph and layer losses before sampling...
+[calib] Sampling loss magnitudes over 1/6 batches (10% of epoch)...
+[calib] lambda_vol weight 0 clipped to 0.1 (clamp [0.1, 20])
+[calib] Sampled medians and updated lambdas (CALIB_MODE=value):
+  λ_short        med=0.586077  1.0000 → 1.2405
+  λ_point        med=0.548269  1.0000 → 1.3260
+  λ_long         med=0.799244  1.0000 → 0.9096
+  λ_trend        med=0.630454  0.0000 → 0.0000
+  λ_dir          med=0.517469  1.0000 → 1.4050
+  λ_var          med=1.987267  1.0000 → 0.3658
+  λ_vol          med=0.597814  0.0000 → 0.1000
+  λ_crps         med=0.822988  1.0000 → 0.8834
+  λ_ece          med=0.121758  0.0000 → 0.0000 [skipped — inactive]
+  λ_t_perp       med=1.049421  0.1000 → 0.1000
+  λ_casimir      med=0.036865  0.1000 → 0.1000
+  λ_hd           med=1.077955  0.1000 → 0.1000
+  λ_ife          med=0.000000  0.1000 → 0.1000
+  Λ_vac(thr)     med=0.000000  0.0000 → 0.0000  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)
+[calib] ref_loss=0.727028  d_global=1.0  warmup=1/6  sample=1/6  clamp=[0.1, 20.0]
+trial 3 {'LR': 0.0001, 'BATCH_SIZE': 64} 2025-10-28T00:00:00 seed 1: clipped_share 0.0 norm max 19.67344970703125 mean 15.52805887858073; steps 12; main med 18.55 ind med 2.342; passed True []; wall 603.2 s

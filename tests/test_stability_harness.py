@@ -1498,7 +1498,8 @@ def test_a_probe_rerun_says_whether_it_trained_the_failing_runs_numbers(tmp_path
                            trainer=HarnessFake({"control": "probe_fixes"}), probe="failed")
     (v,), (rr,) = other.verdicts, other.reruns
     assert rr.same_training is False and rr.training_difference == "2 epochs logged, 1 in the re-run"
-    assert v.blamed == ["crps"] and "its own trajectory (2 epochs logged, 1 in the re-run)" in v.blame_reason
+    # NT-206: the re-run passed, so the failure was not reproduced and nothing is blamed
+    assert v.blamed is None and v.blame_reason.startswith(st.NOT_REPRODUCED)
     assert "| FAIL | PASS | no: 2 epochs logged, 1 in the re-run |" in other.report.read_text(encoding="utf-8")
 
     crashed = st.run_harness(profile="tiny", csv=bars_csv, store=tmp_path / "c", seeds=[0], case_ids=["control"],

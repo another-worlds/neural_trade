@@ -1,0 +1,13 @@
+417c46e79fa677f4d83f6830a0f53ba9fdafc3c5
+$ git grep -n nt340_probe_values -- . ':!runs/impl_logs/nt-376'
+docs/BACKLOG.md:5724:- **area:** `tests/test_probe_values_nt340.py`, `tests/fixtures/nt340_probe_values.json`
+runs/impl_logs/nt-340/gen_fixture.py:1:"""Writes tests/fixtures/nt340_probe_values.json; run with PYTHONPATH at the OLD src (1f97e4ce)."""
+(exit 0)
+$ git grep -n probe_values.json -- . ':!runs/impl_logs/nt-376'
+docs/BACKLOG.md:5724:- **area:** `tests/test_probe_values_nt340.py`, `tests/fixtures/nt340_probe_values.json`
+runs/impl_logs/nt-340/cmp.py:2:a=json.load(open(sys.argv[1]+'/probe_values.json'));b=json.load(open(sys.argv[2]+'/probe_values.json'))
+runs/impl_logs/nt-340/gen_fixture.py:1:"""Writes tests/fixtures/nt340_probe_values.json; run with PYTHONPATH at the OLD src (1f97e4ce)."""
+runs/impl_logs/nt-340/profile_probe.py:77:          open(out / "probe_values.json", "w"), indent=0)
+(exit 0)
+$ grep -rn nt340_probe_values .github configs notebooks scripts src tests
+(exit 1)

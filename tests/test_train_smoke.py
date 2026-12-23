@@ -152,6 +152,8 @@ def test_training_diagnostics_are_subsampled_but_the_loss_and_epoch_logs_are_com
     NT-109: subsampling counts and log keys do not depend on the indicator family count, so this runs
     on ``tiny_close_only_config``, and eagerly (``run_eagerly``) to skip the graph-trace cost."""
     monkeypatch.chdir(tmp_path)
+    # NT-376: seeded first; fit's shuffle is a TF random op, which TF_DETERMINISTIC_OPS=1 refuses unseeded
+    tf.keras.utils.set_random_seed(0)
     tiny_close_only_config.TRAIN_METRICS_EVERY = 4
     model, train_ds, val_ds = _build(tiny_close_only_config, tmp_path, synthetic_bars)
     seen = {}

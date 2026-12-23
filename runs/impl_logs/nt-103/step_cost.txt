@@ -1,0 +1,21 @@
+# NT-103 criterion 6: runs/impl_logs/nt-103/step_cost.py on cc672bf3 (src equal to 16e6ce9b), CPU, 2026-12-23 04:41:39-04:42:29 local, the machine loaded by other agents
+# command: PYTHONPATH=<worktree>/src CUDA_VISIBLE_DEVICES=-1 $PY runs/impl_logs/nt-103/step_cost.py
+python 3.10.21, tensorflow 2.10.0, Intel64 Family 6 Model 183 Stepping 1, GenuineIntel
+(should_call_train_batch_hooks, should_call_test_batch_hooks, should_call_predict_batch_hooks, batch_hooks_support_tf_logs)
+  ProperScores alone:                   (False, False, False, True)
+  a train batch hook alone:             (True, False, False, False)
+  a train batch hook and ProperScores:  (True, False, False, False)
+ProperScores' two inherited batch calls per training step: 0.660 us (the same two calls on a bare keras Callback: 0.544 us)
+  share of a 0.1066 s step (D-047, close-only): 6.2e-06
+  share of a 0.1735 s step (D-047, OHLCV default): 3.8e-06
+  share of a 0.428 s step (D-073, Binance timed): 1.5e-06
+
+# An earlier version (04:17-04:31) timed a whole CallbackList call per step with and without ProperScores. The arm
+# with ProperScores read 21.7 us faster per training step than the arm without it (61.8 us without, 40.1 us with):
+# the noise on the loaded machine was tens of microseconds, so it could not resolve the effect. Its output:
+#   python 3.10.21, tensorflow 2.10.0, Intel64 Family 6 Model 183 Stepping 1, GenuineIntel
+#   ProperScores alone: should_call_train_batch_hooks False | should_call_test_batch_hooks False | should_call_predict_batch_hooks False
+#   batch hooks support tf logs: without False | with ProperScores False
+#   train step, the two batch hook calls: without ProperScores 61.820 us, with it 40.080 us, added -21.739 us per step
+#   test step, the two batch hook calls: without ProperScores 38.055 us, with it 38.840 us, added 0.785 us per step
+#   [exited with code 0]

@@ -1,0 +1,90 @@
+2026-12-23 02:19:43.452536: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-23 02:19:43.461687: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-23 02:19:43.462011: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-23 02:19:43.462866: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+TF 2.10.0  GPUs 0  calibrate False  overrides {'N_FOLDS': 2, 'VAL_FRACTION': 0.1, 'CAL_FRACTION': 0.1, 'MAX_SEQUENCE_COUNT': 4500, 'DATA_END_PROTECTED_DAYS': 2.0, 'TRAIN_METRICS_EVERY': 1, 'FOLD_INDEX': -2}  trials [9, 10, 11, 13, 14, 15] of 16
+Dataset length after cleaning: 12811
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-20 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1247..217.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+trial 9 {'LR': 0.001, 'BATCH_SIZE': 64} 2025-10-20T00:00:00 seed 1: clipped_share 0.16666666666666666 norm max 33.750396728515625 mean 15.59841512044271; steps 12; main med 13.95 ind med 2.216; passed True []; wall 164.6 s
+Dataset length after cleaning: 24331
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-28 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 24252 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.06816..344.6, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+trial 10 {'LR': 0.001, 'BATCH_SIZE': 64} 2025-10-28T00:00:00 seed 0: clipped_share 0.0 norm max 11.587661743164062 mean 9.3015380859375; steps 12; main med 10.18 ind med 2.813; passed True []; wall 233.9 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1314..221.3, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+trial 11 {'LR': 0.001, 'BATCH_SIZE': 64} 2025-10-28T00:00:00 seed 1: clipped_share 0.0 norm max 14.042218017578126 mean 12.127967961629231; steps 12; main med 13.57 ind med 1.987; passed True []; wall 219.3 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 2)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1247..217.5, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+trial 13 {'LR': 0.001, 'BATCH_SIZE': 256} 2025-10-20T00:00:00 seed 1: clipped_share 0.0 norm max 14.169968825120192 mean 12.289335837730995; steps 4; main med 13.15 ind med 8.752; passed True []; wall 191.5 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 2)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.06816..344.6, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+WARNING:tensorflow:5 out of the last 9 calls to <function CustomTrainModel.train_epoch_logs.<locals>._all at 0x00000223C08EDF30> triggered tf.function retracing. Tracing is expensive and the excessive number of tracings could be due to (1) creating @tf.function repeatedly in a loop, (2) passing tensors with different shapes, (3) passing Python objects instead of tensors. For (1), please define your @tf.function outside of the loop. For (2), @tf.function has reduce_retracing=True option that can avoid unnecessary retracing. For (3), please refer to https://www.tensorflow.org/guide/function#controlling_retracing and https://www.tensorflow.org/api_docs/python/tf/function for  more details.
+WARNING:tensorflow:5 out of the last 5 calls to <function build_output_probe.<locals>.<lambda> at 0x00000223B79BDFC0> triggered tf.function retracing. Tracing is expensive and the excessive number of tracings could be due to (1) creating @tf.function repeatedly in a loop, (2) passing tensors with different shapes, (3) passing Python objects instead of tensors. For (1), please define your @tf.function outside of the loop. For (2), @tf.function has reduce_retracing=True option that can avoid unnecessary retracing. For (3), please refer to https://www.tensorflow.org/guide/function#controlling_retracing and https://www.tensorflow.org/api_docs/python/tf/function for  more details.
+trial 14 {'LR': 0.001, 'BATCH_SIZE': 256} 2025-10-28T00:00:00 seed 0: clipped_share 0.0 norm max 7.694056510925293 mean 7.683296753810002; steps 4; main med 10.93 ind med 2.355; passed True []; wall 214.9 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 2)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.1314..221.3, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.3029..1.558)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 186 masked training windows (101 up), |w| 1.232, b 0.4188
+DIRECTION_SKIP_INIT logistic: h1 fitted on 224 masked training windows (120 up), |w| 1.401, b 0.3526
+DIRECTION_SKIP_INIT logistic: h2 fitted on 228 masked training windows (114 up), |w| 2.075, b -0.02239
+WARNING:tensorflow:6 out of the last 11 calls to <function CustomTrainModel.train_epoch_logs.<locals>._all at 0x00000223F1E52680> triggered tf.function retracing. Tracing is expensive and the excessive number of tracings could be due to (1) creating @tf.function repeatedly in a loop, (2) passing tensors with different shapes, (3) passing Python objects instead of tensors. For (1), please define your @tf.function outside of the loop. For (2), @tf.function has reduce_retracing=True option that can avoid unnecessary retracing. For (3), please refer to https://www.tensorflow.org/guide/function#controlling_retracing and https://www.tensorflow.org/api_docs/python/tf/function for  more details.
+WARNING:tensorflow:6 out of the last 6 calls to <function build_output_probe.<locals>.<lambda> at 0x00000223C14EA710> triggered tf.function retracing. Tracing is expensive and the excessive number of tracings could be due to (1) creating @tf.function repeatedly in a loop, (2) passing tensors with different shapes, (3) passing Python objects instead of tensors. For (1), please define your @tf.function outside of the loop. For (2), @tf.function has reduce_retracing=True option that can avoid unnecessary retracing. For (3), please refer to https://www.tensorflow.org/guide/function#controlling_retracing and https://www.tensorflow.org/api_docs/python/tf/function for  more details.
+trial 15 {'LR': 0.001, 'BATCH_SIZE': 256} 2025-10-28T00:00:00 seed 1: clipped_share 0.0 norm max 14.010702279897837 mean 11.996927334712101; steps 4; main med 13.95 ind med 4.288; passed True []; wall 237.6 s
