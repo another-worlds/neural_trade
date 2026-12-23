@@ -2850,7 +2850,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **A suite lock: no two full pytest suites at once, enforced instead of checked by eye**
 
-- **status:** in-progress (2026-12-23 04:56: QA round 1 PASS on d4909885, with two P2 design findings; repair round 1
+- **status:** in-progress (2026-12-23 06:45: repair round 1 done on nt-169 (code b1998fcd, head b16d428d, CI green,
+  run 51217514315); QA round 2: qa running).
+  Earlier: in-progress (2026-12-23 04:56: QA round 1 PASS on d4909885, with two P2 design findings; repair round 1
   runs on nt-169 beside NT-439's: a waiting suite must not block GPU cells, and a start counts as a big run until its
   memory shows. QA: qa, 243,026 tokens, 52 min). Was: in-progress (implemented on nt-169, 8d461edc, CI green on 745fdece (run 51186879662); with two more gate rules from tonight's use the head is d4909885; QA running since 2026-12-23 04:01). Was: in-progress (2026-12-23 02:28, D-088: `implementer` on `nt-169` with NT-428 and NT-439).
 - **priority / type / role:** P3 / infra / implementer
@@ -8995,7 +8997,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver minutes idle**
 
-- **status:** in-progress (2026-12-23 04:56: QA round 1 PASS on d4909885, 25 of 25 command lines read right; it merges
+- **status:** in-progress (2026-12-23 06:45: repair round 1 done on nt-169 (code b1998fcd, head b16d428d, CI green,
+  run 51217514315); QA round 2: qa running).
+  Earlier: in-progress (2026-12-23 04:56: QA round 1 PASS on d4909885, 25 of 25 command lines read right; it merges
   with NT-439's repair on nt-169). Was: in-progress (implemented on nt-169, 8d461edc, CI green on 745fdece (run 51186879662); with two more gate rules from tonight's use the head is d4909885; QA running since 2026-12-23 04:01). Was: in-progress (2026-12-23 02:28, D-088: in NT-169's batch, `nt-169`). Was: todo (filed 2026-12-09 by the lead, from NT-417's experimenter report, finding 3)
 - **priority / type / role:** P3 / feature / implementer; lead-verified
 - **area:** the study drivers' machine gate (NT-417's `nt417_machine.py` is the model), RUNBOOK "GPU rules"
@@ -9229,7 +9233,9 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
 
 **One watcher of GitHub Actions for every agent, and a local wait for a commit's result (D-091)**
 
-- **status:** in-progress (2026-12-23 04:56: QA round 1 FAIL on d4909885, criterion 1: http.client.IncompleteRead, a
+- **status:** in-progress (2026-12-23 06:45: repair round 1 done on nt-169 (code b1998fcd, head b16d428d, CI green,
+  run 51217514315); QA round 2: qa running).
+  Earlier: in-progress (2026-12-23 04:56: QA round 1 FAIL on d4909885, criterion 1: http.client.IncompleteRead, a
   connection dropped in the middle of a body, kills the watcher; a re-run on GitHub keeps the first attempt's result.
   Repair round 1 runs on nt-169). Was: in-progress (implemented on nt-169, 8d461edc, CI green on 745fdece (run 51186879662); with two more gate rules from tonight's use the head is d4909885; QA running since 2026-12-23 04:01). Was: in-progress (2026-12-23 02:28, D-088: in NT-169's batch, `nt-169`).
 - **priority / type / role:** P3 / infra / implementer; QA: `qa`, one call with NT-169 and NT-428
