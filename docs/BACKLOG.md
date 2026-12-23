@@ -47,7 +47,7 @@ changes).
 | [NT-012](#nt-012) | P2 | feature | implementer | dropped | Training logging: per-term loss contributions, gradient max and clip counts, deadband sample counts |
 | [NT-013](#nt-013) | P2 | feature | implementer | todo | Evaluation report: realised-vol variance baseline and honest baseline verdicts |
 | [NT-014](#nt-014) | P2 | feature | implementer | todo | Evaluation report: stored bootstrap intervals, n/a for constant readouts, low-memory confidence gap |
-| [NT-015](#nt-015) | P2 | feature | implementer | todo | One overlap-aware interval toolkit in the shared statistics module (reliability bands, PIT band per bin) |
+| [NT-015](#nt-015) | P2 | feature | implementer | in-progress | One overlap-aware interval toolkit in the shared statistics module (reliability bands, PIT band per bin) |
 | [NT-016](#nt-016) | P2 | feature | implementer | in-progress | Backtest data: trade info columns, entry tiers, per-side summary statistics |
 | [NT-017](#nt-017) | P3 | owner-decision | owner | todo | Owner decision: licence |
 | [NT-018](#nt-018) | P3 | feature | implementer | todo | Notebook package UX: explorer window slider with presets, widget-state policy, stable saved outputs |
@@ -476,7 +476,7 @@ changes).
 | [NT-443](#nt-443) | P2 | bug | implementer | in-progress | The variance figure with missing or extreme values: an exceedance axis of 17 decades, trailing lines that vanish, readouts that are not measurements |
 | [NT-444](#nt-444) | P2 | bug | implementer-maths | todo | The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead |
 | [NT-445](#nt-445) | P3 | bug | implementer | todo | Rescore records: write each cell's predictions hash; the settings comparison leaves out the bar size |
-| [NT-446](#nt-446) | P2 | bug | implementer-maths | todo | The report's paired block bootstrap and the figures' HAC bands keep the short blocks that NT-127 found oversized under persistent volatility |
+| [NT-446](#nt-446) | P2 | bug | implementer-maths | in-progress | The report's paired block bootstrap and the figures' HAC bands keep the short blocks that NT-127 found oversized under persistent volatility |
 | [NT-447](#nt-447) | P3 | infra | implementer | in-progress | The CI scripts: follow-ups from QA of NT-055's batch (untested escaping and caps, silent cases, small texts) |
 | [NT-448](#nt-448) | P2 | bug | implementer-maths | todo | An epoch whose validation pass masked a non-finite term reads a low val_loss and can be served |
 | [NT-449](#nt-449) | P2 | bug | implementer-maths | todo | One non-finite batch in the loss-weight calibration makes a weight NaN for the whole run |
@@ -668,7 +668,8 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **One overlap-aware interval toolkit in the shared statistics module (reliability bands, PIT band per bin)**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 06:22, D-088: in NT-446's batch, nt-446; role implementer-maths (statistics,
+  D-077)).
 - **priority / type / role:** P2 / feature / implementer
 - **area:** the shared statistics module of NT-027 (today src/neural_trade/visualization/stats.py), analytics_direction.py, calibration_plots.py, analytics_variance.py, analytics_delta.py, analytics_confidence.py, analytics_common.py
 - **depends on:** NT-027 (one metrics and statistics module)
@@ -2217,7 +2218,11 @@ chooses a clip value.
 
 **DM cells of the report: a HAC bandwidth that holds up under persistent volatility regimes**
 
-- **status:** in-progress (2026-12-23 04:46: implemented (`implementer-maths`, Opus 5.5 max, 159,770 tokens, 200 min
+- **status:** in-progress (2026-12-23 06:22: QA PASS (qa-deep, 295,274 tokens, 94 min) on 44575276, merged locally in
+  ad9a376e; CI on the merged head to come. QA recomputed all 51 cells of the newest run (largest difference 1.3e-15)
+  and found the new rule at 0.026-0.054 false rejections on real blocks of 1,500 to 14,851 bars where the old one had
+  0.09-0.19; its findings went to NT-446).
+  Earlier: in-progress (2026-12-23 04:46: implemented (`implementer-maths`, Opus 5.5 max, 159,770 tokens, 200 min
   with the waits; `nt-127` 44575276, code 53e42680, CI on request green, run 51184941999). The old rule called noise a
   difference in 35 to 44% of draws under persistent volatility, the new one in 3 to 7%; 7 of 51 cells of the newest
   run change their verdict. QA: `qa-deep`, running. Follow-up: NT-446). Was: in-progress (2026-12-23 01:24): `implementer-maths` (Opus 5.5 max; statistics, D-077) on `nt-127` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_127`; QA: `qa-deep`. Was: todo
@@ -9410,7 +9415,8 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The report's paired block bootstrap and the figures' HAC bands keep the short blocks that NT-127 found oversized under persistent volatility**
 
-- **status:** todo (filed 2026-12-23 by the lead, from NT-127's implementer; its QA gives a first size estimate)
+- **status:** in-progress (2026-12-23 06:22, D-088: implementer-maths on nt-446 from ad9a376e, one batch with NT-015;
+  QA: qa-deep). Was: todo (filed 2026-12-23 by the lead, from NT-127's implementer; its QA gives a first size estimate)
 - **priority / type / role:** P2 / bug / implementer-maths (statistics, D-077); QA: `qa-deep`
 - **area:** `src/neural_trade/metrics/statistics.py`, `evaluation/report.py` (`boot_z`: blocks of max(80, 4 x horizon)
   bars), `visualization/analytics_delta.py` (Newey-West lag 2 x steps), `visualization/calibration_plots.py` (the HAC
@@ -9427,6 +9433,19 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
      rule reaches that on a short block, the cell or band says "not resolved".
   3. Stored reports keep the name of the rule they were scored with (as in NT-127 (3)).
   4. The verdicts that change on the newest stored run are listed.
+- **added (2026-12-23, lead, from qa-deep on NT-127; same batch):**
+  - The size estimate: on real 7,236-bar blocks the 80-bar `boot_z` rejects a true null in 0.110 of draws for the
+    Spearman metric (Monte Carlo sd 0.031) and in 0.020 for AUC; in a regime design 0.063-0.075 and 0.013-0.038. So
+    the ranked metrics are at most about twice their nominal size: the item stays P2.
+  - (5) The reader of a Diebold-Mariano label learns that "noise" is weak evidence on a short block: an oracle sigma
+    is recognised in only 0.12 of draws at 1,500 bars and 0.52 at 3,000. Texts: `evaluation/report.py` `NOISE_TESTS`,
+    the caption, `docs/guide/reading-figures.md`.
+  - (6) A cell without a z ("beats", with no test on a block under 1,440 bars) does not read like an established win
+    (`report.py` `noise_suffix`, `analytics_tables.py` 457-461); a test.
+  - (7) Tests pin the constants of `t_to_normal_z`'s tail fallback and that the chunks are cut over the scored bars
+    (bunched NaN), the two mutants that survived.
+  - (8) `runs/impl_logs/nt-127/dm_rule_study.md` gets a dated note: its pre-registered selection rule failed every
+    candidate, and the 720-bar floor was chosen afterwards (`dm_floor_check.md`).
 - **source:** NT-127's implementer report (2026-12-23), findings 1 and 2.
 
 ### NT-447
