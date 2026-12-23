@@ -51,7 +51,7 @@ The SPEC expected C2 to lose most, because the logistic's first feature is the l
 
 ## Deviations from the SPEC, all before a score on the later move was printed
 
-1. The SPEC names the arrays of `delay_s1`. They keep UTC, while the stored runs count the rows of the original file, whose clock is five hours behind in winter and four in summer (NT-308). One
+1. The SPEC names the arrays of `delay_s1`. They keep UTC, while the stored runs count the rows of the original file, whose clock is five hours ahead of UTC in winter and four in summer (NT-308). One
    training block starts the day before the clocks change, so its rows did not match. `run.py` now reads the original file (rows of 2022-11-22 to 2024-03-02 only) and builds both moves from it.
 2. The first run stopped at a wrong key in the stored files, and two more runs failed the checks for the reason above. `run.py` prints no score, only the differences from the stored files.
 3. The stored AUC reads the calibrated P(up), this study the raw one, as NT-315 did. They differ by at most 0.000008.

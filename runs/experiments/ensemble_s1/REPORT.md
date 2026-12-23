@@ -1,6 +1,6 @@
 # REPORT: ensemble_s1, averaging several trainings hardly helps today's default network
 
-Stage 1, CPU, 9 seconds, no training. **Not yet checked by somebody else.** SPEC and scripts were committed (6fbeb392, 13:26) before any averaged forecast was scored. `python run.py`, then
+Stage 1, CPU, 9 seconds, no training. **Recomputed by the lead of the other session (2026-12-23, 13:36) with own code from the stored predictions: every number agrees (largest difference 1e-16 AUC, 4e-8 CRPSS).** SPEC and scripts were committed (6fbeb392, 13:26) before any averaged forecast was scored. `python run.py`, then
 `python report.py` (its output: `out/report.txt`); `seeds.py` was written after the verdicts and decides nothing.
 
 ## Answer

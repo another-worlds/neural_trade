@@ -57,11 +57,24 @@ own = {}
 for k in DIFF:
     own[k] = {f"runs of {r}": boot(PAIRS[k], run=r) for r in (6, 12, 36)}
 out["the night's intervals with longer runs of neighbours"] = own
+# asked for by the lead's recomputation (13:43): R1 speaks for distances 3 to 8 only. What do the windows do at distance 1, where every pair shares training minutes?
+LONG, SHORT = ["direction: indicators - returns, 365 days", "size: all - har, 365 days"], ["direction: indicators - returns, 30 days", "size: all - har, 20.8 days"]
+far = lambda k: np.mean([prod(k, L)[:253] for L in range(3, 9)], 0)  # noqa: E731
+out["distance 1, 365-day (97 % common) minus short windows (50 to 66 %)"] = boot(np.mean([prod(a, 1) - prod(b, 1) for a, b in zip(LONG, SHORT)], 0))
+out["365-day windows, distance 1 minus distances 3 to 8"] = boot(np.mean([prod(a, 1)[:253] - far(a) for a in LONG], 0))
+out["short windows, distance 1 minus distances 3 to 8"] = boot(np.mean([prod(b, 1)[:253] - far(b) for b in SHORT], 0))
+# windows of at most 30 days: three blocks apart they share no training minute at all
+FREE = ["direction: indicators - returns, 30 days", "direction: indicators - returns, fresh 30 days", "direction: refit - layout", "size: all - har, 20.8 days", "size: refit - layout"]
+out["windows without a common minute, distances 3 to 8"] = boot(np.mean([far(k) for k in FREE], 0))
+out["coverage, windows of at most 30 days"] = free = {f"{n} folds, {step} apart": float(np.mean([np.mean([holds(PAIRS[k], g, PAIRS[k].mean()) for g in groups(n, step)]) for k in FREE])) for n in (5, 9, 14) for step in (1, 3, 12)}
+win["neighbours"]["pooled"] = float(sum(c * r for c, r in win["neighbours"]["by_pair"].values() if c) / win["neighbours"]["clear"])
+win["a year apart"]["pooled"] = float(sum(c * r for c, r in win["a year apart"]["by_pair"].values() if c) / win["a year apart"]["clear"])
 json.dump(out, open(HERE / "out/extra.json", "w"), indent=1)
 s = lambda c, d=3: f"{c['mean']:+.{d}f} [{c['lo']:+.{d}f}, {c['hi']:+.{d}f}]"  # noqa: E731
 L = [f"{k:70} {s(v)}" for k, v in out.items() if "mean" in v] + [""]
 L += [f"{k:24} coverage {v['coverage']:.3f}, worst pair {v['worst']:.2f}, as if the folds correlated {v['same_as_correlation']:.2f} ({v['groups']} groups)" for k, v in space.items()] + [""]
-L += [f"{k}: {v['clear']} clear results of {v['of']} groups; {100 * v['right']:.0f} % have the sign of the other blocks; " + ", ".join(f"{q.split(': ')[0][0]}:{q.split(': ')[1]} {b[0]}/{'-' if b[1] is None else format(b[1], '.2f')}" for q, b in v["by_pair"].items()) for k, v in win.items()] + [""]
+L += ["coverage, windows of at most 30 days: " + "; ".join(f"{k} {v:.3f}" for k, v in free.items())]
+L += [f"{k}: {v['clear']} clear results of {v['of']} groups; {100 * v['right']:.0f} % (mean over the pairs; {100 * v['pooled']:.0f} % of all clear results) have the sign of the other blocks; " + ", ".join(f"{q.split(': ')[0][0]}:{q.split(': ')[1]} {b[0]}/{'-' if b[1] is None else format(b[1], '.2f')}" for q, b in v["by_pair"].items()) for k, v in win.items()] + [""]
 L += [f"{k:50} " + "; ".join(f"{r} {s(c, 4)}" for r, c in v.items()) for k, v in own.items()]
 (HERE / "out/extra.txt").write_text("\n".join(L) + "\n", encoding="utf-8", newline="\n")
 print("\n".join(L))
