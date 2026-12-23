@@ -613,6 +613,42 @@ value is in the model input's price units: target-scaler units, or the window's 
   the textbook lines alike. When it cannot find the scale, it draws the ratios without the floor and says so in the
   subtitle.
 
+### Options for pre-registered studies (NT-063, NT-324, NT-437 (3))
+
+The engine's options for the designs of the window-free plan ("Pre-registered designs") and D-046, D-070, D-082 and
+D-090. Each is off by default: a spec without it keeps every cell, hash and run id
+(`tests/test_engine_options_nt063.py` checks every spec in `configs/scenarios/`). Code: `experiments/scenario.py` and
+`experiments/runner.py` (their docstrings), `experiments/speed.py`.
+
+```yaml
+schema_version: 1
+name: ab_example
+base_config: ../default.yaml
+overrides: {DETERMINISTIC_GRU: true}                  # D-082
+variants:
+  control: {EPOCHS: 20, EARLY: 6}
+  treatment: {EPOCHS: 20, EARLY: 6, LAMBDA_HD: 0.0}   # its own LAMBDA_HD stays: an ablation arm
+folds: [-6, -5, -4, -3, -2]                            # judgement folds (D-046)
+seeds_by_fold: {-6: [0], -5: [1], -4: [2], -3: [3], -2: [4]}   # each fold its own seed, the same in both arms (D-090)
+lambda_calibration: {mode: once, fold: -7, seed: 0}    # measured once on a dev fold before the judgement folds
+run: {calibrate: true, cap_extension: true}
+```
+
+| Option | What it does | Where it shows |
+|---|---|---|
+| Run order (always, NT-324) | Cells train fold-major; inside a (fold, seed) the arms alternate A B, B A, ... (ABBA); a resume keeps the done cells and trains the rest in the same order. The order changes no cell, hash or run id. | `runner.run_order`; meta.json `engine.started_utc` |
+| `scenario speed SPEC --arms A B [--markdown]` | The paired per-fold ratio of `sec_per_step` (B over A) from cells of one (fold, seed) that trained next to each other; the geometric mean over folds with a 95% t interval when there are two or more folds. Pairs that did not train next to each other, or lack a timing, are listed and left out. | stdout (JSON or Markdown) |
+| `seeds_by_fold: {fold: [seeds]}` | Each fold trains its own seeds, the same for every arm; in place of `seeds:` (both, a sweep, or an ensemble whose seeds a fold lacks are refused). | spec hash only |
+| `lambda_calibration: {mode: once, fold, seed}` | The loss weights are measured once by the trainer's own calibration pass (`train_and_evaluate(loss_weights_only=True)`) on the shared configuration (`base_config` and `overrides`, no variant) at that dev fold and seed; the test fold is refused. Stored in `scenarios/<name>/lambda_calibration.json` (fold, fold_id, seed, configuration hash, commit, the weights and everything the pass returned) and never overwritten; one runner measures under a claim, a second waits for the file. Every cell trains with these weights and no pass of its own; a `LAMBDA_*` a variant sets stays its own; `ABLATE_LAMBDAS` applies last. A file of another configuration, fold, seed or commit, or a cell that finds no file, stops the run before training. Needs `run.calibrate` (default true). | settings hash; meta.json `engine.lambda_calibration` (frozen and variant fields), `engine.spec_values` |
+| `EPOCHS`, `EARLY` per arm | Config fields: a variant sets them. **Early stopping off** for an arm: set its `EARLY` to its `EPOCHS` or more; every epoch trains and the best-validation epoch is served, restored after training (D-011). A `CALLBACKS` list without `early_stopping` serves the last epoch instead: not for a study. | meta.json `engine.early_stopping` (`on`, `off`, `none`, the served epoch) |
+| `run: {cap_extension: true}` | A cell whose training ran all `EPOCHS` epochs without early stopping ending it is trained once more, same configuration, fold and seed, at 2 x `EPOCHS`; an extension is never extended. Both runs stay; the extension is the cell's result. Arms with early stopping off are refused. `scenario plan` names the possible extensions; a cell can cost up to three times its own training. | settings hash; result.json `cap` and `extends`; meta.json `engine.cap_extension`; `scenarios/<name>/supersede.json` (NT-441's record: the leaderboard, the comparator and the rescore use the extension) |
+| GPU-free reading (always) | Each cell records a 3-sample `nvidia-smi dmon` reading at its start (a record, not a gate; the sweep's launch gate is NT-422). | meta.json `engine.gpu_at_start` |
+
+- **Identity.** An option that trains a cell with fields away from its spec values (the frozen weights, the doubled
+  `EPOCHS`) records those fields' spec values in meta.json `engine.spec_values`; `config_hash_of_dir` computes the
+  cell's identity with them, so a resume, the rescore and the ensembles find the run as the spec's cell.
+- **Not built:** a re-time of a slow cell (`retimed_from`); see the backlog.
+
 ### Paired comparator ("A beats B", NT-032, D-025, D-046)
 
 `src/neural_trade/experiments/comparator.py`: a pre-registered paired test over two engine scenarios'
