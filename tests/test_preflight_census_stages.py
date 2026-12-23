@@ -191,21 +191,32 @@ def test_a_clip_the_training_step_stops_applying_fails_the_census(census_cfg, mo
 # ------------------------------------------------------------------------------------------------ NT-380 criterion 4
 def test_a_reference_scale_weight_that_shows_only_in_the_gradients_is_observed_there():
     """The gradient stage's second test on the reference network (re-QA of NT-338: its mutations MB and MD of that stage
-    were caught only by the block B corner test in ``test_preflight.py``). With every other weight at its default, the
-    direction weight at 1e-3 (a constructor argument of the training model) moves the total by 1.0e-4 of it at x1.5, a
-    tenth of the loss stage's tolerance, and a variable's gradient by a third
-    (``runs/impl_logs/nt-380/explore_reference.log``); the CRPS weight at 1e-4 (read by the loss) shows only in the
-    gradients too (``runs/impl_logs/nt-338/tiny_weights.log``). Each must be an effect at the gradient stage, at its
-    ordinary move. A gradient stage that lost the variant's weights or computed the base's would show neither there;
-    the further moves (NT-386) would then find them at the loss stage, which this test refuses."""
-    weights = {"LAMBDA_DIR": 1e-3, "LAMBDA_CRPS": 1e-4}
-    res = pf.census(Config().copy(**weights), fields=list(weights))
+    were caught only by the block B corner test in ``test_preflight.py``). The reference config with the direction
+    weight LAMBDA_DIR at 1e-3, every other weight at its default. Moving LAMBDA_DIR (a constructor argument of the
+    training model) or its outer multiplier LAMBDA_DIR_OUTER (which the training model reads from its config) by x1.5
+    takes the direction loss's weight, their product, from 1e-3 to 1.5e-3. That moves the total by 1.0e-4 of it, a
+    tenth of the loss stage's tolerance, and the gradient norm of the variable it moves most by about a third, as at
+    every weight from 1 to 1e-6 (0.331 to 0.335, ``runs/impl_logs/nt-380/explore_reference.log``): the direction loss is
+    almost all of that variable's gradient, so the effect there is about 300 times the tolerance, far beyond what
+    rounding on another build could move. Each must be an effect at the gradient stage, at its ordinary move. A gradient
+    stage that lost the variant's constructor weights (MB) or computed the base's (MD) would show neither there; the
+    further moves (NT-386) would then find them at the loss stage, which this test refuses.
+
+    Not the CRPS weight at 1e-4, which this test first held: it showed only in the gradients on this machine and on the
+    first CI run, and only at a further move on the second (run 51222299652). On this machine the variable it moves most
+    takes almost nothing from the other terms (CRPS at 1e-6 still shows there,
+    ``runs/impl_logs/nt-338/tiny_weights.log``), on that run it took more, so whether x1.5 shows there depends on the
+    build or the run."""
+    cfg = Config().copy(LAMBDA_DIR=1e-3)
+    res = pf.census(cfg, fields=["LAMBDA_DIR", "LAMBDA_DIR_OUTER"])
     assert res["findings"] == [], res["findings"]
-    for name, value in weights.items():
+    for name in ("LAMBDA_DIR", "LAMBDA_DIR_OUTER"):
         row = _row(res, name)
         assert row["status"] == "effect" and row["stage"] == "gradient", row
-        assert row["moved_to"] == pytest.approx(1.5 * value) and "escalated_to" not in row, row
+        assert row["moved_to"] == pytest.approx(1.5 * getattr(cfg, name)) and "escalated_to" not in row, row
         assert row["effect"]["observable"].startswith("grad.var"), row
+        base, variant = row["effect"]["base"], row["effect"]["variant"]
+        assert abs(variant - base) > 0.1 * max(abs(base), abs(variant)), row     # far from the tolerance (1e-3)
 
 
 # ------------------------------------------------------------------------------------------------ NT-386
@@ -300,8 +311,8 @@ def test_a_knob_the_code_does_not_read_still_fails_after_every_further_move(cens
 
 
 def test_a_knob_declared_to_do_nothing_is_not_moved_further(census_cfg, monkeypatch):
-    """A strict ``inactive_when`` declaration (WEIGHT_DECAY under adam) is checked at its ordinary move only: the further
-    moves are for a knob about to be reported as ``no_effect``, and a declared knob is not one."""
+    """A strict ``inactive_when`` declaration (WEIGHT_DECAY under adam) is checked at its ordinary move only: the
+    further moves are for a knob about to be reported as ``no_effect``, and a declared knob is not one."""
     moves = []
     real = pf._Census._stages
 

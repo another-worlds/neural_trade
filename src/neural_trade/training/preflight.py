@@ -1612,8 +1612,8 @@ class _CensusLock:
                     continue
                 waited_s = time.monotonic() - start
                 if waited_s > self.max_wait:
-                    logger.warning("preflight: waited %.0f s for the census lock %s, whose holder still runs and is not "
-                                   "stale by the lock's age; computing without the lock", waited_s, self.path)
+                    logger.warning("preflight: waited %.0f s for the census lock %s, whose holder still runs and is "
+                                   "not stale by the lock's age; computing without the lock", waited_s, self.path)
                     self.expired = True
                     return self
                 if not self.waited:

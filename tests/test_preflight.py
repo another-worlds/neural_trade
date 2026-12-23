@@ -1052,10 +1052,11 @@ def test_the_shared_census_gives_no_configuration_a_finding_it_does_not_have_alo
 
     * The block B corner: before the repair its false LAMBDA_DIR no_effect (the constructor's reads went unrecorded)
       was served to the reference config after it (qa-deep's poison_qa.log), which it blocks.
-    * LAMBDA_VAR at 1e-6: even with every read recorded, a weight that small moves no observable above the census's
-      tolerance at x1.5. Before NT-386 its own census gave a false no_effect (``runs/impl_logs/nt-338/tiny_weights.log``)
-      that only the sharing rule kept from the reference config; since NT-386 the census moves it further and finds
-      its effect, so neither configuration has a finding alone."""
+    * LAMBDA_VAR at 1e-6: even with every read recorded, a weight that small moved no observable above the census's
+      tolerance at x1.5 on this machine. Before NT-386 its own census gave a false no_effect
+      (``runs/impl_logs/nt-338/tiny_weights.log``) that only the sharing rule kept from the reference config; since
+      NT-386 the census moves it further and finds its effect (on the Linux CI build of run 51217256274 it already
+      showed at x1.5), so neither configuration has a finding alone."""
     monkeypatch.delenv(pf.CENSUS_ENV, raising=False)
     knobs = ["LAMBDA_DIR", "LAMBDA_DIR_OUTER", "LAMBDA_VAR"]
     changes = _B_CORNER if small == "block B corner" else {"LAMBDA_VAR": 1e-6}
