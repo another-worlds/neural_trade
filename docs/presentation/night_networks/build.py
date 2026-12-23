@@ -324,7 +324,42 @@ def years_result():
                 words=f"{one} {two}", direction=" " + three)
 
 
-def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg, pairs, years, blind, form, turned, swap, deep, found, measure):
+def coins():
+    """many_coins_s1: many coins instead of one, a model on top of their formulas, and the second look on days nobody had scored. The words for every outcome of the second look were written before its numbers."""
+    S, A, T = (load(f"many_coins_s1/out/{n}.json") for n in ("slow", "fast", "second"))
+    B, G, new, late = S["rows"], A["rules"], T["tenth, a model on top, all eight"], T["AUC, a model on top, all eight"]["diff"][4]
+    old, one = (A["tenth"][f"{f}, all eight"] for f in ("a model on top", "alone"))
+    assert [k for k, v in A["holm"].items() if v < .05] == ["F4"] and G["F4"]["lo"] > 0 and max(r["gross"] for q in (old, one) for r in q[:2]) < 5 and max(B, key=lambda k: B[k]["sharpe"]) == "trend, bitcoin", "the words of chapter 10 say so"
+    est = lambda q: dict(est=q["gross"], lo=q["ci"][0], hi=q["ci"][1])  # noqa: E731
+    gain = [dict(label=w, short=c, tip=t, old=trio(G[k]), new=trio(T[f"AUC, {f}"]["diff"][j])) for k, f, j, w, c, t in (
+        ("F1", "with the others, bitcoin", 0, "Биткоин, видно и другие монеты", "Биткоин и другие", "прогноз на 15 минут; видны ещё семь монет"), ("F2", "a model on top, bitcoin", 0, "Биткоин, модель сверху", "Биткоин, модель", "прогноз на 15 минут"),
+        ("F3", "one for all, all eight", 4, "Восемь монет, одна формула на всех", "Одна на всех", "среднее по восьми монетам и четырём срокам"), ("F4", "a model on top, all eight", 4, "Восемь монет, модель сверху", "Модель сверху", "среднее по восьми монетам и четырём срокам"))]
+    tenth = [dict(label=w, one=est(one[j]), old=est(old[j]), new=est(new[j]), calls=new[j]["calls"]) for j, w in enumerate(("15 минут", "час", "4 часа", "сутки"))]
+    days = [dict(label=w, short=c, v=B[k]["sharpe"], many=m, year=100 * B[k]["year"], fall=100 * B[k]["fall"], lo=B[k]["ci"][0], hi=B[k]["ci"][1]) for k, w, c, m in (
+        ("hold bitcoin", "Держать биткоин", "Держать биткоин", 0), ("hold the market", "Держать 20 монет", "Держать 20 монет", 1), ("trend, bitcoin", "Тренд, один биткоин", "Тренд, биткоин", 0), ("trend, each coin", "Тренд, 20 монет", "Тренд, 20 монет", 1),
+        ("learned, bitcoin", "Обученная формула, один биткоин", "Формула, биткоин", 0), ("learned, each coin", "Обученная формула, 20 монет", "Формула, 20 монет", 1), ("learned, each coin, a model on top", "Модель сверху, 20 монет", "Модель сверху", 1))]
+    s1, s2, stays, acc, hold = T["rules"]["S1"], T["rules"]["S2"], T["rules"]["lead_stays"], T["account, a model on top, all eight"], T["account, hold, all eight"]
+    head = {"pays": "прогноз на сутки окупил комиссию и на новых днях", "earns": "прогноз на сутки зарабатывает, но комиссию не доказал"}.get(s2, "прогноз чуть точнее, прибыль на сутках не доказана" if stays else "на новых днях комиссию не окупил ни один вариант")
+    assert stays or max(r["gross"] for k, q in T.items() if k.startswith("tenth, ") for r in q) < 20, "the heading of chapter 10 says that nothing pays on the new days"
+    lead = f"До июля 2025 она точнее формулы одной монеты: {ci(G['F4'])} AUC. На новых днях это " + ("подтвердилось" if s1 else "не подтвердилось") + f": {ci(late)}."
+    words = dict(coin_head=head, coin_lead=lead,
+                 coin_tenth=f"До часа прогноз приносит меньше четверти комиссии. На сутки модель сверху давала {num(old[3]['gross'], 0)} б.п., но этот случай выбран после расчёта, лучший из 32. На {T['days']} новых днях в среднем {sg(new[3]['gross'], 0)} б.п. на сделку: "
+                            + ("больше комиссии даже с учётом разброса." if s2 == "pays" else "больше комиссии, но разброс слишком велик для вывода." if stays else "зацепка отпала.")
+                            + f" Счёт по этим сигналам: {sg(100 * acc['total'], 0)}\u00a0%, просто держать те же монеты: {sg(100 * hold['total'], 0)}\u00a0%.",
+                 coin_sharpe=f"Лучше всех один биткоин по тренду: {num(B['trend, bitcoin']['sharpe'], 2)}. С двадцатью монетами {num(B['trend, each coin']['sharpe'], 2)}, но разница в пределах шума.")
+    d2 = lambda q: ci(dict(diff=q["diff"], lo=q["ci"][0], hi=q["ci"][1]), 2, "diff")  # noqa: E731
+    cells = dict(
+        days=[(k, "no", w, d2(S["rules"][k])) for k, w in (("D1", "тренд на 20 монетах против тренда на биткоине, по Шарпу после издержек"), ("D2", "формула для биткоина, которой видны другие монеты, против формулы без них"), ("D3", "обученная формула на 20 монетах против неё же на биткоине"),
+                                                           ("D4", "модель сверху против формул без неё"), ("D5", "модель сверху против «держать 20 монет»"))],
+        minutes=[("F1", "no", "биткоин, 15 минут: видны и другие монеты", ci(G["F1"])), ("F2", "no", "биткоин, 15 минут: модель сверху", ci(G["F2"]) + "; с поправкой на десять правил не доказано"), ("F3", "no", "восемь монет: одна формула на всех", ci(G["F3"])),
+                 ("F4", "ok" if s1 else "weak", "восемь монет: модель сверху", ci(G["F4"]) + ("" if s1 else "; на новых днях не подтвердилось")), ("F5", "no", "счёт с моделью сверху против «держать восемь монет», по Шарпу", ci(G["F5"], 2))],
+        new=[("S1", "ok" if s1 else "no", "восемь монет: модель сверху точнее формулы одной монеты", ci(late)), ("S2", {"pays": "ok", "earns": "weak"}.get(s2, "no"), "самая уверенная десятая часть прогнозов на сутки окупает 20 б.п.", ci(dict(mean=new[3]["gross"], lo=new[3]["ci"][0], hi=new[3]["ci"][1]), 0) + " б.п. до издержек")])
+    note = dict(days="одним биткоином не хуже", minutes="точнее, но не прибыльнее" if s1 else "прибавка не подтвердилась", new={"pays": "окупает", "earns": "зарабатывает, комиссия не доказана"}.get(s2, "остаётся зацепкой" if stays else "комиссию не окупает"))
+    tip = f"Модель поверх формул восьми монет до июля 2025 точнее формулы одной: {ci(G['F4'])} AUC; на новых днях {ci(late)}. " + words["coin_tenth"]
+    return dict(gain=gain, tenth=tenth, days=days, words=words, cells=cells, note=note, lane=1 if stays else 0, tip=tip)
+
+
+def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg, pairs, years, blind, form, turned, swap, deep, found, measure, many):
     """The rows of the overview: every rule that was written before its run. s: ok, weak (held, with a caveat of the check), no, wait."""
     d4 = lambda r, m="diff": ci(r, 4, m)  # noqa: E731
     d2 = lambda r: ci(r, 2, "diff")  # noqa: E731
@@ -444,7 +479,10 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
         row("Сеть вместо формулы", "на тех же входах", deep["note"], deep["cells"]),
         row("Правила двух условий", "добавка к формуле", "полезных не нашлось", found),
         row("Сигнал с состоянием", "искусственный рынок", turned["state_note"], turned["state"]),
-        row("Честная мера", "не льстит развороту", "все шесть выводов устояли", measure["cells"])]
+        row("Честная мера", "не льстит развороту", "все шесть выводов устояли", measure["cells"]),
+        row("Много монет, дни", "решение раз в день", many["note"]["days"], many["cells"]["days"]),
+        row("Много монет, минуты", "и модель сверху", many["note"]["minutes"], many["cells"]["minutes"]),
+        row("Много монет", "новые дни", many["note"]["new"], many["cells"]["new"])]
 
 
 def main():
@@ -467,7 +505,7 @@ def main():
     pol = dict(tests=fu["tests"], first=first["tests"])
     yard, rails, seeds, cond = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/rails.json"), load("yardstick_s1/out/seeds.json"), load("shape_s1/out/conditional.json")
     skip, own, years, blind = skip_result(), planted_result(), years_result(), chance()
-    form, turned, swap, deep, measure = formulas(), mirror(), takeover(), deeper(), fair_measure()
+    form, turned, swap, deep, measure, many = formulas(), mirror(), takeover(), deeper(), fair_measure(), coins()
     own["bars"]["S20"] = state_bars()
     near, wide = load("fold_corr_s1/out/report.json"), load("fold_corr_s1/out/extra.json")      # how far an interval over neighbouring blocks can be trusted
     held, sign = wide["coverage by distance, without the skill itself"], sorted(v[1] for v in wide["a clear result over five folds has the sign of all the other blocks"]["neighbours"]["by_pair"].values())
@@ -497,7 +535,7 @@ def main():
     assert set(stored["rules"].values()) == {"stands"} and stored["break_even_correlation"]["C3"] > stored["shared_training_bars"]["C3"] and all(
         stored["break_even_correlation"][k] < stored["shared_training_bars"][k] for k in ("C1", "C2")), "the overview says: all three stand, two are fragile"
     money, noise = load("size_money_s1/out/report.json"), load("size_money_s1/out/noise.json")["wildest"]
-    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"], load("ensemble_s1/out/report.json"), near, years, blind, form, turned, swap, deep, searched(), measure)
+    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"], load("ensemble_s1/out/report.json"), near, years, blind, form, turned, swap, deep, searched(), measure, many)
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
     assert count["wait"] == 0, "the lead of chapter 0 does not speak of unfinished studies"
 
@@ -631,7 +669,7 @@ def main():
     assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .5 and all(r["years"] > 4 for r in power["rows"][4:]) and unseen_effect_missed(uns)
 
     data = dict(grid=grid, tails=tails, power=power, count=count, size=size, level=level, direction=direction, cost=cost, inputs=inputs, crash=crash, curves={k: curves["curves"][k] + [curves["stats"][k]["total"] + 1] for k in ("hold", "best5", "both", "both_worst")},
-                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=own["bars"], dirlevel=form["level"], horizons=form["money"], history=form["history"], blind=blind["rows"], fifths=fifths, other=years["rows"], luck=lucky, cover=cover, short=measure["rows"], crown=crown, jobs=jobs, late=late, better=better, pays=pays, even=even, built=datetime.now().isoformat(timespec="minutes"))
+                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=own["bars"], dirlevel=form["level"], horizons=form["money"], history=form["history"], blind=blind["rows"], fifths=fifths, other=years["rows"], luck=lucky, cover=cover, short=measure["rows"], coins={k: many[k] for k in ("gain", "tenth", "days", "lane", "tip")}, crown=crown, jobs=jobs, late=late, better=better, pays=pays, even=even, built=datetime.now().isoformat(timespec="minutes"))
     m1 = tm["tests"]["sym uninformed late"]
     words = dict(
         bounce=f"{100 - late['bitstamp']['v'][1]:.0f}", wait=f"{100 - late['binance']['v'][2]:.0f}", trees=ci({k: 100 * v for k, v in plus["binance"]["trees_year"]["against_har"].items() if k in ("mean", "lo", "hi")}, 2),
@@ -671,6 +709,7 @@ def main():
     words.update(own["words"])
     words.update(turned["words"])
     words.update(measure["words"])
+    words.update(many["words"])
     words["form_tip"] = f"Точнее сети на {words['form_up']} блоков Binance, честной мерой {words['form_net']} AUC. Точнее и RSI 30, в каждом году с 2021. Но эти блоки видели много моделей, а сделку она не окупает. Проверка на новых днях готова."
     Y, N, B = load("other_years_s3/out/report.json")["tests"], swap["read"]["rules"], swap["read"]["beside"]
     better = sum(ex["size"][k]["HAR"] > ex["size"][k]["network as served"] for k in FOLDS) + sum(har["blocks"][k] > uns["blocks"][k]["size"]["net as served"][1] for k in G) + Y["V1"]["up"]

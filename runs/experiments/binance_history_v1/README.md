@@ -47,7 +47,7 @@ days (of 2026) by mistake. No forecast, rule or profit may be scored on them. Th
   `other_years_s3` nor an earlier network study that its `plan.py` names has scored a day on Bitstamp. If only the training minutes must differ, it is 91 folds, 73 of them new. The tactical session's short screens are not in that
   list.
 - **HAR in the variance head's place (NT-438 (6)): yes, with one reserve.** The rule V1 of `other_years_s3` needs 25 to 31 new blocks. HAR itself has been scored on all these days on Bitstamp, the network has not. Thirty cells of about nine
-  minutes are 4.5 GPU-hours (an estimate from that study's cells), above the limit of three for one study, so the owner has to agree first.
+  minutes are 4.5 GPU-hours (an estimate from that study's cells), above the limit of three for one study. Since the owner's word of 19:44 (as few checks as an adequate accuracy allows) these hours are not asked for; the lead can decide on the 38 blocks that are scored.
 - **The night's trading leads and the direction formula: no.** They were found on the same days of the other exchange. They need days after 2026-10-12 (`forward_v1`).
 - It opens NT-319 (2)(3), NT-382 (2), NT-396, NT-452 and NT-521, which waited for question B.
 
