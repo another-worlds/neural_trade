@@ -736,7 +736,7 @@ def test_subtitle_names_the_interval_methods_and_that_their_size_is_not_held(mar
     """NT-015 (4), NT-446: the subtitle names rows 1-4's rules and says that their size is not held when volatility
     regimes last (no rule tried held it on NT-446's blocks), and, when the realised-vol baseline is drawn, the chunk
     rule of the rank-correlation difference (7,236 samples = 10 chunks; "not resolved" under 1,440)."""
-    base = "intervals: bootstrap / Bartlett, too narrow in lasting volatility regimes (NT-446)"
+    base = "intervals: bootstrap / Bartlett, too narrow when vol regimes last (NT-446)"
     lines = [s for s in _sub_lines(plain_fig) if s.startswith("intervals:")]
     assert lines == [base + " · ρ difference: chunk t, 10 chunks"]       # the realised-vol baseline from X_raw
     bare = _fig(_frame(market["y"], market["delta"], market["sigma"]))

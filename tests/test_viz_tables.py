@@ -307,6 +307,9 @@ def test_baseline_table_shows_values_margins_and_noise():
             assert row[(h, "verdict")].startswith("beats" if beats else "does not beat")
             z = row[(h, "z")]
             mg = rep.baseline_margins[name][key][h]
+            if not math.isfinite(z) and metric == "ece_pos":   # NT-446: the jackknife cannot test ECE; the cell says so
+                assert mg.get("boot_z") is None and row[(h, "verdict")].endswith("(not resolved: no noise test)")
+                continue
             if not math.isfinite(z):   # no test only when the difference is the same in every sample / resample
                 assert mg.get("dm_z") is None and mg.get("boot_z") is None and "(" not in row[(h, "verdict")]
                 assert mg.get("boot_se", 0.0) == 0.0
@@ -314,7 +317,8 @@ def test_baseline_table_shows_values_margins_and_noise():
                 continue
             assert ("(noise" in row[(h, "verdict")]) == (abs(z) < 1.96)
             assert ("significantly worse" in row[(h, "verdict")]) == (z <= -1.96)
-            assert row[(h, "verdict")].endswith("DM)" if mg.get("dm_z") is not None else "boot)")
+            # NT-446: a ranked metric's z is the delete-a-chunk jackknife's (2,500 bars = 3 chunks), labelled "chunk"
+            assert row[(h, "verdict")].endswith("DM)" if mg.get("dm_z") is not None else "chunk)")
     assert n_untested == 0                                     # every compared metric has a noise test here
     assert df.index[0][0] == "logreg_lags"                     # the informative comparison first
     # the caption names the report's own tests (NT-127: batch means for the loss cells)

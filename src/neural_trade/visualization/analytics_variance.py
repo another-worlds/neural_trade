@@ -303,7 +303,7 @@ def variance_summary(frame, *, raw_delta: Optional[Dict[str, np.ndarray]] = None
 def _interval_line(n: int, hs, summ) -> str:
     """The subtitle line that names the intervals' methods (NT-015 (4)) and says that rows 1-4's do not hold their size
     when volatility regimes last (NT-446's study); the rank-correlation difference's chunk rule when it is shown."""
-    line = "intervals: bootstrap / Bartlett, too narrow in lasting volatility regimes (NT-446)"
+    line = "intervals: bootstrap / Bartlett, too narrow when vol regimes last (NT-446)"
     if any("rv_minus_head_ci" in summ[h] for h in hs):
         k = max(dm_chunks(n, summ[h]["steps"]) for h in hs)
         line += f" · ρ difference: {f'chunk t, {k} chunks' if k >= 2 else 'not resolved'}"
