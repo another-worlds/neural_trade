@@ -481,7 +481,9 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     panels = ["price"] + (["signal", "conf", "sigma"] if has_sig else []) + ["equity", "pre", "dd"]
     whole_dd_at_lo = E[lo] / np.max(E[:lo + 1]) - 1.0
     titles = {
-        "price": f"Price and trades{levels}" if trades else "Price (no trades in this view)",
+        "price": (f"Price and trades{levels}" if trades else
+                  "Price (an exposure strategy: rebalances, no round trips)"
+                  if getattr(result, "mode", "discrete") == "exposure" else "Price (no trades in this view)"),
         "signal": sig_title,
         "conf": "Confidence and signal strength (0 to 1)",
         "sigma": f"Predicted sigma {hl(pk)}, {L.quote()}",
@@ -775,7 +777,7 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     # "0 trades entered" while it held a position)
     exposure_mode = getattr(result, "mode", "discrete") == "exposure"
     if exposure_mode:
-        fills = sum(lo <= d.get("fill_bar", -1) < hi for d in (result.decisions or []))
+        fills = sum(lo <= d.get("fill_bar", -1) < hi and d.get("reason") != "EOW" for d in (result.decisions or []))
         held = float(np.mean(np.abs(np.asarray(result.position, float)[lo:hi]) > 1e-12)) if hi > lo else 0.0
         count_text = f"{_count(fills, 'rebalance')}, in a position {100 * held:.0f}% of bars"
     else:

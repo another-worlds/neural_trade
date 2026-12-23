@@ -233,13 +233,14 @@ def _no_trades_figure(result):
     orders = len(result.decisions or [])
     if getattr(result, "mode", "discrete") == "exposure":
         # an exposure strategy holds a target exposure and rebalances; it has no round trips (NT-468: it was
-        # reported as "0 trades" while it held a position)
+        # reported as "0 trades" while it held a position). The count is the summary's: the close-out excluded.
+        fills = int(result.summary.get("n_rebalances", orders))
         held = float(result.summary.get("exposure", 0.0))
-        title = f"{result.strategy}: {orders} rebalance{'s' if orders != 1 else ''}, in a position {held:.0%} of bars"
-        text = (f"{result.strategy} is an exposure strategy: it rebalanced {orders} time{'s' if orders != 1 else ''} "
+        title = f"{result.strategy}: {fills} rebalance{'s' if fills != 1 else ''}, in a position {held:.0%} of bars"
+        text = (f"{result.strategy} is an exposure strategy: it rebalanced {fills} time{'s' if fills != 1 else ''} "
                 f"and held a position on {held:.1%} of the bars, with no round trips to analyse per trade.<br>"
-                f"<span style='color:{T.MUTED};font-size:12px'>Its exposure path and rebalances are in the "
-                f"trading dashboard (BacktestExplorer.dashboard()).</span>")
+                f"<span style='color:{T.MUTED};font-size:12px'>Its numbers (turnover, cost drag, break-even cost) "
+                f"are in its summary (BacktestExplorer.summary_frame()).</span>")
     else:
         why = (f"{result.strategy} placed {orders} order{'s' if orders != 1 else ''} but none became a trade"
                if orders else f"{result.strategy} placed no orders")
@@ -733,7 +734,7 @@ def strategy_comparison_figure(results: Dict[str, object], bars=None, *, height:
         rows.insert(next((i for i, r in enumerate(rows) if r[2] > 0), len(rows)), ("__flat__", 0.0, 0.0))
     ypos = np.arange(len(rows), dtype=float)
     ticktext, g_x, n_x, cols, hov = [], [], [], [], []
-    null_x, null_y, null_lo, null_hi, null_txt, seeds = [], [], [], [], [], set()
+    null_x, null_y, null_lo, null_hi, null_txt, seeds, shifted = [], [], [], [], [], set(), False
     for i, (n, g, v) in enumerate(rows):
         if n == "__flat__":
             ticktext.append(f"no trades ({len(flat)})<br>{_pct(0.0, 1)}")
@@ -755,8 +756,12 @@ def strategy_comparison_figure(results: Dict[str, object], bars=None, *, height:
             null_x.append(mu), null_y.append(i - 0.2)
             null_lo.append(max(mu - p05, 0.0)), null_hi.append(max(p95 - mu, 0.0))
             seeds.add(int(null["n_seeds"]))
-            null_txt.append(f"{labels[n]}: random with {100 * null.get('trade_rate', 0):.2f}% entries/flat bar, "
-                            f"{null.get('hold_bars', 0)}-bar hold, size {null.get('size_frac', 1.0):.2f}<br>"
+            shifted = shifted or null.get("null") == "circular_shift"
+            what = (f"its own rebalances shifted in time ({null.get('shift_min', '?')} to {null.get('shift_max', '?')} "
+                    f"bars)" if null.get("null") == "circular_shift" else
+                    f"random with {100 * null.get('trade_rate', 0):.2f}% entries/flat bar, "
+                    f"{null.get('hold_bars', 0)}-bar hold, size {null.get('size_frac', 1.0):.2f}")
+            null_txt.append(f"{labels[n]}: {what}<br>"
                             f"mean {mu:+.2f}%, 5-95% {p05:+.2f}% to {p95:+.2f}% ({null['n_seeds']} seeds)<br>"
                             f"strategy {v:+.2f}%: beats {pct:.0f}% of them"
                             + (f"; before costs beats {null['percentile_gross_return']:.0f}%"
@@ -805,7 +810,8 @@ def strategy_comparison_figure(results: Dict[str, object], bars=None, *, height:
     if null_x:
         k_seeds = f"{min(seeds)}" if len(seeds) == 1 else f"{min(seeds)}-{max(seeds)}"
         sub += (f"<br>diamond: random entries at the strategy's trade rate, holding time and size (mean of {k_seeds} "
-                f"seeds, whisker 5-95%); a bar inside the whisker is no better than chance")
+                f"seeds, whisker 5-95%)" + ("; for an exposure strategy its own rebalances shifted in time"
+                                            if shifted else "") + "; a bar inside the whisker is no better than chance")
     T.apply(fig, title="Strategies on the same block", height=height, subtitle=sub, legend_top=False)
     # The key goes UNDER the plots, anchored to the bottom of the figure: plotly reserves its height
     # below the axis titles, so however many rows it wraps to it pushes the panels up and never

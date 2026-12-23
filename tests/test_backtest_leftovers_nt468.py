@@ -10,6 +10,7 @@ baseline's own row in the comparison figure.
 from __future__ import annotations
 
 import dataclasses
+import json
 import logging
 import math
 from dataclasses import dataclass
@@ -152,7 +153,7 @@ def exposure_run():
     vs = var_scale_from(cal_f)
     sig, cal = SignalFrame.build(f, vs), SignalFrame.build(cal_f, vs)
     res = backtest(sig, bars, build_strategy("vol_target", {"sigma_source": "ewma", "band": 0.0, "decide_every": 30},
-                                             calibration=cal), BacktestConfig(random_seeds=0))
+                                             calibration=cal), BacktestConfig(random_seeds=5))
     assert res.mode == "exposure" and res.summary["n_rebalances"] > 0 and not res.trades
     assert res.summary["exposure"] > 0.2
     return res, bars, sig
@@ -163,7 +164,8 @@ def test_the_per_trade_view_of_an_exposure_strategy_counts_rebalances(exposure_r
 
     res, bars, _ = exposure_run
     fig = trade_analytics_figure(res, bars)
-    n = len(res.decisions)
+    n = sum(d["reason"] != "EOW" for d in res.decisions)                   # the close-out is not a rebalance
+    assert n == res.summary["n_rebalances"]
     title = fig.layout.title.text
     assert "0 trades" not in title and f"{n} rebalances" in title and "in a position" in title
     assert "none became a trade" not in fig.layout.annotations[0].text and "exposure strategy" in \
@@ -179,8 +181,10 @@ def test_the_dashboard_of_an_exposure_strategy_counts_rebalances(exposure_run):
         text = fig.layout.title.text
         assert "0 trades" not in text and "trades entered" not in text and "rebalance" in text, (start, end)
         lo, hi = start or 0, end or len(bars)
-        fills = sum(lo <= d["fill_bar"] < hi for d in res.decisions)
+        fills = sum(lo <= d["fill_bar"] < hi and d["reason"] != "EOW" for d in res.decisions)
         assert f"{fills} rebalance" in text
+        panels = json.dumps(fig.layout.to_plotly_json(), default=str)      # the panel titles are legend titles
+        assert "no trades in this view" not in panels and "an exposure strategy: rebalances" in panels
 
 
 # ------------------------------------------------------------------ NT-057: one size, the label, baselines
@@ -250,3 +254,7 @@ def test_the_comparison_row_of_an_exposure_strategy_counts_rebalances(exposure_r
     (model_tick,) = [t for t in ticks if t.startswith("enhanced_multi_horizon")]
     assert f"{vt.summary['n_trades']} rebalances" in vt_tick and "trade" not in vt_tick
     assert f"{res.summary['n_trades']} trades" in model_tick
+    (vt_null,) = [t for d in fig.data if getattr(d.marker, "symbol", None) == "diamond-open" for t in d.text
+                  if t.startswith("vol_target")]
+    assert "shifted in time" in vt_null and "entries/flat bar" not in vt_null      # the timing null, not entries
+    assert "its own rebalances shifted in time" in fig.layout.title.text
