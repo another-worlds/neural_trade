@@ -5,8 +5,8 @@ import tensorflow as tf
 
 from neural_trade.core.config import Config
 from neural_trade.registries.callbacks import Callbacks, build_callbacks
-from neural_trade.training.callbacks import (LambdaScheduleCallback, MetricThresholdStop, ParamsLogger,
-                                             ReduceLRBothOptimizers, TqdmCallback, TrainContext)
+from neural_trade.training.callbacks import (LambdaScheduleCallback, MaskAwareEarlyStopping, MetricThresholdStop,
+                                             ParamsLogger, ReduceLRBothOptimizers, TqdmCallback, TrainContext)
 
 
 def test_thirteen_callbacks_registered():
@@ -19,7 +19,8 @@ def test_default_list_matches_the_previous_trainer_order(tmp_path):
     cfg = Config(MODEL_PATH=str(tmp_path / "w.h5"))
     cbs = build_callbacks(cfg, TrainContext(run_dir=tmp_path))
     types = [type(c) for c in cbs]
-    assert types == [tf.keras.callbacks.CSVLogger, tf.keras.callbacks.EarlyStopping,
+    assert issubclass(MaskAwareEarlyStopping, tf.keras.callbacks.EarlyStopping)     # NT-481: the same place in the order
+    assert types == [tf.keras.callbacks.CSVLogger, MaskAwareEarlyStopping,
                      tf.keras.callbacks.ModelCheckpoint, TqdmCallback, ParamsLogger,
                      tf.keras.callbacks.ReduceLROnPlateau]
     es = cbs[1]
