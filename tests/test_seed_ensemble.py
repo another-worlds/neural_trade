@@ -747,27 +747,50 @@ def test_the_newest_attempt_of_an_ensemble_is_ordered_by_its_number(tmp_path):
 
 
 @pytest.mark.slow
-def test_a_served_ensemble_bundle_predicts_the_engines_numbers(tmp_path, bars_csv):
+@pytest.mark.parametrize("calibrate", [False, True])
+def test_a_served_ensemble_bundle_predicts_the_engines_numbers(tmp_path, bars_csv, calibrate):
     """Criterion 4 end to end: two members trained for real (CPU) with their bundles, the engine's ensemble, then
-    EnsemblePredictor on the members' bundles and the record's pipeline, on the test block's raw windows."""
+    EnsemblePredictor on the members' bundles and the record's pipeline, on the test block's raw windows.
+
+    ``run.calibrate`` is the pre-training loss-weight calibration (experiments.scenario.RunOptions); every engine cell
+    fits its post-hoc CalibrationPipeline (runner.train_cell: ``fit_calibration=True``). So both cases serve each
+    member's served delta through the member's own pipeline, then the ensemble's temperature, delta shrinkage and
+    conformal intervals, and compare them with the engine's stored numbers on the same bars (NT-478 (1))."""
+    import logging
+
     from neural_trade.data.processor import split_arrays
 
     overrides = {"CSV_PATH": str(bars_csv), "MAX_SEQUENCE_COUNT": 1200, "EPOCHS": 1, "BATCH_SIZE": 16, "PATIENCE": 1,
                  "EARLY": 1, "VARIANCE_CONTEXT": False}
     sc = Scenario.from_dict(spec(bars_csv, name="ens_real", folds=[-1], seeds=[0, 1], overrides=overrides,
-                                 run={"calibrate": False, "save_artifacts": True}))
+                                 run={"calibrate": calibrate, "save_artifacts": True}))
     store = RunStore(tmp_path / "runs")
     report = Runner(sc, store).run()
     assert [r["status"] for r in report.ran] == ["done", "done"]
     (s,) = report.ensembles["scored"]
     assert s["status"] == "done", s
     d = Path(s["dir"])
+    assert json.loads((d / "ensemble.json").read_text(encoding="utf-8"))["calibrate"] is calibrate
     pred = EnsemblePredictor(EnsembleBundle.from_record(d))
     assert pred.k == 2 and pred.bundle.meta["k"] == 2 and pred.bundle.meta["member_run_ids"] == s["members"]
+    # the calibrated path: the record's own pipeline, and each member's, whatever run.calibrate was
+    assert (d / "calibration").is_dir() and pred.bundle.calibration_pipeline is not None
+    assert all(m.bundle.calibration_pipeline is not None for m in pred.members)
     cfg = Member.from_run_dir(store.root / json.loads((d / "ensemble.json").read_text(encoding="utf-8"))["members"][0]["run_dir"]).config
     test = split_arrays(cfg)["test"]
     batch = pred.predict(test["X_model"], test["last_close"])
     e = npz(d / "predictions_oos.npz")
+    served = {"p_raw": (batch.direction_prob, "direction_prob"),
+              "p_cal": (batch.direction_prob_calibrated, "direction_prob_calibrated"),
+              "delta_raw": (batch.delta_raw, "delta_raw"), "delta": (batch.delta, "delta"),
+              "var": (batch.variance_scaled, "variance_scaled"),
+              "lo": ({h: batch.interval[h][0] for h in HORIZONS}, "interval_lo"),
+              "hi": ({h: batch.interval[h][1] for h in HORIZONS}, "interval_hi")}
+    worst = {f"{h}/{name}": float(np.max(np.abs(np.asarray(got[h], float) - e[f"{key}__{h}"])
+                                         / np.maximum(np.abs(e[f"{key}__{h}"]), 1e-12)))
+             for name, (got, key) in served.items() for h in HORIZONS}
+    logging.getLogger(__name__).info("calibrate=%s: served against stored, max relative differences %s", calibrate,
+                                     json.dumps(worst))
     for h in HORIZONS:
         np.testing.assert_allclose(batch.direction_prob[h], e[f"direction_prob__{h}"], rtol=1e-12, err_msg=h)
         np.testing.assert_allclose(batch.direction_prob_calibrated[h], e[f"direction_prob_calibrated__{h}"],
