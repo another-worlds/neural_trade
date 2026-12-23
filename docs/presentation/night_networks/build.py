@@ -94,7 +94,7 @@ def planted_result():
                     ("X20", "слабая связь двух индикаторов"), ("X35", "та же связь, сильнее"), ("R10", "один простой индикатор"), ("N0", "где сигнала нет, ничего не выдумывает"))])
 
 
-def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond):
+def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money):
     """The rows of the overview: every rule that was written before its run. s: ok, weak (held, with a caveat of the check), no, wait."""
     d4 = lambda r, m="diff": ci(r, 4, m)  # noqa: E731
     d2 = lambda r: ci(r, 2, "diff")  # noqa: E731
@@ -168,6 +168,9 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
             ("S1", no(sh["S1"]["passed"]), "своя форма против нормальной, Bitstamp", ci(sh["S1"])), ("S2", no(sh["S2"]["passed"]), "тяжёлые хвосты против нормальной, Bitstamp", ci(sh["S2"])),
             ("S3", no(sh["S3"]["passed"]), "своя форма вокруг прогноза нынешней сети, Binance", ci(sh["S3"])),
             ("V1", no(cond["V1"]), "интервал 99 % с тяжёлыми хвостами в тихие и бурные минуты", f"держит {held_by('99', 1)}"), ("V2", "weak" if cond["V2"] else "no", "интервал 90 % там же", f"держит {held_by('90', 1)}, можно от 87 до 93 %")]),
+        row("Деньги из размера", "доля по прогнозу", "хуже, чем просто держать", [
+            ("D1", no(money["D1"]["passed"]), "доля биткоина по прогнозу размера против «просто держать», по Шарпу", ci(money["D1"], 2, "diff")),
+            ("D2", no(money["D2"]["passed"]), "хороший прогноз размера против простого среднего за 30 дней, по Шарпу", ci(money["D2"], 2, "diff"))]),
         row("Покупка после обвала", "четыре условия сразу", "прибыль была, теперь около нуля", [("✕4", "weak", "все четыре условия выполнены, последнее только по знаку", "прибыль зависит от цены исполнения")]),
         row("Индикаторы на вход", "в нынешней сети", skip_note, skip_cells)] + ([row("Подложенный сигнал", "нынешняя сеть", own["note"], own["cells"])] if own else [])
 
@@ -192,7 +195,8 @@ def main():
     pol = dict(tests=fu["tests"], first=first["tests"])
     yard, rails, cond = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/rails.json"), load("shape_s1/out/conditional.json")
     skip, own = skip_result(), planted_result()
-    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond)
+    money = load("size_money_s1/out/report.json")
+    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"])
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
 
     # 1. the size of the move, block by block (CRPSS at 15 minutes: how much smaller the error is than with a constant spread)
@@ -256,6 +260,10 @@ def main():
             ("multi - search", "Градиент против перебора"), ("multi - textbook", "Градиент против учебника"), ("polish - search", "Градиент после перебора"))]
     assert not any(lp["tests"].values())
 
+    # 1, below: is the size worth money by itself? bitcoin's return on the days after each fifth of the forecast
+    fifths, mh, mb = money["fifths"], money["rows"]["har"]["cost 10"], money["rows"]["hold"]["cost 10"]
+    assert not money["tests"]["D1"]["passed"] and not money["tests"]["D2"]["passed"] and mh["sharpe"] < mb["sharpe"] and mh["vol"] < mb["vol"] and max(fifths, key=lambda r: r["ret_bps"]) is fifths[-1]
+
     # 6. what to train on, and for how long
     lev = fr["levels"]["ind"]
     ages = [(80 / 1440, "fresh"), (10, "gap_10"), (21, "gap_21"), (41.8, "layout"), (90, "gap_90"), (180, "gap_180"), (365, "gap_365")]
@@ -302,7 +310,7 @@ def main():
     assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .25 and all(r["years"] > 4 for r in power["rows"][3:]) and unseen_effect_missed(uns)
 
     data = dict(grid=grid, tails=tails, power=power, count=count, size=size, level=level, direction=direction, calls=calls, cost=cost, inputs=inputs, crash=crash, curves={k: curves["curves"][k] + [curves["stats"][k]["total"] + 1] for k in ("hold", "best5", "both", "both_worst")},
-                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, skip=skip and skip["good"], luck=lucky, crown=crown, jobs=jobs, built=datetime.now().isoformat(timespec="minutes"))
+                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, skip=skip and skip["good"], fifths=fifths, luck=lucky, crown=crown, jobs=jobs, built=datetime.now().isoformat(timespec="minutes"))
     U1, U4 = uns["tests"]["U1"], uns["tests"]["U4"]
     m1 = tm["tests"]["sym uninformed late"]
     words = dict(
@@ -317,7 +325,7 @@ def main():
         n_drop=str(len(re.findall(r"^\| T\d \|", (EXP / "deep_history_s1/SPEC.md").read_text(encoding="utf-8"), re.M))), thin=f"{100 * extra['k'] / extra['rms'] - 100:.0f}".replace("-", ""), new_n=str(U1["n"]), cells_all=str(len(list((EXP / "ind_skip_s2/cell_specs").glob("*")))), quarters=str(lp["kinds"]["dir"]["diff"]["learned - textbook"]["all"]["n"]),
         frozen=num(exact["frozen"]["cost 10"]["sharpe"], 2), learned=num(exact["learned"]["cost 10"]["sharpe"], 2), firm=str(sum(sl[k]["seeds_and_days"][0] > 0 for k in ("F1", "F2", "F3"))),
         h1_old=sg(sn["tests"]["H1"]["diff"], 4), h1_new=sg(sn["same_scale"]["H1"]["diff"], 4),
-        l_now=num(-crown["after"], 0),
+        l_now=num(-crown["after"], 0), sm_har=num(mh["sharpe"], 2), sm_hold=num(mb["sharpe"], 2),
         closed=str(len(re.findall(r'\("[\d-]+", "[\d-]+"\)', re.search(r"^CLOSED = .*$", (EXP / "unseen_days_s2/plan.py").read_text(encoding="utf-8"), re.M).group(0)))))
 
     words["pf_words"] = f"Моменты она выбирает лучше, чем те же позиции в случайные дни: {words['pf_mean']} % в год против {words['pf_mid']} %. " + (

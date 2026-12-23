@@ -25,10 +25,11 @@ worth another test (NT-450, 451, 452, 454, 455, 457). Every result here is explo
 | [yardstick_s1](../yardstick_s1/REPORT.md) | who would win the leaderboard under each way of counting costs (question L)? | with its guard-rails: on nine blocks nobody, no row beats holding; on five blocks today's rule crowns a strategy that loses 12.1% of the account per ten-day block after costs, with costs counted nobody wins. (b) and (c) cannot be told apart; (b) fails its own test (Y2: 7.4% against 5%) | yes, the framing corrected |
 | [timing_s1](../timing_s1/REPORT.md) | may the forecast choose the minute of a trade that must happen anyway? | saved 3 bps until 2022, nothing shown since (M1, M2 fail) | yes |
 | [shape_s1](../shape_s1/REPORT.md) | is a Gaussian the right shape around the predicted size? | the right shape gives +0.0013 to +0.0016 CRPSS, below the +0.002 asked (S1 to S3 fail); but a Gaussian "99%" interval holds 96 to 98%, and one t shape holds 98.3 to 99.0% in calm and wild minutes and at every hour (V1, V2 pass) | S1 to S3 and the Binance tails yes, V1 and V2 no |
+| [size_money_s1](../size_money_s1/REPORT.md) | is the size forecast worth money by itself (hold less bitcoin before wild days)? | not shown, and every sign points the other way: Sharpe ratio 1.01 against 1.16 for holding (D1 -0.15 [-0.37, +0.06], D2 -0.08 [-0.29, +0.10], both fail); the risk fell, but the wildest days paid best | no |
 | [long_linear_s1](../long_linear_s1/REPORT.md) | indicators against trailing returns over 91 months | price indicators +0.005 AUC; the signal fades from 0.59 (2019) to 0.52 (2025) | yes |
 | `har_anchor_s1/encompass.json` | does the variance head know anything beyond HAR? | almost nothing | yes |
-| [ind_skip_s2](../ind_skip_s2/SPEC.md) (NT-450) | 19 scale-free indicators as the input of the default network's direction skip | running: 5 of 16 cells | |
-| [planted_indicator_v1](../planted_indicator_v1/SPEC.md) | does the default network find a planted signal? | not started: its cells were stopped for memory before the first epoch | |
+| [ind_skip_s2](../ind_skip_s2/SPEC.md) (NT-450) | 19 scale-free indicators as the input of the default network's direction skip | running: 6 of 16 cells | |
+| [planted_indicator_v1](../planted_indicator_v1/SPEC.md) | does the default network find a planted signal? | running: 1 of 11 cells; the first starts were stopped for memory | |
 
 ## What to repair now
 

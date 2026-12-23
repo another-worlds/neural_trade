@@ -1,0 +1,11 @@
+hold   a year +69.5% (before costs +69.5%)  Sharpe 1.16 (1.16)  volatility 65%  drawdown 77%  exposure 1.00  turnover a year 0.2
+har    a year +46.8% (before costs +49.7%)  Sharpe 1.01 (1.05)  volatility 48%  drawdown 72%  exposure 0.82  turnover a year 19.8
+naive  a year +54.6% (before costs +54.9%)  Sharpe 1.10 (1.10)  volatility 51%  drawdown 73%  exposure 0.82  turnover a year 1.7
+D1           har - hold: Sharpe -0.15 [-0.37, +0.06], daily correlation 0.948 -> does not pass
+D2           har - naive: Sharpe -0.08 [-0.29, +0.10], daily correlation 0.970 -> does not pass
+naive - hold naive - hold: Sharpe -0.06 [-0.27, +0.15], daily correlation 0.963
+by year (return, Sharpe): {2019: {'hold': '+94% 1.28', 'har': '+66% 1.18', 'naive': '+94% 1.54'}, 2020: {'hold': '+303% 2.11', 'har': '+190% 2.12', 'naive': '+162% 1.68'}, 2021: {'hold': '+61% 1.13', 'har': '+20% 0.64', 'naive': '+39% 0.98'}, 2022: {'hold': '-64% -1.31', 'har': '-59% -1.63', 'naive': '-62% -1.63'}, 2023: {'hold': '+157% 2.36', 'har': '+121% 2.11', 'naive': '+145% 2.31'}, 2024: {'hold': '+120% 1.80', 'har': '+92% 1.68', 'naive': '+114% 1.89'}, 2025: {'hold': '+26% 1.16', 'har': '+23% 1.16', 'naive': '+23% 1.13'}}
+har, target 30%: a year +34.1%, Sharpe 1.05, drawdown 53%, exposure 0.56
+har, target 70%: a year +58.6%, Sharpe 1.08, drawdown 77%, exposure 0.93
+fifths of the forecast: ['33% -> +24 bps a day (se 10), realised 40%', '46% -> +6 bps a day (se 14), realised 58%', '56% -> +19 bps a day (se 14), realised 57%', '69% -> +10 bps a day (se 18), realised 73%', '110% -> +42 bps a day (se 21), realised 86%']
+correlation of predicted and realised daily volatility {'har': 0.66, 'naive': 0.47}
