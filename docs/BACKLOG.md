@@ -482,6 +482,7 @@ changes).
 | [NT-449](#nt-449) | P2 | bug | implementer-maths | todo | One non-finite batch in the loss-weight calibration makes a weight NaN for the whole run |
 | [NT-460](#nt-460) | P3 | polish | implementer-maths | todo | Non-finite steps in the diagnostics: what NT-385 and NT-387 left |
 | [NT-461](#nt-461) | P2 | infra | lead | in-progress | The slow suite on GitHub on request, off this machine |
+| [NT-462](#nt-462) | P2 | bug | implementer | todo | A headless-Edge picture leaves its browser running: 14 GB of memory held in the night of 2026-12-23 |
 
 ## Items
 
@@ -1552,7 +1553,9 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Timing null replay micro-rebalances after a capped fill; a full target leaves cash negative by the costs**
 
-- **status:** in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
+- **status:** in-progress (2026-12-23 05:46: implemented on nt-081 d94b15b6, code 1f72817b, CI green (run
+  51207381317); implementer 203,898 tokens, 141 min for the batch of five; QA: qa running).
+  Earlier: in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
   NT-145, NT-146, NT-150, NT-149).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/strategy/backtest.py (_ReplayFills.target, about line 432; fill()), tests/test_exposure_backtest.py
@@ -2471,7 +2474,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The gross book of the backtest does not depend on the cost setting**
 
-- **status:** in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
+- **status:** in-progress (2026-12-23 05:46: implemented on nt-081 d94b15b6, code 1f72817b, CI green (run
+  51207381317); implementer 203,898 tokens, 141 min for the batch of five; QA: qa running).
+  Earlier: in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
   NT-145, NT-146, NT-150, NT-149).
 - **priority / type / role:** P3 / bug / implementer
 - **area:** src/neural_trade/strategy/backtest.py, notebook/backtest_ui.py, scripts/backtest_gate.py
@@ -2492,7 +2497,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **BacktestConfig.max_hold: a real cap, or no control**
 
-- **status:** in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
+- **status:** in-progress (2026-12-23 05:46: implemented on nt-081 d94b15b6, code 1f72817b, CI green (run
+  51207381317); implementer 203,898 tokens, 141 min for the batch of five; QA: qa running).
+  Earlier: in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
   NT-145, NT-146, NT-150, NT-149).
 - **priority / type / role:** P3 / bug / implementer
 - **area:** src/neural_trade/strategy/backtest.py, notebook/backtest_ui.py, configs/strategies/enhanced_default.yaml, README.md
@@ -2536,7 +2543,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Backtest loop about 2x faster with bitwise-identical results**
 
-- **status:** in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
+- **status:** in-progress (2026-12-23 05:46: implemented on nt-081 d94b15b6, code 1f72817b, CI green (run
+  51207381317); implementer 203,898 tokens, 141 min for the batch of five; QA: qa running).
+  Earlier: in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
   NT-145, NT-146, NT-150, NT-149).
 - **priority / type / role:** P3 / performance / implementer
 - **area:** src/neural_trade/strategy/backtest.py, tests/test_backtest.py
@@ -2552,7 +2561,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Stop and take-profit fills follow the bar's price order; close-mode exits fill at the next open**
 
-- **status:** in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
+- **status:** in-progress (2026-12-23 05:46: implemented on nt-081 d94b15b6, code 1f72817b, CI green (run
+  51207381317); implementer 203,898 tokens, 141 min for the batch of five; QA: qa running).
+  Earlier: in-progress (2026-12-23 03:24, D-088, branch nt-081 on top of nt-016 (d6293aee), one batch: NT-081,
   NT-145, NT-146, NT-150, NT-149).
 - **priority / type / role:** P3 / bug / implementer
 - **area:** src/neural_trade/strategy/backtest.py, tests/test_backtest.py
@@ -9488,3 +9499,32 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
      fixed, or named in RUNBOOK as one that only this machine can judge.
   4. RUNBOOK and OPERATING_MODEL say when the GitHub run replaces the local one.
 - **source:** the night of 2026-12-23 (D-088, D-091)
+
+### NT-462
+
+**A headless-Edge picture leaves its browser running: 14 GB of memory held in the night of 2026-12-23**
+
+- **area:** `src/neural_trade/visualization/leaderboard_fig.py` (`edge_screenshot`, `write_png`),
+  `scripts/notebooks/render.py`, `tests/test_edge_screenshot.py`; QA: `qa`
+- **depends on:** NT-427 (done). Wanted before the notebook routine of the same morning, which draws about 100
+  figures.
+- **why:** on this machine the `msedge.exe` launcher returns within 0.05 s and hands the page to a browser with its
+  own process tree. `edge_screenshot` waits for the picture and then stops only the launcher (`proc.wait`,
+  `proc.kill`). The browser mostly ends by itself, but on a loaded machine, or after a try that ran out of its 30 s,
+  it stays, and its profile folder stays too (`remove_when_free` gives up after 10 s).
+  - Found at 05:40 by the second session's notice: 19 browser trees with 128 processes, all with a profile folder of
+    tonight's tasks NT-403 and NT-020, the oldest from 03:52. Nine of them had written their picture. The commit
+    charge fell from 66.3 to 51.7 GB when 104 processes were stopped, and Windows Defender had been busy with their
+    files.
+- **acceptance:**
+  1. When `edge_screenshot` returns or raises (picture written, no picture in time, launcher failed,
+     `KeyboardInterrupt`), no process that carries this call's profile folder is alive. A test with a stub browser
+     that starts a detached child with the same profile argument shows it, for the success and for the timeout path.
+  2. No other Edge process is touched: the stop goes by this call's own process tree or its unique profile folder,
+     never by the program's name. The same test keeps a second stub process with another profile alive.
+  3. The profile folder is gone after the call in both paths, on the real Edge too.
+  4. Every caller gets it: `render.py`, `write_png`, and any script under `scripts/` or `docs/` that starts Edge by
+     itself (list them; the pages checked through Playwright close their own browser).
+  5. Five real figures in a row on this machine: the pictures exist, no process and no folder is left, and the median
+     time per figure is not more than 1 s longer than before.
+- **source:** the night of 2026-12-23 (D-088)
