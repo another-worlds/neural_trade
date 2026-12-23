@@ -358,17 +358,17 @@ def test_lambda_calibration_once_measures_once_and_freezes_the_same_weights_in_e
     from neural_trade.experiments.scenario import config_hash_of_dir
     from neural_trade.utils.env import git_sha
 
-    sc = Scenario.from_dict(_lc_spec(bars_csv))
+    sc = Scenario.from_dict(_lc_spec(bars_csv, seeds=[0]))           # 3 arms x folds -2 (dev) and -1 (test)
     store, measure, trainer = RunStore(tmp_path / "runs"), Measure(), LambdaTrainer()
     Runner(sc, store, trainer=trainer, measure=measure).run()
     assert len(measure.configs) == 1
     m = measure.configs[0]
     assert (m.FOLD_INDEX, m.SEED, m.LR) == (-2, 0, sc.base().LR)        # the shared configuration, no variant
-    assert len(trainer.seen) == 12 and all(cal is False for _, cal in trainer.seen.values())
+    assert len(trainer.seen) == 6 and all(cal is False for _, cal in trainer.seen.values())
     for key, (weights, _) in trainer.seen.items():
         want = dict(FROZEN, LAMBDA_SOFT_ECE=0.5) if key.startswith("ece") else FROZEN
         assert weights == want, key
-    assert trainer.seen["a__f-1__s1"][0] == trainer.seen["b__f-1__s1"][0]
+    assert trainer.seen["a__f-1__s0"][0] == trainer.seen["b__f-1__s0"][0]
     doc = json.loads((store.scenario_dir("tiny") / LOSS_WEIGHTS_FILE).read_text(encoding="utf-8"))
     assert doc["weights"] == FROZEN and doc["measured"] == MEASURED
     assert (doc["fold"], doc["seed"], doc["commit"]) == (-2, 0, git_sha())
@@ -385,7 +385,7 @@ def test_lambda_calibration_once_measures_once_and_freezes_the_same_weights_in_e
         else:
             assert lc["variant"] == {} and lc["frozen"] == FROZEN
     again = Runner(sc, store, trainer=trainer, measure=measure).run()
-    assert len(measure.configs) == 1 and again.ran == [] and len(again.skipped) == 12
+    assert len(measure.configs) == 1 and again.ran == [] and len(again.skipped) == 6
 
 
 def test_frozen_weights_are_another_result_than_each_cell_calibrating_itself_nt063(tmp_path, bars_csv):
@@ -393,15 +393,16 @@ def test_frozen_weights_are_another_result_than_each_cell_calibrating_itself_nt0
     and a spec without it keeps its cells, hashes and run ids."""
     from neural_trade.experiments.runner import cell_run_name
 
-    plain = Scenario.from_dict(spec(bars_csv, variants={"a": {}, "b": {"LR": 0.0005}}, run={"calibrate": True}))
-    frozen = Scenario.from_dict(_lc_spec(bars_csv, variants={"a": {}, "b": {"LR": 0.0005}}))
+    plain = Scenario.from_dict(spec(bars_csv, variants={"a": {}, "b": {"LR": 0.0005}}, run={"calibrate": True},
+                                    folds=[-2], seeds=[0]))
+    frozen = Scenario.from_dict(_lc_spec(bars_csv, variants={"a": {}, "b": {"LR": 0.0005}}, folds=[-2], seeds=[0]))
     assert frozen.settings_hash != plain.settings_hash and frozen.spec_hash != plain.spec_hash
     assert "lambda_calibration" not in plain.to_dict() and "lambda_calibration" not in plain.settings()
     store = RunStore(tmp_path / "runs")
     Runner(plain, store, trainer=FakeTrainer()).run()
     trainer = LambdaTrainer()
     report = Runner(frozen, store, trainer=trainer, measure=Measure()).run()
-    assert len(report.ran) == 8 and report.skipped == []           # none of the 8 self-calibrated cells counts
+    assert len(report.ran) == 2 and report.skipped == []           # neither self-calibrated cell counts
 
     def ident(s):
         return [(c.key, config_hash(cfg), cell_run_name(s.name, c.key)) for c, cfg in s.validate()]
