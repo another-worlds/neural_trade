@@ -1,23 +1,23 @@
-NT-444: the clip rule before (b25c1e40) and after (the worktree at b9bb9c15), max_clipped_share 0.5, GRAD_CLIP_NORM 20
+NT-444: the clip rule before (b25c1e40) and after (the worktree at edf7b103), max_clipped_share 0.5, GRAD_CLIP_NORM 20
 
 S1 joint norm 25 on every update, neither group above the clip (two groups of about 17.7); 2 epochs x 10
     before: FAIL; clipped_share 1.0 (joint norm >= 20 over 10 logged steps, skip 1 epoch(s)); clipped_share 1.0000 > 0.5
-    after:  pass; larger group 0.0 (main 0.0, indicator 0.0, 14 judged updates, skip 6 updates)
+    after:  pass; larger group 0.0 (main 0.0, indicator 0.0, 14 judged updates of which 0 non-finite, skip 6 updates)
 S2 joint norm exactly 20 on every update, no group above; 2 epochs x 10
     before: FAIL; clipped_share 1.0 (joint norm >= 20 over 10 logged steps, skip 1 epoch(s)); clipped_share 1.0000 > 0.5
-    after:  pass; larger group 0.0 (main 0.0, indicator 0.0, 14 judged updates, skip 6 updates)
+    after:  pass; larger group 0.0 (main 0.0, indicator 0.0, 14 judged updates of which 0 non-finite, skip 6 updates)
 S3 the main group above the clip on every update (joint 25); 2 epochs x 10
     before: FAIL; clipped_share 1.0 (joint norm >= 20 over 10 logged steps, skip 1 epoch(s)); clipped_share 1.0000 > 0.5
-    after:  FAIL; larger group 1.0 (main 1.0, indicator 0.0, 14 judged updates, skip 6 updates); clipped_share_larger_group 1.0000 > 0.5 (main 1.0000, indicator 0.0000 of 14 judged updates; a lower bound of the share on which either group was scaled down)
+    after:  FAIL; larger group 1.0 (main 1.0, indicator 0.0, 14 judged updates of which 0 non-finite, skip 6 updates); clipped_share_larger_group 1.0000 > 0.5 (main 1.0000, indicator 0.0000 of 14 finite judged updates (14 judged, 0 non-finite); a lower bound of the share on which either group was scaled down)
 S4 one epoch of 10 updates: the indicator group above on updates 0-5 only (the opening transient)
     before: FAIL; clipped_share 0.6 (joint norm >= 20 over 10 logged steps, skip 0 epoch(s)); clipped_share 0.6000 > 0.5
-    after:  pass; larger group 0.0 (main 0.0, indicator 0.0, 4 judged updates, skip 6 updates)
+    after:  pass; larger group 0.0 (main 0.0, indicator 0.0, 4 judged updates of which 0 non-finite, skip 6 updates)
 S5 2 epochs x 10, the main group above on every finite update; the first update of epoch 1 is non-finite (its joint norm poisons the epoch's Mean, so every later logged joint norm of the epoch reads non-finite)
     before: pass; clipped_share None (joint norm >= 20 over 0 logged steps, skip 1 epoch(s))
-    after:  FAIL; larger group 0.9286 (main 0.9285714285714286, indicator 0.0, 14 judged updates, skip 6 updates); clipped_share_larger_group 0.9286 > 0.5 (main 0.9286, indicator 0.0000 of 14 judged updates; a lower bound of the share on which either group was scaled down)
+    after:  FAIL; larger group 1.0 (main 1.0, indicator 0.0, 14 judged updates of which 1 non-finite, skip 6 updates); clipped_share_larger_group 1.0000 > 0.5 (main 1.0000, indicator 0.0000 of 13 finite judged updates (14 judged, 1 non-finite); a lower bound of the share on which either group was scaled down)
 S6 one epoch of 30 updates (batch 64), the main group above on every update
     before: FAIL; clipped_share 1.0 (joint norm >= 20 over 30 logged steps, skip 0 epoch(s)); clipped_share 1.0000 > 0.5
-    after:  FAIL; larger group 1.0 (main 1.0, indicator 0.0, 24 judged updates, skip 6 updates); clipped_share_larger_group 1.0000 > 0.5 (main 1.0000, indicator 0.0000 of 24 judged updates; a lower bound of the share on which either group was scaled down)
+    after:  FAIL; larger group 1.0 (main 1.0, indicator 0.0, 24 judged updates of which 0 non-finite, skip 6 updates); clipped_share_larger_group 1.0000 > 0.5 (main 1.0000, indicator 0.0000 of 24 finite judged updates (24 judged, 0 non-finite); a lower bound of the share on which either group was scaled down)
 S7 one epoch of 4 updates (batch 256), the main group above on every update
     before: FAIL; clipped_share 1.0 (joint norm >= 20 over 4 logged steps, skip 0 epoch(s)); clipped_share 1.0000 > 0.5
-    after:  NOT JUDGED; larger group None (main None, indicator None, 0 judged updates, skip 6 updates); clipped share not judged: no update after the first 6 updates (the trial ran 4)
+    after:  NOT JUDGED; larger group None (main None, indicator None, 0 judged updates of which 0 non-finite, skip 6 updates); clipped share not judged: no update after the first 6 updates (the trial ran 4)

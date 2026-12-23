@@ -1337,17 +1337,17 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
     `on_train_batch_begin` (`_EpochTrainLogs` zeroes them at each epoch's begin and after its last
     batch, so they then hold exactly the epoch's skipped updates), and the model's
     `nonfinite_grad_steps` (zeroed by Keras at each epoch's begin) with them; that epoch counts its
-    logged totals minus them. An explicit `rules.clip_skip_epochs` still skips whole epochs (the campaign_l1
-    specs set it); a spec sets one of the two.
+    logged totals minus them. An explicit `rules.clip_skip_epochs` still skips whole epochs (the
+    campaign_l1 specs set it); a spec sets one of the two.
   - **Not judged.** A trial with no update after the skip (a one-epoch screen of 6 updates or fewer),
     with no finite judged update (`max_nonfinite_grad_steps` fails it), or whose counters cannot be
     read (not in the history, `nonfinite_grad_steps` included; an unknown epoch length, under which
     `_EpochTrainLogs` keeps only each epoch's last update; a counter that is not finite, negative, or
     above its epoch's judged updates, a clip counter above its finite judged updates), gets
-    `clipped_share_larger_group: null`, a note "clipped share not
-    judged: <why>" in `notes`, and `unjudged_rules: ["max_clipped_share"]`. This rule does not fail
-    it; when no other rule does, the screen's summary counts it apart from the passed trials ("N not
-    judged"; `passed + failed + not_judged == ran`). Before NT-444 a one-epoch screen judged every update, the opening transient
+    `clipped_share_larger_group: null`, a note "clipped share not judged: <why>" in `notes`, and
+    `unjudged_rules: ["max_clipped_share"]`. This rule does not fail it; when no other rule does, the
+    screen's summary counts it apart from the passed trials ("N not judged"; `passed + failed +
+    not_judged == ran`). Before NT-444 a one-epoch screen judged every update, the opening transient
     included (the old default skip of 1 epoch was clamped to `EPOCHS - 1`). A one-epoch screen whose
     epoch has more than 6 updates is judged on the updates after them, so a network clipped at every
     update still fails.

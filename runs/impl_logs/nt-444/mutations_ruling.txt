@@ -1,0 +1,28 @@
+NT-444 mutations of src/neural_trade/experiments/screen.py (sha256 3cde594d5529), tests: ['tests/test_screen_clip_nt444.py']
+R0 the code before the ruling (a161e0a9): KILLED (8 s) 6 failed, 13 passed, 1 deselected, 1 warning in 5.82s
+    FAILED tests/test_screen_clip_nt444.py::test_a_non_finite_update_leaves_the_rules_denominator_and_the_joint_norms
+    FAILED tests/test_screen_clip_nt444.py::test_a_trial_clipped_on_every_finite_update_has_share_one_whatever_its_non_finite_updates
+    FAILED tests/test_screen_clip_nt444.py::test_a_trial_whose_judged_updates_are_all_non_finite_is_not_judged_on_this_rule_and_still_fails
+    FAILED tests/test_screen_clip_nt444.py::test_the_non_finite_counter_read_at_the_first_judged_update_is_subtracted
+    FAILED tests/test_screen_clip_nt444.py::test_the_skip_is_counted_in_updates_and_splits_an_epoch_at_the_first_judged_update
+    FAILED tests/test_screen_clip_nt444.py::test_counters_that_cannot_be_read_leave_the_rule_unjudged
+R1 the denominator keeps the non-finite updates: KILLED (10 s) 4 failed, 15 passed, 1 deselected, 1 warning in 7.12s
+    FAILED tests/test_screen_clip_nt444.py::test_a_non_finite_update_leaves_the_rules_denominator_and_the_joint_norms
+    FAILED tests/test_screen_clip_nt444.py::test_a_trial_clipped_on_every_finite_update_has_share_one_whatever_its_non_finite_updates
+    FAILED tests/test_screen_clip_nt444.py::test_a_trial_whose_judged_updates_are_all_non_finite_is_not_judged_on_this_rule_and_still_fails
+    FAILED tests/test_screen_clip_nt444.py::test_the_non_finite_counter_read_at_the_first_judged_update_is_subtracted
+R2 the sampler reads 0 for the non-finite counter: KILLED (9 s) 1 failed, 18 passed, 1 deselected, 1 warning in 6.34s
+    FAILED tests/test_screen_clip_nt444.py::test_the_non_finite_counter_read_at_the_first_judged_update_is_subtracted
+R3 a missing non-finite counter counts as none: KILLED (10 s) 1 failed, 18 passed, 1 deselected, 1 warning in 7.10s
+    FAILED tests/test_screen_clip_nt444.py::test_counters_that_cannot_be_read_leave_the_rule_unjudged
+R4 no finite judged update gives a share of 0: KILLED (10 s) 1 failed, 18 passed, 1 deselected, 1 warning in 6.72s
+    FAILED tests/test_screen_clip_nt444.py::test_a_trial_whose_judged_updates_are_all_non_finite_is_not_judged_on_this_rule_and_still_fails
+R5 the non-finite counter is not checked against the judged updates: KILLED (8 s) 1 failed, 18 passed, 1 deselected, 1 warning in 6.22s
+    FAILED tests/test_screen_clip_nt444.py::test_counters_that_cannot_be_read_leave_the_rule_unjudged
+R6 a negative non-finite count is accepted: KILLED (8 s) 1 failed, 18 passed, 1 deselected, 1 warning in 5.73s
+    FAILED tests/test_screen_clip_nt444.py::test_counters_that_cannot_be_read_leave_the_rule_unjudged
+R7 a clip counter is checked against the judged updates, not the finite ones: KILLED (8 s) 1 failed, 18 passed, 1 deselected, 1 warning in 5.81s
+    FAILED tests/test_screen_clip_nt444.py::test_counters_that_cannot_be_read_leave_the_rule_unjudged
+R8 the reason counts every judged update as finite: KILLED (8 s) 1 failed, 18 passed, 1 deselected, 1 warning in 6.44s
+    FAILED tests/test_screen_clip_nt444.py::test_a_trial_clipped_on_every_finite_update_has_share_one_whatever_its_non_finite_updates
+killed 9 of 9 (R0 is the code before the ruling); the target restored (sha256 3cde594d5529)
