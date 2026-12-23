@@ -137,6 +137,13 @@ def minutes(root):
     print({y: [n for n, _ in p] for y, p in plan.items()}, f"\n{len(need)} coins beside bitcoin", flush=True)
     (root / "minute").mkdir(exist_ok=True)
     a, b = np.datetime64("2018-11-01", "m").astype(int), END.astype("datetime64[m]").astype(int)
+    if not (root / "minute/BTC.npz").exists():
+        t = pd.read_csv(root.parent / "nt_binance_hist/BTCUSDT_1m_2017-08-17_2025-07-20.csv")
+        k = t.pop("timestamp").to_numpy("datetime64[m]").astype(np.int64) - a
+        x = np.full((int(b - a), 5), np.nan, np.float32)
+        x[k[k >= 0]] = t.to_numpy(float)[k >= 0]
+        np.savez(root / "minute/BTC.npz", first="2018-11-01", bars=x)
+        print(f"BTC: {np.isfinite(x[:, 3]).sum()} minutes", flush=True)
     with ThreadPoolExecutor(8) as pool:
         for n in need:
             if (root / f"minute/{n}.npz").exists():

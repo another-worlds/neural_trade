@@ -43,17 +43,17 @@ direction formula, and a full position needs a forecast as large as the largest 
 
 ## Part 2, fast: minutes (`fast.py`), 2021-01-01 to 2025-07-20
 
-The direction formula of the night (`direction_formula_s1`: 29 signed inputs, here with the changes over 3, 7 and 30 days, and their products with 14 inputs of the state; learns the sign of the move; a minute's weight halves in a year), trained again every quarter, for moves over 15 minutes, 1, 4 and 24 hours that begin
-one minute after the call. Every tenth minute.
+The direction formula of the night (`direction_formula_s1`: 29 signed inputs, here with the changes over 3, 7 and 30 days, and their products with 14 inputs of the state; learns the sign of the move; a minute's weight halves in a year), trained again every quarter on 2019 and later, for moves over 15 minutes, 1, 4 and
+24 hours that begin one minute after the call. Every tenth minute. All coins share one scale, taken from the leaders of 2019. A coin that stops trading for more than two days ends there.
 
 | name | what the formula reads |
 |---|---|
 | alone | the coin itself, trained on the coin itself |
-| with the others | the coin itself, and the mean of the same inputs over the other seven coins |
-| one for all | the coin itself, trained on all eight coins together |
-| **a model on top** | a second ridge on the forecasts of "alone" (the coin's own, bitcoin's, the mean of the others) and of "one for all", at all four horizons; learns only on forecasts for days the first had not seen |
+| with the others | the coin itself, and the mean of the same inputs over the other coins that led in the year of that minute (and its products with the coin's own state) |
+| one for all | the coin itself, trained on the eight coins of the year together |
+| **a model on top** | a second ridge on the forecasts of "alone" (the coin's own, bitcoin's, the mean of the others) and of "one for all", at all four horizons; one for all coins; learns only on forecasts for days the first had not seen, from 2020 on |
 
-**Rules,** on the AUC of moves beyond 5 bps in blocks of 30 days, t interval over the blocks:
+**Rules,** on the AUC of moves beyond 5 bps by calendar month (55 months, t interval over them). Only minutes at least six days apart are compared (`auc_fair_s1`: neighbouring minutes share their past, and that flatters the usual AUC of a short run):
 - **F1** bitcoin, 15 minutes: with the others against alone. **F2** bitcoin, 15 minutes: the model on top against alone.
 - **F3** all eight coins, mean of the four horizons: one for all against alone. **F4** the same: the model on top against alone.
 - **F5, money:** the account that knows its costs (`horizon_s1`: buy when some horizon promises more than a round trip of 20 bps, sell when none promises a further gain), an eighth of the money for each coin, with the model on top: its Sharpe ratio against holding the eight coins. The promise is the
@@ -61,10 +61,12 @@ one minute after the call. Every tenth minute.
 
 **The ten rules are one family** (Holm, 5%). A rule holds when its corrected interval lies above zero.
 
+Beside the rules: what the strictest tenth of the calls earns before costs at each horizon (a call is strict when its promise is above the largest tenth of the year before), and the same account for bitcoin alone.
+
 ## What it can see
 
 - Part 1: 5.5 years. The difference of two Sharpe ratios has a standard error of about 0.3 to 0.4, so only a gain of about 1 is certain to be seen. A smaller one stays a lead, whatever its size.
-- Part 2: about 55 blocks of 30 days. The formula gained +0.0185 AUC over the network on 15 blocks; between two formulas of this kind differences of 0.001 to 0.002 can be seen on bitcoin.
+- Part 2: 55 months. The formula gained +0.0185 AUC over the network on 15 blocks; between two formulas of this kind differences of 0.001 to 0.002 can be seen on bitcoin.
 
 ## Expected
 
