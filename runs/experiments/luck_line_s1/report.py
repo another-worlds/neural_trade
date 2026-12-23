@@ -170,7 +170,7 @@ def rerun(rho, rs, n=200_000):
     top = np.argsort(-x[..., 0], 1)[:, :5]
     y = np.take_along_axis(x, top[..., None], 1)
     a, new, own3 = x[..., 0].max(1), y[..., 1:].mean(-1).max(1), y[..., :3].mean(-1).max(1)
-    return SD * a.mean(), SD * new.mean(), SD * own3.mean(), SD * float(np.quantile(own3, .95)), own3
+    return SD * a.mean(), SD * new.mean(), SD * own3.mean(), SD * float(np.quantile(own3, .95))
 
 
 J["L4"] = {}
@@ -178,18 +178,23 @@ for k, v in same.items():
     say(f"L4 likeness of one setting trained again: {v.mean():.2f} (blocks from {v.min():.2f} to {v.max():.2f}), {k}")
 for k, a in arms.items():
     q = rerun(a["rho"], rs)
-    # the same ten days judge the rules: how often does the best rule beat the network's winner when nobody can do anything (days shared, profits taken as unrelated)?
-    w = SD * q[4][:len(N) * 50].reshape(-1, len(N))
-    beat = {r: float(np.mean(np.array([m[r]["best"] for m in N])[None] > w)) for r in RULES} | {"any": float(np.mean(np.array([max(m[r]["best"] for r in RULES) for m in N])[None] > w))}
-    J["L4"][k] = dict(rho=a["rho"], seeds=rs, first=q[0], new=q[1], with_first=q[2], kept=q[1] / q[0], kept_with_first=q[2] / q[0], line_after=q[3], rules_win=beat)
+    J["L4"][k] = dict(rho=a["rho"], seeds=rs, first=q[0], new=q[1], with_first=q[2], kept=q[1] / q[0], kept_with_first=q[2] / q[0], line_after=q[3])
     say(f"   {k}: the winner's luck {q[0]:.1f}; as the engine trains again (the search's run is one of the three seeds) {q[2]:.1f} ({100 * q[2] / q[0]:.0f}%), one sweep in twenty still passes {q[3]:.1f}; with three new seeds {q[1]:.1f} ({100 * q[1] / q[0]:.0f}%)")
-    say("      nobody can do anything, and the rule's winner beats the network's in " + ", ".join(f"{100 * v:.0f}% ({r})" for r, v in beat.items()))
 low = float(min(v.mean() for k, v in same.items() if "before" not in k))
 q = rerun(net["rho"], low)
 J["L4 lowest"] = q[2] / q[0]
 one = J["L4"]["first reading, eight networks"]
 J["L4 holds"] = dict(engine=one["kept_with_first"] >= .5, new_seeds=one["kept"] >= .5)
 say(f"   with the lower of the two likenesses of seeds ({low:.2f}): {100 * q[2] / q[0]:.0f}% as the engine does it\nL4 {'HOLDS' if one['kept_with_first'] >= .5 else 'FAILS'} as the engine trains again, {'HOLDS' if one['kept'] >= .5 else 'FAILS'} with three new seeds\n")
+
+if (HERE / "out/cross.json").exists():                                      # after the results: the order of the arms when nobody can do anything, and what kind of trader the network is
+    J["cross"] = Q = get("cross")
+    say("nobody can do anything (17 random settings per rule, profits as alike as on the real blocks): the rule's best beats the network's winner after its re-run in " + ", ".join(f"{100 * v:.0f}% ({r})" for r, v in Q["rules_win"].items())
+        + f"; by block {', '.join(format(100 * v, '.0f') for v in Q['by_block'])}%")
+    say("   likeness of the profits of random settings and of today's network: " + ", ".join(f"{r} {v:+.2f}" for r, v in Q["likeness"].items()))
+    for name, v in Q["textbook"].items():
+        say(f"   {name:26} and today's network: " + "; ".join(f"{k} {np.mean(x):+.2f} (blocks from {min(x):+.2f} to {max(x):+.2f})" for k, x in v.items()))
+    say("")
 
 # L5: ten real days choose, the other blocks judge
 J["L5"], held = {}, []

@@ -39,11 +39,15 @@ L4 likeness of one setting trained again: 0.80 (blocks from 0.56 to 0.90), hygie
 L4 likeness of one setting trained again: 0.18 (blocks from 0.14 to 0.23), the network before D-073, five blocks, three seeds
 L4 likeness of one setting trained again: 0.87 (blocks from 0.74 to 0.94), today's network without the probe, nine blocks, two seeds
    first reading, eight networks: the winner's luck 4.2; as the engine trains again (the search's run is one of the three seeds) 2.2 (53%), one sweep in twenty still passes 11.5; with three new seeds 1.6 (37%)
-      nobody can do anything, and the rule's winner beats the network's in 71% (ta_ma_cross), 85% (ta_rsi), 72% (ta_bollinger), 94% (any)
    second reading, all fourteen: the winner's luck 5.3; as the engine trains again (the search's run is one of the three seeds) 3.9 (74%), one sweep in twenty still passes 12.8; with three new seeds 3.6 (67%)
-      nobody can do anything, and the rule's winner beats the network's in 63% (ta_ma_cross), 79% (ta_rsi), 65% (ta_bollinger), 90% (any)
    with the lower of the two likenesses of seeds (0.80): 53% as the engine does it
 L4 HOLDS as the engine trains again, FAILS with three new seeds
+
+nobody can do anything (17 random settings per rule, profits as alike as on the real blocks): the rule's best beats the network's winner after its re-run in 63% (ta_ma_cross), 87% (ta_rsi), 63% (ta_bollinger), 92% (any); by block 91, 93, 92, 92, 92%
+   likeness of the profits of random settings and of today's network: ta_ma_cross -0.47, ta_rsi +0.41, ta_bollinger -0.61
+   RSI 14, 30 and 70          and today's network: A +0.62 (blocks from +0.43 to +0.74); G +0.61 (blocks from +0.36 to +0.75); B +0.66 (blocks from +0.44 to +0.72); B, the network before D-073 +0.35 (blocks from +0.13 to +0.47)
+   Bollinger bands 20, 2      and today's network: A -0.61 (blocks from -0.74 to -0.49); G -0.60 (blocks from -0.75 to -0.33); B -0.61 (blocks from -0.66 to -0.49); B, the network before D-073 -0.35 (blocks from -0.48 to -0.17)
+   moving averages 9 and 30   and today's network: A -0.52 (blocks from -0.64 to -0.36); G -0.54 (blocks from -0.73 to -0.29); B -0.55 (blocks from -0.62 to -0.37); B, the network before D-073 -0.34 (blocks from -0.39 to -0.22)
 
 L5 Binance, 23 sweeps per rule: the winner had 6.4 on its ten days and -0.19 on the other blocks; against the average setting +0.12 [-0.11, +0.36] (judging blocks drawn too: [-0.18, +0.44])
    ta_ma_cross +0.17 [-0.18, +0.51], average setting -1.12; ta_rsi -0.02 [-0.27, +0.24], average setting +1.70; ta_bollinger +0.22 [-0.36, +0.81], average setting -1.53
@@ -62,5 +66,18 @@ L6 Sharpe ratio after 10 bps per side without the two from before D-073  F   0.8
 L6 direction AUC                      without the two from before D-073  F   0.91 [0.28, 7.69] does not rank; spread of the networks 0.0000, noise of one block 0.0053, blocks for four fifths none
 L6 CRPS skill                         without the two from before D-073  F   1.81 [0.56, 15.30] does not rank; spread of the networks 0.0017, noise of one block 0.0056, blocks for four fifths 44
 
+designs  5 blocks,  17 random settings: average best 2.3, 4.1, 2.5; one in twenty passes 6.2, 6.8, 6.1; formula for the average 2.5, 4.2, 2.9
+designs  5 blocks,  50 random settings: average best 2.8, 5.0, 3.2; one in twenty passes 6.5, 8.1, 6.5; formula for the average 3.2, 5.2, 3.6
+designs  5 blocks, 100 random settings: average best 3.1, 5.5, 3.6; one in twenty passes 6.9, 8.3, 6.8; formula for the average 3.6, 5.8, 4.1
+designs  9 blocks,  17 random settings: average best 1.7, 3.1, 1.8; one in twenty passes 4.8, 5.1, 4.4; formula for the average 1.9, 3.0, 2.2
+designs  9 blocks,  50 random settings: average best 2.1, 3.7, 2.3; one in twenty passes 5.0, 6.2, 4.9; formula for the average 2.4, 3.8, 2.7
+designs  9 blocks, 100 random settings: average best 2.3, 4.1, 2.6; one in twenty passes 5.1, 6.5, 4.9; formula for the average 2.7, 4.3, 3.0
+designs 14 blocks,  17 random settings: average best 1.4, 2.7, 1.5; one in twenty passes 3.8, 4.6, 3.4; formula for the average 1.6, 2.4, 1.7
+designs 14 blocks,  50 random settings: average best 1.8, 3.1, 1.8; one in twenty passes 4.0, 4.9, 4.0; formula for the average 1.9, 3.0, 2.1
+designs 14 blocks, 100 random settings: average best 1.9, 3.5, 2.1; one in twenty passes 4.1, 5.4, 4.0; formula for the average 2.2, 3.3, 2.3
+designs 23 blocks,  17 random settings: average best 1.2, 2.1, 1.2; one in twenty passes 3.0, 3.6, 2.9; formula for the average 1.2, 1.9, 1.3
+designs 23 blocks,  50 random settings: average best 1.4, 2.5, 1.4; one in twenty passes 3.1, 4.0, 3.1; formula for the average 1.5, 2.4, 1.6
+designs 23 blocks, 100 random settings: average best 1.5, 2.8, 1.6; one in twenty passes 3.3, 4.2, 3.2; formula for the average 1.7, 2.7, 1.8
+   likeness of two random settings: 0.72, 0.27, 0.67
 the board of set A: 26 rows on 9 blocks; the best, hyg_noTIN vol_target, has 3.9; luck alone gives 3.0 on average and passes 5.2 once in twenty; p = 0.225
 the board of set B: 16 rows on 5 blocks; the best, hygiene liberal, has 6.2; luck alone gives 3.7 on average and passes 6.4 once in twenty; p = 0.060

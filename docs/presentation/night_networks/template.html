@@ -65,9 +65,10 @@
     <div class="card"><h3>Точность по годам, Bitstamp (AUC)</h3><div id="fade"></div><div id="fadeleg"></div></div>
   </div>
   <p class="small">Проект считает движение от последней цены минуты. Купить по ней нельзя. На Bitstamp 2018–2020 годов <b>{{bounce}}&nbsp;%</b> угадывания — скачок цены к первой сделке следующей минуты. Вероятно, это переход между ценами покупки и продажи; самих этих цен в данных нет. На Binance такого скачка нет: там минута ожидания стоит лишь {{wait}}&nbsp;% угадывания. Старые выводы проекта на Bitstamp скачок почти не задел: на их днях (начало 2023, зима 2023/24) та же минута стоит {{old_jump}}&nbsp;%.{{late_words}}</p>
+  <p class="small">Нынешняя сеть в основном торгует против последнего движения, как учебный RSI: их прибыли минута в минуту схожи на {{rsi_like}} (1 — одинаковы, 0 — не связаны). С пробоем полос Боллинджера наоборот: {{boll_like}}.</p>
   <div class="fold-here" data-t="direction"></div>
   <div class="fold-here" data-t="late"></div>
-  <p class="src">runs/experiments/unseen_days_s2 · ind_skip_s2 · delay_s1 · later_move_s2 · stored_audit_s1</p>
+  <p class="src">runs/experiments/unseen_days_s2 · ind_skip_s2 · delay_s1 · later_move_s2 · stored_audit_s1 · luck_line_s1</p>
 </section>
 
 <section class="chapter" id="crash">

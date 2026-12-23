@@ -5,7 +5,8 @@ The owner's request, about 01:18: «Эта сессия должна будет 
 `presentations/10_night_networks.html`.
 
 **Answer.** Nothing of tonight can be traded. Two things can be repaired in the project's network now (NT-438), one in its yardstick needs a decision (NT-458), and five ideas are
-worth another test (NT-451, 452, 454, 455, 457). Every result here is exploratory: nothing went through a stage 3, and no default changes.
+worth another test (NT-451, 452, 454, 455, 457). The first big sweep (NT-050) needs another design before it runs: ten development days cannot tell skill from luck (`luck_line_s1`).
+Every result here is exploratory: nothing went through a stage 3 (`other_years_s3` is the first), and no default changes.
 
 ## What came out
 
@@ -36,6 +37,8 @@ worth another test (NT-451, 452, 454, 455, 457). Every result here is explorator
 | [fold_corr_s1](../fold_corr_s1/REPORT.md) | how strongly do folds that share training days correlate (the label of D-090)? | three to eight blocks apart, common training minutes add nothing that can be seen (R1: +0.010 [-0.057, +0.075]; between direct neighbours this is open); neighbouring folds correlate all the same (+0.22 between two models' differences), and one sure reason is that effects change over months and years: the 95% interval over 5, 9 and 14 neighbouring blocks contains the mean of 7.4 years in 84, 79 and 74% of the cases (R2, R3 fail), with a year between five folds in 93%. The sign of a clear result over five neighbours is right in 91 to 100% for ten of eleven comparisons, 77% for the weakest | yes, twice (13:43 and 14:12); its proposal for the label of D-090 is withdrawn |
 | `har_anchor_s1/encompass.json` | does the variance head know anything beyond HAR? | almost nothing | yes |
 | [ind_skip_s2](../ind_skip_s2/REPORT.md) (NT-450) | 19 scale-free indicators as the input of the default network's direction skip | **passes its rule**, +0.0083 AUC [+0.0014, +0.0153], 13 of 14, the size of the move unchanged (-0.0007), **but only on the 14 blocks where the indicators had been chosen.** On other days the same change shows no gain: Bitstamp since 2021 -0.0004 [-0.0029, +0.0018], nine Binance blocks -0.0043 [-0.0196, +0.0109] (formula only). Training adds nothing to the logistic start on the 14 blocks. No stage 3 | yes, 14:12; the first version's "+0.003 on other days" was wrong and is withdrawn |
+| [memory_s1](../memory_s1/REPORT.md) | does calling the direction need more than the last hour? | a little: averages over the whole past instead of the network's 60 minutes give +0.0024 AUC [+0.0011, +0.0040] since 2021 (H1 holds, below the +0.005 that counts as worth having), on Binance +0.0040 [+0.0012, +0.0067]; periods up to four hours and longer price changes add nothing (H2, H3 fail). It explains why the first comparison of `ind_skip_s2` on other days showed a gain | the means and intervals recomputed by the lead of the other session, 14:51; how the inputs are built: not yet |
+| [luck_line_s1](../luck_line_s1/REPORT.md) | how good does the best of many settings look when none of them can do anything (NT-050, NT-523)? | on the ten development days that NT-050 plans, the best of 17 blind settings has a Sharpe ratio of 6.5 to 9.6 on average for a classic rule and about 4.2 for the network; one sweep in twenty passes 13.5 to 16.8 (L2, L3 hold). So the best of the three rules beats the network in about nine sweeps of ten when nobody can do anything. Three seeds halve the network's part of it (L4, barely). The tested check is too kind to a search that learns from its results (L1 fails), and real days choose a little (L5 fails). AUC and CRPS skill tell the old network from today's, the Sharpe ratio does not (L6) | not yet |
 | [later_move_s2](../later_move_s2/REPORT.md) | the deep direction networks trained on the move from one minute later | both tests fail: +0.0018 AUC [+0.0008, +0.0028] over the same networks on today's move, all five seeds, against the +0.003 asked for; level with the linear model trained the same way, -0.0002 [-0.0023, +0.0019] | yes |
 | [planted_indicator_v1](../planted_indicator_v1/SPEC.md) | does the default network find a planted signal? | running: 1 of 11 cells; the first starts were stopped for memory | |
 | [other_years_s3](../other_years_s3/SPEC.md) (NT-438, criterion 6) | does HAR in the place of the variance head hold in other years, and does training add to the direction there? Stage 3: 15 Bitstamp blocks of 2021 to 2025 that share nothing, one training with its own seed each | registered at 13:57 (c4592b4c), three gaps in the report script closed before any score (b9bd468e). The pilot cell took 14.4 minutes in the reproducible mode, 55% more per step than the fast one, so all 15 cells train in the fast mode (92029f15) | the design: yes, 14:12 |
@@ -101,6 +104,14 @@ its three seeds differ much (Sharpe 9.3, 5.0, 4.2).
 - **NT-459, small.** A seed ensemble whose members serve a HAR (`VARIANCE_CALIBRATION: har`) is refused by name, because `EnsemblePredictor` hands no price history to its members. Hand
   it over, or serve one HAR for the ensemble.
 
+## For the next lead session
+
+- **Merge** the head of `nt-hyp-night` once `other_years_s3/REPORT.md` is there (D-033). The records of 14:51 (NT-450, NT-520, NT-524, the notes to D-082 and D-090) already carry the corrected numbers.
+- **NT-438 (6):** `other_years_s3` is the stage 3 for HAR in the variance head's place; its rules V1 and V2 say what follows for the default.
+- **NT-050:** change the design first (`luck_line_s1`, "What follows"): more development days, networks searched by AUC or CRPS skill, no reading of the order of the arms on the development days. **NT-523:** the line of luck can stand beside the break-even cost.
+- **D-092's note** says the gain of the learned periods "holds only for a move counted from the last traded price". Better: "is shown only for". Since 2021 the move from one minute later gives +0.0025, not shown (seventh check).
+- **Folders of this session:** the worktrees `nt_hyp_night` and `nt_438` and the data in `nt_hyp_data` stay until the reports are merged.
+
 ## What went wrong tonight
 
 - **Claims that were too strong,** all corrected in the reports after independent checks: the size gain of `seriesnet_s1` (+0.0133, of which +0.0045 is left at
@@ -120,6 +131,10 @@ its three seeds differ much (Sharpe 9.3, 5.0, 4.2).
   check of 12:46 found it; the loss of skill stands, its cause is an inference.
 - **Two more sentences told too plainly** (to the owner at 13:12 and 13:20, corrected at 13:31): that no row of the leaderboard pays 1 bp per side (the estimate says so, the intervals of 14 of the 58 rows reach it), and that the jump of the last
   price is 3 to 5% of the skill in 2023 and early 2024 (that is what a minute's wait costs, jump or not). The independent check of 13:26 found both.
+- **A gain on other days that was none** (to the owner at 13:44, corrected at 14:24). The 19 indicators were said to keep about +0.003 AUC on days that had not chosen them. The comparison had used stored scores of indicators that look back
+  further than the network's 60 minutes. With the network's own inputs nothing is left. The independent check of 14:12 asked the question, `memory_s1` gave the reason.
+- **Two networks on other days** (to the owner at 14:38, corrected at 14:50). `luck_line_s1` compared ten networks "on the same blocks"; two of them had been scored on the neighbouring blocks. The luck of the network's best setting is 4.2, not 7.2. Found by
+  the study itself, because a ratio came out too small for chance; its script now refuses networks that score different minutes.
 - **Low priority that was none.** Eight scripts of the night asked Windows for a low priority with a call that failed silently, so the CPU studies ran at normal priority until 10:01,
   though the other session had been told otherwise. The call is corrected.
 - **A test that passed too easily.** `timing_null_s1` was planned with the Sharpe ratio as its score. Checked on markets without a trend after its two passes, it raised three times

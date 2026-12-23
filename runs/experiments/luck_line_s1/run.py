@@ -1,7 +1,7 @@
-"""luck_line_s1: see SPEC.md. python run.py prep | check | nets | null <markets> | random <markets> | single <markets> | designs <markets> | real | boards   (4 processes on the efficiency cores)
+"""luck_line_s1: see SPEC.md. python run.py prep | check | nets | null <markets> | random <markets> | single <markets> | designs <markets> | real | boards | cross   (4 processes on the efficiency cores)
 prep: the bars of every block -> nt_hyp_data/luck/bars.npz; check: the fast rules against the project's engine (out/check.json); nets: the stored networks' returns per minute (nt_hyp_data/luck/nets.npz);
 null: the planned sweep on markets without memory (out/null.json); random: the same with settings drawn at random (out/null_random.json, added after the results); single: one random setting on more markets (nt_hyp_data/luck/single.npy, added after the results); designs: other numbers of blocks and trials (nt_hyp_data/luck/designs.npy); real: ten real days choose, the other blocks judge (out/real.json);
-boards: the check on the rows of yardstick_s1 (out/boards.json)."""
+boards: the check on the rows of yardstick_s1 (out/boards.json); cross: how alike the rules and today's network trade, and who wins when nobody can do anything (out/cross.json, added after the results)."""
 import ctypes
 import glob
 import importlib.util
@@ -325,6 +325,60 @@ def dump(x, name):
     json.dump(short(x), open(HERE / f"out/{name}.json", "w", encoding="utf-8", newline="\n"), separators=(",", ":"))
 
 
+FIRST = ("hygiene", "again", "ratio_floor", "window_sigma", "lr2p5e4", "lr5e4", "ws_lr2p5e4", "ws_lr5e4")       # today's setting with another training, input scale or learning rate
+TEXTBOOK = {"RSI 14, 30 and 70": ("ta_rsi", dict(period=14, lower=30.0, upper=70.0)), "Bollinger bands 20, 2": ("ta_bollinger", dict(period=20, k=2.0)), "moving averages 9 and 30": ("ta_ma_cross", dict(fast=9, slow=30))}
+
+
+def stored():
+    T, own = json.load(open(HERE / "out/nets.json", encoding="utf-8")), np.load(DATA / "nets.npz")["own"].astype(float)
+    return {(r["set"], r["net"], r["fold"], r["seed"]): own[i] for i, r in enumerate(T)}
+
+
+def cross_one(a):
+    """Who wins when nobody can do anything, with the profits of the rules and of today's network as alike as they are on one real block: 17 random settings per rule, 17 trainings of the network, its top five trained again."""
+    quiet()
+    f, seed = a
+    b, g, S = bars(), np.random.default_rng([23, -f, seed]), stored()
+    i = list(b["bin_names"]).index(f"A{f}")
+    o, c = b["bin_o"][i], b["bin_c"][i]
+    unit = lambda x: x / np.sqrt((x * x).sum())  # noqa: E731
+    U, rule = [unit(np.mean([unit(S["A", n, f, 0]) for n in FIRST], 0))], [-1]
+    for k, r in enumerate(SPACE):
+        for _ in range(TRIALS):
+            x = own_returns(trades(r, draw(r, g), c), o, c)
+            if (x != 0).any():
+                U.append(unit(x))
+                rule.append(k)
+    U, rule, n, rho = np.array(U), np.array(rule), 4000, 0.85                      # 0.85: the likeness of the eight trainings (report.py)
+    w, v = np.linalg.eigh(U @ U.T)
+    z = g.standard_normal((n, len(U))) @ (v * np.sqrt(np.maximum(w, 0))).T
+    t = rho ** .5 * z[:, :1, None] + (1 - rho) ** .5 * g.standard_normal((n, TRIALS, 3))
+    top = np.argsort(-t[..., 0], 1)[:, :5]
+    net = np.take_along_axis(t.mean(-1), top, 1).max(1)
+    best = np.array([z[:, rule == k].max(1) for k in range(3)])
+    return [float((q > net).mean()) for q in best] + [float((best.max(0) > net).mean())] + [float(np.mean(U[rule == k] @ U[0])) for k in range(3)]
+
+
+def cross():
+    """After the results: how alike the rules and the network trade, and what that means for the order of the arms."""
+    b, S = bars(), stored()
+    names, like = list(b["bin_names"]), lambda x, y: float((x * y).sum() / np.sqrt((x * x).sum() * (y * y).sum()))
+    out = dict(textbook={})
+    for name, (rule, p) in TEXTBOOK.items():
+        v = {}
+        for lab, kind, net, F, seeds in (("A", "A", "hygiene", range(-10, -1), (0,)), ("G", "A", "noprobe", range(-10, -1), (0, 1)), ("B", "B", "hygiene", range(-10, -5), (0, 1, 2)), ("B, the network before D-073", "B", "old", range(-10, -5), (0, 1, 2))):
+            v[lab] = []
+            for f in F:
+                i = names.index(f"{lab[0]}{f}")
+                x = own_returns(trades(rule, p, b["bin_c"][i]), b["bin_o"][i], b["bin_c"][i])
+                v[lab].append(float(np.mean([like(x, S[kind, net, f, s]) for s in seeds])))
+        out["textbook"][name] = v
+    J = [(f, s) for f in (-2, -4, -6, -8, -10) for s in range(8)]
+    r = np.array(pool(cross_one, J, "blocks with random settings beside the network"))
+    out.update(jobs=len(J), rules_win=dict(zip((*SPACE, "any"), r[:, :4].mean(0).tolist())), by_block=[r[[j[0] == f for j in J], 3].mean() for f in (-2, -4, -6, -8, -10)], likeness=dict(zip(SPACE, r[:, 4:].mean(0).tolist())))
+    dump(out, "cross")
+
+
 def pool(f, jobs, label):
     t0 = time.time()
     with ProcessPoolExecutor(PROCS) as ex:
@@ -335,8 +389,8 @@ def pool(f, jobs, label):
 
 if __name__ == "__main__":
     what, N = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 0
-    if what in ("prep", "check", "nets", "boards"):
-        dict(prep=prep, check=check, nets=nets, boards=boards)[what]()
+    if what in ("prep", "check", "nets", "boards", "cross"):
+        dict(prep=prep, check=check, nets=nets, boards=boards, cross=cross)[what]()
     elif what == "time":
         for f, a in ((null_one, 0), (design_one, 0), (real_one, ("bin", 0, "ta_rsi")), (typical_one, ("bin", 0, "ta_ma_cross"))):
             t = time.time()

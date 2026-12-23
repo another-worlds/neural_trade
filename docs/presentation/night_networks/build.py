@@ -92,13 +92,15 @@ def chance():
     assert [L6[f"{k}, seven networks"]["ranks"] for k in ("direction AUC", "CRPS skill", "Sharpe ratio at cost 0", "Sharpe ratio after 10 bps per side")] == [True, True, False, False] and not any(v["ranks"] for k, v in L6.items() if "D-073" in k)
     rows = [dict(label=w, short=s, v=q["mean"], line=q["line"], rule=k) for w, s, q, k in (("RSI", "RSI", a["ta_rsi"], 1), ("Полосы Боллинджера", "Боллинджер", a["ta_bollinger"], 1), ("Пересечение средних", "Средние", a["ta_ma_cross"], 1), ("Сеть проекта", "Сеть", n, 0))]
     see = [q["2"][0] for q in r["years to see"].values()]
+    like = {k: sum(map(sum, (v[s] for s in "AGB"))) / sum(len(v[s]) for s in "AGB") for k, v in r["cross"]["textbook"].items()}      # today's network and a textbook rule, 23 blocks
+    assert like["RSI 14, 30 and 70"] > .5 and like["Bollinger bands 20, 2"] < -.5
     cells = [("L1", "no", "проверка на удачу честна и для перебора, который учится на своих результатах", f"у RSI она ошибается в {num(100 * r['L1']['ta_rsi'][0], 0)} % случаев вместо 5; у случайного перебора в {num(100 * r['L1 random settings']['ta_rsi'][0], 0)} %"),
              ("L2", "ok", "за 10 дней перебор не отличит умение от удачи", f"раз в двадцать переборов удача даёт Шарп выше {num(min(r['L2']['lines'].values()), 1)}, а рекорд таблицы {num(top['sharpe'], 1)}"),
              ("L3", "ok", "равное число попыток не даёт равной удачи", f"у лучшего варианта правила она больше, чем у сети, на {num(min(q['diff'] for q in diff), 1)}–{num(max(q['diff'] for q in diff), 1)} Шарпа"),
              ("L4", "weak", "три обучения оставляют не меньше половины удачи", f"остаётся {num(100 * again['kept_with_first'], 0)} %, а с тремя совсем новыми обучениями {num(100 * again['kept'], 0)} %"),
              ("L5", "no", "десять дней не выбирают ничего", f"выбирают, но мало: на других днях победитель лучше среднего варианта на {ci(bit, 2)} Шарпа, хотя показывал {num(bit['best'], 1)}"),
              ("L6", "ok", "точность прогноза различает сети там, где Шарп не различает", "да, но только прежнюю сеть от нынешней; варианты нынешней не различает ничто")]
-    return dict(rows=rows, cells=cells, words=dict(blind_range=f"{num(min(q['v'] for q in rows), 1)}–{num(max(q['v'] for q in rows), 1)}", record=num(top["sharpe"], 1), record_p=num(top["p"], 2), luck_line=num(int(min(r["L2"]["lines"].values())), 0), rules_win=num(100 * again["rules_win"]["any"], 0), see_years=f"{num(min(see), 1)}–{num(max(see), 1)}"))
+    return dict(rows=rows, cells=cells, words=dict(blind_range=f"{num(min(q['v'] for q in rows), 1)}–{num(max(q['v'] for q in rows), 1)}", record=num(top["sharpe"], 1), record_p=num(top["p"], 2), luck_line=num(int(min(r["L2"]["lines"].values())), 0), rules_win=num(100 * r["cross"]["rules_win"]["any"], 0), rsi_like=num(like["RSI 14, 30 and 70"], 1), boll_like=sg(like["Bollinger bands 20, 2"], 1), see_years=f"{num(min(see), 1)}–{num(max(see), 1)}"))
 
 
 def later_words(r):

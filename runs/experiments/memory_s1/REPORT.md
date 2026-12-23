@@ -1,6 +1,6 @@
 # REPORT: memory_s1, averages that do not stop at the edge of the last hour call the direction a little better
 
-Stage 1, CPU, linear models, 5 minutes. SPEC and `run.py` were committed before any number (b4a4371f, 14:28); the only later change adds nine Binance blocks as a line of the table. Not yet checked by somebody else.
+Stage 1, CPU, linear models, 5 minutes. SPEC and `run.py` were committed before any number (b4a4371f, 14:28); the only later change adds nine Binance blocks as a line of the table. The lead of the other session recomputed the means and the intervals from the stored scores (14:51, all agree); how the inputs are built has not been checked yet.
 `python run.py` -> `out/blocks.json`; `python run.py report` -> `out/report.{json,txt}`.
 
 ## Answer
