@@ -441,7 +441,7 @@ def build_params_logger(config, context):
 @Callbacks.register(name="jsonl_epoch_logger", tags=["logging", "telemetry"])
 def build_jsonl_epoch_logger(config, context):
     """Append-only metrics.jsonl + status.json (never raises)."""
-    from neural_trade.telemetry.epoch_logger import JsonlEpochLogger
+    from neural_trade.telemetry.epoch_callback import JsonlEpochLogger
 
     return JsonlEpochLogger(context.run_dir or ".", context.indicator_layer, context.run_id)
 

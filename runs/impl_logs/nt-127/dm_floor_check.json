@@ -1,0 +1,726 @@
+{
+ "draws": 400,
+ "seed": 1270,
+ "rule": "batch means, K = min(10, n // 720) (the rule)",
+ "rules": [
+  "NW lag 2h, N(0,1)",
+  "batch means, K = 10 fixed",
+  "batch means, K = 5 fixed",
+  "batch means, K = min(10, n // 720) (the rule)"
+ ],
+ "size": {
+  "n1500": {
+   "label": "n 1,500",
+   "n": 1500,
+   "h": 15,
+   "K": 2,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.4325,
+     "nll": 0.345
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.14,
+     "nll": 0.1125
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.085,
+     "nll": 0.07
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.035,
+     "nll": 0.0575
+    }
+   }
+  },
+  "n2200": {
+   "label": "n 2,200",
+   "n": 2200,
+   "h": 15,
+   "K": 3,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.39,
+     "nll": 0.325
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.09,
+     "nll": 0.0875
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.03,
+     "nll": 0.04
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.0375,
+     "nll": 0.0425
+    }
+   }
+  },
+  "n3000": {
+   "label": "n 3,000",
+   "n": 3000,
+   "h": 15,
+   "K": 4,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.385,
+     "nll": 0.34
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.0925,
+     "nll": 0.0675
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.055,
+     "nll": 0.045
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.0425,
+     "nll": 0.03
+    }
+   }
+  },
+  "n4500": {
+   "label": "n 4,500",
+   "n": 4500,
+   "h": 15,
+   "K": 6,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.445,
+     "nll": 0.3625
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.055,
+     "nll": 0.06
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.035,
+     "nll": 0.0275
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.0425,
+     "nll": 0.0225
+    }
+   }
+  },
+  "n6000": {
+   "label": "n 6,000",
+   "n": 6000,
+   "h": 15,
+   "K": 8,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.46,
+     "nll": 0.3325
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.07,
+     "nll": 0.0475
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.05,
+     "nll": 0.0425
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.065,
+     "nll": 0.0475
+    }
+   }
+  },
+  "main": {
+   "label": "n 7,236 (main)",
+   "n": 7236,
+   "h": 15,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.425,
+     "nll": 0.365
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.07,
+     "nll": 0.0525
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.0675,
+     "nll": 0.055
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.07,
+     "nll": 0.0525
+    }
+   }
+  },
+  "n10000": {
+   "label": "n 10,000",
+   "n": 10000,
+   "h": 15,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.3725,
+     "nll": 0.3275
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.0375,
+     "nll": 0.0275
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.0225,
+     "nll": 0.0375
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.0375,
+     "nll": 0.0275
+    }
+   }
+  },
+  "n14800": {
+   "label": "n 14,800",
+   "n": 14800,
+   "h": 15,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.43,
+     "nll": 0.385
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.065,
+     "nll": 0.0525
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.0575,
+     "nll": 0.0625
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.065,
+     "nll": 0.0525
+    }
+   }
+  },
+  "h10": {
+   "label": "n 7,236, h 10",
+   "n": 7236,
+   "h": 10,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.5325,
+     "nll": 0.4
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.0675,
+     "nll": 0.045
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.0425,
+     "nll": 0.025
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.0675,
+     "nll": 0.045
+    }
+   }
+  },
+  "h20": {
+   "label": "n 7,236, h 20",
+   "n": 7236,
+   "h": 20,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.36,
+     "nll": 0.32
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.0675,
+     "nll": 0.045
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.0525,
+     "nll": 0.03
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.0675,
+     "nll": 0.045
+    }
+   }
+  },
+  "phi98": {
+   "label": "n 7,236, forecasts phi 0.98",
+   "n": 7236,
+   "h": 15,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.245,
+     "nll": 0.19
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.0725,
+     "nll": 0.0525
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.0525,
+     "nll": 0.0375
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.0725,
+     "nll": 0.0525
+    }
+   }
+  },
+  "onesided": {
+   "label": "n 7,236, phi 0.995 vs independent",
+   "n": 7236,
+   "h": 15,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.42,
+     "nll": 0.35
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.07,
+     "nll": 0.065
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.05,
+     "nll": 0.055
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.07,
+     "nll": 0.065
+    }
+   }
+  },
+  "iid_fc": {
+   "label": "n 7,236, independent forecasts, vol regimes",
+   "n": 7236,
+   "h": 15,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.045,
+     "nll": 0.04
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.045,
+     "nll": 0.035
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.0575,
+     "nll": 0.0325
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.045,
+     "nll": 0.035
+    }
+   }
+  },
+  "iid_all": {
+   "label": "n 7,236, independent forecasts, constant vol",
+   "n": 7236,
+   "h": 15,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.0525,
+     "nll": 0.055
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.05,
+     "nll": 0.03
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.065,
+     "nll": 0.05
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.05,
+     "nll": 0.03
+    }
+   }
+  },
+  "phi999": {
+   "label": "n 7,236, forecasts phi 0.999 (reported)",
+   "n": 7236,
+   "h": 15,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.63,
+     "nll": 0.56
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.125,
+     "nll": 0.105
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.0725,
+     "nll": 0.0775
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.125,
+     "nll": 0.105
+    }
+   }
+  },
+  "phi999_n14800": {
+   "label": "n 14,800, forecasts phi 0.999 (reported)",
+   "n": 14800,
+   "h": 15,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.6675,
+     "nll": 0.52
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.065,
+     "nll": 0.06
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.0375,
+     "nll": 0.045
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.065,
+     "nll": 0.06
+    }
+   }
+  }
+ },
+ "power": {
+  "oracle_n1500": {
+   "label": "oracle vs constant, n 1,500",
+   "n": 1500,
+   "h": 15,
+   "K": 2,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.8475,
+     "crps_median_z": 3.419047558817388,
+     "nll": 0.86,
+     "nll_median_z": 3.3259646800964964
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.685,
+     "crps_median_z": 2.2514823830990416,
+     "nll": 0.6525,
+     "nll_median_z": 2.1985214425094624
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.4325,
+     "crps_median_z": 1.8492726845051932,
+     "nll": 0.39,
+     "nll_median_z": 1.7925088138346679
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.12,
+     "crps_median_z": 1.2845700451775324,
+     "nll": 0.1,
+     "nll_median_z": 1.2505001180696265
+    }
+   }
+  },
+  "oracle_n3000": {
+   "label": "oracle vs constant, n 3,000",
+   "n": 3000,
+   "h": 15,
+   "K": 4,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.9925,
+     "crps_median_z": 4.890189925662896,
+     "nll": 0.99,
+     "nll_median_z": 4.670216293058351
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.865,
+     "crps_median_z": 2.714288934047027,
+     "nll": 0.8425,
+     "nll_median_z": 2.6448923877355845
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.6475,
+     "crps_median_z": 2.240036666607069,
+     "nll": 0.625,
+     "nll_median_z": 2.140755654354087
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.52,
+     "crps_median_z": 2.0134418102766207,
+     "nll": 0.5075,
+     "nll_median_z": 1.964090477481196
+    }
+   }
+  },
+  "oracle_n4500": {
+   "label": "oracle vs constant, n 4,500",
+   "n": 4500,
+   "h": 15,
+   "K": 6,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.995,
+     "crps_median_z": 6.040319601356894,
+     "nll": 1.0,
+     "nll_median_z": 5.834868114988563
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.9475,
+     "crps_median_z": 2.8905033575411743,
+     "nll": 0.9125,
+     "nll_median_z": 2.869693206961986
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.775,
+     "crps_median_z": 2.2736738540718027,
+     "nll": 0.73,
+     "nll_median_z": 2.249314716621871
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.855,
+     "crps_median_z": 2.4518786375748647,
+     "nll": 0.83,
+     "nll_median_z": 2.3816698202036806
+    }
+   }
+  },
+  "oracle": {
+   "label": "oracle vs constant, n 7,236 (criterion 2)",
+   "n": 7236,
+   "h": 15,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 1.0,
+     "crps_median_z": 7.519074320040877,
+     "nll": 0.9975,
+     "nll_median_z": 6.858543144256615
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.985,
+     "crps_median_z": 3.1819221484560574,
+     "nll": 0.9525,
+     "nll_median_z": 3.0556851971494563
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.8925,
+     "crps_median_z": 2.4749328395706334,
+     "nll": 0.825,
+     "nll_median_z": 2.410208656381557
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.985,
+     "crps_median_z": 3.1819221484560574,
+     "nll": 0.9525,
+     "nll_median_z": 3.0556851971494563
+    }
+   }
+  },
+  "oracle_n14800": {
+   "label": "oracle vs constant, n 14,800",
+   "n": 14800,
+   "h": 15,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 1.0,
+     "crps_median_z": 10.578521829679874,
+     "nll": 1.0,
+     "nll_median_z": 9.466885626805102
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.995,
+     "crps_median_z": 3.5591869202613315,
+     "nll": 0.9825,
+     "nll_median_z": 3.423038165043387
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.9525,
+     "crps_median_z": 2.6786617560219668,
+     "nll": 0.915,
+     "nll_median_z": 2.622645192179064
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.995,
+     "crps_median_z": 3.5591869202613315,
+     "nll": 0.9825,
+     "nll_median_z": 3.423038165043387
+    }
+   }
+  },
+  "trailing": {
+   "label": "trailing RV60 vs constant, n 7,236",
+   "n": 7236,
+   "h": 15,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.9775,
+     "crps_median_z": 4.921777122690887,
+     "nll": 0.9375,
+     "nll_median_z": 4.022452407014935
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.785,
+     "crps_median_z": 2.420535185089555,
+     "nll": 0.63,
+     "nll_median_z": 2.17794681694347
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.485,
+     "crps_median_z": 1.9395772158772018,
+     "nll": 0.365,
+     "nll_median_z": 1.7663320101185027
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.785,
+     "crps_median_z": 2.420535185089555,
+     "nll": 0.63,
+     "nll_median_z": 2.17794681694347
+    }
+   }
+  },
+  "trailing_n14800": {
+   "label": "trailing RV60 vs constant, n 14,800",
+   "n": 14800,
+   "h": 15,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.9975,
+     "crps_median_z": 7.335739950452877,
+     "nll": 0.995,
+     "nll_median_z": 5.845666756434062
+    },
+    "batch means, K = 10 fixed": {
+     "crps": 0.96,
+     "crps_median_z": 2.8991769147560404,
+     "nll": 0.89,
+     "nll_median_z": 2.6207686649268123
+    },
+    "batch means, K = 5 fixed": {
+     "crps": 0.785,
+     "crps_median_z": 2.351932744431511,
+     "nll": 0.6525,
+     "nll_median_z": 2.157028630923568
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "crps": 0.96,
+     "crps_median_z": 2.8991769147560404,
+     "nll": 0.89,
+     "nll_median_z": 2.6207686649268123
+    }
+   }
+  }
+ },
+ "delta": {
+  "delta_iid": {
+   "label": "weak delta edge, constant vol, n 7,236",
+   "n": 7236,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "rmse": 0.79,
+     "mae": 0.605
+    },
+    "batch means, K = 10 fixed": {
+     "rmse": 0.655,
+     "mae": 0.4925
+    },
+    "batch means, K = 5 fixed": {
+     "rmse": 0.5375,
+     "mae": 0.3825
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "rmse": 0.655,
+     "mae": 0.4925
+    }
+   }
+  },
+  "delta_iid_n3000": {
+   "label": "weak delta edge, constant vol, n 3,000",
+   "n": 3000,
+   "K": 4,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "rmse": 0.3725,
+     "mae": 0.2675
+    },
+    "batch means, K = 10 fixed": {
+     "rmse": 0.3175,
+     "mae": 0.245
+    },
+    "batch means, K = 5 fixed": {
+     "rmse": 0.2575,
+     "mae": 0.2125
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "rmse": 0.245,
+     "mae": 0.1675
+    }
+   }
+  },
+  "delta_sv": {
+   "label": "weak delta edge, vol regimes, n 7,236",
+   "n": 7236,
+   "K": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "rmse": 0.89,
+     "mae": 0.6775
+    },
+    "batch means, K = 10 fixed": {
+     "rmse": 0.7375,
+     "mae": 0.56
+    },
+    "batch means, K = 5 fixed": {
+     "rmse": 0.5,
+     "mae": 0.4375
+    },
+    "batch means, K = min(10, n // 720) (the rule)": {
+     "rmse": 0.7375,
+     "mae": 0.56
+    }
+   }
+  }
+ },
+ "prod_check": {
+  "n1500": 0.0,
+  "n2200": 0.0,
+  "n3000": 0.0,
+  "main": 0.0
+ },
+ "verdict": {
+  "A_size_ok": true,
+  "A_worst": {
+   "n1500": 0.0575,
+   "n2200": 0.0425,
+   "n3000": 0.0425,
+   "n4500": 0.0425,
+   "n6000": 0.065,
+   "main": 0.07,
+   "n10000": 0.0375,
+   "n14800": 0.065,
+   "h10": 0.0675,
+   "h20": 0.0675,
+   "phi98": 0.0725,
+   "onesided": 0.07,
+   "iid_fc": 0.045,
+   "iid_all": 0.05
+  },
+  "B_power_ok": true,
+  "B_power": [
+   0.985,
+   0.9525
+  ],
+  "C_max_abs_diff": 0.0
+ },
+ "seconds": 105.5
+}

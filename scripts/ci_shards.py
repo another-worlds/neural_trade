@@ -261,7 +261,9 @@ def main(argv=None) -> int:
         return 0
     if a.cmd == "check-data":
         n = shard_count()
-        got = sorted(p.name for p in Path(a.dir).glob("coverage-data.*"))
+        # sorted by shard number, not by text: coverage-data.10 comes after coverage-data.9 (NT-447)
+        got = sorted((p.name for p in Path(a.dir).glob("coverage-data.*")),
+                     key=lambda x: (0, int(x.rsplit(".", 1)[1]), x) if x.rsplit(".", 1)[1].isdigit() else (1, 0, x))
         want = [f"coverage-data.{k}" for k in range(1, n + 1)]
         print(f"coverage data files: {len(got)} ({', '.join(got) or 'none'}); shards: {n}")
         if got != want:

@@ -131,7 +131,7 @@ def test_period_init_json_is_the_start_and_flags_a_warm_start(tmp_path):
 
 
 def test_epoch_logger_records_the_periods_when_training_begins(tf, tmp_path):
-    from neural_trade.telemetry.epoch_logger import JsonlEpochLogger
+    from neural_trade.telemetry.epoch_callback import JsonlEpochLogger
 
     class _Layer:
         def __init__(self, periods, config):

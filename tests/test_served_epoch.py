@@ -120,7 +120,8 @@ def test_serve_best_weights_covers_every_way_a_run_ends():
 def test_the_learning_rate_of_each_epoch_is_read_at_its_start_whatever_the_callback_order(tmp_path):
     """Finding 100 (robust fix): with ReduceLROnPlateau BEFORE the logger (a user's CALLBACKS order),
     the logger's 'lr' is the next epoch's rate; 'lr_used' is still the rate the epoch trained with."""
-    from neural_trade.telemetry.epoch_logger import JsonlEpochLogger, read_metrics
+    from neural_trade.telemetry.epoch_callback import JsonlEpochLogger
+    from neural_trade.telemetry.epoch_logger import read_metrics
     from neural_trade.training.trainer import LearningRateInEffect
 
     rng = np.random.default_rng(0)
