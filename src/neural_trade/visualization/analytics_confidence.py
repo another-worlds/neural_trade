@@ -504,8 +504,8 @@ def confidence_analytics_figure(frame, config=None, *, height: Optional[int] = N
     # px layout: the subtitle's lines and row 1's heading in the top margin; between rows the tick labels, the
     # x title, the next row's heading (its title above its keys) and the two-line panel titles
     height = int(height or 2100)
-    held_note = short_block_note("confidence gap", N)      # NT-446 rule 4: '' from 3,000 bars on; one more line
-    margin = dict(t=232 + (18 if held_note else 0), b=70, l=64, r=24)
+    held_note = short_block_note("confidence gap", N, sep="<br>")  # NT-446 rule 4: '' from 3,000 bars on; two lines
+    margin = dict(t=232 + (36 if held_note else 0), b=70, l=64, r=24)
     plot_h = height - margin["t"] - margin["b"]
     fig = _grid(4, titles, row_heights=[0.27, 0.27, 0.27, 0.19], vspace=GAP_PX / plot_h, cols=n_h)
     for a in fig.layout.annotations:

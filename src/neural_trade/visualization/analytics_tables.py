@@ -212,6 +212,10 @@ def classification_table(frame, config=None, *, calibrated: bool = True, readout
 
 
 # ------------------------------------------------------------------ price heads
+#: The delta table's correlation band row: NT-446 rule 5 (no rule held this band's size when volatility regimes last)
+CORR_BAND_ROW = "corr noise band +/- (95%, N / deff, Bartlett; too narrow when vol regimes last, NT-446)"
+
+
 @L.labelled
 def delta_quality_table(frame, config=None, *, raw_delta: Optional[Dict[str, np.ndarray]] = None,
                         delta_scale: Optional[Dict[str, float]] = None, digits: Optional[int] = 4,
@@ -270,7 +274,7 @@ def delta_quality_table(frame, config=None, *, raw_delta: Optional[Dict[str, np.
         na = _constant_na(d, sv == "served") if br is None else None
         cs = {k: na for k in ("corr", "corr_spearman", "share_pred_up")} if na is not None else (br or bs)
         c += [(f"corr, Pearson{rw}", cs["corr"]),
-              ("corr noise band +/- (95%, N / deff, Bartlett)",
+              (CORR_BAND_ROW,
                na if na is not None else corr_band(len(y), design_effect(d, y, steps))),
               (f"corr, Spearman{rw}", cs["corr_spearman"]),
               (f"corr without the {100 * (1 - tail):g}% largest |prediction|{rw}",

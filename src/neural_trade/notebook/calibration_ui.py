@@ -246,7 +246,7 @@ class CalibrationExplorer:
         rel = reliability_figure(
             lab[mask], test.direction_prob[horizon][mask], p_cal,
             horizon=horizon, horizon_steps=steps, ref_rate=float(lc[mc].mean()) if mc.any() else None,
-            p_saved=p_saved, title=f"Direction reliability, {name}", ece_na=ece_na,
+            p_saved=p_saved, title=f"Direction reliability, {name}", ece_na=ece_na, n_bars=len(lab),
             note=((no_signal_note(horizon, temp) if self.pipeline.direction_signal().get(horizon) == "none"
                    else f"refit temperature {temp:.2f}, fit on the calibration block: a temperature stretches "
                         "P(up) around 0.5 and cannot follow a shift in the up-rate")
