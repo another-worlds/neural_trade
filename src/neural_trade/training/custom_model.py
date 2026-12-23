@@ -98,7 +98,9 @@ class _Accum:
     def result(self):
         if self._count is not None:
             return self._value / tf.maximum(self._count, 1.0)
-        return self._value
+        # The value, never the Variable itself: under run_functions_eagerly the Variable went into the epoch logs as it
+        # is, and Keras's CSVLogger (one of the default CALLBACKS) iterates it: "Cannot iterate over a scalar tensor".
+        return tf.convert_to_tensor(self._value)
 
     def reset_state(self):
         self._value.assign(0.0)

@@ -335,3 +335,15 @@ def test_vector_bookkeeping_is_bit_for_bit_at_the_reference_config(monkeypatch, 
     _assert_identical(base, new)
     seen = _covered(new[1])
     assert seen["masked_point_huber_raw"] > 0 and seen["clip_steps_main"][0] == STEPS_PER_EPOCH, seen
+
+
+@pytest.mark.parametrize("kind", ["sum", "max", "mean"])
+def test_a_counter_returns_its_value_never_its_variable(kind):
+    """Run eagerly, ``result()`` goes into the epoch logs as it is. A ``tf.Variable`` there stopped every eager fit that
+    kept the default CALLBACKS: Keras's CSVLogger takes it for a sequence and iterates it (QA of NT-481, 2026-12-23)."""
+    from neural_trade.training.custom_model import _Accum
+
+    acc = _Accum(kind)
+    acc.update_state(2.0)
+    value = acc.result()
+    assert isinstance(value, tf.Tensor) and not isinstance(value, tf.Variable) and float(value) == 2.0
