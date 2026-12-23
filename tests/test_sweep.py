@@ -1198,10 +1198,10 @@ def test_a_real_parallel_optuna_sweep_trains_on_cpu_in_two_processes_through_the
     runs = tmp_path / "runs"
     d = scenario_dict(bars_csv)
     d["overrides"]["EPOCHS"] = 1
-    # NT-323 (D-073): the sweep plumbing is the subject. Observed: with only VARIANCE_CONTEXT turned off (the other five
-    # defaults new) both trials of this 1-epoch run ended with 0 trades on fold -2, so sweep.json had every trial
-    # ineligible ('min_trades') and no winner or rerun. With the six old values the sweep completes. Which of the five
-    # defaults changes the trade count was not isolated.
+    # The sweep plumbing is the subject, not what a one-epoch network trades: whether it opens a trade on fold -2 depends
+    # on the defaults (NT-323) and on the machine's rounding (NT-489: no trade in run 51232988108, a trade in 51221269695
+    # on the same code). So a cell without trades stays eligible here.
+    d["leaderboard"]["min_trades"] = 0
     d["overrides"].update(PRE_D073)
     d["name"] = "swreal"
     path = tmp_path / "swreal.yaml"
