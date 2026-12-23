@@ -15,7 +15,7 @@ class Order:
     sl: Optional[float] = None      # stop-loss price
     tp_is_offset: bool = False      # tp/sl given as $ offsets from the fill price
     reason: str = ""
-    max_hold: Optional[int] = None  # bars; None -> BacktestConfig.max_hold
+    max_hold: Optional[int] = None  # bars; None -> 30 (DEFAULT_MAX_HOLD); BacktestConfig.max_hold caps either
     info: Dict[str, Any] = field(default_factory=dict)
 
 
