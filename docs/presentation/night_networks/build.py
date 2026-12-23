@@ -103,7 +103,7 @@ def planted_result():
                     ("X20", "слабая связь двух индикаторов"), ("X35", "та же связь, сильнее"), ("R10", "один простой индикатор"), ("N0", "где сигнала нет, ничего не выдумывает"))])
 
 
-def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge):
+def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored):
     """The rows of the overview: every rule that was written before its run. s: ok, weak (held, with a caveat of the check), no, wait."""
     d4 = lambda r, m="diff": ci(r, 4, m)  # noqa: E731
     d2 = lambda r: ci(r, 2, "diff")  # noqa: E731
@@ -168,9 +168,13 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
         row("Направление и размер", "вместе", "не окупаются", [*[(k, no(edge["tests"][h]["passes"]), f"сделки на {w}, где ожидаемое движение больше издержек", f"{ci(edge['tests'][h], 0)} б.п. после издержек, сделок {edge['tests'][h]['n']}")
                                                                    for k, h, w in (("E1", "15 min", "15 минут"), ("E2", "60 min", "час"), ("E3", "240 min", "четыре часа"))],
                                                                  ("E4", "weak" if edge["tests"]["E4"]["passes"] else "no", "отбор по ожидаемому движению против отбора по уверенности", f"{ci(edge['tests']['E4'], 1)} б.п. до издержек на Bitstamp; на Binance не видно")]),
-        row("Без скачка цены", "прошлые выводы", "два устояли, третий не доказан", [(k, {"stands": "ok", "shrinks": "weak", "falls": "no"}[audit[k]["verdict"]], w, f"{ci(audit[k])}, было {was}" + ("; больше не доказано" if audit[k]["verdict"] == "falls" else "")) for k, w, was in (
+        row("Без скачка цены", "выводы этой ночи", "два устояли, третий не доказан", [(k, {"stands": "ok", "shrinks": "weak", "falls": "no"}[audit[k]["verdict"]], w, f"{ci(audit[k])}, было {was}" + ("; больше не доказано" if audit[k]["verdict"] == "falls" else "")) for k, w, was in (
             ("A1", "свежие дни обучения, направление, Bitstamp", ci(fr["ind: refit - layout"], 4, "diff")), ("A2", "обученные периоды против учебных", ci(by["P2"]["all"]) if fair else ""),
             ("A3", "долгое обучение против ранней остановки", d4(S["S3"])))]),
+        row("Без скачка цены", "старые выводы проекта", "все три устояли, два хрупки", [(k, s, w, f"{ci(stored[f]['15']['l'])}, было {ci(stored[f]['15']['t'])}" + more) for k, s, f, w, more in (
+            ("C1", "weak", "three seeds averaged - the mean seed", "средний прогноз трёх сетей против одной сети, Bitstamp, 2023", "; хрупко: пять блоков с общими днями обучения"),
+            ("C2", "weak", "logistic - network", "простая модель против тогдашней сети, Bitstamp, 2023–2024", "; хрупко: у блоков общие дни обучения"),
+            ("C3", "ok", "network - 0.5", "тогдашняя сеть против монеты, Bitstamp, 2023–2024", ""))]),
         row("Издержки в таблице", "вопрос L", "считать надо, способ не выбран", [
             ("Y1", "weak" if yard["A"]["Y1"] else "no", "после издержек зарабатывают хотя бы три строки с прогнозом", f"{yard['A']['forecast_rows_that_earn']} из {yard['A']['forecast_rows']}, но шесть из них держат биткоин, пока он рос"),
             ("Y2", "weak" if yard["A"]["Y2"] else "no", "Шарп после издержек ставит убыточные строки в порядке потерь", f"не в том порядке {num(100 * yard['A']['wrong_pairs'], 1)} % пар, можно было 5 %"),
@@ -240,8 +244,11 @@ def main():
     audit = load("bounce_audit_s1/out/report.json")
     redo, aside = {k[:2]: v for k, v in audit["tests"].items()}, audit["beside"]              # the night's findings with the move counted from one minute later
     assert [redo[k]["verdict"] for k in ("A1", "A2", "A3")] == ["stands", "falls", "stands"] and aside["S1 sym new - lin new, tl"]["lo"] < 0, "chapters 5, 6 and 9 say: two of three stand, depth does not"
+    stored = load("stored_audit_s1/out/report.json")                                     # the project's older findings on the same file, the move counted from one minute later
+    assert set(stored["rules"].values()) == {"stands"} and stored["break_even_correlation"]["C3"] > stored["shared_training_bars"]["C3"] and all(
+        stored["break_even_correlation"][k] < stored["shared_training_bars"][k] for k in ("C1", "C2")), "the overview says: all three stand, two are fragile"
     money, noise = load("size_money_s1/out/report.json"), load("size_money_s1/out/noise.json")["wildest"]
-    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge)
+    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"])
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
 
     # 1. the size of the move, block by block (CRPSS at 15 minutes: how much smaller the error is than with a constant spread)
@@ -411,6 +418,8 @@ def main():
     words["late_words"] = later_words(later)
     simple = next(r for r in direction if r["label"] == "Простая модель, восемь лет")
     words["simple_tip"] = f"19 индикаторов в одной формуле, восемь лет Bitstamp. На виденных блоках точнее нынешней сети на {sg(simple['seen']['est'], 4)}, на новых {sg(simple['new']['est'], 4)}: не доказано. Кандидат на вход нынешней сети."
+    gone_old = [100 * (1 - stored["findings"][k][h]["l"]["mean"] / stored["findings"][k][h]["t"]["mean"]) for k in ("network - 0.5", "logistic - 0.5") for h in ("15", "all")]
+    words["old_jump"] = f"{int(min(gone_old))}–{int(max(gone_old)) + 1}"                      # what the jump was of the skill in the project's own cells of 2023 and early 2024
     words["own_words"] = f" Нынешняя сеть проекта нашла {num(100 * own['keep']['X20'], 0)} %." if own else ""
 
     page = (HERE / "template.html").read_text(encoding="utf-8")

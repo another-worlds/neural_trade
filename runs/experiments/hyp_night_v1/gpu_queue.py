@@ -8,7 +8,7 @@ in GB below which the job may start: 55 for a project cell, which takes about 20
 Jobs run in file order, but a light job passes a heavy one that waits for memory; a job with a finished row in
 queue_log.tsv is skipped. A machine failure is re-run once.
 
-Before every job: the GPU free by dmon, commit charge under the job's limit, room on C: (at least 7 GB free, and 12 GB together with
+Before every job: the GPU free by dmon, commit charge under the job's limit, room on C: (at least 7 GB free, and 11 GB together with
 what the page file has grown above 16 GB: from 06:41 on it kept 3 GB, and free space alone would have said "busy" for good), no full pytest
 suite, and no `suite_window.lock` or `GPU_TIMING.lock` in D:/Разобрать/nt (the other session's windows, D-089).
 While a job waits for memory, `gpu_cell.wait` there keeps the other session's agents from starting anything new.
@@ -110,7 +110,7 @@ def full_suite_running():
 def room():
     """(enough room on C: for the page file?, its free space, what the page file has grown above 16 GB), in GB."""
     free, grown = shutil.disk_usage("C:/").free / 2 ** 30, max(0.0, psutil.swap_memory().total / 2 ** 30 - 16.0)
-    return free >= 7.0 and free + grown >= 12.0, round(free, 1), round(grown, 1)
+    return free >= 7.0 and free + grown >= 11.0, round(free, 1), round(grown, 1)
 
 
 def look():

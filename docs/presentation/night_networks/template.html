@@ -64,10 +64,10 @@
     <div class="card"><h3>Что остаётся от угадывания, если войти позже, %</h3><div id="late"></div><div id="lateleg"></div></div>
     <div class="card"><h3>Точность по годам, Bitstamp (AUC)</h3><div id="fade"></div><div id="fadeleg"></div></div>
   </div>
-  <p class="small">Проект считает движение от последней цены минуты. Купить по ней нельзя. На Bitstamp 2018–2020 годов <b>{{bounce}}&nbsp;%</b> угадывания — скачок цены к первой сделке следующей минуты. Вероятно, это переход между ценами покупки и продажи; самих этих цен в данных нет. На Binance такого скачка нет: там минута ожидания стоит лишь {{wait}}&nbsp;% угадывания.{{late_words}}</p>
+  <p class="small">Проект считает движение от последней цены минуты. Купить по ней нельзя. На Bitstamp 2018–2020 годов <b>{{bounce}}&nbsp;%</b> угадывания — скачок цены к первой сделке следующей минуты. Вероятно, это переход между ценами покупки и продажи; самих этих цен в данных нет. На Binance такого скачка нет: там минута ожидания стоит лишь {{wait}}&nbsp;% угадывания. Старые выводы проекта на Bitstamp скачок не задел: в 2023–2024 годах он давал лишь {{old_jump}}&nbsp;%.{{late_words}}</p>
   <div class="fold-here" data-t="direction"></div>
   <div class="fold-here" data-t="late"></div>
-  <p class="src">runs/experiments/unseen_days_s2 · ind_skip_s2 · delay_s1 · later_move_s2</p>
+  <p class="src">runs/experiments/unseen_days_s2 · ind_skip_s2 · delay_s1 · later_move_s2 · stored_audit_s1</p>
 </section>
 
 <section class="chapter" id="crash">
@@ -160,7 +160,7 @@
   <div class="card"><h3>При каких издержках строки таблицы выходят в ноль, б.п. на сторону</h3><div id="even"></div><div id="evenleg"></div></div>
   <div class="card"><h3>Видеокарта: {{hours}}&nbsp;ч работы, из них {{lost}}&nbsp;ч прервано</h3><div id="gpu"></div><div id="gpuleg"></div></div>
   <div class="fold-here" data-t="next"></div>
-  <p class="src">проверено независимо в 10:36, 11:28, 11:59, 12:46 и 13:08, ошибки исправлены · издержки, при которых строки выходят в ноль, ещё не проверены · runs/experiments/hyp_night_v1: power.json, queue_log.tsv · yardstick_s1 · docs/STATUS.md, вопросы B и L · собрано <span id="built"></span></p>
+  <p class="src">проверено независимо в 10:36, 11:28, 11:59, 12:46 и 13:08, ошибки исправлены · издержки, при которых строки выходят в ноль, и старые выводы проекта ещё не проверены · runs/experiments/hyp_night_v1: power.json, queue_log.tsv · yardstick_s1 · docs/STATUS.md, вопросы B и L · собрано <span id="built"></span></p>
 </section>
 </div>
 <div class="tip" id="tip"></div>
