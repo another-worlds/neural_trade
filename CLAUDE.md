@@ -134,7 +134,7 @@ PY=C:/Users/Step/miniforge3/envs/nt/python
 $PY scripts/test_changed.py --run                                              # tier 1: tests of the changed modules (D-060)
 PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8   # fast suite, ~8.5 min on 2026-12-03 (D-048; Git Bash)
 CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m slow -n 8   # slow suite; never two full suites at once (D-048)
-git commit --allow-empty -m "<batch> [ci] [slow]" && git push origin nt-<id>   # both suites on GitHub instead (D-091; RUNBOOK "CI")
+git commit --allow-empty -m "<batch> [ci] [slow]" && git push origin nt-<id>   # both suites on GitHub instead, pushed with the changes (D-091; RUNBOOK "CI")
 $PY -m ruff check src tests scripts
 $PY scripts/notebooks/build.py            # regenerate notebooks/ from the generator
 $PY scripts/notebooks/execute.py          # execute in place (01 trains ~5 min on the GPU)

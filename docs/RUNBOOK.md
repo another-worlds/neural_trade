@@ -144,7 +144,9 @@ git push origin nt-<id>
 
 Push once per finished state and wait for the result: a later push to the same branch cancels the run. The marker
 counts only in the head commit of the push. A push that changes nothing outside the workflow's `paths-ignore` list
-(for example only `runs/**`) starts no run at all, with or without the marker.
+(for example only `runs/**`) starts no run at all, with or without the marker. **An empty commit pushed on its own is
+such a push** (2026-12-23: a trial merge waited 35 minutes for a run that never started): push the marker together with
+the changes, or put it into a commit that changes a file under test.
 
 **The slow suite on request (NT-461, D-091).** The same push with `[slow]` in the head commit's message runs every
 slow-marked test exactly once on GitHub (`.github/workflows/slow.yml`); a message may hold both markers:
