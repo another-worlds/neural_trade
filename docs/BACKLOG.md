@@ -479,6 +479,8 @@ changes).
 | [NT-446](#nt-446) | P2 | bug | implementer-maths | todo | The report's paired block bootstrap and the figures' HAC bands keep the short blocks that NT-127 found oversized under persistent volatility |
 | [NT-447](#nt-447) | P3 | infra | implementer | in-progress | The CI scripts: follow-ups from QA of NT-055's batch (untested escaping and caps, silent cases, small texts) |
 | [NT-448](#nt-448) | P2 | bug | implementer-maths | todo | An epoch whose validation pass masked a non-finite term reads a low val_loss and can be served |
+| [NT-449](#nt-449) | P2 | bug | implementer-maths | todo | One non-finite batch in the loss-weight calibration makes a weight NaN for the whole run |
+| [NT-460](#nt-460) | P3 | polish | implementer-maths | todo | Non-finite steps in the diagnostics: what NT-385 and NT-387 left |
 
 ## Items
 
@@ -7470,7 +7472,8 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step**
 
-- **status:** in-progress (2026-12-23 01:24): `implementer-maths` (Opus 5.5 max) on `nt-387` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_387`. Was: todo (filed 2026-12-04 by the lead, from the NT-385 implementer)
+- **status:** in-progress (implemented on nt-387, cf24a7fd, CI green on the same code 9a5978b4 (run 51173722298),
+  golden bit-identical; QA (qa-deep) runs since 2026-12-23 05:12. implementer-maths: 342,004 tokens, 227 min). Was: in-progress (2026-12-23 01:24): `implementer-maths` (Opus 5.5 max) on `nt-387` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_387`. Was: todo (filed 2026-12-04 by the lead, from the NT-385 implementer)
 - **priority / type / role:** P2 / bug / implementer-maths (the training step's diagnostics, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (`_update_diagnostics`), tests
 - **depends on:** NT-385 (the same file and the same definition)
@@ -9401,3 +9404,45 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
   4. The tracked stored runs are scanned for fired `val_masked_*` counters, and the list, or that it is empty, goes
      into the record.
 - **source:** NT-103's implementer (2026-12-23), finding 1.
+
+### NT-449
+
+**One non-finite batch in the loss-weight calibration makes a weight NaN for the whole run**
+
+- **area:** `src/neural_trade/training/lambda_calibration.py` (the medians of value mode, `_mean` of gradient mode,
+  `rescale_weight`), tests; QA: qa-deep
+- **depends on:** NT-320 (the same file); in one batch with NT-134 and NT-162 on branch `nt-134`
+- **why:** found by NT-387's implementer, by reading only. The calibration takes `np.median` over the raw, unguarded
+  components of its batches. One non-finite batch makes the median NaN, and `rescale_weight` returns NaN, because a
+  NaN fails its `measured <= eps` test. The weight is then NaN for the whole run, and the term is masked on every
+  step: counted in `masked_<term>`, with a warning in the log, while the run goes on. QA of NT-387 checks the claim
+  with a small run.
+- **acceptance:**
+  1. A calibration batch with a non-finite component is left out of that term's median (mean), and the log and the
+     calibration's record say how many batches were left out, and for which term.
+  2. When fewer than half of a term's batches are finite, the run fails before training, with the term's name. A
+     weight that is not finite never reaches the model, whatever the path.
+  3. With finite batches nothing changes: the golden record is bit-identical (its `calib_lambda` arrays included).
+  4. Tests in both modes: one bad batch, all bad batches, a bad batch in one horizon only.
+- **source:** NT-387's implementer (2026-12-23), finding 3.
+
+### NT-460
+
+**Non-finite steps in the diagnostics: what NT-385 and NT-387 left**
+
+- **area:** `src/neural_trade/training/custom_model.py`, the live panel and the training dashboard, tests; QA: `qa`
+- **depends on:** NT-387, NT-142 (the non-finite gradient step)
+- **why:** NT-387's implementer lists the diagnostics that a non-finite value still reaches, or that do not show it.
+- **acceptance:**
+  1. A non-finite head on one step no longer makes the epoch means of `dir_brier_h*`, `dir_ece_h*`, `mean_dir_prob_h*`
+     and their `gauss_*` forms NaN: the accumulators read the guarded heads that the loss uses, and the counter
+     reports the step.
+  2. `grad_global_norm`'s epoch mean leaves out a step with a non-finite gradient, which `nonfinite_grad_steps`
+     already counts.
+  3. `reg_loss`, `inter_reg` and `trend_loss_val` have no guard of their own although `_CONTRIB_NO_OWN_GUARD` names
+     only the first two: either the list is right for all three, or the term gets its guard (a test per term).
+  4. The live panel and the training dashboard say when a `masked_*` counter fired: the term, the epoch, the number of
+     steps. A run without one looks as it does today.
+  5. The wide golden record is bit-identical.
+- **source:** NT-387's implementer (2026-12-23), findings 1, 2, 4, 5 and 6
+  (`runs/impl_logs/nt-387/nan_sources_probe.log`).
