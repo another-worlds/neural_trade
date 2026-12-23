@@ -227,13 +227,21 @@ def _z_scores(e, sig):
     return e[ok] / sig[ok], int(ok.sum())
 
 
-def _z_note(n_z: int, n: int) -> str:
-    """Why a z readout is n/a or partial ('' when every sample has a z)."""
-    if n_z == n:
+_NO_Z = f"no z: σ ≤ {SIGMA_FLOOR:g} on every sample (n/a)"     # a panel line (rows 2-3) where no sample has a z
+
+
+def _z_subtitle(summ, hs, n: int) -> str:
+    """The subtitle line naming the horizons whose sigma sits at the clamp ('' when none does)."""
+    parts = []
+    for h in hs:
+        n_z = summ[h]["n_z"]
+        if n_z == 0:
+            parts.append(f"{h} has no z (n/a)")
+        elif n_z < n:
+            parts.append(f"{h}: z over {n_z:,} of {n:,} samples")
+    if not parts:
         return ""
-    if n_z == 0:
-        return f"σ ≤ {SIGMA_FLOOR:g} on every sample: no z (n/a)"
-    return f"z over {n_z:,} of {n:,} samples (σ ≤ {SIGMA_FLOOR:g} on the rest)"
+    return f"z = error / σ is not computed where σ ≤ {SIGMA_FLOOR:g} (rows 2-3): " + "; ".join(parts)
 
 
 def _rel_change(after: float, before: float) -> float:
@@ -439,18 +447,16 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
                                "no raw input windows: no realised-vol baseline"))
     for h in hs:
         r = summ[h]
-        zn = _z_note(r["n_z"], n)
         titles.append(head(h, f"std z {_num(r['std_z'], '.2f')} · excess kurtosis {_signed(r['excess_kurtosis'], '+.2f')}",
-                           f"shape: mean |z| ÷ std z {_num(r['mean_abs_z_over_std'], '.2f')} (Gaussian 0.80)"
-                           + (f" · {zn}" if zn else "")))
+                           _NO_Z if r["n_z"] == 0 else
+                           f"shape: mean |z| ÷ std z {_num(r['mean_abs_z_over_std'], '.2f')} (Gaussian 0.80)"))
     for h in hs:
         r = summ[h]
         ratio = r["p_z3"] / r["gauss_p_z3"]
         # a conformal interval that never misses has ratio 0, which a log axis cannot show: say so
         no_miss = " · conformal: no miss (ratio 0, off the log axis)" if r.get("cov_conf") == 1.0 else ""
-        zn = _z_note(r["n_z"], n)
         titles.append(head(h, f"|z| > 3: {_pct(r['p_z3'])} vs {_pct(r['gauss_p_z3'])} Gaussian ({_num(ratio, '.1f')}×)",
-                           f"|z| > 2.58: {_pct(r['p_z258'])} vs 1.00%{no_miss}" + (f" · {zn}" if zn else "")))
+                           _NO_Z + no_miss if r["n_z"] == 0 else f"|z| > 2.58: {_pct(r['p_z258'])} vs 1.00%{no_miss}"))
     for h in hs:
         r = summ[h]
         g0, g1 = r["cov_gauss_halves"]
@@ -489,6 +495,9 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
     if n < MIN_SAMPLES:
         sub_lines.insert(1, f"too few samples ({n}) for these statistics: every number and band below is "
                             "noise; n/a where it cannot be computed")
+    z_line = _z_subtitle(summ, hs, n)
+    if z_line:
+        sub_lines.insert(1, z_line)
     zero = _zero_beta_horizons(frame, raw_delta)
     if zero:
         where = "every horizon" if len(zero) == len(hs) else ", ".join(zero)

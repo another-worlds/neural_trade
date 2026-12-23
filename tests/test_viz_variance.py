@@ -880,9 +880,11 @@ def test_sigma_at_the_clamp_gives_no_standardised_number(share_zero):
     r = variance_summary(frame)["h1"]
     fig = _fig(frame)
     t2, t3 = _title(fig, 2, 2), _title(fig, 3, 2)
+    sub = fig.layout.title.text
     if share_zero == 1.0:
         assert r["n_z"] == 0 and not np.isfinite(r["std_z"])
-        assert "std z n/a" in t2 and "no z (n/a)" in t2 and "no z (n/a)" in t3
+        assert "std z n/a" in t2 and "no z: σ ≤ 1e-12 on every sample (n/a)" in t2 and "no z: σ ≤ 1e-12" in t3
+        assert "h1 has no z (n/a)" in sub and "z = error / σ is not computed where σ ≤ 1e-12" in sub
         assert not [t for t in _traces(fig, 2, 2) if t.name == "PIT density"]
         assert not [t for t in _traces(fig, 3, 2) if t.name == "observed ÷ Gaussian"]
     else:
@@ -890,8 +892,9 @@ def test_sigma_at_the_clamp_gives_no_standardised_number(share_zero):
         z = e / sig[~zero]
         assert r["n_z"] == (~zero).sum()
         assert r["std_z"] == pytest.approx(z.std()) and r["p_z3"] == pytest.approx(np.mean(np.abs(z) > 3))
-        assert f"z over {(~zero).sum():,} of {n:,} samples" in t2
-    assert "z over" not in _title(fig, 2, 1) and "no z" not in _title(fig, 2, 1)
+        assert f"h1: z over {(~zero).sum():,} of {n:,} samples" in sub and "no z" not in t2
+    assert "h0" not in sub.split("not computed")[-1] and "no z" not in _title(fig, 2, 1)
+    assert "not computed" not in _fig(_qa_frame(n)).layout.title.text
     ticks, (lo, hi) = _row3_ticks(fig)
     assert hi <= np.log10(200)                # no clamp-made 2,579x point stretches the axis
 
