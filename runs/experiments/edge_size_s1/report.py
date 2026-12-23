@@ -76,10 +76,11 @@ def main():
                                              percent_year_late=float(x[w].sum() / 100 / late_years), interval=summary(x, month[q], all_months))
         OUT["strict"][name] = {}
         r_all = 1e4 * R.move(M, i, h)[0]
+        fin = np.isfinite(r_all)                                                             # the last minutes of the file have no later move
         for top in TOPS:
             row = {}
             for k, v in (("expected move", e), ("confidence", B["conf"][:, j].astype(float))):
-                w = np.abs(v) >= np.quantile(np.abs(v), 1 - top / 100)
+                w = fin & (np.abs(v) >= np.quantile(np.abs(v[fin]), 1 - top / 100))
                 row[k] = (np.sign(v[w]) * r_all[w], month[w], year[w])
             d = resample(all_months, [row[k][:2] for k in row])
             OUT["strict"][name][str(top)] = {k: dict(gross=float(v[0].mean()), lo=float(np.percentile(z, 2.5)), hi=float(np.percentile(z, 97.5)), since_2022=float(v[0][v[2] >= 2022].mean()) if (v[2] >= 2022).any() else None,
