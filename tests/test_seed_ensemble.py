@@ -551,6 +551,35 @@ def test_members_of_another_fold_configuration_seed_or_dataset_are_refused_by_na
     assert not (tmp_path / "out").exists()
 
 
+@pytest.mark.parametrize("defect, what", [
+    ("pred_scale", r"its target pred_scale \(.*\): not trained on the same training block"),
+    ("calibration", "calibration: one was scored with a fitted calibration pipeline, the other without"),
+])
+@pytest.mark.parametrize("block", ["oos", "cal"])
+def test_a_member_whose_stored_block_is_not_the_references_is_refused_by_name(seeds, tmp_path, defect, what, block):
+    """NT-478 (6), QA's mutant ``reference_block_not_compared``: a member that passes every check of its own (its
+    identity and dataset, its block tied to the one rebuilt from the data, finite heads) must still hold the
+    reference's block. A target scale off by one part in a million, or a block scored without the calibration
+    pipeline the reference had, is refused naming both members, before anything is written."""
+    sc, store, _ = seeds
+    ref = cell_dir(store, sc.name, "default__f-1__s0")
+    bad = _copy(cell_dir(store, sc.name, "default__f-1__s2"), tmp_path)
+
+    def tamper(a):
+        if defect == "pred_scale":
+            a["pred_scale"] = np.asarray(float(a["pred_scale"]) * (1.0 + 1e-6))
+        else:
+            for k in [k for k in a if k.startswith("direction_prob_calibrated__")]:
+                del a[k]
+
+    _rewrite_npz(bad / f"predictions_{block}.npz", tamper)
+    ref_id, bad_id = (json.loads((d / "meta.json").read_text(encoding="utf-8"))["run_id"] for d in (ref, bad))
+    with pytest.raises(EnsembleError, match=rf"^member {re.escape(bad_id)}: its stored {block} block differs from "
+                                            rf"member {re.escape(ref_id)}'s in {what}"):
+        score_members([bad, ref], out_store=tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+
 def test_the_scenario_path_records_a_refused_ensemble_and_lists_a_missing_member(seeds, tmp_path):
     sc, store, report = seeds
     copy_root = tmp_path / "runs"

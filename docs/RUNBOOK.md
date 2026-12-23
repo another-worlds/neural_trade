@@ -355,7 +355,9 @@ to [T_min, T_max].
 `scripts/check_run_evidence.py` finds the run ids cited in `docs/**/*.md`, `README.md`,
 `runs/**/REPORT.md`, `report.md`, `summary.md` and the saved notebooks, and exits 1 when a cited run
 has no directory, git does not track its `config.yaml` or its `meta.json`, or a light file in it is
-untracked. A fast-suite test runs it, so CI enforces it. Stage a new run's light files by explicit
+untracked. A cited seed-ensemble id (`ens-...`, NT-478) is checked the same way, with `ensemble.json` and
+`result.json` in place of `config.yaml` and `meta.json`; its retry directories (`<id>-r2`, ...) count as
+its runs. A fast-suite test runs it, so CI enforces it. Stage a new run's light files by explicit
 path, in the commit that first cites the run (for notebook 01, with the executed notebooks):
 
 ```bash
@@ -682,6 +684,15 @@ on its calibration block. Nothing trains, and it runs on the CPU.
 
   `scenario run` and `scenario ensemble` record the refusal as a failed ensemble; `--retry-failed` tries again into
   `-r2`. A group with a missing cell is listed as pending.
+- **An out-store that cannot be written** (NT-478) stops the scoring at the first record: one error line, no
+  traceback, and the printed report carries `error` and the `unscored` ensembles; both commands then exit 1.
+  `scenario run` still prints its report of the trained cells.
+- **Members from different commits** (NT-478): each member's commit is in `ensemble.json`; the row's
+  `member_commits` and `mixed_commits` say so, and scoring logs a warning. A dirty tree counts as its own commit.
+- **Serving refuses** (NT-478), naming it, a record whose members have calibration pipelines but whose own
+  `calibration/` is gone, and a member bundle whose `meta.json` says it has a pipeline that is gone: either would
+  serve without its temperature, shrinkage or conformal intervals. `run.calibrate` is the loss-weight pass before
+  training; every engine cell fits its calibration pipeline whatever its value.
 - **Cost.** Scoring costs about one cell's scoring on the CPU, plus reading k members' blocks. Measured on a loaded
   machine with k = 3 (`runs/impl_logs/nt-315/`): about 52 s per ensemble on the Binance timed layout, 38-43 s of it
   scoring. The long file's folds took about 140 s, most of it rebuilding the 4.6-million-bar file. Serving costs k

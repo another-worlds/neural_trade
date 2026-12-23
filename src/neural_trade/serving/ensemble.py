@@ -31,10 +31,11 @@ k forward passes and k models in memory for every prediction.
   passes VAR_CAP only if the served deltas spread by more than sqrt(VAR_CAP) target sds.
 * **What is scored and served** is not the mixture itself but a Gaussian with the mixture's variance, centred on the
   ensemble's own served delta: beta_ens times the mean of the raw deltas, beta_ens fitted on the ensemble's
-  calibration block (Price, above). The mixture is centred on the mean of the members' served deltas,
-  ``mean_i beta_i raw_i``, so the Gaussian takes the mixture's variance around another centre; the two centres differ
-  where the members' betas differ from beta_ens. The report's CRPS, NLL and PIT read that Gaussian, as they read a
-  single cell's, and the conformal interval is centred on the same served delta.
+  calibration block (Price, above; the raw mean itself when no shrinkage is fitted). The mixture is centred on
+  the mean of the members' served deltas, ``mean_i beta_i raw_i``, so the Gaussian takes the mixture's variance
+  around another centre; the two centres differ where the members' betas differ from beta_ens. The report's CRPS,
+  NLL and PIT read that Gaussian, as they read a single cell's, and the conformal interval is centred on the same
+  served delta.
 * **Exactness.** Every mean is taken over the members' values sorted per anchor, ``s_0 + sum_i (s_i - s_0) / k``, so
   the result does not depend on the members' order, and k identical members give that member bit for bit.
 """
