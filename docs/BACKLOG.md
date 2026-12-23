@@ -545,6 +545,7 @@ changes).
 | [NT-458](#nt-458) | P3 | feature | implementer-maths | todo | The rank among random trades: a score that tests honestly, and the line of the board's guard-rail |
 | [NT-514](#nt-514) | P2 | research | experimenter-maths | todo | Seed ensembles on fresh folds: the pre-registered part of NT-315 |
 | [NT-515](#nt-515) | P2 | research | experimenter-maths | todo | The unsigned head against the HAR logistic: the study that decides whether it stays |
+| [NT-516](#nt-516) | P2 | bug | implementer | todo | The random-entry rank of a one-sided strategy counts the market's rise as skill |
 
 ## Items
 
@@ -9879,7 +9880,13 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead**
 
-- **status:** in-progress (2026-12-23 09:06, the lead, D-088: implementer-maths, branch nt-444 on top of nt-091
+- **status:** in-progress (2026-12-23 12:05, the lead: branch nt-444 at a161e0a9 meets criteria 1, 2 and 4, and 5 with
+  a correction: of the 960 rows of the l1 screens 537 pass, 22 fail and 401 cannot be decided. Criterion 3 is open: 3
+  of the 16 trials ran, and the learning rate x100 passes the clip rule at 11/30 although all 11 of its finite updates
+  were clipped. Ruling: the denominator is the judged updates with a finite gradient, which replaces the amendment's
+  sentence on the denominator, because a non-finite update has no norm to compare and another rule fails it already.
+  The same agent makes the change and runs the other 13 trials, then qa-deep).
+  Earlier: in-progress (2026-12-23 09:06, the lead, D-088: implementer-maths, branch nt-444 on top of nt-091
   b25c1e40; QA: qa-deep). Was: todo (filed 2026-12-23 by the lead, from NT-434's study; its QA is running and may change the criteria)
 - **priority / type / role:** P2 / bug / implementer-maths (a stability rule, D-077); QA: `qa-deep`
 - **area:** `src/neural_trade/experiments/screen.py` (`max_clipped_share`, `effective_clip_skip_epochs`, the row's
@@ -11532,3 +11539,28 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   and how the arms are kept comparable. (3) A stage 3 under D-046, D-070, D-082 and D-090 only for an event that
   passes. (4) If nothing passes, the item closes with that result and the head stays off.
 - **source:** NT-320, criterion (3); `qa-deep` on NT-320 (the condition for the SPEC)
+
+### NT-516
+
+**The random-entry rank of a one-sided strategy counts the market's rise as skill**
+
+- **status:** todo (2026-12-23, filed by the lead from the QA of the executed notebooks).
+- **priority / type / role:** P2 / bug / implementer (a statistic an owner reads; QA: `qa`)
+- **area:** src/neural_trade/strategy/strategies.py (`RandomSignal`), src/neural_trade/strategy/backtest.py
+  (`random_same_frequency`), src/neural_trade/desk/strategies/random_entries.py, notebooks 02 and 05, tests
+- **depends on:** none; NT-458 (the rank's test size) touches the same function: one batch
+- **why:** the null draws LONG or SHORT with equal chances, whatever sides the strategy trades. On a block that rises,
+  a strategy that only buys is ranked against entries half of which sell. Notebook 02 (reference run of 2026-12-23,
+  block +4.4%): `vol_regime_long` made +1.79% and "beats 68% of random"; against 2,000 random sets of long entries
+  with the same holding times it beats 8%. For the two strategies that trade both sides the two nulls agree (71
+  against 77, 42 against 40). VISION names "beating random entries at the same frequency" as a guard-rail of the
+  leaderboard, so the rank can let a rising market pass for skill.
+- **acceptance:**
+  1. The null draws its sides with the strategy's own share of long entries. The default changes the printed ranks, so
+     the leaderboard's stored rows keep the null they were scored with and say which one it was.
+  2. Tests: a long-only strategy with random entry times ranks near 50% on a rising and on a falling block (enough
+     seeds for a band of 10 points); a strategy that trades both sides equally keeps today's rank within the noise.
+  3. The figures and the table name the null ("random entries, same long share"), and notebooks 02 and 05 are executed
+     again.
+  4. The leaderboard verdicts that used the old rank are listed with the new one; none is rewritten.
+- **source:** QA of the executed notebooks, 2026-12-23 (`nt_scratch_1223/qanb/QA_REPORT.md`, finding 1)
