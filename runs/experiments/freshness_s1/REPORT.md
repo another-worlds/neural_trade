@@ -4,9 +4,9 @@
 over 261 blocks from 2018-03 to 2025-07, in 77% of the blocks and in each of the eight years. **F1 passes.** For the size of the move the refit
 helps in every year too, but by too little: CRPSS +0.0020 [+0.0012, +0.0029] against the required +0.003. **F2 fails.**
 
-This is a lead for the project's network, not a result for it: the models here are a logistic and a linear regression. On the Binance year the gain
-is not visible: +0.0020 [-0.0034, +0.0074] on the 14 seen blocks and +0.0009 [-0.0066, +0.0085] on the 9 of `unseen_days_s2`. Both intervals
-contain +0.0055.
+This is a lead, not a result for the project's network: the models here are a logistic and a linear regression. On the Binance year the gain
+is not visible: +0.0020 [-0.0034, +0.0074] on the 14 seen blocks, 5 of them up, and +0.0009 [-0.0066, +0.0085] on the 9 of `unseen_days_s2`, 4 up. Both
+intervals contain +0.0055. Four sentences were corrected after an independent check (07:30), which reproduced every number.
 
 | test | difference | result | blocks up | years up | passes |
 |---|---|---|---|---|---|
@@ -27,7 +27,8 @@ Thirty training days that end g days before the scored block (`layout`: 41.8 day
 | CRPSS at 15 minutes | 0.0468 | 0.0464 | 0.0461 | 0.0459 | 0.0464 | 0.0460 | 0.0463 |
 
 - **Direction ages.** It loses about 0.001 in ten days and 0.009 in half a year, then nothing more. Both input sets show the same curve.
-- **Size does not age.** What sets the scale of the moves today is in the inputs, and the way they map to the next minutes is stable for a year.
+- **Size barely ages:** `fresh` - `layout` is +0.0009 [+0.0002, +0.0019]. What sets the scale of the moves today is in the inputs, and the way they map to the
+  next minutes is stable for a year.
 
 ## Age and length
 
@@ -39,7 +40,9 @@ Thirty training days that end g days before the scored block (`layout`: 41.8 day
 | last 90 days | 0.5628 | +0.0051 [+0.0037, +0.0066] | 0.0479 |
 | last 365 days | 0.5615 | +0.0038 [+0.0019, +0.0058] | **0.0485** |
 
-Two thirds of the gain come from freshness, one third from the extra days (`refit` - `fresh` +0.0018 [+0.0009, +0.0027]). For direction 70 to 90 days are
+On the long history about two thirds of the mean gain comes from freshness (by year, from none in 2023 to all of it in 2021) and one third from the extra
+days (`refit` - `fresh` +0.0018 [+0.0009, +0.0027]). On the Binance year age shows no cost: `fresh` - `layout` is -0.0041 [-0.0127, +0.0045], 4 of 14
+blocks up. For direction 70 to 90 days are
 enough and a year is slightly worse (-0.0017 [-0.0029, -0.0006]); in 2024 and 2025 alone the year was better. For size longer is better: a
 year adds +0.0007 [+0.0003, +0.0011] over `refit`.
 
@@ -63,8 +66,12 @@ The 8 trailing returns, today's direction skip, gain +0.0039 [+0.0029, +0.0050] 
 
 ## What follows for the project
 
-- The project's numbers understate what its models would do in use, where they would be refitted: by about 0.005 of AUC for the linear part.
-- **Cheap version, no code:** shorter validation and calibration blocks (the timed layout's own settings) lower the age from 42 days. NT-430 is about the same
-  blocks.
-- **Full version:** train, choose the epoch and calibrate as today, then train once more on all three blocks for the chosen number of steps. A stage 2 on the GPU
-  should test it on the seen blocks first, then on the G blocks.
+- **What is shown:** on Bitstamp 2018 to 2025 a refitted logistic gains +0.0055 of AUC. On the project's Binance blocks the gain is not visible. Whether the
+  project's numbers understate what its models would do in use is **not shown**.
+- **A hypothesis, untested:** shorter validation and calibration blocks lower the age from 42 days. Their cost is not measured: a noisier choice of the epoch,
+  the temperature and the intervals. They change defaults, so they need their own paired test (D-025). NT-430 is about the same blocks.
+- **A second hypothesis:** train, choose the epoch and calibrate as today, then train once more on all three blocks for the chosen number of steps. A stage 2 on
+  the GPU would test it on the seen blocks first. The G blocks are no longer unseen (`unseen_days_s2`), so a confirmation needs fresh ones (question B).
+
+**A note on the days.** The last 20 minutes of the blocks A-5 to A-2 have labels that reach up to 20 minutes into never-scored blocks, because the two grids
+tile without a gap. The project's own cells on set A (`funnel_night_v1`) do the same.
