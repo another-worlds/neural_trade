@@ -254,6 +254,9 @@ def test_a_cited_ensemble_record_needs_its_ensemble_and_result_files_in_git(cre,
     assert f"FAIL {ENS} (cited in docs/STATUS.md)\n  absent    {ENS_DIR}/ensemble.json\n" in out
     assert "config.yaml" not in out and "meta.json" not in out and f"{ENS_DIR}/result.json" not in out
     assert cre.CITATION.findall(f"tokens-{ENS[4:]} or ({ENS}) or {ENS}x") == [ENS]
+    grid = "hygiene__LEARNING_RATE-0.0005__LAMBDA_VOL-0.1__BATCH_SIZE-256-ab"       # a grid point: "__", 64 characters
+    assert len(grid) == 64
+    assert cre.CITATION.findall(f"see {ENS.replace('hygiene', grid)}.") == [ENS.replace("hygiene", grid)]
 
 
 def test_a_directory_outside_any_git_work_tree_exits_2(cre, git_env, capsys):

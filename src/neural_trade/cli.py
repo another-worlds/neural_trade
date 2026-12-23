@@ -225,7 +225,9 @@ def cmd_backtest(args) -> int:
     except (InvalidConfigurationError, RegistryError, ValueError, TypeError, OSError) as exc:
         # NT-500: an unknown strategy, a missing or unreadable params file and a bad backtest value (max_hold 2.5)
         # end here too, in one line, not in a traceback
-        logger.error("backtest refused, nothing was run: %s", str(exc).strip("'\"") or type(exc).__name__)
+        # str() of a KeyError is its message in quotes: take the message itself
+        msg = str(exc.args[0]) if isinstance(exc, KeyError) and exc.args else str(exc)
+        logger.error("backtest refused, nothing was run: %s", msg or type(exc).__name__)
         return 2
 
     from neural_trade.serving.predictor import Predictor

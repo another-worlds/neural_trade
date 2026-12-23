@@ -186,7 +186,7 @@ def backtest_view(sig, bars, extra, bt, strat) -> dict:
 
 
 def whatif(sig, bars, bar_minutes) -> dict:
-    qs = [0.5, 0.6, 0.7, 0.8, 0.85, 0.9, 0.93, 0.95, 0.97, 0.99]
+    qs = [0.55, 0.6, 0.7, 0.8, 0.85, 0.9, 0.93, 0.95, 0.97, 0.99]     # 0.5 is refused since NT-151 (it sets no line)
     cs = [0, 0.5, 1, 2, 4, 6, 10, 16, 26]
     grid = {}
     for q in qs:

@@ -51,9 +51,9 @@ from typing import Iterable, Iterator, Optional
 REPO = Path(__file__).resolve().parent.parent
 # The sha has 7 digits unless git needs more to be unambiguous (visualization/comparison.py reads 7-40).
 RUN_ID = r"\d{8}T\d{6}Z-[0-9a-f]{7,40}(?:-dirty)?-[0-9a-f]{8}"
-# NT-478: a seed ensemble's id (experiments/ensemble.py ensemble_id; the configuration as experiments/scenario.py
-# NAME_RE allows it, never with "__") and its record directory, a retry ending in -r<n>
-ENSEMBLE_ID = r"ens-[A-Za-z0-9][A-Za-z0-9._-]{0,47}?__f-?\d+__k\d+-[0-9a-f]{8}-[0-9a-f]{6}"
+# NT-478: a seed ensemble's id (experiments/ensemble.py ensemble_id) and its record directory, a retry ending in
+# -r<n>. The configuration is a variant's name or a grid point's: up to 64 characters, with "__" between its parts
+ENSEMBLE_ID = r"ens-[A-Za-z0-9][A-Za-z0-9._-]{0,63}?__f-?\d+__k\d+-[0-9a-f]{8}-[0-9a-f]{6}"
 CITATION = re.compile(rf"(?<![0-9A-Za-z])({RUN_ID}|{ENSEMBLE_ID})(?![0-9A-Za-z])")
 RUN_DIR = re.compile(rf"({RUN_ID})(?:-.*)?")            # fullmatch against a directory name
 ENSEMBLE_DIR = re.compile(rf"({ENSEMBLE_ID})(?:-r\d+)?")
