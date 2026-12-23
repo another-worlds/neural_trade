@@ -1,0 +1,38 @@
+the odd part is that of length_s1: largest difference of a block's AUC 0.0e+00
+penalties of the even part chosen on 71 blocks of 2019 and 2020 (later move): all: 10, state: 1, pairs: 10, states: 1
+
+V1 both parts - odd part, since 2021: today +0.0001 [-0.0006, +0.0004] up 83 of 160; later +0.0001 [-0.0006, +0.0004] up 81 of 160 -> does not hold
+V2 both parts - odd part, 23 Binance: today +0.0001 [-0.0013, +0.0014] up 11 of 23; later +0.0000 [-0.0013, +0.0013] up 10 of 23 -> does not hold
+
+beside, 95%: today | later
+  since 2021  odd part and all    - odd part | +0.0001 [-0.0005, +0.0003] up 83 of 160 | +0.0001 [-0.0005, +0.0003] up 81 of 160
+  since 2021  all alone: AUC 0.5081 | 0.5075
+  since 2021  odd part and state  - odd part | -0.0002 [-0.0008, +0.0001] up 78 of 160 | -0.0002 [-0.0007, +0.0001] up 79 of 160
+  since 2021  state alone: AUC 0.5045 | 0.5043
+  since 2021  odd part and pairs  - odd part | +0.0000 [-0.0005, +0.0003] up 78 of 160 | +0.0000 [-0.0005, +0.0002] up 75 of 160
+  since 2021  pairs alone: AUC 0.5065 | 0.5062
+  since 2021  odd part and states - odd part | -0.0001 [-0.0007, +0.0004] up 74 of 160 | -0.0001 [-0.0008, +0.0004] up 79 of 160
+  since 2021  states alone: AUC 0.5062 | 0.5058
+  since 2021  levels: odd 0.5522, both 0.5523, RSI 30 0.5449
+  23 Binance  odd part and all    - odd part | +0.0001 [-0.0010, +0.0011] up 11 of 23 | +0.0000 [-0.0010, +0.0011] up 10 of 23
+  23 Binance  all alone: AUC 0.5039 | 0.5033
+  23 Binance  odd part and state  - odd part | -0.0003 [-0.0012, +0.0007] up 9 of 23 | -0.0002 [-0.0012, +0.0008] up 10 of 23
+  23 Binance  state alone: AUC 0.5007 | 0.5009
+  23 Binance  odd part and pairs  - odd part | +0.0001 [-0.0007, +0.0008] up 13 of 23 | +0.0001 [-0.0006, +0.0008] up 13 of 23
+  23 Binance  pairs alone: AUC 0.5032 | 0.5026
+  23 Binance  odd part and states - odd part | -0.0003 [-0.0018, +0.0012] up 10 of 23 | -0.0004 [-0.0019, +0.0011] up 10 of 23
+  23 Binance  states alone: AUC 0.5022 | 0.5021
+  23 Binance  levels: odd 0.5484, both 0.5485, RSI 30 0.5403
+
+every penalty, both parts - odd part, later move: 2019-20 (choice) / since 2021 / Binance
+  all     0.1: -0.0035/-0.0028/-0.0073 ; 1: +0.0001/-0.0006/-0.0023 ; 10: +0.0007/+0.0001/+0.0000 ; 100: +0.0002/+0.0001/+0.0001 ; 1000: +0.0000/+0.0000/+0.0000 ; 10000: +0.0000/+0.0000/+0.0000
+  state   0.1: +0.0003/-0.0007/-0.0006 ; 1: +0.0007/-0.0002/-0.0002 ; 10: +0.0004/+0.0000/+0.0000 ; 100: +0.0001/+0.0000/+0.0000 ; 1000: +0.0000/+0.0000/+0.0000 ; 10000: +0.0000/-0.0000/-0.0000
+  pairs   0.1: -0.0033/-0.0020/-0.0048 ; 1: -0.0008/-0.0005/-0.0013 ; 10: +0.0001/+0.0000/+0.0001 ; 100: +0.0001/+0.0001/+0.0001 ; 1000: +0.0000/+0.0000/+0.0000 ; 10000: +0.0000/+0.0000/+0.0000
+  states  0.1: -0.0010/-0.0010/-0.0023 ; 1: +0.0007/-0.0001/-0.0004 ; 10: +0.0004/+0.0001/+0.0001 ; 100: +0.0001/+0.0000/+0.0000 ; 1000: +0.0000/+0.0000/+0.0000 ; 10000: +0.0000/-0.0000/+0.0000
+
+planted markets, trained on the network's thirty days (AUC; R = share of the edge of the planted score)
+  X20 4 folds: planted score 0.5833 | both parts 0.5777 | odd 0.5090 | even 0.5780 | default network 0.5352 | R both 0.93, odd 0.11, even 0.94, net 0.42
+  X35 2 folds: planted score 0.6503 | both parts 0.6471 | odd 0.5569 | even 0.6444 | default network 0.5905 | R both 0.98, odd 0.38, even 0.96, net 0.60
+  R10 3 folds: planted score 0.5398 | both parts 0.5058 | odd 0.5305 | even 0.4852 | default network 0.5311 | R both 0.15, odd 0.77, even -0.37, net 0.78
+  N0  2 folds: planted score 0.5025 | both parts 0.4887 | odd 0.4948 | even 0.4945 | default network 0.4953
+V3 -> does not hold

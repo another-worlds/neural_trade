@@ -28,6 +28,12 @@ def blocks(r):
             return n
 
 
+def chance(r, n):
+    """How often ``n`` new blocks would show the effect of ``r`` above zero."""
+    sd = (r["hi"] - r["lo"]) / 2 / student.ppf(.975, r["n"] - 1) * r["n"] ** .5
+    return float(nct.sf(student.ppf(.975, n - 1), n - 1, abs(r["mean"]) / sd * n ** .5))
+
+
 def years(est, lo, hi):
     return YEARS * ((norm.ppf(.975) + norm.ppf(.8)) * (hi - lo) / 2 / norm.ppf(.975) / est) ** 2
 
@@ -50,4 +56,6 @@ if __name__ == "__main__":
     out["five slow rules - buy and hold"] = dict(years=years(*five))
     for k, v in out.items():
         print(f"{k:52s} {v['years']:6.2f} years" + (f" = {v['blocks']} blocks of {BLOCK_DAYS:.1f} days" if "blocks" in v else "") + "".join(f"; {q} {x:.1f}" for q, x in v.items() if q.startswith("years_")))
-    json.dump(dict(block_days=BLOCK_DAYS, years_observed=YEARS, need=out), open(HERE / "power.json", "w", encoding="utf-8"), indent=1)
+    few = {n: chance(form, n) for n in range(5, 18)}                     # the direction formula: what waiting for more days buys
+    print("the direction formula, chance to show it on n new blocks: " + ", ".join(f"{n}: {q:.2f}" for n, q in few.items()))
+    json.dump(dict(block_days=BLOCK_DAYS, years_observed=YEARS, need=out, formula_chance=few), open(HERE / "power.json", "w", encoding="utf-8"), indent=1)
