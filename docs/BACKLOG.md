@@ -486,6 +486,8 @@ changes).
 | [NT-463](#nt-463) | P3 | bug | implementer | todo | Monitor thresholds: wrong words in the calibration's header, `%g` values that YAML reads as text, and three small readers |
 | [NT-464](#nt-464) | P3 | feature | implementer | todo | The training dashboard, the screen and the preflight thresholds do not know the unsigned head |
 | [NT-465](#nt-465) | P3 | bug | implementer | todo | Seed ensembles: two processes can score one ensemble, and a superseded member keeps an old record beside the new one |
+| [NT-466](#nt-466) | P3 | polish | implementer | todo | Masked steps do not show in the panel, the dashboard and the history table; three small leftovers of NT-387 |
+| [NT-467](#nt-467) | P3 | bug | implementer | todo | Three readers of cells that still ignore a re-run: a doubled seed in the panel's mean, the long-run notebook, the monitor's calibration |
 
 ## Items
 
@@ -7566,7 +7568,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step**
 
-- **status:** in-progress (implemented on nt-387, cf24a7fd, CI green on the same code 9a5978b4 (run 51173722298),
+- **status:** in-progress (2026-12-23 07:03: QA PASS on both criteria (qa-deep, 350,193 tokens, 110 min) on cf24a7fd:
+  14 hand-computed scenarios, a graph-mode fit with a weight schedule, _as_guarded against the objective's own
+  counters in every case, the golden log read. Its 9 mutants and the calibration repro (NT-449) wait for the memory
+  gate. To merge with the night's batch).
+  Earlier: in-progress (implemented on nt-387, cf24a7fd, CI green on the same code 9a5978b4 (run 51173722298),
   golden bit-identical; QA (qa-deep) runs since 2026-12-23 05:12. implementer-maths: 342,004 tokens, 227 min). Was: in-progress (2026-12-23 01:24): `implementer-maths` (Opus 5.5 max) on `nt-387` from 88bf4ddc, worktree `D:/Разобрать/nt/nt_387`. Was: todo (filed 2026-12-04 by the lead, from the NT-385 implementer)
 - **priority / type / role:** P2 / bug / implementer-maths (the training step's diagnostics, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/custom_model.py` (`_update_diagnostics`), tests
@@ -9703,3 +9709,47 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 - **acceptance:** one claim per ensemble; a superseded member given by name is refused with the record's reason;
   `ensemble_rows` drops or marks an ensemble with a superseded member; tests.
 - **source:** NT-315's implementer report (2026-12-23), finding 2 and "For NT-441".
+
+### NT-466
+
+**Masked steps do not show in the panel, the dashboard and the history table; three small leftovers of NT-387**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-387's implementer, finding 6, and its QA)
+- **priority / type / role:** P3 / polish / implementer; QA by `qa` (figures)
+- **area:** `src/neural_trade/notebook/live_training.py` (about line 234), `src/neural_trade/notebook/session.py`
+  (`history_frame`, about line 408), `src/neural_trade/visualization/training_dashboard.py` (about lines 449 and
+  1823), `src/neural_trade/models/custom_model.py` (`_as_guarded`'s docstring), RUNBOOK,
+  `tests/test_masked_diagnostics_nt387.py`
+- **depends on:** NT-387
+- **why:** since NT-387 a masked batch counts as 0 in the epoch mean of its term, as `val_loss` always did. The curves
+  of `crps_h*` and `soft_ece_*` then show a dip where they used to show a gap, and none of the three views names the
+  masked steps. Every automatic reader uses the counters; a person reading a curve does not see them.
+- **acceptance:**
+  1. An epoch with a masked step is marked on the term's curve in the live panel and in the dashboard, with the count,
+     and `history_frame` has the `masked_*` columns that are not all 0 (tests on the figure and the frame).
+  2. The docstring and RUNBOOK say when `lambda * <term>_loss` equals `contrib_<term>`: at `TRAIN_METRICS_EVERY` 1,
+     and not on a step where only the total's guard fired.
+  3. A test with weight 10 and a sum of 1e37 kills the mutant that squares the weight.
+  4. A finite term above the float32 maximum divided by the batch size makes `Mean` log inf although no guard fired:
+     documented, or the mean is taken without that product.
+- **source:** NT-387's implementer and QA reports (2026-12-23).
+
+### NT-467
+
+**Three readers of cells that still ignore a re-run: a doubled seed in the panel's mean, the long-run notebook, the monitor's calibration**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the QA of NT-441)
+- **priority / type / role:** P3 / bug / implementer; QA by `qa` (a mean changes)
+- **area:** `src/neural_trade/notebook/panel_compare.py` (`aggregate_configuration`),
+  `src/neural_trade/notebook/longrun.py` (`results`, about line 832), `scripts/calibrate_monitor.py` (about line 379),
+  tests
+- **depends on:** NT-441
+- **why:** NT-441 gave the comparator, the board, the rescore and the panel one rule for a re-run cell. Three places
+  are left. The panel's mean takes a doubled (fold, seed) as two seeds, where the comparator refuses the pair. The
+  long-run notebook shows the newest scored cell of a scenario whatever a record says. The monitor's calibration reads
+  every `metrics.jsonl` below a folder, so a cell and its re-run both enter a threshold.
+- **acceptance:**
+  1. A doubled (fold, seed) without a record is refused in the panel with the comparator's words (test).
+  2. `results()` applies the record, or names the cell it shows and that a record exists (test).
+  3. The calibration leaves a superseded cell out and lists it in the file's header (test).
+- **source:** QA of NT-441 (2026-12-23), findings 4 and 7.
