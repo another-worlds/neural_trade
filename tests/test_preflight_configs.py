@@ -24,6 +24,9 @@ from neural_trade.training import preflight as pf
 
 CONFIGS = Path(__file__).resolve().parent.parent / "configs"
 
+# NT-131: building SHIPPED below computes knob keys, which import TensorFlow, so even collecting this module needs it
+pytestmark = pytest.mark.tf
+
 
 def _keys(cfg):
     return pf.census_key(cfg), pf.maths_key(cfg)

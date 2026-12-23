@@ -1,0 +1,39 @@
+14193f3cd27ac4fb3dd2a1cd48f13ba3ac8a8c96
+============================= test session starts =============================
+platform win32 -- Python 3.10.21, pytest-9.0.3, pluggy-1.6.0 -- C:\Users\Step\miniforge3\envs\nt\python.exe
+rootdir: D:\Разобрать\nt\nt_055
+configfile: pyproject.toml
+plugins: anyio-4.13.0, cov-7.1.0, timeout-2.3.1, xdist-3.8.0
+created: 2/2 workers
+2 workers [4 items]
+
+scheduling tests via LoadScheduling
+
+tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[conformal_rank_minus_one] 
+tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[exit_fill_one_bar_late] 
+[gw1] [ 25%] PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[exit_fill_one_bar_late] 
+tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[sharpe_x1.001] 
+[gw0] [ 50%] PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[conformal_rank_minus_one] 
+tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[delta_scale_x1.01] 
+[gw1] [ 75%] PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[sharpe_x1.001] 
+[gw0] [100%] PASSED tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[delta_scale_x1.01] 
+
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================== slowest durations ==============================
+8.60s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[conformal_rank_minus_one]
+8.54s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[exit_fill_one_bar_late]
+7.49s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[delta_scale_x1.01]
+7.48s call     tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[sharpe_x1.001]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[conformal_rank_minus_one]
+0.01s setup    tests/test_golden_scoring.py::test_verify_fails_on_a_mutant[exit_fill_one_bar_late]
+
+(6 durations < 0.005s hidden.  Use -vv to show these durations.)
+======================= 4 passed, 3 warnings in 32.18s ========================

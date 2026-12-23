@@ -62,7 +62,7 @@ def write_real_telemetry(run_dir, *, epochs=((1.0, 0.9),), nonfinite=0, served=0
     """metrics.jsonl and status.json written by the trainer's OWN writers, as a real cell writes them: the
     JsonlEpochLogger callback (``loss`` / ``val_loss`` / ``nonfinite_grad_steps`` from the Keras logs; NaN and inf
     stored as null) and the served-epoch record (``_finite_or_none``: a non-finite served loss stored as null)."""
-    from neural_trade.telemetry.epoch_logger import JsonlEpochLogger
+    from neural_trade.telemetry.epoch_callback import JsonlEpochLogger
     from neural_trade.training.trainer import _finite_or_none, _record_served_epoch_in_status
 
     run_dir = Path(run_dir)

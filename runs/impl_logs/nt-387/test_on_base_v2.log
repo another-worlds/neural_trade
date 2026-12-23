@@ -1,0 +1,46 @@
+base tree: git archive 88bf4ddc src tests pyproject.toml configs (88bf4ddc73a75edf69618a1a650b64825fed9af3), plus the final tests/test_masked_diagnostics_nt387.py of nt-387, run from D:/Разобрать/nt/nt_scratch_1223/nt-387/base
+Wed Dec 23 01:50:35     2026
+
+bringing up nodes...
+bringing up nodes...
+FFFF.FF.FF                                                               [100%]
+================================== FAILURES ===================================
+E   AssertionError: non-finite epoch means: {'soft_ece_loss': nan, 'soft_ece_h0': nan, 'soft_ece_h1': nan, 'soft_ece_h2': nan}
+    assert not {'soft_ece_h0': nan, 'soft_ece_h1': nan, 'soft_ece_h2': nan, 'soft_ece_loss': nan}
+D:\Разобрать\nt\nt_scratch_1223\nt-387\base\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'soft_ece_loss': nan, 'soft_ece_h0': nan, 'soft_ece_h1': nan, 'soft_ece_h2': nan}
+E   AssertionError: non-finite epoch means: {'crps_loss': nan, 'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan}
+    assert not {'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan, 'crps_loss': nan}
+D:\Разобрать\nt\nt_scratch_1223\nt-387\base\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'crps_loss': nan, 'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan}
+E   AssertionError: non-finite epoch means: {'soft_ece_loss': nan, 'soft_ece_h0': nan, 'soft_ece_h1': nan, 'soft_ece_h2': nan}
+    assert not {'soft_ece_h0': nan, 'soft_ece_h1': nan, 'soft_ece_h2': nan, 'soft_ece_loss': nan}
+D:\Разобрать\nt\nt_scratch_1223\nt-387\base\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'soft_ece_loss': nan, 'soft_ece_h0': nan, 'soft_ece_h1': nan, 'soft_ece_h2': nan}
+E   AssertionError: non-finite epoch means: {'crps_loss': nan, 'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan}
+    assert not {'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan, 'crps_loss': nan}
+D:\Разобрать\nt\nt_scratch_1223\nt-387\base\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'crps_loss': nan, 'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan}
+E   AssertionError: non-finite epoch means: {'crps_loss': nan, 'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan}
+    assert not {'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan, 'crps_loss': nan}
+D:\Разобрать\nt\nt_scratch_1223\nt-387\base\tests\test_masked_steps_nt385.py:135: AssertionError: non-finite epoch means: {'crps_loss': nan, 'crps_h0': nan, 'crps_h1': nan, 'crps_h2': nan}
+E   AttributeError: 'CustomTrainModel' object has no attribute '_as_guarded'
+D:\Разобрать\nt\nt_scratch_1223\nt-387\base\tests\test_masked_diagnostics_nt387.py:197: AttributeError: 'CustomTrainModel' object has no attribute '_as_guarded'
+E   AttributeError: 'CustomTrainModel' object has no attribute '_as_guarded'
+D:\Разобрать\nt\nt_scratch_1223\nt-387\base\tests\test_masked_diagnostics_nt387.py:257: AttributeError: 'CustomTrainModel' object has no attribute '_as_guarded'
+E   AssertionError: ('', 'crps', [nan, nan, nan, nan])
+    assert False
+     +  where False = all(<generator object test_fit_logs_finite_means_and_counts_every_masked_step.<locals>.<genexpr> at 0x0000020D86921E00>)
+D:\Разобрать\nt\nt_scratch_1223\nt-387\base\tests\test_masked_diagnostics_nt387.py:287: AssertionError: ('', 'crps', [nan, nan, nan, nan])
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_masked_diagnostics_nt387.py::test_one_masked_step_logs_finite_means_with_the_term_at_zero_on_that_step[soft_ece_loss-val]
+FAILED tests/test_masked_diagnostics_nt387.py::test_one_masked_step_logs_finite_means_with_the_term_at_zero_on_that_step[crps_loss-val]
+FAILED tests/test_masked_diagnostics_nt387.py::test_one_masked_step_logs_finite_means_with_the_term_at_zero_on_that_step[soft_ece_loss-train]
+FAILED tests/test_masked_diagnostics_nt387.py::test_one_masked_step_logs_finite_means_with_the_term_at_zero_on_that_step[crps_loss-train]
+FAILED tests/test_masked_diagnostics_nt387.py::test_at_train_metrics_every_2_a_masked_step_counts_zero_where_it_is_logged[logged]
+FAILED tests/test_masked_diagnostics_nt387.py::test_as_guarded_zeroes_a_term_where_its_guard_fired_and_is_the_identity_elsewhere
+FAILED tests/test_masked_diagnostics_nt387.py::test_as_guarded_zeroes_exactly_on_the_steps_the_objective_guard_counts
+FAILED tests/test_masked_diagnostics_nt387.py::test_fit_logs_finite_means_and_counts_every_masked_step
+8 failed, 2 passed, 3 warnings in 45.09s

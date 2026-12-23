@@ -1,0 +1,477 @@
+fce015bbd4d3621dd9b0200fdb482f14aaa0ec60
+...................................FFF...............F.....F.......F.... [ 79%]
+...FFFFF...s..F....                                                      [100%]
+[no_tf_plugin] tensorflow loaded: False; peak working set 547 MB
+
+================================== FAILURES ===================================
+________ test_direction_skip_share_matches_a_direct_numpy_computation _________
+
+    def test_direction_skip_share_matches_a_direct_numpy_computation():
+        """D-045 A4, redefined by NT-110: cov(skip_logit, logit) / var(logit) (skip_share + tower_share
+        == 1), on the (already-scaled) validation block - the close-only case."""
+        import numpy as np
+>       import tensorflow as tf
+
+tests\test_eval_metrics.py:786: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <no_tf_plugin._Refuse object at 0x000002148F559D80>
+module = <module 'tensorflow' (<no_tf_plugin._Refuse object at 0x000002148F559D80>)>
+
+    def exec_module(self, module):
+>       raise ImportError(f"blocked in this numpy-only run: {module.__name__}")
+E       ImportError: blocked in this numpy-only run: tensorflow
+
+..\nt_scratch_1223\nt-127\no_tf_plugin.py:21: ImportError
+____ test_direction_skip_share_matches_a_direct_numpy_computation_on_ohlcv ____
+
+    def test_direction_skip_share_matches_a_direct_numpy_computation_on_ohlcv():
+        """QA repair round 2, fix A4: the OHLCV default (NT-047, [N, LOOKBACK, C], the volume channel
+        on its train-fit vol_scale) through the run's real WindowNormalizer.transform, not a hand
+        reconstruction - matches a direct numpy computation exactly like the close-only case."""
+        import numpy as np
+>       import tensorflow as tf
+
+tests\test_eval_metrics.py:828: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <no_tf_plugin._Refuse object at 0x000002148F692B60>
+module = <module 'tensorflow' (<no_tf_plugin._Refuse object at 0x000002148F692B60>)>
+
+    def exec_module(self, module):
+>       raise ImportError(f"blocked in this numpy-only run: {module.__name__}")
+E       ImportError: blocked in this numpy-only run: tensorflow
+
+..\nt_scratch_1223\nt-127\no_tf_plugin.py:21: ImportError
+___________ test_direction_skip_share_is_empty_when_the_flag_is_off ___________
+
+    def test_direction_skip_share_is_empty_when_the_flag_is_off():
+        from neural_trade.evaluation.report import direction_skip_share
+>       from neural_trade.registries.models import Models
+
+tests\test_eval_metrics.py:870: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\neural_trade\registries\models.py:11: in <module>
+    from neural_trade.models.registry import Models, ensure_predictive_outputs
+src\neural_trade\models\registry.py:26: in <module>
+    import tensorflow as tf
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <no_tf_plugin._Refuse object at 0x000002148F10BFA0>
+module = <module 'tensorflow' (<no_tf_plugin._Refuse object at 0x000002148F10BFA0>)>
+
+    def exec_module(self, module):
+>       raise ImportError(f"blocked in this numpy-only run: {module.__name__}")
+E       ImportError: blocked in this numpy-only run: tensorflow
+
+..\nt_scratch_1223\nt-127\no_tf_plugin.py:21: ImportError
+____ test_run_settings_table_puts_the_effective_values_next_to_the_config _____
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5495/test_run_settings_table_puts_t0')
+
+    def test_run_settings_table_puts_the_effective_values_next_to_the_config(tmp_path):
+        from neural_trade.core.config import Config
+    
+        cfg = Config(EPOCHS=4, LAMBDA_EXTENDED_TREND=0.1)  # the logged 0.1 below is this term's configured weight (default 0 since D-073)
+        cfg.to_yaml(tmp_path / "config.yaml")
+        rows = [{"epoch": e, "lr": 1e-3 if e < 2 else 5e-4, "lr_indicator": 5e-3, "lambda_dir": 0.659,
+                 "lambda_vol": 3.324, "lambda_extended_trend": 0.1} for e in range(3)]
+        (tmp_path / "metrics.jsonl").write_text("\n".join(json.dumps(r) for r in rows), encoding="utf-8")
+        (tmp_path / "artifacts" / "calibration").mkdir(parents=True)
+        (tmp_path / "artifacts" / "meta.json").write_text(json.dumps(
+            {"fold": {"train": 100, "val": 10, "cal": 10, "test": 30, "gap": 80}, "epochs_run": 3, "var_scale": 1.13}))
+        (tmp_path / "artifacts" / "calibration" / "pipeline_meta.json").write_text(json.dumps(
+            {"conformal_scale": "realized_vol", "shrink_delta": True, "delta_scale": {"h0": 0.21, "h1": 0.023,
+                                                                                      "h2": 0.25}}))
+        (tmp_path / "artifacts" / "calibration" / "temperature_params.json").write_text(json.dumps(
+            {"temperatures": {"h0": 1.5, "h1": 1.77, "h2": 1.34}}))
+        (tmp_path / "meta.json").write_text(json.dumps({"run_id": "r1", "seed": 7, "tags": ["t"]}))
+>       df = AT.run_settings_table(tmp_path)
+
+tests\test_viz_tables.py:405: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\neural_trade\visualization\analytics_tables.py:614: in run_settings_table
+    from neural_trade.telemetry.epoch_logger import read_metrics
+src\neural_trade\telemetry\epoch_logger.py:23: in <module>
+    import tensorflow as tf
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <no_tf_plugin._Refuse object at 0x00000214922000A0>
+module = <module 'tensorflow' (<no_tf_plugin._Refuse object at 0x00000214922000A0>)>
+
+    def exec_module(self, module):
+>       raise ImportError(f"blocked in this numpy-only run: {module.__name__}")
+E       ImportError: blocked in this numpy-only run: tensorflow
+
+..\nt_scratch_1223\nt-127\no_tf_plugin.py:21: ImportError
+_______________ test_styled_shows_the_caption_and_two_decimal_z _______________
+
+    def test_styled_shows_the_caption_and_two_decimal_z():
+        rep = _report()
+        df = AT.baseline_table(rep)
+        html = AT.styled(df).to_html()
+>       assert "<caption>" in html and "Bartlett" in html
+E       assert ('<caption>' in '<style type="text/css">\n#T_bc625 caption {\n  caption-side: bottom;\n  text-align: left;\n  font-size: 0.85em;\n  ma...td>\n      <td id="T_bc625_row25_col14" class="data row25 col14" >beats (boot)</td>\n    </tr>\n  </tbody>\n</table>\n' and 'Bartlett' in '<style type="text/css">\n#T_bc625 caption {\n  caption-side: bottom;\n  text-align: left;\n  font-size: 0.85em;\n  ma...td>\n      <td id="T_bc625_row25_col14" class="data row25 col14" >beats (boot)</td>\n    </tr>\n  </tbody>\n</table>\n')
+
+tests\test_viz_tables.py:509: AssertionError
+_ test_references_in_the_report_beat_a_regime_blind_network_and_are_paired_with_noise_tests _
+
+    def test_references_in_the_report_beat_a_regime_blind_network_and_are_paired_with_noise_tests():
+        arrays = _arrays()
+        steps = (10, 15, 20)
+        base = BaselineSet.fit(arrays["train"]["X"], arrays["train"]["y"], arrays["train"]["last_close"], 0.0,
+                               horizon_steps=steps).fit_references(arrays, steps)
+        test = attach_reference_context(_network_frame(arrays), arrays, "test")
+        report = evaluate(test, Config(DIR_DEADBAND_BPS=0.0), baselines=base)
+        for name in ("rv_gauss", "har", "contrarian", "const_var"):
+            assert name in report.baselines
+        for h in ("h0", "h1", "h2"):
+            v = report.baselines["rv_gauss"]["horizons"][h]["variance"]
+            # the planted regime makes the trailing-RV Gaussian clearly better than the constant variance
+            assert v["crpss"] > 0.05 and report.baselines["har"]["horizons"][h]["variance"]["crpss"] > 0.05
+            # network minus reference: the regime-blind network loses with a significant noise z
+            mg = report.baseline_margins["rv_gauss"]["variance/crps"][h]
+            assert mg["margin"] < 0 and mg["dm_z"] < -1.96
+            assert report.baseline_margins["har"]["variance/crps"][h]["dm_z"] < -1.96
+            assert "direction/auc" in report.baseline_margins["contrarian"]
+        # the fitted scale is near the planted truth (the regimes' sigma is the Gaussian's own)
+        assert 0.8 < base.rv_k["h1"] < 1.3
+        # pinned on this seeded series (computed once with this code, see the comments of the planted regime)
+        assert abs(base.rv_k["h1"] - 1.0854) < 5e-4 and abs(base.har_k["h1"] - 1.1626) < 5e-4
+        assert abs(report.baselines["rv_gauss"]["horizons"]["h1"]["variance"]["crpss"] - 0.0863) < 5e-4
+        assert abs(report.baselines["har"]["horizons"]["h1"]["variance"]["crpss"] - 0.0969) < 5e-4
+>       assert abs(report.baseline_margins["rv_gauss"]["variance/crps"]["h1"]["dm_z"] - (-5.95)) < 0.02
+E       assert 2.521575435036036 < 0.02
+E        +  where 2.521575435036036 = abs((-3.428424564963964 - -5.95))
+
+tests\test_nt309_honest_baselines.py:134: AssertionError
+________________ test_cli_train_report_carries_the_references _________________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x00000214923DA3E0>
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5495/test_cli_train_report_carries_0')
+capsys = <_pytest.capture.CaptureFixture object at 0x00000214923D8520>
+
+    def test_cli_train_report_carries_the_references(monkeypatch, tmp_path, capsys):
+        import json
+    
+        from neural_trade import cli
+        from neural_trade.data import processor
+        from neural_trade.serving import indicator_report
+>       from neural_trade.training import trainer
+
+tests\test_nt309_honest_baselines.py:278: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\neural_trade\training\trainer.py:26: in <module>
+    import tensorflow as tf
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <no_tf_plugin._Refuse object at 0x00000214922FEF80>
+module = <module 'tensorflow' (<no_tf_plugin._Refuse object at 0x00000214922FEF80>)>
+
+    def exec_module(self, module):
+>       raise ImportError(f"blocked in this numpy-only run: {module.__name__}")
+E       ImportError: blocked in this numpy-only run: tensorflow
+
+..\nt_scratch_1223\nt-127\no_tf_plugin.py:21: ImportError
+_ test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[config] _
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5495/test_the_board_ranks_at_the_sc0')
+bars_csv = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5495/engine_data0/bars.csv')
+where = 'config'
+
+    @pytest.mark.parametrize("where", ["config", "backtest"])
+    def test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable(tmp_path, bars_csv, where):
+        over = {"CSV_PATH": str(bars_csv), "MAX_SEQUENCE_COUNT": 1500, "EPOCHS": 1, "BATCH_SIZE": 32}
+        changes = {}
+        if where == "config":
+            over["FEE_BPS"] = 8.0
+            changes["overrides"] = over
+        else:
+            changes["backtest"] = {"random_seeds": 5, "fee_bps": 8.0}
+>       sc, store = _run(tmp_path, bars_csv, name=f"costs_{where}", **changes)
+
+tests\test_nt041_repair.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_nt041_repair.py:29: in _run
+    Runner(sc, store.root, trainer=FakeTrainer()).run()
+src\neural_trade\experiments\runner.py:231: in run
+    planned = self.plan()
+src\neural_trade\experiments\runner.py:165: in plan
+    self._check_components([cfg for _, cfg in pairs])
+src\neural_trade\experiments\runner.py:191: in _check_components
+    load_all(None, strict=False)
+src\neural_trade\registries\__init__.py:75: in load_all
+    regs = all_registries()
+src\neural_trade\registries\__init__.py:36: in all_registries
+    return {name: getattr(importlib.import_module(mod), name) for name, mod in REGISTRY_MODULES.items()}
+src\neural_trade\registries\__init__.py:36: in <dictcomp>
+    return {name: getattr(importlib.import_module(mod), name) for name, mod in REGISTRY_MODULES.items()}
+C:\Users\Step\miniforge3\envs\nt\lib\importlib\__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+<frozen importlib._bootstrap>:1050: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1027: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1006: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:688: in _load_unlocked
+    ???
+<frozen importlib._bootstrap_external>:883: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+src\neural_trade\registries\models.py:11: in <module>
+    from neural_trade.models.registry import Models, ensure_predictive_outputs
+src\neural_trade\models\registry.py:26: in <module>
+    import tensorflow as tf
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <no_tf_plugin._Refuse object at 0x00000214922B46D0>
+module = <module 'tensorflow' (<no_tf_plugin._Refuse object at 0x00000214922B46D0>)>
+
+    def exec_module(self, module):
+>       raise ImportError(f"blocked in this numpy-only run: {module.__name__}")
+E       ImportError: blocked in this numpy-only run: tensorflow
+
+..\nt_scratch_1223\nt-127\no_tf_plugin.py:21: ImportError
+_ test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[backtest] _
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5495/test_the_board_ranks_at_the_sc1')
+bars_csv = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5495/engine_data0/bars.csv')
+where = 'backtest'
+
+    @pytest.mark.parametrize("where", ["config", "backtest"])
+    def test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable(tmp_path, bars_csv, where):
+        over = {"CSV_PATH": str(bars_csv), "MAX_SEQUENCE_COUNT": 1500, "EPOCHS": 1, "BATCH_SIZE": 32}
+        changes = {}
+        if where == "config":
+            over["FEE_BPS"] = 8.0
+            changes["overrides"] = over
+        else:
+            changes["backtest"] = {"random_seeds": 5, "fee_bps": 8.0}
+>       sc, store = _run(tmp_path, bars_csv, name=f"costs_{where}", **changes)
+
+tests\test_nt041_repair.py:47: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_nt041_repair.py:29: in _run
+    Runner(sc, store.root, trainer=FakeTrainer()).run()
+src\neural_trade\experiments\runner.py:231: in run
+    planned = self.plan()
+src\neural_trade\experiments\runner.py:165: in plan
+    self._check_components([cfg for _, cfg in pairs])
+src\neural_trade\experiments\runner.py:191: in _check_components
+    load_all(None, strict=False)
+src\neural_trade\registries\__init__.py:75: in load_all
+    regs = all_registries()
+src\neural_trade\registries\__init__.py:36: in all_registries
+    return {name: getattr(importlib.import_module(mod), name) for name, mod in REGISTRY_MODULES.items()}
+src\neural_trade\registries\__init__.py:36: in <dictcomp>
+    return {name: getattr(importlib.import_module(mod), name) for name, mod in REGISTRY_MODULES.items()}
+C:\Users\Step\miniforge3\envs\nt\lib\importlib\__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+<frozen importlib._bootstrap>:1050: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1027: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1006: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:688: in _load_unlocked
+    ???
+<frozen importlib._bootstrap_external>:883: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+src\neural_trade\registries\models.py:11: in <module>
+    from neural_trade.models.registry import Models, ensure_predictive_outputs
+src\neural_trade\models\registry.py:26: in <module>
+    import tensorflow as tf
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <no_tf_plugin._Refuse object at 0x00000214921B3CD0>
+module = <module 'tensorflow' (<no_tf_plugin._Refuse object at 0x00000214921B3CD0>)>
+
+    def exec_module(self, module):
+>       raise ImportError(f"blocked in this numpy-only run: {module.__name__}")
+E       ImportError: blocked in this numpy-only run: tensorflow
+
+..\nt_scratch_1223\nt-127\no_tf_plugin.py:21: ImportError
+______________ test_a_cell_at_another_profile_is_not_comparable _______________
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5495/test_a_cell_at_another_profile0')
+bars_csv = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5495/engine_data0/bars.csv')
+
+    def test_a_cell_at_another_profile_is_not_comparable(tmp_path, bars_csv):
+        over = {"CSV_PATH": str(bars_csv), "MAX_SEQUENCE_COUNT": 1500, "EPOCHS": 1, "BATCH_SIZE": 32, "FEE_BPS": 8.0}
+>       sc, store = _run(tmp_path, bars_csv, name="mixed", overrides=over,
+                         variants={"default": {}, "cheap": {"FEE_BPS": 2.0}}, folds=[-1], seeds=[0])
+
+tests\test_nt041_repair.py:61: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_nt041_repair.py:29: in _run
+    Runner(sc, store.root, trainer=FakeTrainer()).run()
+src\neural_trade\experiments\runner.py:231: in run
+    planned = self.plan()
+src\neural_trade\experiments\runner.py:165: in plan
+    self._check_components([cfg for _, cfg in pairs])
+src\neural_trade\experiments\runner.py:191: in _check_components
+    load_all(None, strict=False)
+src\neural_trade\registries\__init__.py:75: in load_all
+    regs = all_registries()
+src\neural_trade\registries\__init__.py:36: in all_registries
+    return {name: getattr(importlib.import_module(mod), name) for name, mod in REGISTRY_MODULES.items()}
+src\neural_trade\registries\__init__.py:36: in <dictcomp>
+    return {name: getattr(importlib.import_module(mod), name) for name, mod in REGISTRY_MODULES.items()}
+C:\Users\Step\miniforge3\envs\nt\lib\importlib\__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+<frozen importlib._bootstrap>:1050: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1027: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1006: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:688: in _load_unlocked
+    ???
+<frozen importlib._bootstrap_external>:883: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+src\neural_trade\registries\models.py:11: in <module>
+    from neural_trade.models.registry import Models, ensure_predictive_outputs
+src\neural_trade\models\registry.py:26: in <module>
+    import tensorflow as tf
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <no_tf_plugin._Refuse object at 0x0000021492253EE0>
+module = <module 'tensorflow' (<no_tf_plugin._Refuse object at 0x0000021492253EE0>)>
+
+    def exec_module(self, module):
+>       raise ImportError(f"blocked in this numpy-only run: {module.__name__}")
+E       ImportError: blocked in this numpy-only run: tensorflow
+
+..\nt_scratch_1223\nt-127\no_tf_plugin.py:21: ImportError
+_________________ test_the_default_board_stays_at_zero_costs __________________
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5495/test_the_default_board_stays_a0')
+bars_csv = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5495/engine_data0/bars.csv')
+
+    def test_the_default_board_stays_at_zero_costs(tmp_path, bars_csv):
+>       sc, store = _run(tmp_path, bars_csv, name="zero")
+
+tests\test_nt041_repair.py:69: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_nt041_repair.py:29: in _run
+    Runner(sc, store.root, trainer=FakeTrainer()).run()
+src\neural_trade\experiments\runner.py:231: in run
+    planned = self.plan()
+src\neural_trade\experiments\runner.py:165: in plan
+    self._check_components([cfg for _, cfg in pairs])
+src\neural_trade\experiments\runner.py:191: in _check_components
+    load_all(None, strict=False)
+src\neural_trade\registries\__init__.py:75: in load_all
+    regs = all_registries()
+src\neural_trade\registries\__init__.py:36: in all_registries
+    return {name: getattr(importlib.import_module(mod), name) for name, mod in REGISTRY_MODULES.items()}
+src\neural_trade\registries\__init__.py:36: in <dictcomp>
+    return {name: getattr(importlib.import_module(mod), name) for name, mod in REGISTRY_MODULES.items()}
+C:\Users\Step\miniforge3\envs\nt\lib\importlib\__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+<frozen importlib._bootstrap>:1050: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1027: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1006: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:688: in _load_unlocked
+    ???
+<frozen importlib._bootstrap_external>:883: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+src\neural_trade\registries\models.py:11: in <module>
+    from neural_trade.models.registry import Models, ensure_predictive_outputs
+src\neural_trade\models\registry.py:26: in <module>
+    import tensorflow as tf
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <no_tf_plugin._Refuse object at 0x00000214922E9EA0>
+module = <module 'tensorflow' (<no_tf_plugin._Refuse object at 0x00000214922E9EA0>)>
+
+    def exec_module(self, module):
+>       raise ImportError(f"blocked in this numpy-only run: {module.__name__}")
+E       ImportError: blocked in this numpy-only run: tensorflow
+
+..\nt_scratch_1223\nt-127\no_tf_plugin.py:21: ImportError
+_ test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks _
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5495/test_cells_made_before_the_gap0')
+
+    def test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks(tmp_path):
+        # the hole sits in the newest fold's blocks only (fold -1); fold -2 reads no hole
+        path = _file(tmp_path / "holey.csv", days=100, holes=((97 * DAY, 90),))
+        changes = dict(overrides={"CSV_PATH": str(path), "MAX_SEQUENCE_COUNT": 60_000, "EPOCHS": 1, "BATCH_SIZE": 32,
+                                  "N_FOLDS": 4, "VAL_FRACTION": 0.05, "CAL_FRACTION": 0.05}, seeds=[0], folds=[-2, -1])
+        sc = Scenario.from_dict(spec(path, name="resume", **changes))
+        root = tmp_path / "runs"
+>       first = Runner(sc, root, trainer=FakeTrainer()).run()
+
+tests\test_nt041_repair.py:193: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\neural_trade\experiments\runner.py:231: in run
+    planned = self.plan()
+src\neural_trade\experiments\runner.py:165: in plan
+    self._check_components([cfg for _, cfg in pairs])
+src\neural_trade\experiments\runner.py:191: in _check_components
+    load_all(None, strict=False)
+src\neural_trade\registries\__init__.py:75: in load_all
+    regs = all_registries()
+src\neural_trade\registries\__init__.py:36: in all_registries
+    return {name: getattr(importlib.import_module(mod), name) for name, mod in REGISTRY_MODULES.items()}
+src\neural_trade\registries\__init__.py:36: in <dictcomp>
+    return {name: getattr(importlib.import_module(mod), name) for name, mod in REGISTRY_MODULES.items()}
+C:\Users\Step\miniforge3\envs\nt\lib\importlib\__init__.py:126: in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+<frozen importlib._bootstrap>:1050: in _gcd_import
+    ???
+<frozen importlib._bootstrap>:1027: in _find_and_load
+    ???
+<frozen importlib._bootstrap>:1006: in _find_and_load_unlocked
+    ???
+<frozen importlib._bootstrap>:688: in _load_unlocked
+    ???
+<frozen importlib._bootstrap_external>:883: in exec_module
+    ???
+<frozen importlib._bootstrap>:241: in _call_with_frames_removed
+    ???
+src\neural_trade\registries\models.py:11: in <module>
+    from neural_trade.models.registry import Models, ensure_predictive_outputs
+src\neural_trade\models\registry.py:26: in <module>
+    import tensorflow as tf
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <no_tf_plugin._Refuse object at 0x00000214923FEDA0>
+module = <module 'tensorflow' (<no_tf_plugin._Refuse object at 0x00000214923FEDA0>)>
+
+    def exec_module(self, module):
+>       raise ImportError(f"blocked in this numpy-only run: {module.__name__}")
+E       ImportError: blocked in this numpy-only run: tensorflow
+
+..\nt_scratch_1223\nt-127\no_tf_plugin.py:21: ImportError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+============================= slowest 8 durations =============================
+101.94s call     tests/test_eval_metrics.py::test_ranked_metrics_get_a_paired_bootstrap_noise_flag
+67.68s call     tests/test_eval_metrics.py::test_baseline_margins_carry_both_values_and_flag_wins_inside_the_noise
+58.17s call     tests/test_eval_metrics.py::test_markdown_shows_the_classification_rates_dollar_errors_and_baseline_values
+35.99s call     tests/test_eval_metrics.py::test_a_significant_loss_is_called_significantly_worse
+28.79s call     tests/test_eval_metrics.py::test_informative_model_beats_baselines_and_n_eff_is_reported
+22.64s call     tests/test_nt309_honest_baselines.py::test_flat_scores_carry_the_new_keys_and_the_gaps_are_model_minus_reference
+22.29s call     tests/test_nt309_honest_baselines.py::test_markdown_prints_the_unmasked_auc_and_the_references_crpss
+21.92s call     tests/test_nt309_honest_baselines.py::test_references_in_the_report_beat_a_regime_blind_network_and_are_paired_with_noise_tests
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_nt041_repair.py:133: no real index on this machine
+12 failed, 78 passed, 1 skipped, 1 warning in 518.64s (0:08:38)
