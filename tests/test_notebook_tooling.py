@@ -234,7 +234,7 @@ def _figure_cells(tmp_path, cells, name="figs") -> Path:
     book.cells = [nbformat.v4.new_markdown_cell("# figures")]
     for k, (src, n_figs, error) in enumerate(cells, start=1):
         cell = nbformat.v4.new_code_cell(src, execution_count=k)
-        cell.outputs = [_plotly_output() for _ in range(n_figs)]
+        cell.outputs = [nbformat.from_dict(_plotly_output()) for _ in range(n_figs)]
         if error:
             cell.outputs.append(nbformat.v4.new_output("error", ename="ValueError", evalue="boom", traceback=[]))
         book.cells.append(cell)
