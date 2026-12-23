@@ -1,0 +1,32 @@
+schema_version: 1
+name: other_years_s3
+description: Today's default network on days of 2021 to 2025 (SPEC.md). One cell.
+base_config: D:/Разобрать/nt/nt_hyp_night/configs/default.yaml
+overrides:
+  CSV_PATH: D:/Разобрать/nt/nt_hyp_data/wide/b214.csv
+  FOLD_LAYOUT: timed
+  TRAIN_MINUTES: 43200
+  VAL_MINUTES: 30000
+  CAL_MINUTES: 30000
+  TEST_MINUTES: 14851
+  FOLD_STARTS:
+  - '2024-01-04T04:37:00'
+  - '2024-01-05T04:37:00'
+  N_FOLDS: 2
+  SHUFFLE_BUFFER: 0
+  BATCH_SIZE: 1024
+  EPOCHS: 14
+  DETERMINISTIC_GRU: true
+variants:
+  b214: {}
+folds:
+- -2
+seeds:
+- 10
+strategy:
+  name: calibrated_quantile
+  params: {}
+backtest: {}
+run:
+  calibrate: true
+  save_artifacts: true

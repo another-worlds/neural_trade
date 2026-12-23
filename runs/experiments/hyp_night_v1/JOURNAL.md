@@ -38,6 +38,7 @@ worth another test (NT-450, 451, 452, 454, 455, 457). Every result here is explo
 | [ind_skip_s2](../ind_skip_s2/REPORT.md) (NT-450) | 19 scale-free indicators as the input of the default network's direction skip | **passes as a lead**: +0.0083 AUC [+0.0014, +0.0153], 13 of 14, the size of the move unchanged (-0.0007); but the indicators were chosen on these 14 blocks. On days outside the choice the same inputs give +0.0031 [-0.0105, +0.0167] (nine Binance blocks) and +0.0030 [+0.0013, +0.0053] (261 Bitstamp blocks), and training adds nothing to the logistic start (-0.0004 [-0.0031, +0.0024]). Expect +0.003; no stage 3 | not yet |
 | [later_move_s2](../later_move_s2/REPORT.md) | the deep direction networks trained on the move from one minute later | both tests fail: +0.0018 AUC [+0.0008, +0.0028] over the same networks on today's move, all five seeds, against the +0.003 asked for; level with the linear model trained the same way, -0.0002 [-0.0023, +0.0019] | yes |
 | [planted_indicator_v1](../planted_indicator_v1/SPEC.md) | does the default network find a planted signal? | running: 1 of 11 cells; the first starts were stopped for memory | |
+| [other_years_s3](../other_years_s3/SPEC.md) (NT-438, criterion 6) | does HAR in the place of the variance head hold in other years, and does training add to the direction there? Stage 3: 15 Bitstamp blocks of 2021 to 2025 that share nothing, one training with its own seed each | registered at 14:00; the cells run after the planted ones | |
 
 ## What to repair now
 
