@@ -138,9 +138,14 @@
     <div class="card ask"><h3>Решение за вами</h3><p class="small"><b>Вопрос B:</b> скачать минуты Binance с 2017 года. Рекомендую «да»: на них можно проверить изменения в сети. Блоков, по которым ещё не выбирали ни одну модель, осталось {{closed}}: на одну проверку.</p>
       <p class="small">Торговым зацепкам это не поможет: те же дни уже были в опытах. Им нужны годы новых данных или другие монеты, а это шире нынешнего плана.</p></div>
   </div>
+  <div class="grid2 g21">
+    <div class="card"><h3>Первое место таблицы лидеров: счёт за 10 дней после издержек, %</h3><div id="costs"></div></div>
+    <div class="card ask"><h3>И ещё одно решение</h3><p class="small"><b>Вопрос L:</b> считать ли издержки в таблице лидеров. Рекомендую «да», 10 б.п. за сторону. По нынешнему правилу первой из {{l_rows}} строк встала бы стратегия, которая после издержек теряет {{l_now}} % счёта за 10 дней. С издержками первой встаёт та, что зарабатывает {{l_cost}} %. Просто держать дало {{l_hold}} %.</p>
+      <p class="small">Сети так сравнивать нельзя: после издержек таблица считает в основном число сделок. Для них остаётся точность прогноза.</p></div>
+  </div>
   <div class="card"><h3>Видеокарта за ночь: {{hours}} ч работы, из них {{lost}} ч прервано</h3><div id="gpu"></div><div id="gpuleg"></div></div>
   <div class="fold-here" data-t="next"></div>
-  <p class="src">runs/experiments/hyp_night_v1: power.json, queue_log.tsv · docs/STATUS.md, вопрос B · собрано <span id="built"></span></p>
+  <p class="src">runs/experiments/hyp_night_v1: power.json, queue_log.tsv · yardstick_s1 · docs/STATUS.md, вопросы B и L · собрано <span id="built"></span></p>
 </section>
 </div>
 <div class="tip" id="tip"></div>
@@ -317,6 +322,9 @@ draw(() => { const P = D.power, R = P.rows, box = $("#power"), narrow = box.clie
     const name = V.T(g, 0, narrow ? y + 14 : cy + 4.5, narrow ? r.label : V.cut(r.label, lw, 13), {fs: narrow ? 12.5 : 13, fw: 600, c: K.ink}); V.s("circle", {cx: X(r.years), cy, r: 6, fill: C[r.color], stroke: K.surf, "stroke-width": 2}, g);
     const q = V.T(g, X(r.years) + (left ? -12 : 12), cy + 4.5, r.text, {a: left ? "end" : "start", fs: 12.5, fw: 600, c: K.ink}); [name, q].forEach(z => { if (z) { z.setAttribute("paint-order", "stroke"); z.setAttribute("stroke", K.surf); z.setAttribute("stroke-width", 5); } });
     V.tip(g, `<b>${esc(r.label)}</b><br>нужно ${esc(r.text)} данных, которых ещё никто не видел<br>тогда проверка найдёт эффект в 8 случаях из 10`); }); });
+draw(() => { const T = {a: [pick("Без издержек, как сейчас", "Без издержек"), "первое место по Шарпу без издержек"], b: ["С издержками", "первое место по Шарпу после издержек"], hold: [pick("Просто держать", "Держать"), "купить и держать, для сравнения"]};
+  signed($("#costs"), D.top_rows.map(r => ({v: r.v, tick: `${r.n} ${pick("блоков", "бл.")}`, color: r.rule === "hold" ? C.now : C.net, tip: `<b>${T[r.rule][0]}</b><br>${T[r.rule][1]}${r.row ? `: ${r.row}` : ""}<br>${sg(r.v, 1)} % за блок в 10 дней при 10 б.п. за сторону<br>в среднем по ${r.n} блокам${r.sharpe0 == null ? "" : `, Шарп без издержек ${V.num(r.sharpe0, 1)}`}`})),
+    {h: 262, d: 1, labels: true, aria: "Счёт стратегии с первого места за десять дней после издержек", groups: [[0, 2, T.a[0]], [2, 4, T.b[0]], [4, 6, T.hold[0]]]}); });
 draw(() => { const J = D.jobs, L = [["planted_indicator_v1", "Подложенный сигнал"], ["deep_history_s1", "Восемь лет истории"], ["unseen_days_s2", "Новые дни"], ["ind_skip_s2", "Индикаторы на вход"]], t = q => +new Date(q), T0 = t("2026-12-23T01:30:00"), T1 = Math.max(...J.map(j => t(j.b))) + 6e5;
   const narrow = $("#gpu").clientWidth < 520, rh = narrow ? 48 : 32, top = 4, v = V.svg($("#gpu"), top + L.length * rh + 24, "Работа видеокарты по исследованиям"), W = v.W, lw = narrow ? 0 : 170, X = q => lw + (W - lw - 6) * (q - T0) / (T1 - T0), yb = top + L.length * rh;
   for (let k = 2; ; k += W < 520 ? 2 : 1){ const q = t(`2026-12-23T${String(k).padStart(2, "0")}:00:00`); if (q > T1 || k > 23) break; V.s("line", {x1: X(q), x2: X(q), y1: top, y2: yb, stroke: K.grid}, v); V.T(v, Math.min(X(q), W - 1), yb + 16, `${k}:00`, {a: X(q) > W - 18 ? "end" : "middle", fs: 11, c: K.mute}); }

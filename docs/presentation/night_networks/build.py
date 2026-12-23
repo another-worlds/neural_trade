@@ -58,7 +58,7 @@ def trio(r, m="mean"):
     return dict(est=r[m], lo=r["lo"], hi=r["hi"])
 
 
-def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, luck):
+def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, luck, yard):
     """The rows of the overview: every rule that was written before its run. s: ok, weak (held, with a caveat of the check), no, wait."""
     d4 = lambda r, m="diff": ci(r, 4, m)  # noqa: E731
     d2 = lambda r: ci(r, 2, "diff")  # noqa: E731
@@ -110,6 +110,10 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, luck):
         row("Случайные сделки", "честно ли сравнение", "по доходу ошибается вдвое чаще", [
             ("Z1", "no", "обычная стратегия, по доходу", false("Z1")), ("Z2", "ok", "обычная стратегия, по Шарпу без издержек", false("Z2")),
             ("Z3", "ok", "позиция по волатильности, по доходу", false("Z3")), ("Z4", "weak", "позиция по волатильности, по Шарпу без издержек", false("Z4") + "; чуть ниже порога 7,5 %")]),
+        row("Издержки в таблице", "вопрос L", "с издержками порядок честнее", [
+            ("Y1", "weak" if yard["A"]["Y1"] else "no", "после издержек зарабатывают хотя бы три строки с прогнозом", f"{yard['A']['forecast_rows_that_earn']} из {yard['A']['forecast_rows']}, но шесть из них держат биткоин, пока он рос"),
+            ("Y2", "weak" if yard["A"]["Y2"] else "no", "Шарп после издержек ставит убыточные строки в порядке потерь", f"не в том порядке {num(100 * yard['A']['wrong_pairs'], 1)} % пар, можно было 5 %"),
+            ("Y3", "weak" if yard["A"]["Y3"] else "no", "нынешний порядок хоть как-то связан с деньгами после издержек", f"связь {sg(yard['A']['rank_corr_a_money'], 2)}, на втором наборе {sg(yard['B']['rank_corr_a_money'], 2)}")]),
         row("Глубина и годы", "восемь лет минут", "помогло только долгое обучение", [
             *[(k, no(W[k]["passes"]), w, d4(W[k])) for k, w in (("W1", "направление: глубокая сеть против линейной"), ("W2", "то же с 2023 года"), ("W3", "размер движения"), ("W4", "то же с 2023 года"))],
             *[(k, no(S[k]["passes"]), w, d4(S[k])) for k, w in (("S1", "направление после долгого обучения"), ("S2", "то же с 2023 года"), ("S3", "долгое обучение против ранней остановки"))]]),
@@ -148,7 +152,8 @@ def main():
     if fair and fair["quarters"] < 26:
         fair = None
     pol = dict(tests=fu["tests"], first=first["tests"])
-    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, None, luck)
+    yard, first_rows = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/extra.json")
+    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, None, luck, yard)
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
 
     # 1. the size of the move, block by block (CRPSS at 15 minutes: how much smaller the error is than with a constant spread)
@@ -231,6 +236,11 @@ def main():
         ("По Шарпу после издержек 10 б.п.", "Шарп после издержек", luck["side"]["calibrated_quantile, Sharpe ratio, 10 bps"]))]
     assert lucky[0]["lo"] > 5 and lucky[1]["lo"] < 5 < lucky[1]["hi"] and lucky[2]["lo"] > 50
 
+    # 9. question L: the first row of the leaderboard under each rule, its account after 10 bps per side, percent per 10-day block
+    top_rows = [dict(rule=k, set=t, v=v, row=r and r["row"].split()[1], sharpe0=r and r["sharpe0"], n=dict(A=9, B=5)[t]) for k in ("a", "b", "hold") for t in "AB"
+                for r, v in [(None, first_rows[t]["hold_percent_per_block"]) if k == "hold" else (first_rows[t][k], first_rows[t][k]["percent_per_block"])]]
+    assert top_rows[0]["v"] < -20 and top_rows[1]["v"] < -10 and 0 < top_rows[2]["v"] < top_rows[4]["v"] and abs(top_rows[3]["v"]) < 1 and first_rows["A"]["losers"]["sharpe10_with_few_trades"] > .9
+
     # 9. the graphics card through the night
     with open(EXP / "hyp_night_v1/queue_log.tsv", encoding="utf-8") as f:
         q = [r for r in csv.DictReader(f, delimiter="\t")]
@@ -247,7 +257,7 @@ def main():
     assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .25 and all(r["years"] > 4 for r in power["rows"][3:])
 
     data = dict(grid=grid, tails=tails, power=power, count=count, size=size, level=level, direction=direction, calls=calls, cost=cost, inputs=inputs, crash=crash, curves={k: curves["curves"][k] + [curves["stats"][k]["total"] + 1] for k in ("hold", "best5", "both", "both_worst")},
-                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, luck=lucky, jobs=jobs, built=datetime.now().isoformat(timespec="minutes"))
+                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, luck=lucky, top_rows=top_rows, jobs=jobs, built=datetime.now().isoformat(timespec="minutes"))
     U1, U4 = uns["tests"]["U1"], uns["tests"]["U4"]
     m1 = tm["tests"]["sym uninformed late"]
     words = dict(
@@ -262,6 +272,7 @@ def main():
         n_drop=str(len(re.findall(r"^\| T\d \|", (EXP / "deep_history_s1/SPEC.md").read_text(encoding="utf-8"), re.M))), thin=f"{100 * extra['k'] / extra['rms'] - 100:.0f}".replace("-", ""), new_n=str(U1["n"]), cells_all=str(len(list((EXP / "ind_skip_s2/cell_specs").glob("*")))), quarters=str(lp["kinds"]["dir"]["diff"]["learned - textbook"]["all"]["n"]),
         frozen=num(exact["frozen"]["cost 10"]["sharpe"], 2), learned=num(exact["learned"]["cost 10"]["sharpe"], 2), firm=str(sum(sl[k]["seeds_and_days"][0] > 0 for k in ("F1", "F2", "F3"))),
         h1_old=sg(sn["tests"]["H1"]["diff"], 4), h1_new=sg(sn["same_scale"]["H1"]["diff"], 4),
+        l_rows=str(yard["A"]["rows"]), l_now=num(-top_rows[0]["v"], 0), l_cost=num(top_rows[2]["v"], 1), l_hold=num(top_rows[4]["v"], 1),
         closed=str(len(re.findall(r'\("[\d-]+", "[\d-]+"\)', re.search(r"^CLOSED = .*$", (EXP / "unseen_days_s2/plan.py").read_text(encoding="utf-8"), re.M).group(0)))))
 
     words["pf_words"] = f"Моменты она выбирает лучше, чем те же позиции в случайные дни: {words['pf_mean']} % в год против {words['pf_mid']} %. " + (
