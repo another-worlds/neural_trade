@@ -71,6 +71,7 @@ ROW_SHARES = (0.29, 0.25, 0.23, 0.23)  # rows 2-5: shares of the height below th
 VSPACE = 0.058                        # gap between rows (share of the default plot height, kept in px)
 TITLE2_PX = 16                        # the second line of the panel titles (rows 2-4 at notebook widths, NT-020)
 HEAD_LIFT_PX = 21 + TITLE2_PX         # a row heading's lift above its row: over the two-line panel titles
+FOOT_GAP_PX = 108                     # the gap under the table beyond the footer's lines (see the layout)
 FOOT_LINE_PX = 14                     # one line of the footer under the table (11 px text)
 MARGIN_L, MARGIN_R = 64, 24
 STRIP_PX = 40                         # a row with nothing to draw on any horizon (e.g. row 5 with beta = 0 on all)
@@ -332,7 +333,9 @@ def delta_analytics_figure(frame, config=None, *, raw_delta: Optional[Dict[str, 
     rows_tab, foot = _table_rows(st, config, served_known), _footer(st, served_known)
     table_need = 24 + sum(table_rows_px(rows_tab, _TABLE_WIDTHS[:1] + [1] * n_h, DESIGN_PX - MARGIN_L - MARGIN_R,
                                         size=11, row_px=21)) + 6
-    gap_px = max(gap0, FOOT_LINE_PX * len(foot) + 90)
+    # under the table: the footer's lines, then a clear gap, then row 2's heading (title and key row) lifted over the
+    # two-line panel titles; +18 px over the old 90 so the heading no longer touches the footer's last line (NT-023)
+    gap_px = max(gap0, FOOT_LINE_PX * len(foot) + FOOT_GAP_PX)
     table_px = max(table0, table_need)
     for k, row in enumerate(FLAT_KEY):
         if strips[row]:

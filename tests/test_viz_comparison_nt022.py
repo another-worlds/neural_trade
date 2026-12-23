@@ -134,3 +134,34 @@ def test_the_saved_pipeline_gets_its_own_target_line():
     same = coverage_over_time_figure(y, y * 0 - 1, y * 0 + 1, window=300, target=0.9, horizon="h1",
                                      saved=(y * 0 - 2, y * 0 + 2), saved_target=0.9)
     assert not [t for t in same.data if (t.name or "").startswith("saved pipeline's target")]
+
+
+def _d3(fmt: str, v: float) -> str:
+    """What d3-format prints for the precision formats this package uses ('.N~f', '.Nf', '.N~r', '.Nr', '.N~g')."""
+    m = re.fullmatch(r"[>+]*\.(\d+)(~?)([frg])", fmt)
+    assert m, f"tick format {fmt!r} is not one this check knows"
+    p, trim, kind = int(m.group(1)), m.group(2), m.group(3)
+    if kind == "f":
+        s = f"{v:.{p}f}"
+        if trim and "." in s:
+            s = s.rstrip("0").rstrip(".")
+        return "0" if s in ("-0", "0", "") else s
+    # 'r' and 'g': significant digits, so a drift keeps its digits ('r' prints them in fixed notation)
+    return f"{v:.{p}g}"
+
+
+def test_no_tick_format_prints_a_float_drift_at_zero(tmp_path, monkeypatch):
+    """Notebook 05 (the run comparison): the MCC panel's zero tick printed as -0.0000000000000000222 with
+    '.3~r' (a 0.05 tick step's drift), and Plotly rotated that panel's labels into the heading below. Every tick
+    format of the figure prints a drift of 1e-17 as 0, and still reads AUC 0.45, explained variance -0.015 and
+    CRPSS 0.025."""
+    from neural_trade.visualization.comparison import runs_comparison_figure
+
+    monkeypatch.chdir(tmp_path)
+    fig = runs_comparison_figure(_df(LONG[:4], METRICS), METRICS)
+    fmts = {fig.layout[k].tickformat for k in fig.layout if k.startswith("xaxis") and fig.layout[k].tickformat}
+    assert fmts
+    for fmt in fmts:
+        assert _d3(fmt, -2.22e-17) == "0" and _d3(fmt, 1e-17) == "0", fmt
+        assert (_d3(fmt, 0.45), _d3(fmt, -0.015), _d3(fmt, 0.025)) == ("0.45", "-0.015", "0.025"), fmt
+    assert _d3(".3~r", -2.22e-17) != "0"                 # the old format fails this check
