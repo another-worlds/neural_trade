@@ -650,7 +650,7 @@ D-090. Each is off by default: a spec without it keeps every cell, hash and run 
 schema_version: 1
 name: ab_example
 base_config: ../default.yaml
-overrides: {DETERMINISTIC_GRU: true}                  # D-082
+overrides: {N_FOLDS: 8, DETERMINISTIC_GRU: true}      # 8 walk-forward folds (-1 is the test fold); D-082
 variants:
   control: {EPOCHS: 20, EARLY: 6}
   treatment: {EPOCHS: 20, EARLY: 6, LAMBDA_HD: 0.0}   # its own LAMBDA_HD stays: an ablation arm

@@ -543,7 +543,7 @@ class Runner:
         if sc.run.cap_extension and todo:
             logger.info("[scenario %s] run.cap_extension: each of the %d cells to train may train once more at "
                         "2 x EPOCHS if it ends at its cap (%d of them are already at their cap)", sc.name, len(todo),
-                        sum(pc.state == "extend" or (pc.state == "failed" and pc.extends) for pc in todo))
+                        sum(pc.extends is not None for pc in todo))
         if todo:
             self.store.scenario_dir(sc.name).mkdir(parents=True, exist_ok=True)
             self._save_spec()

@@ -506,7 +506,9 @@ def test_two_runners_measure_once_the_second_waits_for_the_first_ones_file_nt063
     timer.join()
     claims.release(LOSS_WEIGHTS_CLAIM)
     assert measure.configs == [] and len(report.ran) == 3
-    assert all(w == FROZEN for w, _ in trainer.seen.values())
+    for key, (weights, calibrate) in trainer.seen.items():
+        assert calibrate is False and weights == (dict(FROZEN, LAMBDA_SOFT_ECE=0.5) if key.startswith("ece")
+                                                  else FROZEN), key
 
 
 # ------------------------------------------------------------------ NT-063 (3): cap extension
@@ -769,5 +771,6 @@ def test_the_runbook_example_spec_parses_and_validates_nt063():
                             base_dir=REPO / "configs" / "scenarios")
     cells = sc.validate()
     assert len(cells) == 10 and sc.seeds_of(-4) == [2] and sc.lambda_calibration["fold"] == -7
+    assert sc.base().N_FOLDS == 8                                         # -7 and -6 are folds of the layout
     assert sc.run.cap_extension and sc.measurement_config().FOLD_INDEX == -7
     assert sc.measurement_config().LAMBDA_HD == sc.base().LAMBDA_HD          # the shared configuration, no variant
