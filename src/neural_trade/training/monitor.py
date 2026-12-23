@@ -629,14 +629,18 @@ def served_epoch_rule(config=None) -> Optional[Tuple[str, str]]:
     This is the one place the rule lives: the trainer's monitor (:func:`build_monitor` reads it from the run's Config
     before ``fit``; a :class:`TrainingMonitor` built otherwise reads the model's Config when training begins) and the
     replay of a stored run (``scripts/calibrate_monitor.run_context``) all put its value into the detectors' context as
-    ``served``. NT-103 (``EPOCH_SELECT_METRIC``, the served epoch by another metric) changes the ``return
-    DEFAULT_SERVED`` line at the end of this function to return that run's own selection key and mode."""
+    ``served``.
+
+    NT-103 (``EPOCH_SELECT_METRIC``) builds the restoring stopper on the run's selection key, minimised, and serves the
+    last epoch without one, so only the key changes: at its merge the last line here becomes ``return
+    (epoch_select_key(config), "min")``, with ``epoch_select_key`` imported from ``neural_trade.core.config`` (it takes a
+    Config, a stored config dict or None, and gives ``val_loss`` for a run before NT-103)."""
     if config is None:
         return DEFAULT_SERVED
     names = config.get("CALLBACKS") if isinstance(config, Mapping) else getattr(config, "CALLBACKS", None)
     if names is not None and "early_stopping" not in [str(n) for n in names]:
         return None
-    return DEFAULT_SERVED
+    return DEFAULT_SERVED                  # NT-103's merge: return (epoch_select_key(config), "min")
 
 
 def _grace_epochs(p) -> Optional[int]:
