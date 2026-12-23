@@ -1,0 +1,531 @@
+git rev-parse HEAD: a3a48778fdd2699ee77d47cf60869d5f76c6c2b0
+command: NT_BLOCK_TF=1 pytest -q -p no:cacheprovider -m 'not gpu and not slow and not tf' -n 0 tests/test_viz_indicators.py tests/test_viz_private_imports.py tests/test_notebook_figure_homes.py tests/test_notebooks_thin.py tests/test_indicator_report.py tests/test_tf_free.py
+Wed Dec 23 07:52:49     2026
+--- the tier's tests in these files (collected with TensorFlow blocked):
+      1 tests/test_indicator_report.py::test_a_relative_csv_path_is_resolved_from_another_working_directory
+      1 tests/test_indicator_report.py::test_indicator_report_requires_save_artifacts
+      1 tests/test_indicator_report.py::test_indicators_command_prints_the_report_path
+      1 tests/test_indicator_report.py::test_missing_bundle_or_log_is_refused_before_a_figure_is_built
+      1 tests/test_indicator_report.py::test_the_flag_defaults_off_and_rejects_a_non_bool
+      1 tests/test_indicator_report.py::test_the_html_embeds_plotly_and_refuses_an_empty_panel
+      1 tests/test_indicator_report.py::test_training_does_not_import_the_indicator_report
+      1 tests/test_notebook_figure_homes.py::test_04_draws_the_training_record_only_for_a_run_the_reader_names
+      1 tests/test_notebook_figure_homes.py::test_a_notebook_that_gave_up_a_view_links_to_its_home
+      1 tests/test_notebook_figure_homes.py::test_each_view_is_drawn_in_its_home_and_elsewhere_only_as_a_listed_exception
+      1 tests/test_notebook_figure_homes.py::test_every_call_in_a_generated_cell_is_classified
+      1 tests/test_notebook_figure_homes.py::test_every_exception_is_still_needed_and_has_a_reason
+      1 tests/test_notebook_figure_homes.py::test_no_view_of_the_base_commit_is_lost_or_drawn_with_fewer_arguments
+      1 tests/test_notebook_figure_homes.py::test_the_base_inventory_is_one_inventory
+      1 tests/test_notebook_figure_homes.py::test_the_link_check_names_the_notebook_without_its_link
+      1 tests/test_notebook_figure_homes.py::test_the_routes_catch_a_figure_drawn_through_each_kind_of_route
+      1 tests/test_notebooks_thin.py::test_an_unknown_parameter_name_is_refused
+     11 tests/test_notebooks_thin.py::test_no_function_or_class_definitions
+     11 tests/test_notebooks_thin.py::test_parameters_come_first_and_no_saved_output_is_an_error
+      1 tests/test_notebooks_thin.py::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour
+      1 tests/test_notebooks_thin.py::test_the_notebook_kernel_imports_this_checkouts_src
+      1 tests/test_notebooks_thin.py::test_the_notebooks_exist_and_the_old_ones_are_gone
+      1 tests/test_notebooks_thin.py::test_the_slow_run_sets_only_parameters_the_notebooks_have
+      1 tests/test_tf_free.py::test_a_listed_test_is_marked_and_its_parameters_too
+      1 tests/test_tf_free.py::test_every_library_module_the_rule_calls_light_imports_without_tensorflow
+      1 tests/test_tf_free.py::test_every_listed_test_exists
+      1 tests/test_tf_free.py::test_items_are_marked_by_the_rule
+      1 tests/test_tf_free.py::test_the_list_is_refreshed_from_a_blocked_log
+      1 tests/test_tf_free.py::test_the_rule_follows_a_test_into_its_helpers
+      1 tests/test_tf_free.py::test_the_rule_on_known_modules
+     14 tests/test_tf_free.py::test_the_rule_on_module_text
+      7 tests/test_tf_free.py::test_these_imports_leave_tensorflow_out
+      1 tests/test_viz_indicators.py::test_a_metrics_path_without_config_uses_the_runs_config_yaml
+      1 tests/test_viz_indicators.py::test_applied_periods_in_the_table_the_evolution_figure_and_their_own_figure
+      1 tests/test_viz_indicators.py::test_change_is_measured_from_the_configured_start_not_from_epoch_1
+      1 tests/test_viz_indicators.py::test_change_labels_print_start_and_end_alike
+      1 tests/test_viz_indicators.py::test_change_panel_is_a_sorted_labelled_bar_chart_sharing_rows_with_the_correlation_panel
+      1 tests/test_viz_indicators.py::test_clip_ceiling_is_drawn_only_where_a_period_nears_it_and_flagged
+      1 tests/test_viz_indicators.py::test_colours_by_role_no_dotted_lines_no_empty_panels_and_size_budget
+      1 tests/test_viz_indicators.py::test_copies_applied_beyond_the_window_are_flagged_with_their_share_nt058
+      1 tests/test_viz_indicators.py::test_correlation_panel_uses_epoch_to_epoch_changes_against_a_noise_band
+      1 tests/test_viz_indicators.py::test_correlations_are_nan_below_eight_epochs
+      1 tests/test_viz_indicators.py::test_every_family_and_copy_is_drawn_learned_solid_against_textbook_dashed
+      1 tests/test_viz_indicators.py::test_ewma_is_the_layers_recurrence
+      1 tests/test_viz_indicators.py::test_family_panels_are_log_scaled_with_explicit_ticks
+      1 tests/test_viz_indicators.py::test_family_panels_name_each_copy_by_its_start_and_use_a_per_panel_legend
+      1 tests/test_viz_indicators.py::test_family_periods_with_no_columns_names_the_empty_log
+      1 tests/test_viz_indicators.py::test_headings_fit_a_1100_px_output
+      1 tests/test_viz_indicators.py::test_headings_subtitle_and_table_fit_an_1100_px_output
+      1 tests/test_viz_indicators.py::test_learned_base_draws_the_base_periods_and_bad_arguments_are_refused
+      1 tests/test_viz_indicators.py::test_legacy_params_csv
+      1 tests/test_viz_indicators.py::test_markers_are_not_cut_at_the_panel_edges
+      1 tests/test_viz_indicators.py::test_no_empty_panel_no_horizon_colour_no_dotted_line_and_size_budget_on_a_full_size_block
+      3 tests/test_viz_indicators.py::test_noise_band_is_on_the_r_scale_it_is_drawn_on
+      1 tests/test_viz_indicators.py::test_period_init_json_is_the_start_and_flags_a_warm_start
+      1 tests/test_viz_indicators.py::test_period_panels_show_training_from_the_start_and_the_per_window_range
+      1 tests/test_viz_indicators.py::test_registry_entry_still_takes_the_old_minimal_frame
+      1 tests/test_viz_indicators.py::test_rsi_and_macd_panels_show_learned_against_textbook_on_the_same_window
+      1 tests/test_viz_indicators.py::test_served_epoch_is_found_by_matching_the_base_periods
+      1 tests/test_viz_indicators.py::test_table_gives_learned_against_textbook_and_the_change
+      1 tests/test_viz_indicators.py::test_telemetry_does_not_import_the_plotting_code
+      1 tests/test_viz_indicators.py::test_the_figure_is_registered_in_visualizations
+      1 tests/test_viz_indicators.py::test_window_picks
+      1 tests/test_viz_indicators.py::test_without_a_start_the_change_is_from_epoch_1_and_says_so
+      1 tests/test_viz_indicators.py::test_without_applied_periods_or_metrics_it_still_draws_and_says_so
+      1 tests/test_viz_private_imports.py::test_every_exception_says_why
+      1 tests/test_viz_private_imports.py::test_no_visualization_module_imports_another_modules_private_names
+      1 tests/test_viz_private_imports.py::test_the_check_sees_each_kind_of_private_import
+      1 tests/test_viz_private_imports.py::test_the_indicator_views_share_only_public_names
+--- run:
+........................FFFFFFFFFFF..................................... [ 65%]
+.F....................................                                   [100%]
+================================== FAILURES ===================================
+__ test_every_family_and_copy_is_drawn_learned_solid_against_textbook_dashed __
+
+    def test_every_family_and_copy_is_drawn_learned_solid_against_textbook_dashed():
+        """NT-043 criteria 1-2: on the price of the chosen window, each learned MA and Bollinger line next to the same
+        indicator at its configured period, and RSI and MACD panels, told apart by line style and named in the legend."""
+>       X, app, rows, fig = _fig_on(window=123)
+
+tests\test_viz_indicators.py:667: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_viz_indicators.py:581: in _fig_on
+    return X, app, rows, DI.discovered_indicators(X, Config(), applied=app, metrics=rows, window=window, **kw)
+src\neural_trade\visualization\discovered_indicators.py:789: in discovered_indicators
+    on_window = WindowIndicators(one, v.config, normalizer=norm, source=norm_source)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.visualization.indicator_channels.WindowIndicators object at 0x000001B57FE00670>
+window = array([100090.37 , 100095.164, 100122.54 , 100123.086, 100146.06 ,
+       100135.56 , 100143.76 , 100090.305, 100054.0...2.72 , 100211.52 , 100207.41 ,
+       100195.016, 100204.72 , 100205.07 , 100219.6  , 100186.38 ],
+      dtype=float32)
+config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+
+    def __init__(self, window, config, *, normalizer=None, source: str = "", last_close: Optional[float] = None):
+>       import tensorflow as tf
+E       ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+
+src\neural_trade\visualization\indicator_channels.py:279: ModuleNotFoundError
+------------------------------ NT-131 tf marker -------------------------------
+NT-131: this test reached TensorFlow but carries no `tf` marker, so the TF-free health tier ran it. Mark it `@pytest.mark.tf` (or `pytestmark = pytest.mark.tf`), or remove the TensorFlow dependency; tests/tf_free.py describes the rule that missed it.
+__ test_rsi_and_macd_panels_show_learned_against_textbook_on_the_same_window __
+
+    def test_rsi_and_macd_panels_show_learned_against_textbook_on_the_same_window():
+>       X, app, rows, fig = _fig_on(window=-1)
+
+tests\test_viz_indicators.py:691: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_viz_indicators.py:581: in _fig_on
+    return X, app, rows, DI.discovered_indicators(X, Config(), applied=app, metrics=rows, window=window, **kw)
+src\neural_trade\visualization\discovered_indicators.py:789: in discovered_indicators
+    on_window = WindowIndicators(one, v.config, normalizer=norm, source=norm_source)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.visualization.indicator_channels.WindowIndicators object at 0x000001B52841FC40>
+window = array([100446.86 , 100456.18 , 100437.42 , 100451.   , 100445.79 ,
+       100425.5  , 100424.53 , 100418.85 , 100437.6...5.22 , 100347.47 , 100374.48 ,
+       100416.72 , 100423.37 , 100418.555, 100432.836, 100385.65 ],
+      dtype=float32)
+config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+
+    def __init__(self, window, config, *, normalizer=None, source: str = "", last_close: Optional[float] = None):
+>       import tensorflow as tf
+E       ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+
+src\neural_trade\visualization\indicator_channels.py:279: ModuleNotFoundError
+------------------------------ NT-131 tf marker -------------------------------
+NT-131: this test reached TensorFlow but carries no `tf` marker, so the TF-free health tier ran it. Mark it `@pytest.mark.tf` (or `pytestmark = pytest.mark.tf`), or remove the TensorFlow dependency; tests/tf_free.py describes the rule that missed it.
+__ test_period_panels_show_training_from_the_start_and_the_per_window_range ___
+
+    def test_period_panels_show_training_from_the_start_and_the_per_window_range():
+        """NT-043 criterion 3: how each period moved over training (metrics.jsonl, from its start) against its textbook
+        value, and how the applied period varies per window: 5-95%, middle 50%, median, this window, served base."""
+>       X, app, rows, fig = _fig_on(window=77)
+
+tests\test_viz_indicators.py:719: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_viz_indicators.py:581: in _fig_on
+    return X, app, rows, DI.discovered_indicators(X, Config(), applied=app, metrics=rows, window=window, **kw)
+src\neural_trade\visualization\discovered_indicators.py:789: in discovered_indicators
+    on_window = WindowIndicators(one, v.config, normalizer=norm, source=norm_source)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.visualization.indicator_channels.WindowIndicators object at 0x000001B5289BEAD0>
+window = array([100024.64 , 100036.266, 100033.914, 100008.75 , 100040.18 ,
+       100008.64 , 100022.81 , 100055.36 , 100015.3...3.76 , 100090.305, 100054.055,
+       100073.95 , 100059.195, 100073.695, 100087.26 , 100120.31 ],
+      dtype=float32)
+config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+
+    def __init__(self, window, config, *, normalizer=None, source: str = "", last_close: Optional[float] = None):
+>       import tensorflow as tf
+E       ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+
+src\neural_trade\visualization\indicator_channels.py:279: ModuleNotFoundError
+------------------------------ NT-131 tf marker -------------------------------
+NT-131: this test reached TensorFlow but carries no `tf` marker, so the TF-free health tier ran it. Mark it `@pytest.mark.tf` (or `pytestmark = pytest.mark.tf`), or remove the TensorFlow dependency; tests/tf_free.py describes the rule that missed it.
+__________ test_table_gives_learned_against_textbook_and_the_change ___________
+
+    def test_table_gives_learned_against_textbook_and_the_change():
+>       X, app, rows, fig = _fig_on(window=5)
+
+tests\test_viz_indicators.py:747: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_viz_indicators.py:581: in _fig_on
+    return X, app, rows, DI.discovered_indicators(X, Config(), applied=app, metrics=rows, window=window, **kw)
+src\neural_trade\visualization\discovered_indicators.py:789: in discovered_indicators
+    on_window = WindowIndicators(one, v.config, normalizer=norm, source=norm_source)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.visualization.indicator_channels.WindowIndicators object at 0x000001B574A378E0>
+window = array([100032.08 , 100046.32 , 100044.914, 100063.586, 100017.41 ,
+       100056.57 , 100054.16 , 100071.164, 100067.7...7.39 ,  99903.195,  99911.875,
+        99905.62 ,  99925.15 ,  99914.17 ,  99913.72 ,  99922.29 ],
+      dtype=float32)
+config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+
+    def __init__(self, window, config, *, normalizer=None, source: str = "", last_close: Optional[float] = None):
+>       import tensorflow as tf
+E       ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+
+src\neural_trade\visualization\indicator_channels.py:279: ModuleNotFoundError
+------------------------------ NT-131 tf marker -------------------------------
+NT-131: this test reached TensorFlow but carries no `tf` marker, so the TF-free health tier ran it. Mark it `@pytest.mark.tf` (or `pytestmark = pytest.mark.tf`), or remove the TensorFlow dependency; tests/tf_free.py describes the rule that missed it.
+_ test_no_empty_panel_no_horizon_colour_no_dotted_line_and_size_budget_on_a_full_size_block _
+
+    def test_no_empty_panel_no_horizon_colour_no_dotted_line_and_size_budget_on_a_full_size_block():
+        """NT-043 criterion 4 on the reference run's test block size (7,236 windows), with times."""
+        n = 7236
+        rows = _rows(n=20)
+        X = _block(n=n)
+        app = _applied_frame(rows, n=n)
+        times = pd.date_range("2025-11-05 06:34", periods=n, freq="1min", tz="UTC").to_numpy()
+>       fig = DI.discovered_indicators(X, Config(), applied=app, metrics=rows, window="typical", times=times)
+
+tests\test_viz_indicators.py:776: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\neural_trade\visualization\discovered_indicators.py:789: in discovered_indicators
+    on_window = WindowIndicators(one, v.config, normalizer=norm, source=norm_source)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.visualization.indicator_channels.WindowIndicators object at 0x000001B577E31060>
+window = array([100254.44 , 100222.375, 100181.26 , 100193.89 , 100192.34 ,
+       100187.08 , 100189.05 , 100163.164, 100234.3...3.65 ,  99961.48 ,  99935.37 ,
+        99949.12 ,  99918.766,  99949.37 ,  99947.05 ,  99907.39 ],
+      dtype=float32)
+config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+
+    def __init__(self, window, config, *, normalizer=None, source: str = "", last_close: Optional[float] = None):
+>       import tensorflow as tf
+E       ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+
+src\neural_trade\visualization\indicator_channels.py:279: ModuleNotFoundError
+------------------------------ NT-131 tf marker -------------------------------
+NT-131: this test reached TensorFlow but carries no `tf` marker, so the TF-free health tier ran it. Mark it `@pytest.mark.tf` (or `pytestmark = pytest.mark.tf`), or remove the TensorFlow dependency; tests/tf_free.py describes the rule that missed it.
+______________________________ test_window_picks ______________________________
+
+    def test_window_picks():
+        rows = _rows(n=3)
+        app = _applied_frame(rows, n=50)
+        base = app.attrs["base"]
+        app.iloc[17] = [base[c] * 1.9 for c in app.columns]             # stretched most by meta_adjust
+        app.iloc[31] = [base[c] * 0.5 for c in app.columns]             # shrunk most
+        app.iloc[8] = app.median().to_numpy()                           # the block's medians themselves
+        assert DI.pick_window("longest", 50, app) == 17 and DI.pick_window("shortest", 50, app) == 31
+        assert DI.pick_window("typical", 50, app) == 8
+        assert DI.pick_window("last", 50) == DI.pick_window(None, 50) == DI.pick_window(-1, 50) == 49
+        assert DI.pick_window(3, 50) == 3
+        for bad in (50, -51):
+            with pytest.raises(ValueError, match="outside"):
+                DI.pick_window(bad, 50)
+        with pytest.raises(ValueError, match="needs the applied periods"):
+            DI.pick_window("typical", 50)
+        with pytest.raises(ValueError, match="one of"):
+            DI.pick_window("middle", 50, app)
+>       X, app, rows, fig = _fig_on(n=60, window="longest")
+
+tests\test_viz_indicators.py:818: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_viz_indicators.py:581: in _fig_on
+    return X, app, rows, DI.discovered_indicators(X, Config(), applied=app, metrics=rows, window=window, **kw)
+src\neural_trade\visualization\discovered_indicators.py:789: in discovered_indicators
+    on_window = WindowIndicators(one, v.config, normalizer=norm, source=norm_source)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.visualization.indicator_channels.WindowIndicators object at 0x000001B528542F20>
+window = array([100098.73 , 100076.97 , 100039.11 , 100048.984, 100032.22 ,
+        99984.21 ,  99963.86 ,  99952.17 ,  99922.3...4.27 ,  99949.83 ,  99965.625,
+        99997.12 , 100041.9  , 100002.56 , 100024.64 , 100036.266],
+      dtype=float32)
+config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+
+    def __init__(self, window, config, *, normalizer=None, source: str = "", last_close: Optional[float] = None):
+>       import tensorflow as tf
+E       ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+
+src\neural_trade\visualization\indicator_channels.py:279: ModuleNotFoundError
+------------------------------ NT-131 tf marker -------------------------------
+NT-131: this test reached TensorFlow but carries no `tf` marker, so the TF-free health tier ran it. Mark it `@pytest.mark.tf` (or `pytestmark = pytest.mark.tf`), or remove the TensorFlow dependency; tests/tf_free.py describes the rule that missed it.
+_______________ test_the_figure_is_registered_in_visualizations _______________
+
+    def test_the_figure_is_registered_in_visualizations():
+        """NT-043 criterion 5 (D-002)."""
+        from neural_trade.registries.visualizations import Visualizations
+    
+        assert "discovered_indicators" in Visualizations.list_names()
+        assert Visualizations.get("discovered_indicators") is DI.discovered_indicators
+        assert Visualizations.validate_component(DI.discovered_indicators)
+        rows = _rows(n=4)
+        X = _block(n=30)
+>       fig = Visualizations.build("discovered_indicators", X, Config(), applied=_applied_frame(rows, n=30), metrics=rows)
+
+tests\test_viz_indicators.py:831: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\neural_trade\core\registry.py:233: in build
+    return component(*args, **kwargs)
+src\neural_trade\visualization\discovered_indicators.py:789: in discovered_indicators
+    on_window = WindowIndicators(one, v.config, normalizer=norm, source=norm_source)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.visualization.indicator_channels.WindowIndicators object at 0x000001B57FC8A500>
+window = array([ 99885.945,  99908.375,  99902.55 ,  99883.95 ,  99893.58 ,
+        99911.516,  99904.016,  99917.625,  99943.7...0.18 , 100008.64 , 100022.81 ,
+       100055.36 , 100015.37 , 100007.805,  99975.07 ,  99981.17 ],
+      dtype=float32)
+config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+
+    def __init__(self, window, config, *, normalizer=None, source: str = "", last_close: Optional[float] = None):
+>       import tensorflow as tf
+E       ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+
+src\neural_trade\visualization\indicator_channels.py:279: ModuleNotFoundError
+------------------------------ NT-131 tf marker -------------------------------
+NT-131: this test reached TensorFlow but carries no `tf` marker, so the TF-free health tier ran it. Mark it `@pytest.mark.tf` (or `pytestmark = pytest.mark.tf`), or remove the TensorFlow dependency; tests/tf_free.py describes the rule that missed it.
+_____ test_without_applied_periods_or_metrics_it_still_draws_and_says_so ______
+
+tmp_path = WindowsPath('C:/Users/Step/AppData/Local/Temp/pytest-of-Step/pytest-5882/test_without_applied_periods_o0')
+
+    def test_without_applied_periods_or_metrics_it_still_draws_and_says_so(tmp_path):
+        rows = _rows(n=6)
+        X = _block(n=40)
+>       fig = DI.discovered_indicators(X, Config(), metrics=rows)             # no applied: the last epoch's base periods
+
+tests\test_viz_indicators.py:838: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\neural_trade\visualization\discovered_indicators.py:789: in discovered_indicators
+    on_window = WindowIndicators(one, v.config, normalizer=norm, source=norm_source)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.visualization.indicator_channels.WindowIndicators object at 0x000001B57FC8A4A0>
+window = array([ 99918.19 ,  99926.88 ,  99933.07 ,  99960.54 ,  99928.42 ,
+        99911.88 ,  99890.93 ,  99847.58 ,  99850.7...5.17 , 100010.8  , 100028.38 ,
+       100067.87 , 100078.4  , 100059.74 , 100067.17 , 100066.76 ],
+      dtype=float32)
+config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+
+    def __init__(self, window, config, *, normalizer=None, source: str = "", last_close: Optional[float] = None):
+>       import tensorflow as tf
+E       ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+
+src\neural_trade\visualization\indicator_channels.py:279: ModuleNotFoundError
+------------------------------ NT-131 tf marker -------------------------------
+NT-131: this test reached TensorFlow but carries no `tf` marker, so the TF-free health tier ran it. Mark it `@pytest.mark.tf` (or `pytestmark = pytest.mark.tf`), or remove the TensorFlow dependency; tests/tf_free.py describes the rule that missed it.
+___ test_learned_base_draws_the_base_periods_and_bad_arguments_are_refused ____
+
+    def test_learned_base_draws_the_base_periods_and_bad_arguments_are_refused():
+        rows = _rows(n=6)
+        X = _block(n=40)
+        app = _applied_frame(rows, n=40)
+>       fig = DI.discovered_indicators(X, Config(), applied=app, metrics=rows, learned="base")
+
+tests\test_viz_indicators.py:864: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\neural_trade\visualization\discovered_indicators.py:789: in discovered_indicators
+    on_window = WindowIndicators(one, v.config, normalizer=norm, source=norm_source)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.visualization.indicator_channels.WindowIndicators object at 0x000001B528523580>
+window = array([ 99918.19 ,  99926.88 ,  99933.07 ,  99960.54 ,  99928.42 ,
+        99911.88 ,  99890.93 ,  99847.58 ,  99850.7...5.17 , 100010.8  , 100028.38 ,
+       100067.87 , 100078.4  , 100059.74 , 100067.17 , 100066.76 ],
+      dtype=float32)
+config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+
+    def __init__(self, window, config, *, normalizer=None, source: str = "", last_close: Optional[float] = None):
+>       import tensorflow as tf
+E       ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+
+src\neural_trade\visualization\indicator_channels.py:279: ModuleNotFoundError
+------------------------------ NT-131 tf marker -------------------------------
+NT-131: this test reached TensorFlow but carries no `tf` marker, so the TF-free health tier ran it. Mark it `@pytest.mark.tf` (or `pytestmark = pytest.mark.tf`), or remove the TensorFlow dependency; tests/tf_free.py describes the rule that missed it.
+___________ test_headings_subtitle_and_table_fit_an_1100_px_output ____________
+
+    def test_headings_subtitle_and_table_fit_an_1100_px_output():
+        """At 1100 px a panel of the 3-column grid is ~300 px wide. Each panel heading (its title, then its keys on the
+        line below; widths as calibrated on Edge renders in _heading_px) fits one panel; each subtitle line fits the
+        figure; the table shows every row (a table taller than its domain scrolls, hiding its last rows)."""
+>       X, app, rows, fig = _fig_on()
+
+tests\test_viz_indicators.py:995: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+tests\test_viz_indicators.py:581: in _fig_on
+    return X, app, rows, DI.discovered_indicators(X, Config(), applied=app, metrics=rows, window=window, **kw)
+src\neural_trade\visualization\discovered_indicators.py:789: in discovered_indicators
+    on_window = WindowIndicators(one, v.config, normalizer=norm, source=norm_source)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.visualization.indicator_channels.WindowIndicators object at 0x000001B57FD61630>
+window = array([100446.86 , 100456.18 , 100437.42 , 100451.   , 100445.79 ,
+       100425.5  , 100424.53 , 100418.85 , 100437.6...5.22 , 100347.47 , 100374.48 ,
+       100416.72 , 100423.37 , 100418.555, 100432.836, 100385.65 ],
+      dtype=float32)
+config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+
+    def __init__(self, window, config, *, normalizer=None, source: str = "", last_close: Optional[float] = None):
+>       import tensorflow as tf
+E       ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+
+src\neural_trade\visualization\indicator_channels.py:279: ModuleNotFoundError
+------------------------------ NT-131 tf marker -------------------------------
+NT-131: this test reached TensorFlow but carries no `tf` marker, so the TF-free health tier ran it. Mark it `@pytest.mark.tf` (or `pytestmark = pytest.mark.tf`), or remove the TensorFlow dependency; tests/tf_free.py describes the rule that missed it.
+__ test_copies_applied_beyond_the_window_are_flagged_with_their_share_nt058 ___
+
+    def test_copies_applied_beyond_the_window_are_flagged_with_their_share_nt058():
+        """NT-058 criteria 1-2. Every table and figure that shows applied periods gives each copy the share of windows
+        whose applied period is longer than the window (its EWMA has not warmed up by the window's last bar there), flags
+        the copy with a triangle in the status colour on the window's length, and names the RSI's smoothing (an EWMA with
+        alpha 2/(p+1), not Wilder's 1/p) wherever an RSI period is shown."""
+        from neural_trade.visualization import indicator_evolution as IE
+    
+        rows = _rows(drift={"macd_1_slow": 0.02})                 # 35 -> 49 bars: part of its applied periods pass 60
+        app = _applied_frame(rows)
+        share = {c: 100.0 * float(np.mean(app[c].to_numpy(float) > 60)) for c in app.columns}
+        flagged = {c for c, s in share.items() if s > 0}
+        assert "macd_1_slow" in flagged and 0 < share["macd_1_slow"] < 100 and "ma_period_0" not in flagged
+    
+        def marks(fig):
+            out = [t for t in fig.data if t.name == "applied > window"]
+            assert all(t.marker.symbol == "triangle-up" and t.marker.color == T.WARNING for t in out)   # colour + shape
+            return out
+    
+        def keyed(fig):
+            return any(t.name == "applied > the 60-bar window in some windows" for t in fig.data)
+    
+        s = indicator_summary(rows, Config(), applied=app)
+        assert s["applied > lookback, % of windows"].to_dict() == pytest.approx(share)
+        assert {c for c in s.index if s.loc[c, "beyond window"] == IE.BEYOND_MARK} == flagged
+        assert set(s.loc[sorted(set(s.index) - flagged), "beyond window"]) == {""}
+        assert IE.beyond_text(share["macd_1_slow"]) == f"{IE.share_text(share['macd_1_slow'])} {IE.BEYOND_MARK}"
+        assert (IE.beyond_text(0.0), IE.share_text(0.2), IE.share_text(99.8), IE.share_text(float("nan"))) == (
+            "0%", "under 1%", "over 99%", "n/a")
+        # a positive share never reads 0% or 100% (format rounds a half to the even digit: 0.5 -> '0', 99.5 -> '100')
+        assert (IE.share_text(0.5), IE.share_text(0.51), IE.share_text(99.5), IE.share_text(100.0)) == (
+            "under 1%", "1%", "over 99%", "100%")
+        assert IE.beyond_text(0.5) == f"under 1% {IE.BEYOND_MARK}"
+    
+        # the 3x2 evolution figure: a triangle on the window line in the MACD panel's strip, the share in its hover
+        fig = indicator_evolution(rows, Config(), applied=app)
+        (m,) = marks(fig)
+        assert set(m.y) == {60.0} and m.xaxis == fig.get_subplot(1, 2).xaxis.plotly_name.replace("axis", "")
+        assert f"MACD #1 slow in {IE.share_text(share['macd_1_slow'])}" in m.text[0]
+        assert keyed(fig) and IE.RSI_NOTE in fig.layout.title.text
+        assert f"{IE.BEYOND_MARK} = applied longer than the 60-bar window" in fig.layout.title.text
+        # every family's periods: one triangle per flagged copy
+        fam = indicator_family_periods(rows, Config(), applied=app)
+        assert len(marks(fam)) == len(flagged) and all(set(t.y) == {60.0} for t in marks(fam))
+        assert IE.RSI_NOTE in fam.layout.title.text and IE.BEYOND_MARK in fam.layout.title.text
+        last = max(int(r["epoch"]) for r in rows) + 1        # the figures number epochs from 1 (metrics log them from 0)
+        for name in fam.layout:
+            ax = fam.layout[name]
+            if str(name).startswith("xaxis"):        # epoch ticks stop at the last epoch; the strip is labelled, not numbered
+                assert list(ax.ticktext)[-1] == "applied" and max(ax.tickvals[:-1]) <= last < ax.tickvals[-1], name
+            elif str(name).startswith("yaxis"):      # explicit log ticks inside the range, the window's 60 within it
+                lo, hi = 10 ** ax.range[0], 10 ** ax.range[1]
+                assert len(ax.tickvals) >= 2 and lo <= min(ax.tickvals) and max(ax.tickvals) <= hi, name
+        for m in marks(fam):
+            ax = fam.layout["yaxis" + (m.yaxis or "y")[1:]]
+            assert 10 ** ax.range[0] < 60.0 < 10 ** ax.range[1]
+        # the applied periods' own figure: a triangle on the lookback line in each flagged row
+        g = indicator_applied_periods(app, Config())
+        (m,) = [t for t in g.data if t.name == "applied > the 60-bar window in some windows"]
+        assert set(m.y) == {IE.row_label(c) for c in flagged} and set(m.x) == {60.0}
+        assert m.marker.symbol == "triangle-up" and m.marker.color == T.WARNING and IE.RSI_NOTE in g.layout.title.text
+        # the discovered indicators: their table and the period panels
+        tab = DI.discovered_table(app, Config(), metrics=rows, window=5)
+        assert tab["applied > lookback, % of windows"].to_dict() == pytest.approx(share)
+        assert {c for c in tab.index if tab.loc[c, "beyond window"] == IE.BEYOND_MARK} == flagged
+        assert IE.BEYOND_MARK in tab.attrs["caption"]
+>       fig = DI.discovered_indicators(_block(n=len(app)), Config(), applied=app, metrics=rows, window=5)
+
+tests\test_viz_indicators.py:1453: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+src\neural_trade\visualization\discovered_indicators.py:789: in discovered_indicators
+    on_window = WindowIndicators(one, v.config, normalizer=norm, source=norm_source)
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+
+self = <neural_trade.visualization.indicator_channels.WindowIndicators object at 0x000001B5287A0100>
+window = array([100032.08 , 100046.32 , 100044.914, 100063.586, 100017.41 ,
+       100056.57 , 100054.16 , 100071.164, 100067.7...7.39 ,  99903.195,  99911.875,
+        99905.62 ,  99925.15 ,  99914.17 ,  99913.72 ,  99922.29 ],
+      dtype=float32)
+config = Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBACK=60, WINDOW_MINUTES...=1e-07, WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)
+
+    def __init__(self, window, config, *, normalizer=None, source: str = "", last_close: Optional[float] = None):
+>       import tensorflow as tf
+E       ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+
+src\neural_trade\visualization\indicator_channels.py:279: ModuleNotFoundError
+------------------------------ NT-131 tf marker -------------------------------
+NT-131: this test reached TensorFlow but carries no `tf` marker, so the TF-free health tier ran it. Mark it `@pytest.mark.tf` (or `pytestmark = pytest.mark.tf`), or remove the TensorFlow dependency; tests/tf_free.py describes the rule that missed it.
+_ test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour _
+
+    def test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour():
+        """Final check, round 2: the saved outputs of 01 cell 7 and 04 cell 4 still showed the old dashboard (since
+        NT-045 the training dashboard's home is 01 alone).
+        Its MCC and balanced-accuracy panels shaded three neutral tiers with no horizon edges, and its subtitle
+        broke 'dashed = each / horizon's limit' across two lines. In every saved dashboard, each edge of a
+        shaded chance range must now be a dashed line in a horizon colour (a one-sided range's 0 excepted)."""
+        from neural_trade.visualization import theme as T
+    
+        horizon_hex = set(T.HORIZON_COLORS.values())
+        found = {}
+        for name, cell, fig in _saved_training_dashboards():
+            found.setdefault(name, []).append(cell)
+            shapes = fig["layout"].get("shapes", [])
+            rects = [s for s in shapes if s.get("type") == "rect"]
+            dashed = {(s["yref"], round(s["y0"], 6)) for s in shapes
+                      if s.get("type") == "line" and s.get("line", {}).get("color") in horizon_hex
+                      and s.get("line", {}).get("dash") == "dash" and s["y0"] == s["y1"]}
+            edges = {(s["yref"], round(y, 6)) for s in rects for y in (s["y0"], s["y1"]) if y != 0}
+            assert edges <= dashed, (name, cell, sorted(edges - dashed))
+            lines = fig["layout"]["title"]["text"].replace("</span>", "").split("<br>")
+            if rects:   # a run with too small a validation block has no chance range and no such phrase
+                assert any("dashed = each horizon's limit, in its colour" in ln for ln in lines), (name, cell, lines[-2:])
+>       assert set(found) == {"01_train_and_monitor.ipynb"}, found
+E       AssertionError: {}
+E       assert set() == {'01_train_and_monitor.ipynb'}
+E         
+E         Extra items in the right set:
+E         '01_train_and_monitor.ipynb'
+E         Use -v to get more diff
+
+tests\test_notebooks_thin.py:204: AssertionError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_viz_indicators.py::test_every_family_and_copy_is_drawn_learned_solid_against_textbook_dashed
+FAILED tests/test_viz_indicators.py::test_rsi_and_macd_panels_show_learned_against_textbook_on_the_same_window
+FAILED tests/test_viz_indicators.py::test_period_panels_show_training_from_the_start_and_the_per_window_range
+FAILED tests/test_viz_indicators.py::test_table_gives_learned_against_textbook_and_the_change
+FAILED tests/test_viz_indicators.py::test_no_empty_panel_no_horizon_colour_no_dotted_line_and_size_budget_on_a_full_size_block
+FAILED tests/test_viz_indicators.py::test_window_picks - ModuleNotFoundError:...
+FAILED tests/test_viz_indicators.py::test_the_figure_is_registered_in_visualizations
+FAILED tests/test_viz_indicators.py::test_without_applied_periods_or_metrics_it_still_draws_and_says_so
+FAILED tests/test_viz_indicators.py::test_learned_base_draws_the_base_periods_and_bad_arguments_are_refused
+FAILED tests/test_viz_indicators.py::test_headings_subtitle_and_table_fit_an_1100_px_output
+FAILED tests/test_viz_indicators.py::test_copies_applied_beyond_the_window_are_flagged_with_their_share_nt058
+FAILED tests/test_notebooks_thin.py::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour
+12 failed, 98 passed, 23 deselected, 1 warning in 156.65s (0:02:36)
+exit 1
+Wed Dec 23 07:57:28     2026

@@ -1,0 +1,66 @@
+git rev-parse HEAD: a3a48778fdd2699ee77d47cf60869d5f76c6c2b0
+uncommitted:  M tests/tf_tests.txt
+command: NT_BLOCK_TF=1 pytest -q -p no:cacheprovider -m 'not gpu and not slow and not tf' -n 0 -rfE tests/registries/test_visualizations.py tests/test_docs_guides.py tests/test_live_panel_nt342.py tests/test_nt309_honest_baselines.py tests/test_stored_config_fill.py
+Wed Dec 23 08:01:42     2026
+--- the tier's tests in these files (collected with TensorFlow blocked):
+      1 tests/registries/test_visualizations.py::test_indicator_evolution_and_qbox_html
+      1 tests/registries/test_visualizations.py::test_registered_components
+      1 tests/registries/test_visualizations.py::test_training_curves_from_a_history_dict_and_from_jsonl_rows
+      1 tests/test_docs_guides.py::test_architecture_lists_every_subpackage
+      1 tests/test_docs_guides.py::test_architecture_states_the_layering_rules_the_layering_test_enforces
+      1 tests/test_docs_guides.py::test_every_config_key_the_guides_name_exists_in_config
+      1 tests/test_docs_guides.py::test_every_documented_neural_trade_command_is_accepted_by_the_cli_parser
+      7 tests/test_docs_guides.py::test_every_relative_link_resolves
+      7 tests/test_docs_guides.py::test_every_repository_path_written_in_backticks_exists
+      1 tests/test_docs_guides.py::test_own_data_a_bar_size_that_does_not_match_the_file_is_refused
+      1 tests/test_docs_guides.py::test_own_data_names_the_thresholds_and_exit_codes_the_harness_has
+      1 tests/test_docs_guides.py::test_own_data_the_csv_columns_and_epoch_timestamps_are_read_as_documented
+      1 tests/test_docs_guides.py::test_own_data_wall_clock_lengths_become_bars_and_a_fraction_of_a_bar_is_refused
+      1 tests/test_docs_guides.py::test_reading_figures_names_every_visualization_and_every_notebook_figure_function
+      1 tests/test_docs_guides.py::test_the_compare_example_spec_parses_and_its_command_is_accepted
+      1 tests/test_docs_guides.py::test_the_guides_and_architecture_exist_and_the_readme_links_to_them
+      1 tests/test_docs_guides.py::test_the_readme_points_to_status_and_the_report_and_carries_no_status_numbers
+      1 tests/test_docs_guides.py::test_the_readme_quick_start_commands_cover_the_entry_points
+      1 tests/test_live_panel_nt342.py::test_a_launched_run_paused_for_long_is_paused_not_stalled
+      1 tests/test_live_panel_nt342.py::test_a_launched_run_stopped_by_a_hard_alarm_reads_stopped_by_alarm
+      1 tests/test_live_panel_nt342.py::test_a_launched_run_that_failed_for_another_reason_after_a_hard_alarm_still_reads_failed
+      3 tests/test_live_panel_nt342.py::test_a_run_that_stopped_writing_while_paused_or_stopping_reaches_stalled
+      1 tests/test_live_panel_nt342.py::test_an_attached_panel_on_a_run_paused_for_ever_ends
+      1 tests/test_live_panel_nt342.py::test_an_attached_run_whose_status_says_done_is_finished_without_a_session
+      1 tests/test_live_panel_nt342.py::test_cie76_reference_values
+      1 tests/test_live_panel_nt342.py::test_newest_notebook_run_ignores_runs_impl_logs
+      1 tests/test_live_panel_nt342.py::test_other_terms_is_distinguishable_from_every_term_in_the_stacked_share_bars
+      1 tests/test_live_panel_nt342.py::test_the_clipped_share_label_is_not_crossed_by_the_lines
+      1 tests/test_live_panel_nt342.py::test_the_collapse_zone_of_a_soft_detector_is_amber_and_of_a_hard_one_red
+      1 tests/test_live_panel_nt342.py::test_the_gru_saturation_threshold_names_the_series_the_detector_reads
+      1 tests/test_live_panel_nt342.py::test_the_panel_of_a_launched_run_keeps_polling_through_the_evaluation_and_shows_the_final_state
+      1 tests/test_nt309_honest_baselines.py::test_attach_reference_context_stores_no_future_quantity_for_a_scored_block
+      1 tests/test_nt309_honest_baselines.py::test_auc_unmasked_literal_number
+      1 tests/test_nt309_honest_baselines.py::test_contrarian_on_a_planted_reversal_has_auc_one
+      1 tests/test_nt309_honest_baselines.py::test_fit_references_reads_only_the_calibration_block
+      1 tests/test_nt309_honest_baselines.py::test_flat_scores_carry_the_new_keys_and_the_gaps_are_model_minus_reference
+      1 tests/test_nt309_honest_baselines.py::test_har_ols_recovers_an_exact_linear_log_variance
+      1 tests/test_nt309_honest_baselines.py::test_markdown_prints_the_unmasked_auc_and_the_references_crpss
+      1 tests/test_nt309_honest_baselines.py::test_reference_context_trailing_future_and_warmup_numbers
+      1 tests/test_nt309_honest_baselines.py::test_references_in_the_report_beat_a_regime_blind_network_and_are_paired_with_noise_tests
+      1 tests/test_nt309_honest_baselines.py::test_rv_gauss_and_har_predict_the_documented_sigma
+      1 tests/test_nt309_honest_baselines.py::test_walk_forward_evaluate_result_fits_the_references_and_the_horizon_lag_contrarian
+      1 tests/test_stored_config_fill.py::test_config_hash_of_dir_reads_stored_cells_by_their_own_meaning
+      1 tests/test_stored_config_fill.py::test_every_stored_run_config_reads_with_the_six_values_it_was_written_with
+      1 tests/test_stored_config_fill.py::test_new_runs_and_bundles_write_every_key
+      3 tests/test_stored_config_fill.py::test_stored_cells_of_the_pinned_scenarios_match_their_spec_cells
+      4 tests/test_stored_config_fill.py::test_stored_configs_that_lack_the_keys_read_as_the_old_network
+      1 tests/test_stored_config_fill.py::test_the_fill_table_is_the_six_old_values_and_every_key_is_a_field
+      1 tests/test_stored_config_fill.py::test_user_authored_configs_and_config_itself_keep_todays_defaults
+--- run:
+....................................................................     [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+68 passed, 11 deselected, 1 warning in 412.89s (0:06:52)
+exit 0
+Wed Dec 23 08:10:33     2026
