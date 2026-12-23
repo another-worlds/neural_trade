@@ -766,7 +766,7 @@ class LeaderboardRow:
     n_rescored: int = 0                          # NT-171: scored cells whose numbers come from a recorded rescore
     rescores: Tuple[str, ...] = ()               # the rescores (directory and configuration) that fed them
     rescore_refusals: Tuple[str, ...] = ()       # rescores refused for a cell of this row, with the reason
-    rescore_null: Tuple[str, ...] = ()           # the fed cells' random-null size when it differs from the cells'
+    rescore_null: str = ""                       # 'random null of 20 seeds (the cells': 100) in k of n rescored cells'
 
 
 def _first(rows: Sequence[Mapping[str, Any]], key: str):
@@ -955,7 +955,7 @@ def _configuration_row(scenario: str, configuration: str, rows: Sequence[Mapping
         cost_profile=cost, cost_text=cost_text, board_cost=board_cost, cost_comparable=comparable or not done,
         superseded=tuple(str(r["supersede_note"]) for r in rows if r.get("supersede_note")),
         duplicates=tuple(duplicates), n_rescored=len(fed), rescores=tuple(dict.fromkeys(fed)),
-        rescore_refusals=tuple(refusals), rescore_null=tuple(dict.fromkeys(nulls)))
+        rescore_refusals=tuple(refusals), rescore_null=_null_text(nulls, len(fed)) if nulls else "")
 
 
 def _null_text(nulls: Sequence[str], n_fed: int) -> str:
@@ -1283,7 +1283,7 @@ def table_cells(r: LeaderboardRow, *, with_scenario: bool = False) -> List[str]:
             _fmt_metric(r.dev, "n_trades", "{:.1f}", counts=False),
             _fmt_metric(r.dev, "buy_and_hold_return", "{:+.2%}", counts=False),
             _fmt_metric(r.dev, "random_percentile_return", "{:.0f}", counts=False)
-            + (f" ({_null_text(r.rescore_null, r.n_rescored)})" if r.rescore_null else ""), _guard_text(r),
+            + (f" ({r.rescore_null})" if r.rescore_null else ""), _guard_text(r),
             _fmt_metric(r.test, "sharpe_net", "{:+.3f}"),
             _fmt_metric(r.test, "total_return", "{:+.2%}", counts=False),
             _fmt_metric(r.test, "max_drawdown", "{:.2%}", counts=False),
