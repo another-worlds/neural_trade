@@ -42,6 +42,10 @@ QUARTERS = [minute(f"{y}-{m:02d}-01") for y in range(2019, 2026) for m in (1, 4,
 YEAR = {y: minute(f"{y}-01-01") for y in range(2019, 2026)} | {2026: END}
 
 
+def year_of(m):
+    return max(v for v in list(YEAR)[:-1] if YEAR[v] <= m)
+
+
 def prepare(job):
     """One coin on every tenth minute: signed inputs, state, the later moves, the step of an account, the usual size. A pause of more than two days ends a coin; what comes after it is another one."""
     folder, coin, until = job
@@ -79,12 +83,12 @@ def solve(XX, Xy, weight):
     return np.linalg.solve(XX / weight + PENALTY * np.eye(len(Xy)), Xy / weight)
 
 
-def main(folder, until=None, save=True):
+def main(folder, until=None, save=True, job=prepare):
     t0, folder, last = time.time(), Path(folder), END if until is None else FIRST + until
     plan = {int(y): [n for n, _ in p] for y, p in json.loads((folder / "plan.json").read_text(encoding="utf-8")).items() if YEAR[int(y)] < last}
     names = sorted({n for p in plan.values() for n in p})
     with ProcessPoolExecutor(5) as ex:
-        D = dict(ex.map(prepare, [(str(folder), n, until) for n in names]))
+        D = dict(ex.map(job, [(str(folder), n, until) for n in names]))
     print(f"inputs of {len(names)} coins, {time.time() - t0:.0f} s", flush=True)
     # one scale for all coins: the leaders of 2019 in 2019
     old = [(D[n], slice(*np.searchsorted(D[n]["minute"], [YEAR[2019], YEAR[2020]]))) for n in plan[2019]]
@@ -126,7 +130,7 @@ def main(folder, until=None, save=True):
     for q0, now, then in zip(QUARTERS[:-2], QUARTERS[1:-1], QUARTERS[2:]):
         if now >= last:
             break
-        y0, y = (max(v for v in range(2019, 2026) if YEAR[v] <= q) for q in (q0, now))
+        y0, y = year_of(q0), year_of(now)
         for n in names:
             d = D[n]
             for s in (XX, Xy, W):
@@ -198,7 +202,7 @@ def top(out, plan, last):
                     XX[j], Xy[j], w0[j] = XX[j] + (z * w[u, None]).T @ z, Xy[j] + z.T @ (w[u] * np.sign(v[u])), w0[j] + w[u].sum()
             if scale:
                 big = np.sqrt(s2 / n2)
-        y = max(v for v in range(2019, 2026) if YEAR[v] <= now)
+        y = year_of(now)
         m = (clock[y] >= now) & (clock[y] < then)
         for j in range(4):
             out[y]["a model on top"][:, m, j] = table[y][:, m] / big @ solve(XX[j], Xy[j], w0[j])
@@ -239,6 +243,38 @@ def student(x, level=.95):
     return dict(mean=float(x.mean()), lo=float(x.mean() - k), hi=float(x.mean() + k), up=int((x > 0).sum()), n=n, p=float(2 * t.sf(abs(x.mean() / s), n - 1)))
 
 
+def promises(plan, Q, clock, years=range(2021, 2026)):
+    """The score times the slope of the outcome on the score in earlier quarters, in bps; how large a call is, and the largest tenth of the year before (of bitcoin's calls, of all calls)."""
+    root, slopes = np.sqrt(HS), {}
+    say, size, bars = {f: {} for f in FORMS}, {f: {} for f in FORMS}, {f: {y: np.zeros((2, Q[y][f].shape[1], 4)) for y in years} for f in FORMS}
+    for f in FORMS:
+        for y in years:
+            say[f][y], size[f][y] = np.full_like(Q[y][f], np.nan), np.abs(Q[y][f] * Q[y]["unit"][:, :, None] * root)
+        for now, then in zip(QUARTERS[:-1], QUARTERS[1:]):
+            if now < YEAR[2021]:
+                continue
+            sy, ss, past = np.zeros(4), np.zeros(4), ([], [])
+            for v in Q:
+                m = clock[v] <= now - LATE
+                if m.any():
+                    s, u = Q[v][f][:, m].astype(float), Q[v]["unit"][:, m, None] * root
+                    b = np.clip(Q[v]["move"][:, m] / u, -3, 3)
+                    ok = np.isfinite(s) & np.isfinite(b)
+                    sy, ss = sy + np.where(ok, s * b, 0).sum((0, 1)), ss + np.where(ok, s * s, 0).sum((0, 1))
+                    m = m & (clock[v] > now - 365 * DAY)
+                    if m.any():
+                        x = np.abs(Q[v][f][:, m] * Q[v]["unit"][:, m, None] * root)
+                        past[0].append(x[plan[v].index("BTC")])
+                        past[1].append(x.reshape(-1, 4))
+            slope = sy / ss
+            y = max(v for v in years if YEAR[v] <= now)
+            m = (clock[y] >= now) & (clock[y] < then)
+            say[f][y][:, m] = 1e4 * slope * Q[y][f][:, m] * Q[y]["unit"][:, m, None] * root
+            bars[f][y][:, m] = np.stack([np.nanquantile(np.concatenate(x), .9, 0) for x in past])[:, None]
+            slopes.setdefault(f, []).append(slope.tolist())
+    return say, size, bars, slopes
+
+
 def report(folder):
     S, folder = module(HERE / "slow.py", "slow_run"), Path(folder)
     plan = {int(y): [n for n, _ in p] for y, p in json.loads((folder / "plan.json").read_text(encoding="utf-8")).items()}
@@ -267,34 +303,8 @@ def report(folder):
             L.append(f"  {f:16}" + " | ".join(f" {q['mean']:.4f} [{q['lo']:.4f}, {q['hi']:.4f}]" for q in a))
             if d:
                 L.append(" " * 18 + " | ".join(f"{q['mean']:+.4f} [{q['lo']:+.4f}, {q['hi']:+.4f}]" for q in d))
-    # 2. promises in bps: the score times the slope of the outcome on the score in earlier quarters; the strictest tenth against the calls of the year before
-    root = np.sqrt(HS)
-    say, size, bars = {f: {} for f in FORMS}, {f: {} for f in FORMS}, {f: {y: np.zeros((2, Q[y][f].shape[1], 4)) for y in years} for f in FORMS}
-    for f in FORMS:
-        for y in years:
-            say[f][y], size[f][y] = np.full_like(Q[y][f], np.nan), np.abs(Q[y][f] * Q[y]["unit"][:, :, None] * root)
-        for now, then in zip(QUARTERS[:-1], QUARTERS[1:]):
-            if now < YEAR[2021]:
-                continue
-            sy, ss, past = np.zeros(4), np.zeros(4), ([], [])
-            for v in Q:
-                m = clock[v] <= now - LATE
-                if m.any():
-                    s, u = Q[v][f][:, m].astype(float), Q[v]["unit"][:, m, None] * root
-                    b = np.clip(Q[v]["move"][:, m] / u, -3, 3)
-                    ok = np.isfinite(s) & np.isfinite(b)
-                    sy, ss = sy + np.where(ok, s * b, 0).sum((0, 1)), ss + np.where(ok, s * s, 0).sum((0, 1))
-                    m = m & (clock[v] > now - 365 * DAY)
-                    if m.any():
-                        x = np.abs(Q[v][f][:, m] * Q[v]["unit"][:, m, None] * root)
-                        past[0].append(x[plan[v].index("BTC")])
-                        past[1].append(x.reshape(-1, 4))
-            slope = sy / ss
-            y = max(v for v in years if YEAR[v] <= now)
-            m = (clock[y] >= now) & (clock[y] < then)
-            say[f][y][:, m] = 1e4 * slope * Q[y][f][:, m] * Q[y]["unit"][:, m, None] * root
-            bars[f][y][:, m] = np.stack([np.nanquantile(np.concatenate(x), .9, 0) for x in past])[:, None]
-            J.setdefault("slopes", {}).setdefault(f, []).append(slope.tolist())
+    # 2. promises in bps, and the strictest tenth of the calls
+    say, size, bars, J["slopes"] = promises(plan, Q, clock)
     n = (END - YEAR[2021]) // DAY
     draw = S.draws(n)
 
