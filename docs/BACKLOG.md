@@ -9858,6 +9858,16 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
     +0.0088] in CRPSS, better on 9 of 9; over 23 blocks +0.0073 [+0.0054, +0.0092], 23 of 23.
   - The size networks against HAR: +0.0013 [-0.0001, +0.0027] on the nine, +0.0007 [-0.0003, +0.0016] over 23.
   - So the cheap candidate for this item's study is `VARIANCE_CALIBRATION: har`, HAR in the head's place.
+- **criterion 6, registered (2026-12-23 13:57, the second session):** `runs/experiments/other_years_s3/SPEC.md`,
+  committed alone before its cells (c4592b4c), funnel stage 3.
+  - 15 Bitstamp blocks of 2021 to 2025 that share no minute, one training per block, each with its own seed (D-070's
+    second design, D-090). The five closed Binance blocks stay closed.
+  - V1: HAR minus the head's own variance, lower bound at least +0.005 of h1 CRPSS. V2: HAR minus the rescaled head,
+    at least +0.002. Guard-rail at 10 and 20 minutes.
+  - Days that an earlier network study scored on this file are left out. HAR and two logistics were scored on these
+    blocks this night (`har_plus_s1`, `freshness_s1`); no network was, and HAR's formula is NT-309's.
+  - When V1 holds, the lead decides about the default. The edit is then an item of its own: the old value in
+    `STORED_CONFIG_FILL`, the golden record, the notebooks. When it does not hold, question B's data decides.
 - **source:** the second session of 2026-12-23 (D-089), har_anchor_s1; numbers read from its result file by the lead.
 
 ### NT-439
@@ -9964,7 +9974,13 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
 
 **The direction skip reads scale-free indicators computed inside the input window**
 
-- **status:** in-progress (filed 2026-12-23 03:40; the second session of D-089, branch `nt-hyp-night`, study
+- **status:** in-progress (2026-12-23 13:58, the lead: stages 1 and 2 are finished
+  (`runs/experiments/ind_skip_s2/REPORT.md`, 16 cells, 173.8 GPU minutes). Stage 2 passes as a lead: +0.0083 AUC
+  [+0.0014, +0.0153], 13 of 14 blocks, the size of the move unchanged (-0.0007 [-0.0029, +0.0016]). The indicators had
+  been chosen on these 14 blocks; on days outside the choice the same inputs give +0.0031 [-0.0105, +0.0167] (nine
+  Binance blocks) and +0.0030 [+0.0013, +0.0053] (261 Bitstamp blocks). No stage 3 (criterion 3): the gain to expect,
+  +0.003, is below the minimum effect +0.005. `done` when the second session's `qa-deep` has checked the report).
+  Earlier: in-progress (filed 2026-12-23 03:40; the second session of D-089, branch `nt-hyp-night`, study
   `runs/experiments/ind_skip_s2/`)
 - **priority / type / role:** P2 / research / experimenter-maths; QA: qa-deep
 - **area:** `runs/experiments/` (a plug-in model, no `src/` change); `models/layers/direction_skip.py` only if a stage
@@ -11926,6 +11942,14 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
      least 5 dev folds.
   2. The report says how much of the start is left after training, on the folds where nothing was chosen as well.
   3. A stage 3 only on folds that no stage used (question B), under D-046, D-070, D-082 and D-090.
+- **lead's amendment (2026-12-23, after `ind_skip_s2`):** a CPU study comes first, the GPU last.
+  - The default network ends where its logistic start is: -0.0004 of AUC [-0.0031, +0.0024] with 19 indicators,
+    -0.0006 [-0.0022, +0.0010] with the 8 returns. So the inputs of the direction part are found and judged with
+    logistic regressions on many years.
+  - The inputs are chosen on the long history, on the move that starts one minute later (NT-519), and never on the 14
+    Binance blocks that chose the present 19. A random search with as many fits stands beside the choice (D-092).
+  - A GPU stage 2 follows only when the CPU gain on days outside the choice is at least +0.005 of AUC, the minimum
+    effect of a stage 3. The present 19 give about +0.003 there, and none in 2024 and 2025.
 - **source:** the session «Торговые сети и алгоритмы» (D-089), 2026-12-23.
 
 ### NT-521

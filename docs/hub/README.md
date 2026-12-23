@@ -111,7 +111,9 @@ write the study's `card.json` after its REPORT is committed, then build; `check_
 lead's recommendation, the default, reversibility (↺ / ⚠) and delegability (◇ / ◆). STATUS "Waiting for the owner" is
 their source. The build fails when `QUESTIONS` and STATUS
 list different ids, put a question in a different group (live or parked) or give another date asked, and when a number in
-a question is not in that question's own lines in STATUS. The owner answers in the chat.
+a question is not in that question's own lines in STATUS. The owner answers in the chat. **An open item named in a live
+question's STATUS lines counts as waiting for that answer** («ждёт владельца» in «Задачи»): name there every item that
+waits, and no open item that does not.
 
 ## At the end of every session (the `/handoff` skill)
 

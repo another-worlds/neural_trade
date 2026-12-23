@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "a7f8aac2",
+  "sha": "4a7b03b6",
   "date": "2026-12-23",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -182,8 +182,7 @@
    ],
    "items": [
     "NT-388",
-    "NT-398",
-    "NT-523"
+    "NT-398"
    ],
    "age_days": 19,
    "default": "рейтинг при нулевых издержках, строка при 10 б.п. рядом",
@@ -438,8 +437,8 @@
    "state": "live",
    "asked": "2026-11-28",
    "title": "Настоящая история Binance для проверки сети",
-   "text": "Длинный файл истории, на котором проверяем сеть, оказался не с Binance, и его время местами сдвинуто. Эталонный рынок проекта — Binance, поэтому выводы на этом файле неточны. Новое: на свежих данных Binance осталось ровно 5 нетронутых блоков — на одну строгую проверку; после неё останется только «сейф», месяцы, на которые смотрят один раз. Вариант (c) дал бы и свежие блоки для проверок. Новое (23 декабря): эта история решает, верны ли находки о сети (например, волатильность по HAR вместо головы сети), но не торговые находки ночи: они сделаны на тех же днях с другой биржи, для них нужны новые годы или другие монеты. Одна самопроверка второй сессии прочла и пять нетронутых блоков, и «сейф»; по ней ничего не выбирали.",
-   "blocks": "честные выводы на длинной истории (NT-308)",
+   "text": "Длинный файл истории, на котором проверяем сеть, оказался не с Binance, и его время местами сдвинуто. Эталонный рынок проекта — Binance, поэтому выводы на этом файле неточны. Новое: на свежих данных Binance осталось ровно 5 нетронутых блоков — на одну строгую проверку; после неё останется только «сейф», месяцы, на которые смотрят один раз. Вариант (c) дал бы и свежие блоки для проверок. Новое (23 декабря): замену головы волатильности на HAR сейчас проверяем на 15 блоках имеющегося файла. Если этого не хватит, решит история Binance. Торговые находки ночи она не проверит: они сделаны на тех же днях с другой биржи, для них нужны новые годы или другие монеты. Одна самопроверка второй сессии прочла и пять нетронутых блоков, и «сейф»; по ней ничего не выбирали.",
+   "blocks": "честные выводы на длинной истории (NT-308), интервалы по HAR (NT-319), калибровку детекторов переобучения (NT-382)",
    "options": [
     {
      "key": "a",
@@ -460,10 +459,13 @@
    "recommendation": "c",
    "delegable": false,
    "never_hits": [
+    "master_history",
     "reserved_cost"
    ],
    "items": [
-    "NT-308"
+    "NT-308",
+    "NT-319",
+    "NT-382"
    ],
    "age_days": 25,
    "default": "длинный файл остаётся, выводы на нём идут с оговоркой",
@@ -1876,8 +1878,8 @@
    "priority": "P2",
    "role": "lead (QA and merge of the tactical PR, D-033) then experimenter",
    "line": "blocked (2026-12-23 12:20, the lead: on the plan at 56de4bed: CI run 51269720950 and the slow suite (run 51269727385, the same code) are green, which closes cri",
-   "waits": null,
-   "holder": "lead",
+   "waits": "B",
+   "holder": "owner",
    "worker": "lead",
    "step": "impl",
    "why": "blocked"
@@ -1941,8 +1943,8 @@
    "priority": "P2",
    "role": "implementer-maths (detector maths, D-077); QA: qa-deep",
    "line": "blocked (2026-12-23 12:20, the lead: on the plan at 56de4bed: CI run 51269720950 and the slow suite (run 51269727385, the same code) are green, which closes cri",
-   "waits": null,
-   "holder": "lead",
+   "waits": "B",
+   "holder": "owner",
    "worker": "implementer-maths",
    "step": "impl",
    "why": "blocked"
@@ -1953,7 +1955,7 @@
    "status": "in-progress",
    "priority": "P2",
    "role": "experimenter-maths; QA: qa-deep",
-   "line": "in-progress (filed 2026-12-23 03:40; the second session of D-089, branch `nt-hyp-night`, study `runs/experiments/ind_skip_s2/`)",
+   "line": "in-progress (2026-12-23 13:58, the lead: stages 1 and 2 are finished (`runs/experiments/ind_skip_s2/REPORT.md`, 16 cells, 173.8 GPU minutes). Stage 2 passes as ",
    "waits": null,
    "holder": "experimenter-maths",
    "worker": "experimenter-maths",
@@ -2032,8 +2034,8 @@
    "priority": "P2",
    "role": "implementer; QA: `qa` (a number the owner reads)",
    "line": "todo (filed 2026-12-23 by the lead, from the second session's `yardstick_s1`).",
-   "waits": "L",
-   "holder": "owner",
+   "waits": null,
+   "holder": "lead",
    "worker": "implementer",
    "step": "crit",
    "why": "STATUS Next"
@@ -3314,8 +3316,7 @@
    "review": "2026-12-25",
    "items": [
     "NT-388",
-    "NT-398",
-    "NT-523"
+    "NT-398"
    ],
    "question": "L",
    "source": {
@@ -3475,7 +3476,9 @@
    "response": "вопрос B; без ответа: длинный файл остаётся, выводы на нём идут с оговоркой",
    "review": "2026-12-19",
    "items": [
-    "NT-308"
+    "NT-308",
+    "NT-319",
+    "NT-382"
    ],
    "question": "B",
    "source": {
@@ -4224,13 +4227,13 @@
   },
   {
    "week": "2026-12-21",
-   "n": 1
+   "n": 22
   }
  ],
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 480,
+  "with_session": 481,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -4632,7 +4635,7 @@
    {
     "day": "2026-12-23",
     "agent_type": "qa-deep",
-    "n": 25
+    "n": 26
    }
   ]
  },
@@ -5947,11 +5950,11 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** - green on 1dc471a9 (run 51282801311), the night's last merge (NT-444). After it only the hub page and records changed; - green on 56de4bed (run 51269720950), the merged code of the night with its executed notebooks; - the slow suite: green on 1dc471a9 (run 51282801380): 12 jobs, 8 to 24 minutes each.",
+   "ci": "- **CI:** - green on 1dc471a9 (run 51282801311), the night's last merge (NT-444). After it only the hub, its tests and records changed; - green on 56de4bed (run 51269720950), the merged code of the night with its executed notebooks; - the slow suite: green on 1dc471a9 (run 51282801380): 12 jobs, 8 to 24 minutes each.",
    "speed": "- **Speed (D-018):** the night's merges did not slow the training step: new over old code 0.94 [0.86, 1.02], measured in alternating blocks (`runs/impl_logs/speed-1223/`). The machine is still in its slow regime (question N): a step of the reference setup takes about 0.41 s on a quiet machine and took 0.18 s on 2026-12-02.",
    "defects": "- **Known defects:** one huge gradient element passes the finite check and turns the weights into NaN (NT-142); dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435).",
    "data": "- **Data:** the long file is not Binance (NT-308, question B). Its direction AUCs until 2020 are 0.03 to 0.04 too high, because they count the jump from the last trade of a minute to the next one (NT-519). The project's own findings on that file (folds of 2023 and early 2024) stand without the jump: it costs them 3 to 5% of the skill (`stored_audit_s1`).",
-   "quality": "- **Model quality:** - The default network is the hygiene bundle (D-073). Its direction is level with the simple models, not above them (a 13-feature logistic); its variance head loses to HAR on 23 of 23 blocks, by 0.0073 CRPSS at the same scale (NT-309, `har_anchor_s1`). - Two repairs are built and off by default (`VARIANCE_CALIBRATION`, NT-438): one scale per horizon fitted on the calibration block closes about 55% of that gap, and HAR in the head's place closes it. A default change needs a stage 3: exactly the five closed Binance blocks, or question B's history. - Averaging several trainings helped the network before D-073 (+0.0161 h1 AUC on capacity_v1, NT-315). Today's default gains +0.0013 AUC and +0.0007 CRPSS on 14 Binance blocks, because its trainings hardly differ (`ensemble_s1`, NT-514). - `WINDOW_NORMALIZER: window_sigma` (NT-107) and train90 (NT-417) stay leads; both need question B's data. - Learned periods, on a linear model: a random search with as many fits was as good as the gradient, and neither is shown to beat the textbook periods when the move starts one minute later (D-092 and its note)."
+   "quality": "- **Model quality:** - The default network is the hygiene bundle (D-073). Its direction is level with the simple models, not above them (a 13-feature logistic); its variance head loses to HAR on 23 of 23 blocks, by 0.0073 CRPSS at the same scale (NT-309, `har_anchor_s1`). - Two repairs are built and off by default (`VARIANCE_CALIBRATION`, NT-438): one scale per horizon fitted on the calibration block closes about 55% of that gap, and HAR in the head's place closes it. A default change needs a stage 3: `other_years_s3` is registered and queued (15 Bitstamp blocks of 2021 to 2025, NT-438 (6)). The five closed Binance blocks stay closed. - 19 indicators in place of the 8 returns in the direction skip: +0.0083 AUC on 13 of 14 blocks, a lead. On days that took no part in choosing them the gain is about +0.003, and training adds nothing to the logistic start (`ind_skip_s2`, NT-450). Inputs for the direction are therefore studied with logistics on the CPU first (NT-520). - Averaging several trainings helped the network before D-073 (+0.0161 h1 AUC on capacity_v1, NT-315). Today's default gains +0.0013 AUC and +0.0007 CRPSS on 14 Binance blocks, because its trainings hardly differ (`ensemble_s1`, NT-514). - `WINDOW_NORMALIZER: window_sigma` (NT-107) and train90 (NT-417) stay leads; both need question B's data. - Learned periods, on a linear model: a random search with as many fits was as good as the gradient, and neither is shown to beat the textbook periods when the move starts one minute later (D-092 and its note)."
   },
   "ci_latest": {
    "sha": "1dc471a9",
@@ -5962,7 +5965,7 @@
    "id": "NT-522",
    "title": "The screen after NT-444: its exit code, an unknown epoch length, a reader that loads Tenso",
    "status": "todo",
-   "role": "implementer; lead-verified by its tests (D-060)",
+   "role": "implementer",
    "priority": "P3"
   },
   "status_date": "2026-12-23"
