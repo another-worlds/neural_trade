@@ -219,9 +219,14 @@ def test_a_directory_outside_any_git_work_tree_exits_2(cre, git_env, capsys):
     assert "not in a git work tree" in capsys.readouterr().err
 
 
-def _external(root: Path, *ids: str) -> str:
-    return _write(root, "runs/EXTERNAL_RUNS.md", "| run id | where |\n|---|---|\n"
-                  + "".join(f"| {i} | cloud |\n" for i in ids))
+def _external(root: Path, *ids: str, prose: str = "", tracked: bool = True) -> str:
+    """runs/EXTERNAL_RUNS.md declaring ``ids`` in its table's first column, after ``prose``; staged unless not
+    ``tracked`` (only a tracked file counts, NT-161)."""
+    rel = _write(root, "runs/EXTERNAL_RUNS.md", prose + "| run id | where |\n|---|---|\n"
+                 + "".join(f"| {i} | cloud |\n" for i in ids))
+    if tracked:
+        _git(root, "add", rel)
+    return rel
 
 
 def test_a_listed_external_id_without_a_directory_passes_and_is_counted(cre, repo, capsys):
@@ -255,6 +260,44 @@ def test_a_listed_id_with_a_directory_is_checked_normally(cre, repo, capsys):
     assert f"FAIL {RUN}" in out
     assert f"  untracked runs/{RUN}/config.yaml\n" in out
     assert "external" not in out
+
+
+def test_an_id_in_the_prose_or_another_column_of_external_runs_declares_nothing(cre, repo, capsys):
+    """NT-161 (1): only the first column of the table declares."""
+    other = "20250101T040506Z-abc1234-0a0b0c0d"
+    _write(repo, "docs/STATUS.md", f"Remote runs {GONE} and {other}.\n")
+    _write(repo, "runs/EXTERNAL_RUNS.md", f"# External runs\n\nNot {GONE}: this is prose.\n\n"
+           f"| run id | where | citing record |\n|---|---|---|\n| `{other}` | cloud | mentions {GONE} |\n")
+    _git(repo, "add", "runs/EXTERNAL_RUNS.md")
+    assert cre.declared_ids(repo / "runs" / "EXTERNAL_RUNS.md") == {other}   # a backquoted first cell counts
+    assert cre.main(["--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL {GONE} (cited in docs/STATUS.md)" in out and f"FAIL {other}" not in out
+    assert out.splitlines()[-1].endswith("1 external); stage a run's light files with --list-untracked")
+
+
+def test_an_untracked_external_runs_file_is_reported_and_not_used(cre, repo, capsys):
+    """NT-161 (2): an untracked copy would whitelist here and not in CI."""
+    _write(repo, "docs/STATUS.md", f"Remote run {GONE}.\n")
+    _external(repo, GONE, tracked=False)
+    assert cre.main(["--repo", str(repo)]) == 1
+    out = capsys.readouterr().out.splitlines()
+    assert f"FAIL {GONE} (cited in docs/STATUS.md)" in out
+    assert out[-2].startswith("NOTE runs/EXTERNAL_RUNS.md is not tracked by git: its declarations are not used")
+    assert "external" not in out[-1]
+    _git(repo, "add", "runs/EXTERNAL_RUNS.md")                  # tracked (staged), the same file declares again
+    assert cre.main(["--repo", str(repo)]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        "check_run_evidence: 1 cited run id in 1 file, all tracked, 1 external"]
+
+
+def test_this_repositorys_external_runs_declares_its_eight_cloud_runs(cre):
+    """The first-column rule reads the same ids from the committed file as the old any-id rule did (NT-161)."""
+    path = REPO / "runs" / "EXTERNAL_RUNS.md"
+    if not path.is_file():
+        pytest.skip("runs/EXTERNAL_RUNS.md is not checked out here (a light worktree)")
+    assert cre.declared_ids(path) == cre.cited_ids(path)
+    assert len(cre.declared_ids(path)) == 8
 
 
 def test_every_run_cited_in_this_repository_is_tracked(cre):

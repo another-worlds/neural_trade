@@ -20,6 +20,11 @@ Only a Stop that ended the training early counts as one (NT-342). A Stop pressed
 "evaluating") cannot shorten anything: it is recorded as ``stop_after_fit`` and the run stays "finished". A Stop that
 no batch applied before fit ended on its own (pressed during the last epoch's validation, or on its very last batch)
 is recorded as ``stop_unused`` after the ``stop``, so the panel does not wait in "stopping".
+
+A session trains once (NT-138). A second :meth:`start` raises instead of training again, so :meth:`wait` can only
+ever return this session's one result (or re-raise its one error); and :meth:`start` refuses a run context whose
+directory already holds a ``metrics.jsonl``, so two trainings never write into one run. To train again, make a new
+``TrainingSession`` on a new run context (``RunContext.create``).
 """
 from __future__ import annotations
 
@@ -184,15 +189,28 @@ class TrainingSession:
 
     # ------------------------------------------------------------------ lifecycle
     def start(self) -> "TrainingSession":
-        if self.running:
-            raise RuntimeError("this session is already training")
+        """Train in a background thread; returns at once. Raises RuntimeError when this session was started before
+        (it trains once) or when its run directory already holds a training record (``metrics.jsonl``)."""
+        if self._thread is not None:
+            state = "is already training" if self.running else f"has already trained (status: {self.status})"
+            raise RuntimeError(f"this session {state}; a TrainingSession trains once. To train again, make a new "
+                               "TrainingSession on a new run context (RunContext.create), so that the new training "
+                               "gets its own run directory")
+        run_dir = getattr(self.run_context, "run_dir", None)
+        if run_dir is not None and (Path(run_dir) / "metrics.jsonl").exists():
+            raise RuntimeError(f"the run directory {run_dir} already holds a training record (metrics.jsonl): a "
+                               "second training would mix its epochs into it. Make a new run context "
+                               "(RunContext.create) and a new TrainingSession on it")
         self._thread = threading.Thread(target=self._run, name="neural_trade-training", daemon=True)
         self._thread.start()
         return self
 
     def wait(self, timeout: Optional[float] = None):
         """Block until the run finished; returns the TrainResult (re-raises a training error). The thread's
-        WARNING+ log records are re-emitted here, in the waiting cell, once the run finished."""
+        WARNING+ log records are re-emitted here, in the waiting cell, once the run finished. With a ``timeout``
+        that ran out it returns None (the result is not there yet). Raises RuntimeError before :meth:`start`."""
+        if self._thread is None:
+            raise RuntimeError("this session has not been started: call start() first")
         if self._done.wait(timeout):
             self._warnings.replay()
         if self.error is not None:
