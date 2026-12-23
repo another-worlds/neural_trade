@@ -227,6 +227,9 @@ def coverage_over_time_figure(y, lo, hi, *, window: int = 500, target: float = 0
     ``target``: the level the intervals were built for (1 - alpha). ``inflation``: the variance
     inflation of a window mean (``coverage_inflation``) from a reference block; estimated on this
     block when omitted. ``saved``: (lo, hi) of a second pipeline, drawn dash-dotted for comparison.
+    ``saved_target``: the level the saved pipeline's intervals were built for; when it differs from
+    ``target`` it gets its own reference line (dash-dot, NT-022 (5)), so its curve is read against its own
+    target, not the refit's.
     """
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
@@ -264,6 +267,14 @@ def coverage_over_time_figure(y, lo, hi, *, window: int = 500, target: float = 0
                              line=dict(color=c, width=1.6), legend="legend",
                              hovertemplate="sample %{x:,}<br>coverage %{y:.3f}<extra></extra>"), 1, 1)
     ys = [roll]
+    # the saved pipeline's own target, when the refit was built for another one (NT-022 (5))
+    s_target = (float(saved_target) if saved_target is not None and abs(float(saved_target) - target) > 1e-9
+                else None)
+    if s_target is not None:
+        fig.add_trace(go.Scatter(x=[x0, x1], y=[s_target, s_target], mode="lines",
+                                 name=f"saved pipeline's target {s_target:.2f}",
+                                 line=dict(color=T.NEUTRAL, dash=REF2_DASH, width=1), legend="legend",
+                                 hoverinfo="skip"), 1, 1)
     if saved is not None:
         s_lo, s_hi = (np.asarray(a, float) for a in saved)
         s_in = ((y >= s_lo) & (y <= s_hi)).astype(float)
@@ -273,8 +284,9 @@ def coverage_over_time_figure(y, lo, hi, *, window: int = 500, target: float = 0
                                  line=dict(color=c, width=1.2, dash=T.ALT_DASH), legend="legend",
                                  hovertemplate="saved pipeline<br>sample %{x:,}<br>coverage %{y:.3f}<extra></extra>"),
                       1, 1)
-    y_min = min(float(np.min([a.min() for a in ys])), b_lo, target) - 0.01
-    y_max = min(1.005, max(float(np.max([a.max() for a in ys])), b_hi, target) + 0.01)
+    refs = [target] + ([s_target] if s_target is not None else [])
+    y_min = min(float(np.min([a.min() for a in ys])), b_lo, *refs) - 0.01
+    y_max = min(1.005, max(float(np.max([a.max() for a in ys])), b_hi, *refs) + 0.01)
     fig.update_yaxes(range=[y_min, y_max], title_text="share inside", row=1, col=1)
 
     # width along the block
@@ -301,6 +313,10 @@ def coverage_over_time_figure(y, lo, hi, *, window: int = 500, target: float = 0
     fig.add_trace(go.Scatter(x=[t[0, 0], t[-1, 0]], y=[target, target], mode="lines", name=f"target {target:.2f}",
                              line=dict(color=T.NEUTRAL, dash=REF_DASH, width=1), legend="legend3", hoverinfo="skip"),
                   1, 2)
+    if s_target is not None:
+        fig.add_trace(go.Scatter(x=[t[0, 0], t[-1, 0]], y=[s_target, s_target], mode="lines",
+                                 name=f"saved pipeline's target {s_target:.2f}", legend="legend3", hoverinfo="skip",
+                                 line=dict(color=T.NEUTRAL, dash=REF2_DASH, width=1)), 1, 2)
     fig.add_trace(go.Scatter(x=t[:, 0], y=t[:, 1], mode="lines+markers", name="coverage", legend="legend3",
                              line=dict(color=c, width=2), marker=dict(size=8, color=c),
                              error_y=dict(type="data", symmetric=False, array=t[:, 4] - t[:, 1],

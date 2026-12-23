@@ -43,6 +43,8 @@ _BENCHMARK = "buy_and_hold"
 # Explicit dash patterns: plotly's named "dash" at width 1 is a 9 px dash, so a 30 px legend swatch
 # shows one short bar that looks solid. These read as dashed in the plot and in the keys.
 _REF_DASH = T.REF_DASH           # reference lines: break-even, after costs, time limit, y = x, benchmark
+_SERIES_DASH = "12px,4px"        # a second series (cumulative gross; a repeated strategy colour): long dashes,
+                                 # never a reference line's pattern (NT-021 (7))
 _ALT_DASH = "8px,3px,2px,3px"    # a third series of the same quantity (cumulative costs)
 
 
@@ -369,9 +371,11 @@ def trade_analytics_figure(result, bars=None, *, signals=None, horizon_steps: Op
     fig.add_hline(y=0, line=dict(color=T.NEUTRAL, width=1), row=1, col=3)
 
     # (2,1) cumulative P&L in the quote currency (its sum is the equity change) -----------------------------------
-    for y, name, color, dash in ((np.cumsum(gross), "gross", T.INK_2, _REF_DASH), (np.cumsum(net), "net", T.INK, "solid"),
+    # one trade is one point per line: draw the points too, or the panel would look empty (NT-021 (8))
+    mode4 = "lines+markers" if n == 1 else "lines"
+    for y, name, color, dash in ((np.cumsum(gross), "gross", T.INK_2, _SERIES_DASH), (np.cumsum(net), "net", T.INK, "solid"),
                                  (np.cumsum(gross - net), "costs", T.COSTS_COLOR, _ALT_DASH)):
-        fig.add_trace(go.Scatter(x0=1, dx=1, y=f32(y), mode="lines", name=name, legend=lg[4],
+        fig.add_trace(go.Scatter(x0=1, dx=1, y=f32(y), mode=mode4, name=name, legend=lg[4], marker=dict(size=7, color=color),
                                  line=dict(color=color, width=2 if name == "net" else 1.5, dash=dash),
                                  hovertemplate="trade %{x}<br>" + name + " %{y:>+,.0f}" + L.amount_suffix() + "<extra></extra>"), 2, 1)
     fig.add_hline(y=0, line=dict(color=T.NEUTRAL, width=1), row=2, col=1)
@@ -517,6 +521,12 @@ def trade_analytics_figure(result, bars=None, *, signals=None, horizon_steps: Op
             right = 100 * np.mean(np.sign(pred[nz]) * np.sign(real[nz]) > 0) if nz.any() else float("nan")
             right_txt = "n/a" if not np.isfinite(right) else f"{right:.0f}%" + (
                 f" of {int(nz.sum())}" if nz.sum() < ok.sum() else "")
+            if np.isfinite(right):
+                # Wilson 95% interval on the effective count (D-012): trades whose scoring windows overlap
+                # share bars, so only the disjoint windows count (positions themselves never overlap)
+                ne = _disjoint_windows(d[nz], steps) if steps else int(nz.sum())
+                _, w_lo, w_hi = S.wilson(right / 100 * ne, ne)
+                right_txt += f" [{100 * float(w_lo):.0f}, {100 * float(w_hi):.0f}] on n_eff {ne}"
             late = int((~ok).sum())
             if use_raw:
                 head = f"Raw {pk} head vs realised move ({L.quote()})" if steps else f"Raw {pk} head vs move over the hold ({L.quote()})"
@@ -632,9 +642,9 @@ def _default_label(name: str, result) -> str:
 
 def _strategy_styles(traded):
     """{name: (colour, dash)}: baselines in neutral inks, model strategies in the strategy colours
-    (repeating with a dashed, then a dash-dot line, past four)."""
+    (repeating with long dashes, then a dash-dot line, past four)."""
     out, k = {}, 0
-    dashes = ("solid", _REF_DASH, _ALT_DASH)
+    dashes = ("solid", _SERIES_DASH, _ALT_DASH)
     for n in traded:
         if n in _BASELINE_COLORS:
             out[n] = (_BASELINE_COLORS[n], "solid")

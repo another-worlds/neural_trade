@@ -53,6 +53,15 @@ _THRESHOLDS = (
     ("exit_short_above", "primary", "exit", "exit S > {v:.3f}"),
 )
 _RIGHT_MARGIN = 104     # room for the labels at the right end of the lines
+# Price-panel levels a trade may carry: (key, legend name, label text, colour, dash).
+_LEVELS = (("tp1", "TP1 level (first close past)", "TP1", T.INK_2, "8px,2px,2px,2px"),
+           ("tp", "take-profit level", "TP", T.INK_2, "14px,4px"),
+           ("sl", "stop level", "stop", T.MUTED, "6px,6px"))
+# Level labels are placed for the narrowest notebook width checked (NT-021): a label that clears its
+# neighbours at 900 px clears them at any wider width (x gaps grow; the height and the text do not change).
+_LABEL_LAYOUT_PX = 900
+_LABEL_FONT = 9
+_LABEL_GAP = 2           # px between a label's anchor point and its text box
 # The P(up) axis fits the traded series and the strategy's lines (the decision band). The horizon
 # lines may widen it by at most this much on each side, so one multi-bar spike of a single horizon
 # does not squeeze the band; the horizon points left outside are counted in the subtitle.
@@ -112,9 +121,14 @@ def _usd_range(values, min_span: float = _MIN_USD_SPAN):
 
 
 # ------------------------------------------------------------------ stacked panels on one x axis
-def _stack(fig, heights: Sequence[float], titles: Sequence[str], gap: float = 0.028):
+def _stack(fig, heights: Sequence[float], titles: Sequence[str], gap: float = 0.036):
     """Lay out ``len(heights)`` y axes top to bottom, all anchored to the single x axis (so hover
-    and zoom are shared). Returns the y-axis refs ['y', 'y2', ...]."""
+    and zoom are shared). Returns the y-axis refs ['y', 'y2', ...].
+
+    Each panel's heading is its own legend: the title on one line, the keys in a row under it
+    (``side='top'``, NT-021 (1) / NT-023 (4): with the title on the left plotly.js left the title's
+    width out when it wrapped the keys, and cut the last ones at 1000 px). ``gap`` leaves room for
+    those two lines between the panels (about 47 px of a 1500 px figure)."""
     total = sum(heights) + gap * (len(heights) - 1)
     top = 1.0
     refs = []
@@ -126,7 +140,7 @@ def _stack(fig, heights: Sequence[float], titles: Sequence[str], gap: float = 0.
         # each panel's heading is its own legend: the title, then the keys of that panel's traces
         legend = "legend" if i == 0 else f"legend{i + 1}"
         fig.update_layout({legend: dict(
-            title=dict(text=f"<b>{title}</b>   ", side="left", font=dict(color=T.INK_2, size=12)),
+            title=dict(text=f"<b>{title}</b>", side="top", font=dict(color=T.INK_2, size=12)),
             orientation="h", x=0, xanchor="left", y=dom[1] + 0.002, yanchor="bottom", bgcolor="rgba(0,0,0,0)",
             font=dict(size=10, color=T.INK_2), itemwidth=30, itemsizing="constant", groupclick="togglegroup")})
         refs.append("y" if i == 0 else f"y{i + 1}")
@@ -140,9 +154,18 @@ def _trade_rows(trades, lo, hi):
     return [t for t in trades if t.exit_bar >= lo and t.entry_bar < hi]
 
 
+def _tp1(t) -> Optional[float]:
+    """The first take-profit price of a trade whose strategy stores one (``info['tp1_offset']``: the
+    liberal and enhanced strategies exit at the first close at least that far past the entry fill), else None."""
+    off = (getattr(t, "info", None) or {}).get("tp1_offset")
+    if off is None or not np.isfinite(off):
+        return None
+    return float(t.entry_price + (1 if t.side == "LONG" else -1) * float(off))
+
+
 def _levels_text(t) -> str:
     parts = [f"{k} {_usd(v, decimals=2)} ({100 * (v / t.entry_price - 1):+.2f}%)"
-             for k, v in (("take-profit", t.tp), ("stop", t.sl)) if _finite(v)]
+             for k, v in (("TP1 (first close past)", _tp1(t)), ("take-profit", t.tp), ("stop", t.sl)) if _finite(v)]
     return " · ".join(parts) or "no take-profit or stop"
 
 
@@ -253,11 +276,115 @@ def detail_window(result, n_bars: int = 600, *, around: str = "steepest_fall"):
     return s, s + k
 
 
+# ------------------------------------------------------------------ level labels without collisions
+def _level(t, key: str) -> Optional[float]:
+    return _tp1(t) if key == "tp1" else getattr(t, key)
+
+
+def label_box(px: float, py: float, text: str, position: str, size: float = _LABEL_FONT):
+    """(x0, y0, x1, y1) in pixels (y down) of a plotly text label anchored at (px, py) with ``position``
+    such as 'bottom right' (below and to the right of the point): ~0.62 em per character, 1.3 em high."""
+    w, h = 0.62 * size * len(text) + 2, 1.3 * size
+    vert, horiz = position.split()
+    x0 = px + _LABEL_GAP if horiz == "right" else px - _LABEL_GAP - w
+    y0 = py + _LABEL_GAP if vert == "bottom" else py - _LABEL_GAP - h
+    return x0, y0, x0 + w, y0 + h
+
+
+def _overlap(a, b) -> bool:
+    return a[0] < b[2] and b[0] < a[2] and a[1] < b[3] and b[1] < a[3]
+
+
+def _place_level_labels(cands, obstacles, to_px, bounds):
+    """Pick a free place for each candidate label, or none. ``cands``: (level, tag, trade, value, x_from,
+    x_to); a label sits at the segment's start (right of it) or end (left of it), first on the side facing
+    the entry price, then on the other side. ``obstacles``: pixel boxes it must not touch (trade markers);
+    ``to_px(x, y)``: data to pixels; ``bounds``: the panel's pixel box. Returns ({level: [(x, y, position)]},
+    the number left out)."""
+    placed, out, dropped = [], {}, 0
+    for level, tag, t, v, x_from, x_to in cands:
+        face = "bottom" if v > t.entry_price else "top"
+        other = "top" if face == "bottom" else "bottom"
+        for vert in (face, other):
+            ok = None
+            for x, horiz in ((x_from, "right"), (x_to, "left")):
+                px, py = to_px(x, v)
+                box = label_box(px, py, tag, f"{vert} {horiz}")
+                inside = bounds[0] <= box[0] and box[2] <= bounds[2] and bounds[1] <= box[1] and box[3] <= bounds[3]
+                if inside and not any(_overlap(box, o) for o in obstacles + placed):
+                    ok = (x, v, f"{vert} {horiz}", box)
+                    break
+            if ok:
+                break
+        if ok is None:
+            dropped += 1
+            continue
+        placed.append(ok[3])
+        out.setdefault(level, []).append(ok[:3])
+    return out, dropped
+
+
+def _price_range(bars, lo, hi, trades, entered, exited, clip):
+    """(y0, y1) of a detail view's price axis: the bars, the entry / exit prices and the trades' levels, cut
+    to ``clip`` (the bars plus 5%: far stops do not stretch the axis), plus 3% on each side; None when empty."""
+    vals = []
+    if bars is not None:
+        vals += [float(np.nanmax(bars.high[lo:hi])), float(np.nanmin(bars.low[lo:hi]))]
+    vals += [t.entry_price for t in trades] + [t.exit_price for t in trades]
+    for t in trades:
+        vals += [v for v in (t.tp, t.sl, _tp1(t)) if _finite(v)]
+    vals = np.asarray([v for v in vals if _finite(v)], float)
+    if not len(vals):
+        return None
+    a, b = float(vals.min()), float(vals.max())
+    if clip is not None:
+        a, b = max(a, clip[0]), min(b, clip[1])
+    span = (b - a) or max(abs(b), 1.0) * 1e-3
+    return a - 0.03 * span, b + 0.03 * span
+
+
+def _draw_level_labels(fig, add, level_labels, entered, exited, size_in, size_out, lo, hi, y_rng, dom, fig_h,
+                       margin_t, margin_r):
+    """Place the level labels for a ``_LABEL_LAYOUT_PX`` wide figure and draw one text trace per level kind.
+    Returns how many were left out."""
+    import plotly.graph_objects as go
+
+    margin_l, margin_b = 64, 48                          # the template's (theme.py)
+    plot_w = _LABEL_LAYOUT_PX - margin_l - margin_r
+    plot_h = fig_h - margin_t - margin_b
+    top, panel_h = (1 - dom[1]) * plot_h, (dom[1] - dom[0]) * plot_h
+    nv = hi - lo
+
+    def to_px(x, y):
+        return (x - (lo - 0.5)) / nv * plot_w, top + (y_rng[1] - y) / (y_rng[1] - y_rng[0]) * panel_h
+
+    obstacles = []
+    for ts, size, price in ((entered, size_in, "entry_price"), (exited, size_out, "exit_price")):
+        bar = "entry_bar" if price == "entry_price" else "exit_bar"
+        for t in ts:
+            px, py = to_px(getattr(t, bar), getattr(t, price))
+            r = size / 2 + 1                                 # the marker and its 1 px outline
+            obstacles.append((px - r, py - r, px + r, py + r))
+    cands = [(level, tag, t, v, max(t.entry_bar, lo), min(t.exit_bar, hi - 1))
+             for level, _, tag, _, t, v in sorted(level_labels, key=lambda r: (r[4].entry_bar, r[0]))]
+    placed, dropped = _place_level_labels(cands, obstacles, to_px, (0.0, top, plot_w, top + panel_h))
+    for level, name, tag, color, _ in _LEVELS:
+        pts = placed.get(level)
+        if not pts:
+            continue
+        add(go.Scatter(x=[x for x, _, _ in pts], y=_f32([y for _, y, _ in pts]), mode="text", text=[tag] * len(pts),
+                       textposition=[p for _, _, p in pts], name=f"{name} label", legendgroup=f"lvl-{level}",
+                       showlegend=False, hoverinfo="skip", cliponaxis=False,
+                       textfont=dict(size=_LABEL_FONT, color=color)), "price")
+    return dropped
+
+
 # ------------------------------------------------------------------ the dashboard
 def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, start: Optional[int] = None,
                              end: Optional[int] = None, title: Optional[str] = None, height: Optional[int] = None,
                              config=None, times=None, detail_max_bars: int = DETAIL_MAX_BARS,
-                             max_line_points: Optional[int] = None):
+                             max_line_points: Optional[int] = None, calibrated: Optional[bool] = None,
+                             block: str = "test"):
     """``result``: BacktestResult; ``bars``: its Bars; ``signals``: its SignalFrame; ``strategy``:
     the Strategy instance (its entry / exit lines go on the P(up) panel); ``start``/``end``: the
     bars to show, [start, end) (default: the whole block; the data are sliced so every y axis fits
@@ -272,7 +399,14 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     those lines to at most that many points (:func:`stats.thin`) when the window has more bars than
     that, so a whole-block view of a long run stays a small file; every trade and decision marker
     (entries, exits, decision triangles, variance spikes) is still drawn at its own bar, never
-    thinned, and the subtitle says a line was thinned and to how many points."""
+    thinned, and the subtitle says a line was thinned and to how many points.
+
+    ``calibrated``: whether ``signals.p`` is the calibrated P(up) (the P(up) panel's title then reads
+    'Calibrated P(up)', or 'Raw P(up)' when False); None reads ``signals.calibrated`` when the SignalFrame
+    carries it, else the title says only 'P(up)'.
+
+    ``block``: the name of the block the data come from (NT-211): the subtitle's tiles say 'whole <block>
+    block' and the x axis 'bar of the <block> block'; notebook 09 shows a dev fold's OOS block ("dev")."""
     import plotly.graph_objects as go
 
     n = len(result.position)
@@ -296,10 +430,11 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     entered = [t for t in trades if lo <= t.entry_bar < hi]
     exited = [t for t in trades if lo <= t.exit_bar < hi]
     open_at_start = [t for t in trades if t.entry_bar < lo]
-    has_tp = any(_finite(t.tp) for t in trades)
+    has_tp = any(_finite(t.tp) or _finite(_tp1(t)) for t in trades)
     has_sl = any(_finite(t.sl) for t in trades)
     levels = {(True, True): ", take-profit / stop levels", (False, True): ", stop levels",
               (True, False): ", take-profit levels"}.get((has_tp, has_sl), "") if detail else ""
+    level_labels = []       # (level, name, tag, colour, trade, value): placed once the layout is known
 
     # ---------------------------------------------------------------- strategy lines on the P(up) panel
     lines = []          # (series, role, value, label)
@@ -318,7 +453,10 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     steps = getattr(config, "HORIZON_STEPS", None) if config is not None else None
     span = f"{hs[0]}-{hs[-1]}"
     hz = span + (f" ({'/'.join(str(s) for s in steps[:len(hs)])} bars)" if steps is not None else "")
-    sig_title = f"P(up): {hz}, weighted (white)"
+    if calibrated is None:
+        calibrated = getattr(signals, "calibrated", None)
+    pup = {True: "Calibrated P(up)", False: "Raw P(up)"}.get(None if calibrated is None else bool(calibrated), "P(up)")
+    sig_title = f"{pup}: {hz}, weighted (white)"
     if lines:
         sig_title += "; lines on the weighted" if line_series == "weighted" else f"; lines on {pk}"
     elif strategy is not None and hasattr(strategy, "base_entry_threshold"):
@@ -418,28 +556,24 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
             fig.add_shape(type="rect", xref="x", yref=f"{ax['price']} domain", x0=t.entry_bar - 0.5,
                           x1=max(t.exit_bar - 0.5, t.entry_bar + 0.5), y0=0, y1=1, line_width=0, layer="below",
                           fillcolor=T.rgba(T.LONG_COLOR if t.side == "LONG" else T.SHORT_COLOR, 0.12))
-        # take-profit: long light dashes; stop: short grey dashes of equal gap (never dotted: dotted
-        # means training). With both kinds in the view each segment on the axis also carries its name,
-        # at its start, on the side facing the entry price (inside the panel even at its edge).
+        # TP1: short dash-dots; take-profit: long light dashes; stop: short grey dashes of equal gap (never
+        # dotted: dotted means training). With two or more kinds in the view each segment on the axis may also
+        # carry its name, on the side facing the entry price; where that label would cover another label or a
+        # trade marker it moves to the segment's other end, and is left out when no place is free (NT-021 (2)).
         y_in = (lo_px - pad, hi_px + pad) if has_bars else (-np.inf, np.inf)
-        for level, name, tag, color, dash in (("tp", "take-profit level", "TP", T.INK_2, "14px,4px"),
-                                              ("sl", "stop level", "stop", T.MUTED, "6px,6px")):
-            xs, ys, lab = [], [], []
+        kinds = [k for k in _LEVELS if any(_finite(_level(t, k[0])) for t in trades)]
+        for level, name, tag, color, dash in kinds:
+            xs, ys = [], []
             for t in trades:
-                v = getattr(t, level)
+                v = _level(t, level)
                 if _finite(v):
                     xs += [t.entry_bar, t.exit_bar, None]
                     ys += [v, v, None]
-                    if y_in[0] <= v <= y_in[1]:
-                        lab.append((max(t.entry_bar, lo), v, "bottom right" if v > t.entry_price else "top right"))
-            if xs:
-                add(go.Scatter(x=xs, y=ys, mode="lines", name=name, legendgroup=f"lvl-{level}",
-                               line=dict(color=color, width=1.3, dash=dash), hoverinfo="skip"), "price")
-            if lab and has_tp and has_sl:
-                add(go.Scatter(x=[a for a, _, _ in lab], y=_f32([b for _, b, _ in lab]), mode="text",
-                               text=[tag] * len(lab), textposition=[c for _, _, c in lab], name=f"{name} label",
-                               legendgroup=f"lvl-{level}", showlegend=False, hoverinfo="skip",
-                               textfont=dict(size=9, color=color)), "price")
+                    if len(kinds) > 1 and y_in[0] <= v <= y_in[1]:
+                        level_labels.append((level, name, tag, color, t, v))
+            add(go.Scatter(x=xs, y=ys, mode="lines", name=name, legendgroup=f"lvl-{level}",
+                           line=dict(color=color, width=1.3 if level != "tp1" else 1.1, dash=dash), hoverinfo="skip"),
+                "price")
     outcomes = (("win", "exit, won after costs", T.GOOD, "circle"), ("loss", "exit, lost after costs", T.CRITICAL, "x"))
     for outcome, _, color, _ in outcomes:   # entry-to-exit lines, one legend key with the exit marker
         sel = [t for t in trades if (t.net_pnl > 0) == (outcome == "win")]
@@ -493,13 +627,15 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
             k = int(np.ceil(nv / _BAND_POINTS))
             rng = dict(x0=lo + (k - 1) / 2, dx=k, mode="lines", line=dict(width=0), legendgroup="h-range")
             over = "" if k == 1 else f" over {k} bars"
-            band_name = (f"{span} range (min-max across horizons)" if k == 1 else
-                         f"{span} range (min-max across horizons and {k}-bar buckets)")
+            # a short key (NT-021 (1)): what the band aggregates is in its hover and in the panel title's
+            # neighbour, the weighted line; the bucket size is the one thing the key must still say
+            band_name = f"{span} min-max" if k == 1 else f"{span} min-max, {k}-bar buckets"
             add(go.Scatter(y=_f32(_band(np.nanmax(pv, 1), 0, nv, k, np.nanmax)), name=f"{span} max", showlegend=False,
-                           hovertemplate=f"{span} max{over} %{{y:.3f}}<extra></extra>", **rng), "signal")
+                           hovertemplate=f"{span} max across horizons{over} %{{y:.3f}}<extra></extra>", **rng),
+                "signal")
             add(go.Scatter(y=_f32(_band(np.nanmin(pv, 1), 0, nv, k, np.nanmin)), name=band_name,
                            fill="tonexty", fillcolor=T.rgba(T.INK_2, 0.28),
-                           hovertemplate=f"{span} min{over} %{{y:.3f}}<extra></extra>", **rng), "signal")
+                           hovertemplate=f"{span} min across horizons{over} %{{y:.3f}}<extra></extra>", **rng), "signal")
         add(go.Scatter(**_line(wv, lo, max_line_points), mode="lines", name="weighted",
                        line=dict(color=T.INK, width=1.5),
                        hovertemplate="weighted P(up) %{y:.3f}<extra></extra>"), "signal")
@@ -523,9 +659,12 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
             _end_labels(fig, ax["signal"], [(v, lab) for _, _, v, lab in lines], y_hi - y_lo)
         yaxis("signal", tickformat=".2f")
 
+        vs = float(getattr(signals, "var_scale", np.nan))
         add(go.Scatter(**_line(np.asarray(signals.avg_confidence, float)[lo:hi], lo, max_line_points),
-                       mode="lines", name="avg confidence", line=dict(color=T.SERIES[4], width=1.2),
-                       hovertemplate="confidence %{y:.3f}<extra></extra>"), "conf")
+                       mode="lines", name="confidence: mean over h of exp(-var_h / var_scale)",
+                       line=dict(color=T.SERIES[4], width=1.2),
+                       hovertemplate=f"confidence %{{y:.3f}} (mean over {span} of exp(-var_h / var_scale), "
+                                     f"var_scale {vs:.4g} from the calibration block)<extra></extra>"), "conf")
         add(go.Scatter(**_line(np.asarray(signals.strength, float)[lo:hi], lo, max_line_points),
                        mode="lines", name="signal strength", line=dict(color=T.INK_2, width=1), fill="tozeroy",
                        fillcolor=T.rgba(T.INK_2, 0.15), hovertemplate="strength %{y:.3f}<extra></extra>"), "conf")
@@ -611,7 +750,7 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     n_sl = sum(t.exit_reason == "SL" for t in exited)
     stop_d = [abs(t.sl - t.entry_price) for t in entered if _finite(t.sl)]
     span = f"bars {lo}-{hi - 1}" + (f" ({tstr[lo]} to {tstr[hi - 1]})" if tstr is not None else "")
-    scope = f"whole test block, {span}" if whole else f"window {span}, {nv} bars"
+    scope = f"whole {block} block, {span}" if whole else f"window {span}, {nv} bars"
     groups = [[f"{scope}: {_count(len(entered), 'trade')}{'' if whole else ' entered'}",
                f"net {_pct(net_ret)} ({_usd(E[hi] - e0, signed=True)})", f"before costs {_pct(pre_ret)}",
                f"costs {_usd(costs)}"] + ([f"buy & hold {_pct(bh_ret)} (no costs)"] if has_bars else [])
@@ -619,7 +758,7 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
               + ([] if whole else [f"net and before-costs % are of the window's starting equity {_usd(e0)}"])]
     if not whole:
         s = result.summary
-        groups.append([f"whole test block: {_count(int(s['n_trades']), 'trade')}", f"net {_pct(s['total_return'])}",
+        groups.append([f"whole {block} block: {_count(int(s['n_trades']), 'trade')}", f"net {_pct(s['total_return'])}",
                        f"before costs {_pct(s.get('gross_pnl', 0) / init)}", f"costs {_usd(s.get('costs_paid', 0))}",
                        f"max DD {100 * max(0.0, float(s['max_drawdown'])):.2f}%"])
     third = []
@@ -640,13 +779,29 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
                      f"{max_line_points:,} of {nv:,} bars; every trade and decision marker is still drawn at its "
                      "own bar")
     groups.append(third)
+    fig_h = height or (1500 if has_sig else 950)
+    margin_r = _RIGHT_MARGIN + 8 * (len(L.quote()) + 1)      # the end labels carry the quote code
+    if detail:
+        # the price axis of a detail view is fixed (what autorange with the clip would give), so the level labels
+        # can be placed in pixels; the top margin assumes one more subtitle line than now (a possible note on
+        # left-out labels), which only makes the panel smaller, so a place found here stays free
+        n_lines = len([ln for g in groups for ln in _wrap(g)]) + 1
+        y_rng = _price_range(bars if has_bars else None, lo, hi, trades, entered, exited,
+                             (lo_px - pad, hi_px + pad) if has_bars else None)
+        if y_rng is not None:
+            yaxis("price", range=list(y_rng), autorange=False)
+        if level_labels and y_rng is not None:
+            dropped = _draw_level_labels(fig, add, level_labels, entered, exited, size_in, size_out, lo, hi, y_rng,
+                                         fig.layout.yaxis.domain, fig_h, 76 + 16 * n_lines, margin_r)
+            if dropped:
+                one = dropped == 1
+                third.append(f"{dropped} level {'label' if one else 'labels'} left out where {'it' if one else 'they'} "
+                             "would cover another label or a trade marker (the levels are in the entry hover)")
     lines_sub = [ln for g in groups for ln in _wrap(g)]
-    T.apply(fig, title=title or f"{result.strategy}", subtitle="<br>".join(lines_sub),
-            height=height or (1500 if has_sig else 950), legend_top=False)
+    T.apply(fig, title=title or f"{result.strategy}", subtitle="<br>".join(lines_sub), height=fig_h, legend_top=False)
     bar_min = getattr(result.config, "bar_minutes", 1.0)
-    fig.update_layout(hovermode="x unified", hoversubplots="axis", margin=dict(t=76 + 16 * len(lines_sub),
-                                                                              r=_RIGHT_MARGIN + 8 * (len(L.quote()) + 1)),    # the end labels carry the quote code
-                      xaxis=dict(title_text=f"bar of the test block ({bar_min:g}-minute bars)", showspikes=True,
+    fig.update_layout(hovermode="x unified", hoversubplots="axis", margin=dict(t=76 + 16 * len(lines_sub), r=margin_r),
+                      xaxis=dict(title_text=f"bar of the {block} block ({bar_min:g}-minute bars)", showspikes=True,
                                  spikemode="across", range=[lo - 0.5, hi - 0.5], autorange=False))
     return fig
 
