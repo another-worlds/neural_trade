@@ -647,8 +647,8 @@ def indicator_evolution(data, config=None, *, height: Optional[int] = None, star
     x = epoch_numbers(df)
     n = len(x)
     last_x = float(x[-1]) if n else 0.0
-    height = int(height or 1200)
-    margin_t, margin_b = 190, 70                  # four subtitle lines, then the figure-wide keys
+    height = int(height or 1216)
+    margin_t, margin_b = 206, 70                  # four subtitle lines, the figure-wide keys, the first panels' headings
     lo_b, hi_b = clip_bounds(config)
     lookback = getattr(config, "LOOKBACK", None) if config is not None else None
     served = served_epoch(df, cols, x, app)
@@ -822,7 +822,7 @@ def indicator_evolution(data, config=None, *, height: Optional[int] = None, star
     # the figure-wide legend draws keys at their trace sizes, with room for the MACD dash patterns
     # either side of the role's diamond
     fig.update_layout(margin=dict(t=margin_t, b=margin_b, r=24), barmode="overlay",
-                      legend=dict(y=1 + 34 / plot_px, yanchor="bottom", x=0, xanchor="left", itemsizing="trace",
+                      legend=dict(y=1 + 50 / plot_px, yanchor="bottom", x=0, xanchor="left", itemsizing="trace",
                                   itemwidth=44))
     return fig
 
@@ -979,11 +979,12 @@ def indicator_family_periods(data, config=None, *, applied=None, start=None, tit
               "warmed up there"] if any_beyond else []) + ([RSI_NOTE] if "rsi" in grouped else [])
     if notes:
         lines.append(" · ".join(notes))
-    extra = 17 * (len(lines) - 1)                   # each subtitle line beyond the first
+    # the first panel's heading is two lines high (T.panel_legend, NT-023): margin_t holds the title, one subtitle line
+    # and that heading, and each further subtitle line adds its own height
+    extra = 20 * (len(lines) - 1)
     T.apply(fig, title=title or "Learned indicator periods, every family", height=height + extra,
             subtitle="<br>".join(lines))
-    if extra:
-        fig.update_layout(margin=dict(t=72 + extra))
+    fig.update_layout(margin=dict(t=margin_t + extra, b=margin_b))
     return fig
 
 

@@ -1584,3 +1584,41 @@ def test_copies_applied_beyond_the_window_are_flagged_with_their_share_nt058():
     col = list(table.header.values).index("applied > window (60 bars)")
     cells = dict(zip(table.cells.values[0], table.cells.values[col]))
     assert cells["MACD #1 slow"] == IE.beyond_text(share["macd_1_slow"]) and cells["MA #0"] == "0%"
+
+
+def _heads_clear(fig, name):
+    """The first panels' headings against the figure's subtitle and its figure-wide keys, at the notebook's width."""
+    from tests._viz_layout import legend_boxes, overlaps, title_box, too_close
+
+    boxes = legend_boxes(fig, 1520)
+    wide = [b for b in boxes if b.text.startswith("[legend] ")]
+    heads = [b for b in boxes if b not in wide]
+    assert heads and not too_close(heads, [title_box(fig, 1520)] + wide), name
+    assert not overlaps(boxes), name
+
+
+def test_the_first_panels_headings_keep_clear_of_the_subtitle_and_the_figure_wide_keys():
+    """A panel heading is two lines high, a title over its keys (T.panel_legend, NT-023). In notebook 07's executed
+    figures (2026-12-23) the every-family figure drew the first heading over its third subtitle line, and the other
+    two drew it against the figure-wide keys."""
+    rows = _rows(drift={"macd_1_slow": 0.02})
+    app = _applied_frame(rows)
+    figures = {
+        "every family, three subtitle lines": indicator_family_periods(rows, Config(), applied=app),
+        "every family, one subtitle line": indicator_family_periods(
+            [{k: v for k, v in r.items() if "rsi" not in k} for r in rows], Config()),
+        "the 3x2 figure": indicator_evolution(rows, Config(), applied=app),
+    }
+    lines = {k: f.layout.title.text.count("<br>") for k, f in figures.items()}
+    assert lines["every family, three subtitle lines"] == 3 and lines["every family, one subtitle line"] == 1
+    for name, fig in figures.items():
+        _heads_clear(fig, name)
+
+
+@pytest.mark.tf
+def test_the_discovered_figures_first_heading_keeps_clear_of_the_figure_wide_keys():
+    """The same for the discovered indicators, whose lines the model's own layers compute."""
+    rows = _rows(drift={"macd_1_slow": 0.02})
+    app = _applied_frame(rows)
+    _heads_clear(DI.discovered_indicators(_block(n=len(app)), Config(), applied=app, metrics=rows, window=5),
+                 "discovered")

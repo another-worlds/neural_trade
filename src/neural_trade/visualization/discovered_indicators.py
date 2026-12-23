@@ -130,8 +130,9 @@ _TABLE_HEADER_PX, _TABLE_ROW_PX = 40, 21        # the header has room for two li
 #: row taller, and the table, sized for one line per row, then scrolls its last rows out of the saved figure: the
 #: three Keltner atr_period labels hid the Donchian rows) and no header needs more than its two lines
 TABLE_COLUMN_WIDTHS = (1.6, 0.75, 1.2, 1.15, 0.8, 1.05, 0.8, 1.45, 1.0)
-_MARGIN_T, _MARGIN_B = 232, 40
-_TOP_LEGEND_PX = 46                             # the figure-wide legend ends this far above the first heading's panel
+_MARGIN_T, _MARGIN_B = 248, 40
+_TOP_LEGEND_PX = 62                             # the figure-wide legend ends this far above the first panel: its heading
+                                                # is a title line and a key row (NT-023), about 49 px up
 _MACD_LINES = ("line", "signal", "hist")        # the MACD channels, in the layer's order
 
 
