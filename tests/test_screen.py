@@ -643,23 +643,21 @@ def test_grad_norm_sampler_reports_clipped_share_as_none_when_every_sampled_norm
     assert sampler.mean_norm is None
 
 
-def test_merged_existing_keys_docstring_names_same_shard_count_only():
-    """NT-088 round 3, fix 4: :func:`_merged_existing_keys` only ever merges/considers shard files
-    for the SAME total shard count N; a stale-docstring regression would be easy to reintroduce
-    silently, so pin the documented behaviour by exercising it directly."""
+def test_a_resume_reads_shard_files_of_every_shard_count():
+    """NT-091 (3) replaces NT-088 round 3's rule (only the same shard count was read): a trial key is the
+    configuration's identity, not its place in a partition, so a resume reads every results file."""
     import shutil
-
-    from neural_trade.experiments.screen import _append_jsonl, _merged_existing_keys, _shard_result_path
-
     import tempfile
+
+    from neural_trade.experiments.screen import _append_jsonl, _finished_keys, _shard_result_path
+
     tmp = tempfile.mkdtemp()
     try:
-        out_dir = __import__("pathlib").Path(tmp)
-        # A shard file from a DIFFERENT total shard count (N=3) must be ignored when resuming N=2.
-        _append_jsonl(_shard_result_path(out_dir, (0, 3)), {"trial_key": "stale-n3"})
-        _append_jsonl(_shard_result_path(out_dir, (0, 2)), {"trial_key": "this-n2"})
-        keys = _merged_existing_keys(out_dir, (1, 2))
-        assert keys == {"this-n2"}, f"expected only the N=2 shard's keys, got {keys}"
+        out_dir = Path(tmp)
+        _append_jsonl(_shard_result_path(out_dir, (0, 3)), {"trial_key": "from-n3"})
+        _append_jsonl(_shard_result_path(out_dir, (0, 2)), {"trial_key": "from-n2"})
+        _append_jsonl(_shard_result_path(out_dir, None), {"trial_key": "from-plain"})
+        assert _finished_keys(out_dir) == {"from-n3", "from-n2", "from-plain"}
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
 

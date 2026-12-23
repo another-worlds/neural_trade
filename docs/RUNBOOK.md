@@ -428,6 +428,16 @@ into the frozen set.
   the engine skips done and failed cells and resumes the rest. So `--max-cells 1` runs the next unfinished cell, not the
   one you meant, and a spec whose cells are all done trains nothing. For a deliberate re-run, pass a fresh
   `--store <dir>` (for example `runs/experiments/<study>/store`).
+- **Scenario identity** (NT-083, NT-093; `experiments.scenario.config_identity`): a cell counts as done when the
+  identity recomputed from its run directory's `config.yaml` (`config_hash_of_dir`) equals its spec cell's; the hash
+  its `meta.json` recorded is never trusted (the runner and notebook 08's launch guard, `notebook/longrun.py`, both
+  recompute it). The identity holds only the fields that differ from today's default, with two caveats by design:
+  - **a new field whose default changes behaviour leaves old cells done:** a cell stored before the field existed
+    reads it at its default, so a resume skips it although it trained without the new behaviour. A default changed
+    later is not this case: its old value goes into `STORED_CONFIG_FILL` (`core/config.py`), and the old cell trains
+    again;
+  - **a removed or tightened field makes old cells run again:** a stored `config.yaml` that no longer parses has no
+    identity, so the cell counts as not done.
 - **Spec** (YAML, `schema_version: 1`): `name`, `base_config` (a flat Config YAML, relative to
   the spec), `overrides`, `variants` (named Config overrides), `sweep: {mode: grid, axes: {FIELD:
   [values]}}`, `folds` (FOLD_INDEX values), `seeds`, `strategy: {name, params}` (Strategies registry,
@@ -772,26 +782,39 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   of the file's newest bar (`None`, the default: today's behaviour everywhere else, including
   `scenario run`). The slice is taken in `DataProcessor.load_and_prepare_data`, BEFORE
   `MAX_SEQUENCE_COUNT` trims from the end of the slice, so a trial's training block sits anywhere
-  in history, not only at the file's tail. **Protected span (D-020):** a `DATA_END` that falls
-  within the last `DATA_END_PROTECTED_DAYS` days of the FULL file (default 64) is refused with a
-  clear error — a screen trial must never be able to slice into the long file's held-out dev/test
-  period. This is checked for EVERY trial before ANY trial trains
-  (`experiments.screen._preflight_data_end`, a preflight over the whole spec: one violating slice
-  refuses the whole run, not only itself), and it covers the implicit `DATA_END: null` ("use the
-  newest data") case too — the newest bar is trivially inside the file's own protected span for any
-  `DATA_END_PROTECTED_DAYS >= 0`, so a screen spec always needs an explicit, sufficiently old
-  `DATA_END`; there is no config that lets a screen trial use "whatever's newest". A screen spec
-  also cannot lower `DATA_END_PROTECTED_DAYS` below the Config default against a file that actually
-  spans at least that default (closing the obvious way to sneak a `DATA_END` past the guard) — but
-  MAY lower it against a file SHORTER than the default to begin with, which is why the bundled
-  30-day CSV (tests, `configs/screens/example_6h.yaml`) needs the exception: the real 64-day default
-  would refuse every `DATA_END` outright on a file that short. A real campaign against the local
-  long 2017-2025 file (which does span more than 64 days) always keeps the 64-day floor.
+  in history, not only at the file's tail. **Protected span (D-020, NT-091):** one rule, in
+  `data.processor.apply_data_end` (its only home), for every path that loads bars: a plain Config
+  (training, `train --set DATA_END=...`, `split_arrays`, the notebooks), a scenario (the engine's
+  `experiments.dataset` layout and fingerprint, then the trainer), a screen and `lr-range`. A `DATA_END`
+  is refused when it falls within the protected span of the FULL file
+  (`data.processor.protected_start`):
+  - a file spanning at least 64 days: its last `DATA_END_PROTECTED_DAYS` days (default 64), which may
+    be raised but **not lowered** (a lowered value is refused, whatever the `DATA_END`);
+  - a shorter file (the bundled 30-day CSV, the test fixtures): its last `DATA_END_PROTECTED_DAYS`
+    days, and **at least the test block of the default layout's latest fold** (from that block's first
+    input bar), the block notebooks 02 to 05 report. On the bundled file that block starts at
+    2025-11-05 05:35 UTC, so `configs/screens/example_6h.yaml` may lower the span to 2 days and keep
+    its slices (2025-10-20, 2025-10-28), but no `DATA_END` reaches into that block. A file too short
+    for the default layout is protected whole.
+  - `DATA_END` unset (`null`) is today's behaviour: the newest data, with the fold layout's own test
+    block; nothing is checked.
+  - **A stored run stays readable.** A configuration read back from a run directory or bundle
+    (`Config.from_stored_yaml` / `from_stored_dict`) is not refused: reading or rescoring it works and
+    logs a warning that it would be refused today. On 2026-12-23 none was: 877 stored `config.yaml`
+    (26 with a `DATA_END`), the 22 slices of `runs/screens/` and the shipped specs all pass
+    (`runs/impl_logs/nt-091/scan.log`).
+
+  A screen checks every trial before ANY trial trains (`experiments.screen._preflight_data_end`: one
+  violating slice refuses the whole run), and it also refuses the implicit `DATA_END: null` ("use the
+  newest data"), which is always inside the protected span: a screen spec always needs an explicit,
+  sufficiently old `DATA_END`.
 - **The light training path.** A trial trains through `experiments.screen._run_trial_light`, not
   `train_and_evaluate`: no baselines, backtest, random null, stored predictions (`*.npz`),
   checkpoints or serving bundle, and — by default — no per-trial run directory at all (only the
   JSONL row below). `run.calibrate` switches the pre-training loss-weight calibration pass on or
-  off, same meaning as a scenario's `run.calibrate`. Data (load, preprocess, the `DATA_END` slice)
+  off, same meaning as a scenario's `run.calibrate`. The file is loaded and preprocessed once per
+  process (NT-091: each `DATA_END` slice is cut from that frame, `DataProcessor.prepare_frame`; it used
+  to reload the file, about 38 s per slice on the long file). The slice
   AND its sliding windows (`DataProcessor.build_windows`, the part that loops every bar — 10-18s on
   the long file) are each cached **once per data key per process**
   (`experiments.dataset.data_key`, which already covers every Config field that can change the
@@ -892,9 +915,18 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   `<store>/screens/<name>/`), never the shared `results.jsonl` (concurrent processes used to append
   to the same file, risking interleaved/corrupted lines); `experiments.screen.merge_results` reads
   every shard file (and a plain `results.jsonl` from an unsharded run, if present) back together for
-  resumability checks and for reporting total progress across shards. Resuming one shard only ever
-  merges/considers shard files for the SAME total shard count `N`: shard files left over from a run
-  with a different `N` are ignored, never merged in.
+  resumability checks and for reporting total progress across shards. **A resume reads every results
+  file, whatever its shard count** (NT-091): a plain run after `--shard i/3`, or `--shard i/2` after a
+  plain run, skips every finished trial, and a relaunch of a finished screen appends nothing. A finished
+  row counts under its recorded `trial_key` and under the identity recomputed from the configuration it
+  records (NT-093: the spec's base with the row's `config_diff`, `data_end` and `seed`), so a row stored
+  under an older identity rule is still found. The recomputation uses today's spec, so it applies only to
+  rows whose spec record (`spec_hash` in the row since NT-093; before, the directory's only record) has the
+  same `base_config` and `overrides`. The caveats of the scenario identity apply (below, "Scenario
+  identity"), and one more: a row records no full configuration, so a default changed after it was
+  written does not move its identity either (as with the recorded key before); the variance-context
+  check above refuses the one such change a record shows. The run's summary (the command's JSON and its log line) counts `noted` rows: trials judged
+  with notes, such as output checks skipped under `MONITOR_MODE: off` (NT-436).
 - **One variance-context value per screen** (NT-345). The spec record `spec-<hash>.json` carries
   `effective.VARIANCE_CONTEXT` (a record written before NT-323 has none: its trials trained without the
   context, Config's old default), and every row carries `variance_context`. A resume whose base trains

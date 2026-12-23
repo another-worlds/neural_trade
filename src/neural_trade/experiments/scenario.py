@@ -128,7 +128,22 @@ def config_identity(config: Config) -> Dict[str, Any]:
     directory's own paths or the training monitor's thresholds file (``_IDENTITY_EXCLUDED``). A field's identity contribution is the same
     whether it was never set or set back to its own default, so a Config field added later that
     stays at its default leaves every existing cell's identity unchanged; setting it away from
-    default changes the identity like any other field does."""
+    default changes the identity like any other field does.
+
+    Two caveats follow by design (NT-093; RUNBOOK "Scenario identity"):
+
+    * **A new field whose default changes behaviour leaves old cells done.** A cell stored before the field existed
+      reads it back at its default (``Config.from_stored_yaml``), so its identity does not move and a resume skips
+      it, although it trained without the new behaviour. A default changed later is different: its old value goes
+      into ``core/config.py`` ``STORED_CONFIG_FILL``, the stored cell reads as the old value and trains again.
+    * **A removed or tightened field makes old cells run again.** A stored ``config.yaml`` that no longer parses
+      (an unknown field, a value now out of range) has no identity (:func:`config_hash_of_dir` returns None), so
+      the cell counts as not done and trains again under today's rules.
+
+    A screen's rows (``experiments/screen.py``) record only their spec, grid point, slice and seed; their identity is
+    recomputed from those with the spec's base (``_finished_keys``), with the same caveats; having no stored
+    ``config.yaml``, a row is not filled by ``STORED_CONFIG_FILL`` either, so a default changed after it was written
+    does not move its identity."""
     defaults = _default_config_dict()
     missing = object()
     values = config.to_dict()
