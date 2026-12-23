@@ -383,6 +383,46 @@ def check_block_alignment(frame: "PredictionFrame", block: Mapping[str, Any], *,
                              f"{label(k)}: last close {frame.last_close[k]:.6g} against {lc_b[k]:.6g}")
 
 
+def legacy_purge_gap(config) -> int:
+    """The only purge gap there was before NT-193 (``data.splits.purge_gap`` since then): LOOKBACK + max(HORIZON_STEPS)
+    bars. A run that records no gap trained with it (NT-442 (2))."""
+    return int(config.LOOKBACK) + max(int(h) for h in config.HORIZON_STEPS)
+
+
+def recorded_purge_gap(run_dir) -> Tuple[Optional[int], str]:
+    """``(gap, source)`` of the purge gap a run trained with: meta.json ``blocks.gap`` (every engine run) or
+    ``purge_gap`` (every run since NT-442, experiments.run_context), ``"recorded"``; else ``(None, "none")``."""
+    import json
+
+    try:
+        meta = json.loads((Path(run_dir) / "meta.json").read_text(encoding="utf-8"))
+        gap = None
+        if isinstance(meta, dict):
+            gap = (meta.get("blocks") or {}).get("gap")
+            gap = meta.get("purge_gap") if gap is None else gap
+    except (OSError, ValueError, AttributeError):
+        gap = None
+    return (int(gap), "recorded") if gap is not None else (None, "none")
+
+
+def purge_gap_note(run_dir, config) -> str:
+    """NT-442: '' when the run in ``run_dir`` trained with the purge gap that today's split cuts ``config``'s folds
+    with (``data.splits.purge_gap``); otherwise a sentence naming both gaps. A run that records no gap is taken to have
+    trained with :func:`legacy_purge_gap`. Then the run's calibration block (and, in the ``timed`` layout, every block)
+    is not the one rebuilt today, even where its out-of-sample block still lines up."""
+    from neural_trade.data.splits import purge_gap
+
+    gap, source = recorded_purge_gap(run_dir)
+    if gap is None:
+        gap, source = legacy_purge_gap(config), "not recorded: the gap of every run before NT-193"
+    now = int(purge_gap(config))
+    if gap == now:
+        return ""
+    return (f"the run trained with a purge gap of {gap} bars ({source}); today's split cuts its fold with {now} bars "
+            "(NT-193 widened the gap of configurations whose longest past-delta lag reaches beyond LOOKBACK), so its "
+            "blocks are not the ones rebuilt today")
+
+
 def direction_auc(score, y) -> Tuple[float, int, int]:
     """(AUC of ``score`` for ``y > 0`` against ``y < 0``, n up, n down); zero moves and non-finite values are
     left out; NaN when one side is empty. Ties get the mid rank."""

@@ -118,8 +118,17 @@ def cmd_train(args) -> int:
     cfg = _load_config(args.config, _parse_sets(args.set))
     if args.csv:
         cfg.override(CSV_PATH=args.csv)
+    if args.epochs is not None:
+        # NT-158 (4): --epochs is the run's EPOCHS, so config.yaml records the epochs it trained (the trainer reads
+        # EPOCHS only for the epoch count; passing it as epochs= left the file at the configured value)
+        cfg.override(EPOCHS=int(args.epochs))
     load_all(cfg, plugins_dir=getattr(cfg, "PLUGINS_DIR", None), strict=False)
-    ctx = RunContext.create(cfg, root=args.runs_dir, seed=args.seed, tags=args.tag or [], name=args.name)
+    # NT-158 (4): the flags that change the run beside its Config, in meta.json (the calibration pass has no Config
+    # field, so config.yaml cannot carry --no-calibrate)
+    cli_record = {"command": "train", "epochs": int(cfg.EPOCHS), "epochs_flag": args.epochs,
+                  "calibrate": not args.no_calibrate}
+    ctx = RunContext.create(cfg, root=args.runs_dir, seed=args.seed, tags=args.tag or [], name=args.name,
+                            meta={"cli": cli_record})
     logger.info("run %s -> %s", ctx.run_id, ctx.run_dir)
     result = train_and_evaluate(config=ctx.config, run_context=ctx, epochs=args.epochs, force=True,
                                 calibrate=not args.no_calibrate, fit_calibration=True, save_artifacts=True)
@@ -235,7 +244,10 @@ def cmd_backtest(args) -> int:
     out = Path(args.out) if args.out else None
     if out:
         out.mkdir(parents=True, exist_ok=True)
-        (out / "backtest.json").write_text(json.dumps(res.to_dict(), indent=2, default=float), encoding="utf-8")
+        from neural_trade.experiments.run_context import dumps_strict
+
+        # NT-158 (3): strict JSON, a missing number (no trades: no Sharpe) is null, never the NaN token
+        (out / "backtest.json").write_text(dumps_strict(res.to_dict(), default=float), encoding="utf-8")
         res.trades_frame().to_csv(out / "trades.csv", index=False)
         if args.plot:
             from neural_trade.registries.visualizations import Visualizations

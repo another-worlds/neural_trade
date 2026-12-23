@@ -1,0 +1,19 @@
+NT-172 (1)-(2): the fields in which a stored cell differs from its spec cell, over every stored scenario
+(measure_identity.py at a3462274, store D:/Razobrat/nt/neural_trade/runs: 388 run dirs, 371 with a spec cell key, 227 match, 144 differ)
+
+field                        cells scen  decision
+LAMBDA_EXTENDED_TREND          144   19  default changed, D-073 (NT-323; STORED_CONFIG_FILL): keep apart
+TRUNK_INPUT_NORM               144   19  default changed, D-073 (NT-323; STORED_CONFIG_FILL): keep apart
+DIRECTION_DEEP_ZERO_INIT       135   19  default changed, D-073 (NT-323; STORED_CONFIG_FILL): keep apart
+DIRECTION_SKIP_INIT            135   19  default changed, D-073 (NT-323; STORED_CONFIG_FILL): keep apart
+DIRECTION_SKIP_STANDARDIZE     135   19  default changed, D-073 (NT-323; STORED_CONFIG_FILL): keep apart
+VARIANCE_CONTEXT               135   18  default changed, D-073 (NT-323; STORED_CONFIG_FILL): keep apart
+LAMBDA_VOL                      73   12  default changed 1.0 -> 0, D-057/D-058 (NT-117): keep apart
+LAMBDA_SOFT_ECE                 62   12  default changed 1.0 -> 0, D-057 (NT-117): keep apart
+INDICATOR_FAMILIES              36    4  default changed {} (the four close-only families) -> 14 families, D-047: keep apart
+PNL_COST_BPS                    21    2  default changed 26 -> 0, D-044 (NT-094); inert under LOSS_NAME custom_loss, but every such cell also differs in a D-073 field, so normalising it would match no cell: keep apart
+MOMENTUM_CLIP_MAX                9    2  60 recorded at LOOKBACK 240: the run used a ceiling of 60, the spec resolves to 240 (NT-125 caveat): keep apart
+BATCH_SIZE                       6    2  spec edited after an out-of-memory attempt (micro_lookback 2048/512 -> 256; loss_prune_v1 2048 -> 1024): keep apart
+
+No field is an identity artefact: nothing is normalised. Every differing cell has at least one field that a
+recorded decision changed or a spec edit; the runner and the rescore now name the fields (NT-172).
