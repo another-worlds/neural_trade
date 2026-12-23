@@ -1,0 +1,59 @@
+...........................FF........................................... [ 33%]
+........................................................................ [ 67%]
+..s.................................................................     [100%]
+================================== FAILURES ===================================
+_ test_report_confidence_gap_table_names_its_rule_and_says_when_it_is_too_narrow[2999-True] _
+
+n = 2999, says = True
+
+    @pytest.mark.parametrize("n, says", [(2999, True), (3000, False)])
+    def test_report_confidence_gap_table_names_its_rule_and_says_when_it_is_too_narrow(n, says):
+        """NT-446 rule 4 in the evaluation report: the table names its interval, and under 3,000 bars says what to do and
+        marks each verdict as not established."""
+        from neural_trade.core.config import Config
+        from neural_trade.evaluation.report import evaluate
+    
+        md = evaluate(_rule4_frame(n), Config()).to_markdown()
+        sec = md.split("## Confidence gap", 1)[1].split("\n## ", 1)[0]
+        assert "95% CI: paired moving-block bootstrap, blocks of max(80, " in sec
+        assert (ST.short_block_note("confidence gap", 2999) in sec) is says
+        rows = [r for r in sec.splitlines() if r.startswith("| h")]
+>       assert len(rows) == 3 and all(r.endswith("(not established: under 3,000 bars) |") is says for r in rows)
+E       AssertionError: assert (4 == 3)
+E        +  where 4 = len(['| horizon | gap | 95% CI | verdict |', '| h0 | 0.1092 | [0.0775, 0.1546] | WORKS (not established: under 3,000 bars)...ot established: under 3,000 bars) |', '| h2 | 0.0765 | [0.0273, 0.1226] | WORKS (not established: under 3,000 bars) |'])
+
+tests\test_interval_toolkit.py:427: AssertionError
+_ test_report_confidence_gap_table_names_its_rule_and_says_when_it_is_too_narrow[3000-False] _
+
+n = 3000, says = False
+
+    @pytest.mark.parametrize("n, says", [(2999, True), (3000, False)])
+    def test_report_confidence_gap_table_names_its_rule_and_says_when_it_is_too_narrow(n, says):
+        """NT-446 rule 4 in the evaluation report: the table names its interval, and under 3,000 bars says what to do and
+        marks each verdict as not established."""
+        from neural_trade.core.config import Config
+        from neural_trade.evaluation.report import evaluate
+    
+        md = evaluate(_rule4_frame(n), Config()).to_markdown()
+        sec = md.split("## Confidence gap", 1)[1].split("\n## ", 1)[0]
+        assert "95% CI: paired moving-block bootstrap, blocks of max(80, " in sec
+        assert (ST.short_block_note("confidence gap", 2999) in sec) is says
+        rows = [r for r in sec.splitlines() if r.startswith("| h")]
+>       assert len(rows) == 3 and all(r.endswith("(not established: under 3,000 bars) |") is says for r in rows)
+E       AssertionError: assert (4 == 3)
+E        +  where 4 = len(['| horizon | gap | 95% CI | verdict |', '| h0 | 0.0849 | [0.0562, 0.1241] | WORKS |', '| h1 | 0.0652 | [0.0256, 0.1008] | WORKS |', '| h2 | 0.0588 | [0.0220, 0.1016] | WORKS |'])
+
+tests\test_interval_toolkit.py:427: AssertionError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+SKIPPED [1] tests\test_viz_misc.py:644: no tracked ablation analysis
+FAILED tests/test_interval_toolkit.py::test_report_confidence_gap_table_names_its_rule_and_says_when_it_is_too_narrow[2999-True]
+FAILED tests/test_interval_toolkit.py::test_report_confidence_gap_table_names_its_rule_and_says_when_it_is_too_narrow[3000-False]
+2 failed, 209 passed, 1 skipped, 5 deselected, 1 warning in 198.89s (0:03:18)
+exit 1

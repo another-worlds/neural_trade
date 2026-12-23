@@ -121,7 +121,7 @@ def test_table_noise_bands_are_in_r_units(viz_config):
     tm = AT.trailing_move_table({"test": frame}, viz_config, digits=None)
     from neural_trade.visualization.analytics_delta import corr_band, design_effect
 
-    dcol = "corr noise band +/- (95%, N / deff, Bartlett)"      # the delta table uses the Bartlett design effect
+    dcol = "corr noise band +/- (95%, N / deff, Bartlett; too narrow when vol regimes last, NT-446)"      # the delta table uses the Bartlett design effect
     for i, (h, steps) in enumerate(zip(HORIZONS, (10, 15, 20))):
         d, y = frame.delta[h], frame.y[:, i]
         expect = corr_band(len(y), design_effect(d, y, steps))     # = corr_null_r(N / deff): r units

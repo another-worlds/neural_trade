@@ -61,6 +61,8 @@ _REF_DASH = T.REF_DASH   # the realised up-rate line: the theme's reference patt
 _SHIFT_WIDTH, _SHIFT_ALPHA = 3.5, 0.4   # raw -> calibrated connector: a thick translucent bar (dumbbell)
 _NO_CAL = "no calibration applied"
 _NOTE_PX = 18            # a fourth subtitle line: the beta = 0 note
+_REL_NOTE_PX = 78        # NT-446 rule 4: the short-block note's top below the reliability row: its x titles end
+                         # ~50 px and the scorecard's heading starts >= ~112 px below it (a 1:1 render, 2026-12-23)
 _TITLE_BLOCK_PX = 44.0   # row 1's three-line column titles (one 12.5 px line, two 10.5 px lines), in _TOP_PX
 _CONST_TOL = 1e-12       # a readout whose range is below this is a constant (beta = 0 serves exactly 0.5)
 _GAUSS = "Gaussian readout (price head)"
@@ -292,7 +294,7 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
                             raw=raw, betas=betas)
           for h in hs}
     const_h = [h for h in hs if st[h]["gauss_const"]]
-    rel_note = short_block_note("reliability bars", len(frame))     # NT-446 rule 4 (the bars' hover); '' from 7,236 on
+    rel_note = short_block_note("reliability bars", len(frame), sep="<br>")   # NT-446 rule 4; '' from 7,236 bars on
 
     # row 1: one P(up) axis for all three columns; the tails beyond it are folded into the end bins
     p_lo, p_hi = _hist_range([st[h]["p_cal"] for h in hs if st[h]["n"]])
@@ -512,6 +514,14 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
     for name, group, row, kw in keys:
         fig.add_trace(go.Scatter(x=[None], y=[None], name=name, legend=f"legend{row}", legendgroup=group,
                                  showlegend=True, hoverinfo="skip", **kw), row, 1)
+
+    if rel_note:
+        # NT-446 rule 4: one visible note under the reliability row, in the free band between its x titles and the
+        # scorecard's heading, so no row moves (a block of at least 7,236 bars gets none: the layout is NT-020's)
+        sp3 = fig.get_subplot(3, 1)
+        fig.add_annotation(x=sp3.xaxis.domain[0], y=sp3.yaxis.domain[0] - _REL_NOTE_PX / plot_px, xref="paper",
+                           yref="paper", xanchor="left", yanchor="top", showarrow=False, align="left",
+                           text=rel_note, font=dict(size=11, color=T.MUTED))
 
     # ---- row 4: scorecard
     fig.add_trace(_scorecard(st, config, score_rows), 4, 1)

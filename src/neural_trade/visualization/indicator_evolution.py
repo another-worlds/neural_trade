@@ -545,8 +545,11 @@ def served_epoch(df, cols, x, app) -> Optional[float]:
     b = np.array([base[c] for c in common], float)
     vals = np.column_stack([numeric(df[c]) for c in common])
     rel = np.nanmax(np.abs(vals - b) / np.abs(b), axis=1)
-    hit = np.where(rel < 1e-3)[0]
-    return float(x[hit[-1]]) if len(hit) else None
+    rel = np.where(np.isfinite(rel), rel, np.inf)
+    # The closest epoch, and the first of equal ones: EarlyStopping restores the best weights before the last epoch is
+    # logged, so that row repeats the served epoch's periods (NT-502).
+    i = int(np.argmin(rel)) if len(rel) else 0
+    return float(x[i]) if len(rel) and rel[i] < 1e-3 else None
 
 
 # ---------------------------------------------------------------------------------- figure helpers
