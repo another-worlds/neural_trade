@@ -349,12 +349,15 @@ def test_delta_figure_says_its_decile_bars_are_too_narrow_under_7236_samples(n, 
 
 
 @pytest.mark.parametrize("n, says", [(2999, True), (3000, False)])
-def test_confidence_figure_says_its_gap_is_too_narrow_under_3000_bars(n, says):
-    """NT-446 rule 4: under 3,000 bars one more subtitle line says so, and the top margin makes room for it."""
+def test_confidence_figure_says_its_gap_is_too_narrow_under_3000_bars(n, says, tmp_path):
+    """NT-446 rule 4: under 3,000 bars one more subtitle line says so, once, and the top margin makes room for it;
+    the note about the eval report's gaps (here: no report at the path given) stays beside it."""
     from neural_trade.visualization.analytics_confidence import confidence_analytics_figure
 
-    fig = confidence_analytics_figure(_rule4_frame(n))
-    assert (ST.short_block_note("confidence gap", 2999) in fig.layout.title.text) is says
+    fig = confidence_analytics_figure(_rule4_frame(n), report=tmp_path / "absent_report.json")
+    text = fig.layout.title.text
+    assert text.count(ST.short_block_note("confidence gap", 2999)) == (1 if says else 0)
+    assert "(no eval report at absent_report.json)" in text
     assert fig.layout.margin.t == (250 if says else 232)
 
 
