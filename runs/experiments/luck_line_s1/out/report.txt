@@ -1,0 +1,66 @@
+markets without memory: 2000; stored cells of networks: 146; sweeps on real days: 543
+
+L1 ta_ma_cross   called better than luck in 6.3% [5.4, 7.5] of the sweeps; at the 1% level 1.1%
+L1 ta_rsi        called better than luck in 10.2% [8.9, 11.6] of the sweeps; at the 1% level 2.4%
+L1 ta_bollinger  called better than luck in 5.8% [4.8, 6.9] of the sweeps; at the 1% level 1.1%
+   the three rules together (47 trials): 7.6% [6.6, 8.9]
+L1 FAILS
+   settings drawn at random, ta_ma_cross   4.4% [3.6, 5.4] of 2000; the best is 5.5 on average and passes 13.8 once in twenty, the check says 5.5 and 14.2
+   settings drawn at random, ta_rsi        6.6% [5.6, 7.8] of 2000; the best is 8.7 on average and passes 15.9 once in twenty, the check says 7.9 and 15.3
+   settings drawn at random, ta_bollinger  4.0% [3.2, 4.9] of 2000; the best is 5.8 on average and passes 13.7 once in twenty, the check says 6.1 and 14.5
+   one blind trial, ta_ma_cross   (19996 markets): Sharpe ratio -0.03 (s.e. 0.04), profit -0.007 of its spread (s.e. 0.007); profit and the size of the bets correlate -0.02; above the upper 5% line in 4.9%, below the lower one in 5.1%
+   one blind trial, ta_rsi        (16349 markets): Sharpe ratio +0.78 (s.e. 0.05), profit +0.013 of its spread (s.e. 0.008); profit and the size of the bets correlate -0.08; above the upper 5% line in 6.5%, below the lower one in 3.8%
+   one blind trial, ta_bollinger  (19748 markets): Sharpe ratio -0.26 (s.e. 0.04), profit -0.013 of its spread (s.e. 0.007); profit and the size of the bets correlate +0.08; above the upper 5% line in 4.4%, below the lower one in 5.4%
+
+first reading, eight networks: blocks without a trade none
+second reading, all fourteen: blocks without a trade old -10
+a single trial without skill, two blocks of 7,236 minutes: Sharpe ratio 0 with a spread of 6.0; measured on the rules 6.0, 5.8, 6.0
+best of 17 ta_ma_cross  : on average 6.5 (s.e. 0.11), one sweep in twenty passes 14.8; the check says 5.7 and 14.4; two trials are 0.68 alike
+best of 14 ta_rsi       : on average 9.6 (s.e. 0.10), one sweep in twenty passes 16.8; the check says 7.9 and 15.3; two trials are 0.37 alike
+best of 17 ta_bollinger : on average 6.7 (s.e. 0.11), one sweep in twenty passes 14.7; the check says 6.2 and 14.6; two trials are 0.63 alike
+best of 48 (three rules): on average 12.1 (s.e. 0.07), one sweep in twenty passes 17.9; the check says 11.0 and 17.1
+best of 17 networks, first reading, eight networks: likeness 0.85 [0.81, 0.92]; on average 4.2 [3.1, 4.7], one in twenty passes 13.5; one number for the likeness against the real matrix 3.32 and 2.85
+best of 17 networks, second reading, all fourteen: likeness 0.76 [0.63, 0.87]; on average 5.3 [3.9, 6.6], one in twenty passes 14.3; one number for the likeness against the real matrix 5.03 and 5.08
+L2 HOLDS: the lowest 5% line of an arm is 13.5, the board's highest Sharpe ratio is 6.2
+   ta_ma_cross: the line is 2.45 spreads of one trial; development days needed to pass it: Sharpe 1: 6.02 years in half of the cases, 10.86 in four fifths; Sharpe 2: 1.51 years in half of the cases, 2.72 in four fifths; Sharpe 3: 0.67 years in half of the cases, 1.21 in four fifths; Sharpe 5: 0.24 years in half of the cases, 0.43 in four fifths
+   ta_rsi: the line is 2.79 spreads of one trial; development days needed to pass it: Sharpe 1: 7.78 years in half of the cases, 13.18 in four fifths; Sharpe 2: 1.95 years in half of the cases, 3.30 in four fifths; Sharpe 3: 0.86 years in half of the cases, 1.46 in four fifths; Sharpe 5: 0.31 years in half of the cases, 0.53 in four fifths
+   ta_bollinger: the line is 2.44 spreads of one trial; development days needed to pass it: Sharpe 1: 5.96 years in half of the cases, 10.78 in four fifths; Sharpe 2: 1.49 years in half of the cases, 2.69 in four fifths; Sharpe 3: 0.66 years in half of the cases, 1.20 in four fifths; Sharpe 5: 0.24 years in half of the cases, 0.43 in four fifths
+   network: the line is 2.25 spreads of one trial; development days needed to pass it: Sharpe 1: 5.05 years in half of the cases, 9.55 in four fifths; Sharpe 2: 1.26 years in half of the cases, 2.39 in four fifths; Sharpe 3: 0.56 years in half of the cases, 1.06 in four fifths; Sharpe 5: 0.20 years in half of the cases, 0.38 in four fifths
+
+L3 ta_ma_cross, first reading, eight networks: the rule's best is luckier by +2.3 [+1.7, +3.3]
+L3 ta_rsi, first reading, eight networks: the rule's best is luckier by +5.4 [+4.8, +6.4]
+L3 ta_bollinger, first reading, eight networks: the rule's best is luckier by +2.5 [+1.9, +3.6]
+L3 ta_ma_cross, second reading, all fourteen: the rule's best is luckier by +1.2 [-0.2, +2.7]
+L3 ta_rsi, second reading, all fourteen: the rule's best is luckier by +4.3 [+3.0, +5.7]
+L3 ta_bollinger, second reading, all fourteen: the rule's best is luckier by +1.4 [+0.0, +2.8]
+L3 HOLDS
+
+L4 likeness of one setting trained again: 0.80 (blocks from 0.56 to 0.90), hygiene, five blocks, three seeds
+L4 likeness of one setting trained again: 0.18 (blocks from 0.14 to 0.23), the network before D-073, five blocks, three seeds
+L4 likeness of one setting trained again: 0.87 (blocks from 0.74 to 0.94), today's network without the probe, nine blocks, two seeds
+   first reading, eight networks: the winner's luck 4.2; as the engine trains again (the search's run is one of the three seeds) 2.2 (53%), one sweep in twenty still passes 11.5; with three new seeds 1.6 (37%)
+      nobody can do anything, and the rule's winner beats the network's in 71% (ta_ma_cross), 85% (ta_rsi), 72% (ta_bollinger), 94% (any)
+   second reading, all fourteen: the winner's luck 5.3; as the engine trains again (the search's run is one of the three seeds) 3.9 (74%), one sweep in twenty still passes 12.8; with three new seeds 3.6 (67%)
+      nobody can do anything, and the rule's winner beats the network's in 63% (ta_ma_cross), 79% (ta_rsi), 65% (ta_bollinger), 90% (any)
+   with the lower of the two likenesses of seeds (0.80): 53% as the engine does it
+L4 HOLDS as the engine trains again, FAILS with three new seeds
+
+L5 Binance, 23 sweeps per rule: the winner had 6.4 on its ten days and -0.19 on the other blocks; against the average setting +0.12 [-0.11, +0.36] (judging blocks drawn too: [-0.18, +0.44])
+   ta_ma_cross +0.17 [-0.18, +0.51], average setting -1.12; ta_rsi -0.02 [-0.27, +0.24], average setting +1.70; ta_bollinger +0.22 [-0.36, +0.81], average setting -1.53
+   46% of the sweeps show a winner above 6.2; the check calls 1% of them better than luck
+L5 Bitstamp since 2021, 158 sweeps per rule: the winner had 7.3 on its ten days and +0.34 on the other blocks; against the average setting +0.17 [+0.06, +0.27] (judging blocks drawn too: [+0.00, +0.35])
+   ta_ma_cross -0.14 [-0.24, -0.06], average setting -0.02; ta_rsi +0.19 [-0.01, +0.37], average setting +0.04; ta_bollinger +0.46 [+0.28, +0.67], average setting +0.49
+   56% of the sweeps show a winner above 6.2; the check calls 7% of them better than luck
+L5 FAILS
+
+L6 Sharpe ratio at cost 0             seven networks                     F   0.46 [0.17, 2.29] does not rank; spread of the networks 0.0000, noise of one block 3.6354, blocks for four fifths none
+L6 Sharpe ratio after 10 bps per side seven networks                     F   0.11 [0.04, 0.56] does not rank; spread of the networks 0.0000, noise of one block 27.4798, blocks for four fifths none
+L6 direction AUC                      seven networks                     F   5.99 [2.23, 29.87] ranks; spread of the networks 0.0069, noise of one block 0.0092, blocks for four fifths 7
+L6 CRPS skill                         seven networks                     F   5.74 [2.14, 28.64] ranks; spread of the networks 0.0048, noise of one block 0.0066, blocks for four fifths 8
+L6 Sharpe ratio at cost 0             without the two from before D-073  F   1.15 [0.36, 9.75] does not rank; spread of the networks 0.2958, noise of one block 2.2647, blocks for four fifths 235
+L6 Sharpe ratio after 10 bps per side without the two from before D-073  F   0.86 [0.27, 7.28] does not rank; spread of the networks 0.0000, noise of one block 5.2046, blocks for four fifths none
+L6 direction AUC                      without the two from before D-073  F   0.91 [0.28, 7.69] does not rank; spread of the networks 0.0000, noise of one block 0.0053, blocks for four fifths none
+L6 CRPS skill                         without the two from before D-073  F   1.81 [0.56, 15.30] does not rank; spread of the networks 0.0017, noise of one block 0.0056, blocks for four fifths 44
+
+the board of set A: 26 rows on 9 blocks; the best, hyg_noTIN vol_target, has 3.9; luck alone gives 3.0 on average and passes 5.2 once in twenty; p = 0.225
+the board of set B: 16 rows on 5 blocks; the best, hygiene liberal, has 6.2; luck alone gives 3.7 on average and passes 6.4 once in twenty; p = 0.060
