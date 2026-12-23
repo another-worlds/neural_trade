@@ -76,6 +76,8 @@ def test_every_fitted_field_is_refused_naming_it(cal):
                 build_strategy(name, {key: 0.001}, calibration=cal)
             with pytest.raises(InvalidConfigurationError, match=key):
                 check_strategy_params(name, {key: 0.001})
+            with pytest.raises(InvalidConfigurationError, match=key):     # the class's own path
+                Strategies.get(name).from_calibration(cal, **{key: 0.001})
 
 
 def test_the_fitted_lines_are_still_set_from_the_calibration_block(cal):
