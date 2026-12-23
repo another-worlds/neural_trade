@@ -361,6 +361,10 @@ def _kill(pid: int) -> None:
         logger.debug("could not stop process %s", pid, exc_info=True)
 
 
+#: how long a process just stopped is given to end before it counts as still running
+KILL_GRACE_S = 2.0
+
+
 def _start_mark(pid: int):
     """When process ``pid`` started (an opaque value), to tell it from a later process that reuses its id; None when
     it is gone or the system gives no cheap answer (then a reused id counts as the same process)."""
@@ -425,7 +429,10 @@ def stop_profile_processes(profile, *, wait_s: float = CLEANUP_WAIT_S, poll_s: f
         for pid in new:
             found.setdefault(pid, _start_mark(pid))
             _kill(pid)
-        while any(_still_running(pid, mark) for pid, mark in found.items()) and time.monotonic() - t0 < wait_s:
+        # a stop takes effect a moment later (SIGKILL is delivered asynchronously): a stopped process gets
+        # KILL_GRACE_S to end even when the deadline has passed
+        until = max(t0 + wait_s, time.monotonic() + KILL_GRACE_S) if new else t0 + wait_s
+        while any(_still_running(pid, mark) for pid, mark in found.items()) and time.monotonic() < until:
             time.sleep(poll_s)
         alive = [pid for pid, mark in found.items() if _still_running(pid, mark)]
         if alive:
