@@ -100,7 +100,7 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
   the runs' "seconds per test file" notices, each file at its mean over the runs (one file's seconds vary by up to 3x
   between runs, `runs/impl_logs/nt-055/shard_refresh.txt`; use two or more runs on the current code), read from the run's public web page (one page request, no API request; a saved
   copy works with `--from-page <file.html>`), or `refresh <junit.xml ...>` from local
-  junit files of the per-push selection. `ci_shards.py plan --from-run <run id>` (or `plan <junit.xml ...>`) prints
+  junit files of the per-push selection, run from the repository root (a junit's classnames are resolved to test files relative to the working directory; NT-447). `ci_shards.py plan --from-run <run id>` (or `plan <junit.xml ...>`) prints
   the shards the current table gives with their measured seconds, and `weights ...` prints a table without writing
   it. Commit the rewritten `scripts/ci_shards.py`; `tests/test_ci_scripts.py` checks the table's format.
 - **Reading a run without auth:** the run's web page `https://github.com/another-worlds/neural_trade/actions/runs/<run id>`

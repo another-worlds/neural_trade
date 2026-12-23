@@ -183,6 +183,20 @@ def timing_lines(junit: Path | str, label: str = "", top: int = 25, root: Path |
     return out
 
 
+def junit_problem(junit: Path | str) -> str:
+    """Why ``junit`` holds no usable results ("" when it does): missing, empty, or not whole XML (a killed run)."""
+    p = Path(junit)
+    if not p.is_file():
+        return f"{junit}: no junit file (the test step did not get far enough to write one)"
+    if p.stat().st_size == 0:
+        return f"{junit}: the junit file is empty (the test step was stopped while writing it)"
+    try:
+        ET.parse(p)
+    except ET.ParseError as exc:
+        return f"{junit}: the junit file is not whole XML ({exc}; the test step was stopped while writing it)"
+    return ""
+
+
 def main(argv=None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -195,8 +209,13 @@ def main(argv=None) -> int:
     t.add_argument("--label", default="")
     t.add_argument("--top", type=int, default=25)
     a = ap.parse_args(argv)
-    if not Path(a.junit).is_file():
-        print(f"{a.junit}: no junit file (the test step did not get far enough to write one)", file=sys.stderr)
+    problem = junit_problem(a.junit)
+    if problem:
+        # the test step failed before it wrote whole results: one error line says so (NT-447), not silence
+        print(problem, file=sys.stderr)
+        if a.cmd == "failures":
+            title = f"no test results{' (' + a.label + ')' if a.label else ''}"
+            print(f"::error title={escape_prop(title)}::{escape_data(_fit(problem))}")
         return 0
     if a.cmd == "failures":
         fails = read_failures(a.junit)

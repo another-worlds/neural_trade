@@ -8,6 +8,9 @@ Exit 1 when:
 - a gated package has no file in the report (a moved or renamed package must not drop its gate silently);
 - a package is in neither GATES nor UNGATED (a new package needs a gate or a stated reason for none).
 
+A module directly under ``src/neural_trade`` (``cli.py``, ``__init__.py``) is its own unit, named with its ``.py``, and
+needs a gate or a reason like a package (NT-447).
+
 Gates are floors: raise them as the suite grows, never lower them to make a run pass. A new gate is set
 2-3 points below what a real CI run measured. ``--notice`` also prints the table as a GitHub ``::notice``
 annotation (readable through the public checks API, RUNBOOK "CI").
@@ -29,16 +32,22 @@ GATES = {                      # package under src/neural_trade -> minimum line 
     "registries": 90, "telemetry": 94, "utils": 88, "visualization": 89,
 }
 
-UNGATED: dict[str, str] = {    # package -> why it has no gate (none today: every package measured in CI has one)
+UNGATED: dict[str, str] = {    # package or top-level module -> why it has no gate
+    "__init__.py": "import-time setup only (the CUDA DLL path, environment flags); no CI run has measured it on its own"
+                   " yet (NT-447): set a gate 2-3 points below the first measurement",
+    "cli.py": "the command-line entry points; no CI run has measured it on its own yet (NT-447): set a gate 2-3 points"
+              " below the first measurement",
 }
 
 
 def package_of(path: str):
+    """The package directly under ``neural_trade`` (``losses``), or the module file itself when it sits there
+    (``cli.py``); None outside ``neural_trade``."""
     parts = Path(path).as_posix().split("/")
     if "neural_trade" not in parts:
         return None
     rest = parts[parts.index("neural_trade") + 1:]
-    return rest[0] if len(rest) > 1 else None
+    return rest[0] if rest else None
 
 
 def measure(data: dict) -> dict[str, tuple[int, int]]:
@@ -61,7 +70,7 @@ def check(data: dict, gates: dict | None = None, ungated: dict | None = None) ->
     for pkg in sorted(set(found) | set(gates)):
         gate = gates.get(pkg)
         if pkg not in found:
-            lines.append(f"MISSING {pkg:15s}   -    no file in the report (gate {gate}%)")
+            lines.append(f"{'MISSING':8s} {pkg:15s}   -    no file in the report (gate {gate}%)")
             failed = True
             continue
         cov, tot = found[pkg]
@@ -74,7 +83,7 @@ def check(data: dict, gates: dict | None = None, ungated: dict | None = None) ->
         else:
             status, note = "UNLISTED", "(in neither GATES nor UNGATED of scripts/check_coverage.py)"
         failed |= status in ("FAIL", "UNLISTED")
-        lines.append(f"{status:8s}{pkg:15s} {pct:5.1f}%  {note}")
+        lines.append(f"{status:8s} {pkg:15s} {pct:5.1f}%  {note}")
     return lines, failed
 
 
