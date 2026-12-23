@@ -37,12 +37,17 @@ grid:
 #   space: {LAMBDA_HD: {low: 0.0, high: 1.0}, LR: {low: 0.0001, high: 0.01, log: true}}
 slices: ["2025-10-20T00:00:00", "2025-10-28T00:00:00"]   # two DATA_END values (quieter / later regime)
 seeds: [0, 1]
+# NT-444: the screen trains as the engine does, with the loss-weight calibration (NT-434 measured the clip with and
+# without it: runs/experiments/nt434_clip_share/), and long enough to judge more updates. The clip rule skips the first
+# 6 updates (rules.clip_skip_updates, the default, derived from NT-434's per-step records: runs/impl_logs/nt-444/).
+# At 360 training windows there are 6 updates per epoch at batch 64 and 2 at batch 256, so 6 epochs judge 30 and 6
+# updates (2 epochs would judge 6 and none).
 run:
-  calibrate: false
-  epochs: 2
+  calibrate: true
+  epochs: 6
 rules:
   finite: true
   max_nonfinite_grad_steps: 0
-  max_clipped_share: 0.5
-  min_train_loss_drop: -1.0     # 2 epochs on a tiny block rarely drops much; a real campaign tightens this
+  max_clipped_share: 0.5        # the larger of the two clip groups' shares of the judged updates (NT-444)
+  min_train_loss_drop: -1.0     # 6 epochs on a tiny block rarely drops much; a real campaign tightens this
   max_term_share: 0.95

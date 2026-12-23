@@ -1114,29 +1114,69 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   (the default) a violation stops the trial before training: `passed: false`, the violations as `reasons`, empty
   `health`; under `warn` the trial trains and its row fails with the same reasons.
 - **Health numbers and rules.** Every trial's JSONL row (`<store>/screens/<name>/results.jsonl`,
-  one line per trial) carries: whether every logged value was finite, `nonfinite_grad_steps`, the
-  max and mean of the per-logged-step `grad_global_norm` and the share of logged steps at or above
-  `GRAD_CLIP_NORM` (a small per-batch sampler reads the exact epoch accumulator
-  `CustomTrainModel` already keeps; "logged steps" respects `TRAIN_METRICS_EVERY` — screens usually
-  set it to 1 for exact per-step numbers, since the cost is negligible at screen sizes), the
-  training loss's first-to-last-epoch drop, the final validation loss, each loss term's share of
+  one line per trial) carries: whether every logged value was finite, `nonfinite_grad_steps`, each
+  clip group's clipped share and the clip rule's statement (next point), the joint gradient norm's
+  telemetry (`joint_grad_norm_max`, `joint_grad_norm_mean` and `joint_grad_norm_above_clip_share`
+  over the judged, logged updates with a finite norm, `joint_grad_norm_steps` of them; a small
+  per-batch sampler reads the exact epoch accumulator `CustomTrainModel` already keeps; "logged
+  steps" respects `TRAIN_METRICS_EVERY` — screens usually set it to 1 for exact per-step numbers,
+  since the cost is negligible at screen sizes), the training loss's first-to-last-epoch drop, the final validation loss, each loss term's share of
   the final total loss (WEIGHTED by that term's actually-applied lambda — read from the trained
   model itself (post-`run.calibrate`, post-`ABLATE_LAMBDAS`), not the pre-run `cfg.LAMBDA_*` — see
   `experiments.screen._term_multiplier` — so a huge `LAMBDA_*`, or one calibration rescaled, still
   shows up as its true share and `max_term_share` can catch it), per-horizon direction AUC on the validation block (labelled
   with its noise level, D-012: `n` and `n_eff = n // horizon bars`), the trial's config diff,
   `DATA_END` and seed, and a timing breakdown (below). The spec's `rules:` block
-  (`finite`, `max_nonfinite_grad_steps`, `max_clipped_share`, `min_train_loss_drop`,
-  `max_term_share`) turns the health numbers into `passed: true/false` with `reasons`. A non-finite
+  (`finite`, `max_nonfinite_grad_steps`, `max_clipped_share`, `clip_skip_updates` or
+  `clip_skip_epochs`, `min_train_loss_drop`, `max_term_share`) turns the health numbers into
+  `passed: true/false` with `reasons`. A non-finite
   health number (an extreme `LAMBDA_*` blowing up training) is written to the row as `null`, never
   as a raw NaN/Infinity (which strict JSON, and this row's own `json.dumps(allow_nan=False)`, both
   refuse — the previous behaviour left the trial permanently unrecorded and unresumable): such a
   trial is always `passed: false`, with a reason naming the non-finite field(s), regardless of the
   spec's `rules:`.
-  `clipped_share` is an APPROXIMATION: `training/custom_model.py`'s `train_step` clips gradients in
-  TWO SEPARATE groups (network weights, indicator logit variables), each against its own group
-  norm, but the sampler reads the PRE-CLIP norm of the COMBINED gradients (computed once, before the
-  split) — see `_GradNormSampler`'s docstring for exactly what this over/under-counts.
+- **The clip rule** (`max_clipped_share`, NT-444). `train_step` clips two groups separately, the
+  network weights ("main") and the indicator logits ("indicator"), each by its own global norm
+  against `GRAD_CLIP_NORM`, and counts per group the updates whose pre-clip norm was **above** the
+  clip (`grad_clip_steps_main` / `grad_clip_steps_indicator`, every update, logged or not; at
+  equality `tf.clip_by_global_norm` changes nothing, so the sampler's joint telemetry uses `>` too).
+  The row's `clipped_share_main` and `clipped_share_indicator` are each group's share of the judged
+  updates; the rule judges `clipped_share_larger_group`, the larger of the two, and fails a trial
+  whose share is above `max_clipped_share` (a share equal to it passes). The counters are per
+  epoch, so the share of updates on which EITHER group was scaled down is not known: the larger
+  share is a **lower bound** of it, and the row's `clip_rule` says so (with the counters, the
+  comparison, the clip norm, the skip, the trial's updates, the first judged update and, when
+  nothing could be judged, why). `clip_judged_updates` is the denominator: every update after the
+  skip, a non-finite one included (an update whose guarded gradients are zero, never counted
+  clipped); the joint telemetry instead drops a non-finite norm from its own denominator.
+  - **The skip is counted in updates:** `rules.clip_skip_updates`, default 6
+    (`DEFAULT_CLIP_SKIP_UPDATES`). Rule, written before the count: the smallest N such that at every
+    update after the first N at most half of `example_6h`'s calibrated CPU trials of today's default
+    network had a group above the clip (NT-434's per-step records); updates 1, 2 and 6 had more
+    (update 6 is the short last batch of the first epoch at batch 64), from update 7 on at most 1 of 5
+    (`runs/impl_logs/nt-444/skip_updates.py` and `skip_updates.txt`). When the first judged update
+    falls inside an epoch, the sampler reads the two counters once, at that update's
+    `on_train_batch_begin` (`_EpochTrainLogs` zeroes them at each epoch's begin and after its last
+    batch, so they then hold exactly the epoch's skipped updates), and that epoch counts its logged
+    total minus them. An explicit `rules.clip_skip_epochs` still skips whole epochs (the campaign_l1
+    specs set it); a spec sets one of the two.
+  - **Not judged.** A trial with no update after the skip (a one-epoch screen of 6 updates or fewer),
+    or whose counters cannot be read (not in the history; an unknown epoch length, under which
+    `_EpochTrainLogs` keeps only each epoch's last update; a counter that is not finite or above its
+    epoch's judged updates), gets `clipped_share_larger_group: null`, a note "clipped share not
+    judged: <why>" in `notes`, and `unjudged_rules: ["max_clipped_share"]`. It fails on no rule, and
+    the screen's summary counts it apart from the passed trials ("N not judged"; `passed + failed +
+    not_judged == ran`). Before NT-444 a one-epoch screen judged its opening updates (the old default
+    skip of 1 epoch was clamped to `EPOCHS - 1`), so a network clipped at every update could pass or
+    fail on that transient alone.
+  - **Names, and rows written before NT-444.** The joint norm keeps its place under names that say
+    what it is (`JOINT_NORM_RENAMES`): `clipped_share` -> `joint_grad_norm_above_clip_share`,
+    `grad_global_norm_max` -> `joint_grad_norm_max`, `grad_global_norm_mean` -> `joint_grad_norm_mean`.
+    `experiments.screen.clip_fields(health)` reads a row of either kind under the new names; a row
+    before NT-444 (no `clip_rule`) is judged as it was, on its old `clipped_share` (the joint norm at
+    or above the clip). No committed screen row carries the groups' counters, so none can be judged
+    again by the new rule; `runs/impl_logs/nt-444/verdicts_old_new.md` lists what each committed
+    screen's verdicts are under the old rule and what the new one can say of them.
 - **Two rules on by default** (a spec need not name them; it switches them off explicitly):
   - `max_masked_steps` (NT-390; **default 0**; `null` turns it off): the most training steps, or validation batches,
     that any one non-finite guard site of the loss (`losses.functions._finite_or_zero`) may mask. The row's
@@ -1269,18 +1309,19 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
     DATA_END all changed, default dropout and noise ACTIVE — bit-for-bit). A grep of `tf.random\.`,
     `Dropout`, `GaussianNoise` and `MultiHeadAttention` across `src/neural_trade/models/` found no
     other stateful random op.
-  - `rules.clip_skip_epochs` (default 1) excludes the FIRST `clip_skip_epochs` epochs' logged steps
-    from `clipped_share` (and the norm max/mean) only — `n_steps` still counts them — because the
+  - An explicit `rules.clip_skip_epochs` excludes the FIRST `clip_skip_epochs` epochs' updates from
+    the clip rule (and the joint norm's telemetry) — `n_logged_steps` still counts them — because the
     initial, pre-any-update gradient norm routinely exceeds the clip on a fresh model's very first
     steps regardless of LR, which is not the "is this config unstable" signal the rule exists for
     (the `docs/BACKLOG.md` NT-092 "why": every 2-epoch trial at LR 1e-4 failed `max_clipped_share` on
-    this transient alone). The min_epochs guard refuses a spec whose EXPLICIT
-    `rules.clip_skip_epochs >= EPOCHS` (nothing would ever be scored); the unset default is clamped to
-    `EPOCHS - 1` instead, so an ordinary 1-epoch smoke screen is unaffected. `EPOCHS` is NOT part of
-    `structural_key` (a grid/sample axis may set it per trial), so this guard, and the effective
-    `clip_skip_epochs` value passed to a trial, are both computed from THAT TRIAL's own `EPOCHS`, not
-    the spec-wide base (an `EPOCHS=1` trial under a 2-epoch base is refused, not silently scored on
-    zero steps).
+    this transient alone). Since NT-444 the default skip is 6 updates (`rules.clip_skip_updates`,
+    above), not 1 epoch. The min_epochs guard refuses a spec whose EXPLICIT
+    `rules.clip_skip_epochs >= EPOCHS` (nothing would ever be scored). `EPOCHS` is NOT part of
+    `structural_key` (a grid/sample axis may set it per trial), so this guard is computed from THAT
+    TRIAL's own `EPOCHS`, not the spec-wide base (an `EPOCHS=1` trial under a 2-epoch base is refused,
+    not silently scored on zero steps). A skip in updates cannot be checked before the data are
+    prepared (the updates per epoch depend on the block and the batch size): a trial it leaves with
+    nothing to judge is not judged (above), never refused.
   - **Measured speed-up (CPU, this machine, one 8-trial continuous-only group, 1 epoch each):** trial
     0 (builds + traces) wall 15.97s (`train_s` 14.13s); trials 2-8 median wall 6.24s (`train_s` 5.02s,
     `build_s` 0.66s — the throwaway shadow model, not the trace — `score_s` 1.14s). About 2.1-2.6x,

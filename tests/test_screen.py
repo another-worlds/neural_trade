@@ -501,9 +501,9 @@ def test_a_known_bad_learning_rate_fails_the_rules_on_real_cpu_training(bars_csv
     s = spec_dict(bars_csv, slices=[SAFE_DATA_END], seeds=[0])
     s["overrides"].update(LR=1.0, BATCH_SIZE=32)
     s["grid"] = {"axes": {}}
-    # clip_skip_epochs: 0 (NT-092's default is 1, which excludes epoch 0's steps from clipped_share -
-    # exactly the epoch where this LR=1.0 config's damage shows up in a 2-epoch trial; the whole point
-    # of this test is to prove real bad training IS caught, so it turns the skip back off).
+    # clip_skip_epochs: 0 (the default skips the first 6 updates (NT-444), which in this short trial
+    # is where this LR=1.0 config's damage shows up; the whole point of this test is to prove real bad
+    # training IS caught, so it turns the skip off).
     s["rules"] = {"finite": True, "max_nonfinite_grad_steps": 0, "max_clipped_share": 0.3,
                  "min_train_loss_drop": 0.0, "max_term_share": 0.9, "clip_skip_epochs": 0}
     spec = ScreenSpec.from_dict(s)
@@ -615,11 +615,12 @@ def test_loss_term_shares_use_the_trained_models_own_lambdas_on_real_calibrated_
             f"expected an order-of-magnitude-smaller share, well under 2.0")
 
 
-def test_grad_norm_sampler_reports_clipped_share_as_none_when_every_sampled_norm_is_nonfinite():
+def test_grad_norm_sampler_reports_the_joint_share_as_none_when_every_sampled_norm_is_nonfinite():
     """NT-088 round 3, fix 4: an all-non-finite trial (e.g. an extreme LAMBDA_* that drives the
-    gradient norm itself to NaN on every logged step) must report ``clipped_share`` as ``None``
-    (JSON ``null``), not ``0.0`` -- ``0.0`` would misread as "nothing was clipped" when in fact there
-    was no valid clip/no-clip signal at all."""
+    gradient norm itself to NaN on every logged step) must report the joint norm's share above the clip
+    (``clipped_share`` before NT-444, ``joint_above_clip_share`` since) as ``None`` (JSON ``null``), not
+    ``0.0`` -- ``0.0`` would misread as "nothing was above the clip" when in fact there was no valid
+    signal at all."""
     from neural_trade.experiments.screen import _GradNormSampler
 
     class _FakeMean:
@@ -639,7 +640,7 @@ def test_grad_norm_sampler_reports_clipped_share_as_none_when_every_sampled_norm
 
     assert sampler.n_steps == 3
     assert sampler.n_valid_steps == 0
-    assert sampler.clipped_share is None
+    assert sampler.joint_above_clip_share is None
     assert sampler.mean_norm is None
 
 
@@ -862,19 +863,24 @@ def test_min_epochs_guard_is_checked_per_trial_when_epochs_varies_by_axis(bars_c
         build_trials(spec)  # the EPOCHS=1 trial must be refused
 
 
-def test_default_clip_skip_epochs_is_clamped_for_a_one_epoch_screen_not_refused(bars_csv):
-    """The unset default (1) must not trip the min_epochs guard for an ordinary 1-epoch smoke screen
-    (effective_clip_skip_epochs clamps it to 0 instead)."""
+def test_a_one_epoch_screen_without_a_skip_is_not_refused_and_skips_updates_not_epochs(bars_csv):
+    """An ordinary 1-epoch smoke screen must not trip the min_epochs guard. Since NT-444 the unset skip
+    is counted in updates (DEFAULT_CLIP_SKIP_UPDATES), not 1 epoch clamped to EPOCHS - 1, which made such
+    a screen judge its opening updates (tests/test_screen_clip_nt444.py)."""
+    from neural_trade.experiments.screen import DEFAULT_CLIP_SKIP_UPDATES
+
     s = spec_dict(bars_csv, slices=[SAFE_DATA_END], seeds=[0])
     s["run"] = {"calibrate": False, "epochs": 1}
     spec = ScreenSpec.from_dict(s)
     spec.base()  # must not raise
     assert spec.effective_clip_skip_epochs(1) == 0
+    assert spec.clip_skip() == ("updates", DEFAULT_CLIP_SKIP_UPDATES)
 
 
-def test_grad_norm_sampler_excludes_the_first_clip_skip_epochs_from_clipped_share():
-    """clip_skip_epochs (default 1): steps logged during the skipped epoch(s) count toward n_steps
-    but never toward clipped_share / the norm max/mean."""
+def test_grad_norm_sampler_excludes_the_first_clip_skip_epochs_from_the_joint_telemetry():
+    """An explicit clip_skip_epochs: steps logged during the skipped epoch(s) count toward n_steps
+    but never toward the joint norm's share above the clip or its max/mean (NT-444 renamed the share
+    and judges the groups' counters: tests/test_screen_clip_nt444.py)."""
     from neural_trade.experiments.screen import _GradNormSampler
 
     class _FakeMean:
@@ -907,8 +913,8 @@ def test_grad_norm_sampler_excludes_the_first_clip_skip_epochs_from_clipped_shar
 
     assert sampler.n_steps == 3
     assert sampler.n_valid_steps == 1
-    assert sampler.n_clipped == 0
-    assert sampler.clipped_share == 0.0
+    assert sampler.n_joint_above_clip == 0
+    assert sampler.joint_above_clip_share == 0.0
     assert sampler.max_norm == pytest.approx(0.2)
 
 
