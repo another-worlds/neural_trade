@@ -1,0 +1,137 @@
+{
+  "run_id": "20261223T095402Z-921d78c6-dirty-03c956f5-default_R10__f-6__s8-44ab47",
+  "seed": 8,
+  "tags": [
+    "scenario",
+    "planted_indicator_v1",
+    "dev"
+  ],
+  "created_utc": "20261223T095402Z",
+  "dataset": {
+    "path": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_hyp_data/planted/R10.csv",
+    "sha256": "04753029f33a45bcdbdd2f5bac198fa45d963ba9403ddda01732ad015154ed1f",
+    "size_bytes": 55202033,
+    "loader": "csv",
+    "n_rows": 542880,
+    "n_bars": 542880,
+    "first_timestamp": "2025-10-01T00:00:00",
+    "last_timestamp": "2026-10-12T23:59:00",
+    "gaps": {
+      "policy": "drop",
+      "bar_minutes": 1.0,
+      "n_gaps": 0,
+      "n_missing_bars": 0,
+      "longest_gap_bars": 0,
+      "n_windows_dropped": 0,
+      "flat_runs": {
+        "n_runs": 0,
+        "n_bars": 0,
+        "longest_bars": 0
+      }
+    }
+  },
+  "setup": {
+    "bar_minutes": 1,
+    "LOOKBACK": 60,
+    "HORIZON_STEPS": [
+      10,
+      15,
+      20
+    ],
+    "symbol": "BTC/USDT",
+    "quote_currency": "USDT",
+    "window_minutes": 60,
+    "horizon_minutes": [
+      10,
+      15,
+      20
+    ],
+    "trend_minutes": [
+      10,
+      15,
+      20
+    ],
+    "cost_profile": {
+      "fee_bps": 0.0,
+      "half_spread_bps": 0.0,
+      "slippage_bps": 0.0
+    }
+  },
+  "engine": {
+    "schema_version": 1,
+    "scenario": "planted_indicator_v1",
+    "cell_key": "default_R10__f-6__s8",
+    "configuration": "default_R10",
+    "variant": "default_R10",
+    "params": {},
+    "fold": -6,
+    "fold_id": 5,
+    "n_usable_folds": 10,
+    "role": "dev",
+    "seed": 8,
+    "config_hash": "8f48f70df100",
+    "settings_hash": "ff514fca1d28",
+    "spec_hash": "6489cb19c346",
+    "commit": "921d78c6-dirty",
+    "strategy": {
+      "name": "calibrated_quantile",
+      "params": {}
+    },
+    "backtest": {},
+    "run": {
+      "calibrate": true,
+      "save_artifacts": true,
+      "indicator_report": false
+    },
+    "spec": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_hyp_night\\runs\\experiments\\planted_indicator_v1\\cell_specs\\default_R10_f-6_s8.yaml"
+  },
+  "blocks": {
+    "fold": -6,
+    "fold_id": 5,
+    "n_usable_folds": 10,
+    "gap": 80,
+    "train": {
+      "start": 216599,
+      "stop": 259799,
+      "n": 43200,
+      "n_dropped": 0,
+      "first_timestamp": "2026-02-28T10:58:00",
+      "last_timestamp": "2026-03-30T10:57:00"
+    },
+    "val": {
+      "start": 259878,
+      "stop": 289878,
+      "n": 30000,
+      "n_dropped": 0,
+      "first_timestamp": "2026-03-30T12:17:00",
+      "last_timestamp": "2026-04-20T08:16:00"
+    },
+    "cal": {
+      "start": 289957,
+      "stop": 319957,
+      "n": 30000,
+      "n_dropped": 0,
+      "first_timestamp": "2026-04-20T09:36:00",
+      "last_timestamp": "2026-05-11T05:35:00"
+    },
+    "test": {
+      "start": 320036,
+      "stop": 334887,
+      "n": 14851,
+      "n_dropped": 0,
+      "first_timestamp": "2026-05-11T06:55:00",
+      "last_timestamp": "2026-05-21T14:25:00"
+    },
+    "read_range": {
+      "first_timestamp": "2026-02-28T10:58:00",
+      "last_timestamp": "2026-05-21T14:25:00"
+    },
+    "planned_start": "2026-02-28T10:58:00",
+    "windows_dropped": {
+      "train": 0,
+      "val": 0,
+      "cal": 0,
+      "test": 0
+    }
+  }
+}

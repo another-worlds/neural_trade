@@ -13,7 +13,8 @@ the trained one is better; both fail, and the intervals lie on the other side of
 | O1, network - RSI 14, 23 Binance blocks | -0.0065 [-0.0123, -0.0007], up on 8 | -0.0063 [-0.0123, -0.0004] | **fails** |
 | O2, the network's starting formula - RSI 14, 160 Bitstamp blocks since 2021 | -0.0041 [-0.0065, -0.0021], up on 61 | -0.0044 [-0.0069, -0.0021] | **fails** |
 
-[`prior_s1`](../prior_s1/REPORT.md) followed it up with a choice made on the years 2018 to 2020 only: an RSI of 30 minutes, +0.0099 [+0.0040, +0.0159] over the network. That is the cleaner number.
+[`prior_s1`](../prior_s1/REPORT.md) followed it up with a choice made on the years 2018 to 2020 only: an RSI of 30 minutes, +0.0099 [+0.0040, +0.0159] over the network. It chose the period on other days; that RSI beats the network on these blocks was already known,
+so it is not an independent confirmation.
 
 ## Levels (AUC of moves beyond 5 bps, mean of 10, 15 and 20 minutes; today's / the later move)
 

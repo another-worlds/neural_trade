@@ -1,0 +1,78 @@
+# REPORT: length_s1, half a year of minutes is enough to beat one RSI, and all of them with a fading memory are best
+
+Stage 1, CPU, 4 minutes. SPEC and `run.py` were committed before any number (d993a294, 16:02). **Not yet checked by somebody else.** `python run.py` -> `out/blocks.json`, `out/report.{json,txt}`; `beside.py` -> `out/beside.{json,txt}` (a second reading, and the comparison with the network;
+written after the rules had been read, decides nothing).
+
+This corrects `beyond_rsi_s1`, which said that the formula with the state of the market "needs years".
+
+## Answer
+
+1. **Thirty days do not find it.** With its own penalty, trained afresh for every block of ten days, the formula that reads the state of the market stays below an untrained RSI 30: -0.0040 of AUC since 2021. L1 fails, on both moves.
+2. **More history is worth +0.008.** L2 and L3 hold.
+3. **Half a year is enough to pass the RSI, not "years".** The last 180 days give +0.0049 [+0.0023, +0.0078].
+4. **Best is all history with a memory that fades** (weights that halve every 90 or 365 days): +0.0075 and +0.0073 over RSI 30 since 2021, +0.0069 and +0.0081 on Binance. These arms stand beside the rules.
+5. **Over today's network: +0.0180 [+0.0103, +0.0258] on the 23 Binance blocks,** better on 21 of them. That is the largest lead in direction of the night, on blocks that have been scored many times today.
+6. **No money:** the surest 5% of the calls earn 2.4 bps in 15 minutes since 2021 and 1.2 on Binance. A round trip costs 20.
+
+| rule (formula with the state, 160 Bitstamp blocks since 2021, 98.3%) | today's move | the later move | |
+|---|---|---|---|
+| L1, last 30 days - RSI 30 | -0.0040 [-0.0082, -0.0001], up on 62 | -0.0040 [-0.0085, +0.0001] | **does not hold** |
+| L2, all days - last 30 days | **+0.0085 [+0.0045, +0.0127]**, up on 116 | +0.0081 [+0.0040, +0.0125] | **holds** |
+| L3, last 365 days - last 30 days | **+0.0079 [+0.0043, +0.0116]**, up on 112 | +0.0079 [+0.0044, +0.0117] | **holds** |
+
+## How much history (difference to RSI 30, today's move, 95%)
+
+| trained on | with the state, since 2021 | with the state, 23 Binance blocks | the 29 inputs alone, since 2021 | alone, Binance |
+|---|---|---|---|---|
+| last 30 days | -0.0040 [-0.0074, -0.0007] | -0.0047 [-0.0097, +0.0002] | +0.0005 [-0.0007, +0.0018] | +0.0004 |
+| last 90 | +0.0015 [-0.0009, +0.0051] | +0.0023 [-0.0039, +0.0086] | +0.0013 [-0.0001, +0.0027] | +0.0017 |
+| last 180 | **+0.0049 [+0.0023, +0.0078]** | +0.0031 [-0.0033, +0.0095] | +0.0019 [-0.0001, +0.0032] | +0.0018 |
+| last 365 | +0.0040 [+0.0014, +0.0065] | +0.0015 [-0.0045, +0.0075] | +0.0015 [-0.0004, +0.0029] | +0.0013 |
+| last 730 | +0.0038 [+0.0015, +0.0060] | +0.0023 [-0.0033, +0.0079] | +0.0005 [-0.0005, +0.0013] | +0.0026 |
+| last 1095 | +0.0057 [+0.0042, +0.0072] | +0.0061 [+0.0014, +0.0108] | +0.0004 [-0.0003, +0.0013] | +0.0023 |
+| all, alike | +0.0046 [+0.0034, +0.0059] | +0.0069 [+0.0036, +0.0101] | -0.0000 [-0.0007, +0.0008] | +0.0019 |
+| all, weights halve every 90 days | **+0.0075 [+0.0054, +0.0100]** | +0.0069 [+0.0014, +0.0124] | +0.0019 [+0.0007, +0.0029] | +0.0031 |
+| ... every 365 days | **+0.0073 [+0.0058, +0.0090]** | **+0.0081 [+0.0040, +0.0122]** | +0.0005 [-0.0002, +0.0014] | +0.0022 |
+| ... every 1095 days | +0.0058 [+0.0046, +0.0072] | +0.0076 [+0.0042, +0.0110] | +0.0002 [-0.0005, +0.0010] | +0.0021 |
+
+- **Fading beats "all alike"** by +0.0027 [+0.0018, +0.0036] since 2021 (half-life 365), up on 120 of 160. It fits what `freshness_s1` and `fold_corr_s1` measured: the market's habits change over months and years, so old days help against noise and hurt by being old.
+- **In every year:** half-life 365 against RSI 30 +0.0064 (2021), +0.0099, +0.0056, +0.0087, +0.0045 (2025, 18 blocks).
+- **On Binance "the last 180 or 365 days" are not that many days:** our files have no minutes between 2025-07-20 and 2025-10-01, and what lies before is Bitstamp.
+
+## Against the network (23 Binance blocks, today's move; `out/beside.txt`)
+
+| formula minus today's network | | above zero up to a common correlation of |
+|---|---|---|
+| with the state, half-life 365 days | **+0.0180 [+0.0103, +0.0258]**, up on 21 | 0.16 |
+| half-life 1095 days | +0.0175 [+0.0100, +0.0250], 21 | 0.16 |
+| half-life 90 days | +0.0168 [+0.0089, +0.0248], 21 | 0.13 |
+| all days alike | +0.0168 [+0.0093, +0.0242], 21 | 0.15 |
+| last 30 days | +0.0052 [-0.0029, +0.0134], 17 | |
+| the 29 inputs alone, last 30 days | +0.0103 [+0.0031, +0.0175], 19 | 0.04 |
+
+- By set of blocks (half-life 365): +0.0216 [+0.0116, +0.0316] on the nine of set A, +0.0203 [+0.0004, +0.0402] on the five of B, +0.0132 [-0.0048, +0.0311] on the nine neighbouring ones of G.
+- Over the night's deep networks trained on eight years: +0.0070 [+0.0039, +0.0100] over one of them, +0.0046 [+0.0012, +0.0080] over the sum of five and a linear model, the best until now.
+- Levels: 0.5522 since 2021 and 0.5484 on Binance; RSI 30 0.5449 and 0.5403; today's network 0.5304.
+
+## How firm it is
+
+- **The code was read a second time:** without the running sums, with its own ridge and AUC, five blocks agree to 5e-7. Coins in the place of the answers give an AUC of 0.50.
+- **The penalty was chosen on 2019 and 2020** for each length. With other penalties the picture is the same: since 2021 thirty days are below the RSI with all five, fading memories above it with 0.1, 1, 10 and 100.
+- **Which half-life is best is not settled:** 90 and 365 days are level since 2021. The half-life of 365 that stands against the network has the highest value of the ten on Binance, but the neighbours differ by at most 0.0012.
+- **The inputs were listed after a night of looking at such inputs,** and all these blocks have been scored many times today. The weights and the penalty never saw them.
+- **What would confirm it:** with the spread seen between the blocks (0.0180) seven new blocks of ten days for a 95% interval above zero, ten for one above +0.005, if the size stays. Seven blocks are 72 days, and 71 have passed since our Binance file ends (2026-10-12): the first of the two tests could be made almost now. Fetching those minutes is the owner's decision (question B).
+
+## What follows
+
+- **For the direction part of the network (NT-520):** the candidate is this formula, trained on all minutes with weights that halve every 90 to 365 days, trained again every ten days. It takes seconds on a CPU. RSI 30 is the simple fallback. The network then keeps the skill of its start (tonight training added +0.0001), or loses it if
+  training disturbs it; that has not been tried.
+- **For the length of the training block (NT-417, NT-452):** for direction, longer is better up to half a year at least, and best is a fading memory. The rest of the network (the size of the move) may keep its 7 or 30 days; this study says nothing about it. A direction part with its own history needs no longer blocks for the rest.
+- **For `beyond_rsi_s1`:** its sentence "it needs years" was an effect of one penalty for all lengths and of models up to a year old. Corrected there.
+
+## Limits
+
+One formula family (linear with products), direction only, 10 to 20 minutes, one coin. Trained on Bitstamp minutes, used on Binance. Since 2021 the later blocks have more history behind them than the earlier ones ("all" grows from 168,000 to 348,000 trained minutes).
+
+## Files
+
+`SPEC.md`, `run.py`, `beside.py`, `out/`.
