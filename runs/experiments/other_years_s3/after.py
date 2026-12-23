@@ -6,7 +6,7 @@ import json
 import numpy as np
 from scipy.stats import spearmanr
 
-from report import C, EXP, H, HERE, LAY, OOS, TRAIN, ci
+from report import C, EXP, H, HERE, LAY, OOS, TRAIN, ci, module
 
 
 def main():
@@ -25,8 +25,7 @@ def main():
     out = dict(blocks=B, median={n: float(np.median(v(n))) for n in ("har", "scale", "rest")}, largest=[K[i] for i in top], share_of_two=float(v("har")[top].sum() / v("har").sum()),
                without_two=ci(np.delete(v("har"), top), .025), scale_without_two=ci(np.delete(v("scale"), top)),
                gain_and_change=[float(x) for x in spearmanr(change, v("har"))], k_and_change=[float(x) for x in spearmanr(v("cal") / v("train"), v("k"))])
-    q = ci(v("har"), .025)
-    out["blocks_for_V1"] = int(np.ceil(((2.2414 + .8416) * q["sd"] / (q["mean"] - .005)) ** 2))                   # normal approximation: 97.5 %, 4 cases of 5
+    out["blocks_for_V1"] = module(EXP / "hyp_night_v1/power.py", "power").blocks(ci(v("har"), .025), .975, .005)
     M = {(x["market"], x["block"]): x["R8"] for x in json.load(open(EXP / "memory_s1/out/blocks.json", encoding="utf-8"))}
     one = [x for x in json.load(open(EXP / "one_indicator_s1/out/blocks.json", encoding="utf-8")) if x["market"] == "bin"]
     for t, (m, w) in enumerate((("auc", "today"), ("auc_later", "later"))):

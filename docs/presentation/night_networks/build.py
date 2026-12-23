@@ -260,24 +260,24 @@ def years_result():
     k1, k2, d = kind("V1", v1), kind("V2", v2), both[0]
     one = dict(ok=f"Формула точнее сети и здесь: {pp(v1)}, лучше на {v1['up']} из {v1['n']}. Порог +0,5 записали до обучения, он пройден.",
                rail=f"На 15 минутах формула точнее и здесь, {pp(v1)}, но на 10 или 20 минутах она может проигрывать. Правило не выполнено.",
-               short=f"Формула точнее и здесь, {pp(v1)}, но до порога +0,5, записанного заранее, нижняя граница не дошла.",
+               short=f"Формула точнее на {v1['up']} из {v1['n']}: {pp(v1)} Но нижняя граница ниже записанного заранее порога +0,5: половину выигрыша дали два отрезка.",
                open=f"Здесь преимущество формулы не доказано: {pp(v1)}", worse=f"Здесь точнее была сеть: {pp(v1)}")[k1]
-    two = dict(ok=f"С поправкой масштаба сеть всё равно отстаёт: {pp(v2)}", rail=f"С поправкой масштаба сеть отстаёт на {pp(v2)}", short=f"С поправкой масштаба сеть отстаёт меньше, чем требовал порог: {pp(v2)}",
+    two = dict(ok=f"Сеть с поправкой масштаба она обгоняет на всех {v2['up']}, порог взят: {pp(v2)}", rail=f"С поправкой масштаба сеть отстаёт на {pp(v2)}", short=f"С поправкой масштаба сеть отстаёт меньше, чем требовал порог: {pp(v2)}",
                open=f"Сеть с поправкой масштаба от формулы не отличить: {pp(v2)}", worse=f"Сеть с поправкой масштаба точнее формулы: {pp(v2)}")[k2]
     equal = V["D1"] == "equal"
-    start, when = "к простой формуле, с которой сеть начинает", "на 15 отрезках 2021–2025 годов"
+    start, when, aside = "к простой формуле, с которой сеть начинает", "на 15 отрезках 2021–2025 годов", load("other_years_s3/out/after.json")["training, today"]["all 38"]
     three = (f"Обучение почти ничего не добавляет {start}: {ci(d)} AUC {when}." if equal else f"Обучение немного добавляет {start}: {ci(d)} AUC {when}." if min(q["lo"] for q in both) > 0 else
-             f"Обучение ухудшает формулу, с которой сеть начинает: {ci(d)} AUC {when}." if max(q["hi"] for q in both) < 0 else f"Добавляет ли обучение что-то {start}, не ясно: {ci(d)} AUC {when}.")
+             f"Обучение ухудшает формулу, с которой сеть начинает: {ci(d)} AUC {when}." if max(q["hi"] for q in both) < 0 else f"Обучение почти ничего не добавляет {start}: {ci(aside)} AUC на {aside['n']} блоках. Одних 15 отрезков 2021–2025 годов для такого вывода не хватило.")
     S = load("other_years_s3/out/scores.json")
     rows = [dict(day=q["day"], none=q["none"][1], scale=q["scale"][1], har=q["har"][1]) for q in sorted(S.values(), key=lambda q: q["day"])]
     assert len(rows) == 15 and abs(sum(q["har"] - q["none"] for q in rows) / 15 - v1["mean"]) < 1e-9
     yes = lambda k: "ok" if k == "ok" else "no"  # noqa: E731
-    return dict(note=dict(ok="формула точнее и в другие годы" if k2 == "ok" else "лучше всех сеть с поправкой" if k2 == "worse" else "формула точнее, поправка близка", rail="на 15 минутах да, правило нет", short="точнее, но меньше порога", open="не подтвердилось", worse="точнее была сеть")[k1],
+    return dict(note=dict(ok="формула точнее и в другие годы" if k2 == "ok" else "лучше всех сеть с поправкой" if k2 == "worse" else "формула точнее, поправка близка", rail="на 15 минутах да, правило нет", short="точнее, но главный порог не взят", open="не подтвердилось", worse="точнее была сеть")[k1],
                 cells=[("V1", yes(k1), w["V1"], pp(v1)), ("V2", yes(k2), w["V2"], pp(v2)), ("D1", "ok" if equal else "no", w["D1"], ci(d) + f"; без скачка последней цены {ci(both[1])}")],
-                tip=dict(ok=f"На 15 отрезках 2021–2025 годов подтвердилось: {pp(v1)}" + ("" if k2 == "ok" else " Поправка масштаба там лучше формулы." if k2 == "worse" else " Поправка масштаба там почти не хуже."), rail="На 15 отрезках 2021–2025 годов правило не выполнено.", short=f"На 15 отрезках 2021–2025 годов тоже точнее, но меньше порога: {pp(v1)}",
+                tip=dict(ok=f"На 15 отрезках 2021–2025 годов подтвердилось: {pp(v1)}" + ("" if k2 == "ok" else " Поправка масштаба там лучше формулы." if k2 == "worse" else " Поправка масштаба там почти не хуже."), rail="На 15 отрезках 2021–2025 годов правило не выполнено.", short=f"Но порог, записанный заранее, в 2021–2025 годах не взят: {pp(v1)} Поэтому умолчание пока не меняется.",
                          open=f"На 15 отрезках 2021–2025 годов не подтвердилось: {pp(v1)}", worse=f"На 15 отрезках 2021–2025 годов точнее была сеть: {pp(v1)}")[k1],
                 rows=rows, head="простая формула точнее нынешней сети" if k1 in ("ok", "rail", "short") else "на Binance формула точнее сети, в другие годы это не подтвердилось",
-                lead=dict(ok=" На 15 отрезках 2021–2025 годов она тоже точнее.", rail="", short=" На 15 отрезках 2021–2025 годов тоже, но меньше порога.", open=" На 15 отрезках 2021–2025 годов это не подтвердилось.", worse=" На 15 отрезках 2021–2025 годов точнее была сеть.")[k1],
+                lead=dict(ok=" На 15 отрезках 2021–2025 годов она тоже точнее.", rail="", short=f" В 2021–2025 годах она точнее на {v1['up']} отрезках из {v1['n']}.", open=" На 15 отрезках 2021–2025 годов это не подтвердилось.", worse=" На 15 отрезках 2021–2025 годов точнее была сеть.")[k1],
                 words=f"{one} {two}", direction=" " + three)
 
 
@@ -396,7 +396,7 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
         row("Длина истории", "формула направления", "30 дней ей мало", form["cells"]["long"]),
         row("Сделки длиннее", "от 15 минут до суток", "до двух часов нет, дальше неясно", form["cells"]["hold"]),
         row("Подложенный сигнал", "нынешняя сеть", own["note"], own["cells"]),
-        row("Формула вместо сети", "вероятность и другие годы", "её вероятность точнее сетевой", swap["cells"]),
+        row("Формула вместо сети", "вероятность и другие годы", "точнее сети и в другие годы", swap["cells"]),
         row("Рынок в зеркале", "настоящие цены", "связи двух RSI там не видно", turned["cells"]),
         row("Сеть на входах формулы", "широкая и обученная", deep["note"], deep["cells"]),
         row("Сигнал с состоянием", "искусственный рынок", turned["state_note"], turned["state"])]
@@ -575,11 +575,12 @@ def main():
              "fading formula - default network, direction": ("Формула направления против сети", "Формула направления", "rule"),
              "best blend - default network, direction": ("Лучшая смесь для направления", "Смесь, направление", "net"), "learned products in the network trained on profit": ("Произведения в сети на прибыли", "Произведения", "net"),
              "buying after a crash": ("Покупка после обвала", "После обвала", "rule"), "five slow rules - buy and hold": ("Пять правил против «держать»", "Правила и «держать»", "rule")}
-    more = {"best blend - default network, direction": "чтобы отличить от нуля; порог, записанный заранее, такой эффект не пройдёт никогда",
+    more = {"HAR - default network, size at 15 min": "по правилу, которое не выполнила проверка на других годах: нижняя граница от +0,5 п.п., разброс 2021–2025 годов",
+            "best blend - default network, direction": "чтобы отличить от нуля; порог, записанный заранее, такой эффект не пройдёт никогда",
             "learned products in the network trained on profit": f"со случайностью старта сети; без неё {span(need['need']['learned products in the network trained on profit']['years_days_only'])}"}
     power = dict(observed=need["years_observed"], observed_text=num(need["years_observed"], 1),
                  rows=sorted((dict(label=a, short=b, color=c, years=need["need"][k]["years"], text=span(need["need"][k]["years"]), more=more.get(k, "")) for k, (a, b, c) in leads.items()), key=lambda r: r["years"]))
-    assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .25 and all(r["years"] > 4 for r in power["rows"][4:]) and unseen_effect_missed(uns)
+    assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .5 and all(r["years"] > 4 for r in power["rows"][4:]) and unseen_effect_missed(uns)
 
     data = dict(grid=grid, tails=tails, power=power, count=count, size=size, level=level, direction=direction, cost=cost, inputs=inputs, crash=crash, curves={k: curves["curves"][k] + [curves["stats"][k]["total"] + 1] for k in ("hold", "best5", "both", "both_worst")},
                 week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=own["bars"], dirlevel=form["level"], horizons=form["money"], history=form["history"], blind=blind["rows"], fifths=fifths, other=years["rows"], luck=lucky, cover=cover, crown=crown, jobs=jobs, late=late, better=better, pays=pays, even=even, built=datetime.now().isoformat(timespec="minutes"))
@@ -617,6 +618,12 @@ def main():
     words.update(form["words"])
     words.update(own["words"])
     words.update(turned["words"])
+    Y, N, B = load("other_years_s3/out/report.json")["tests"], swap["read"]["rules"], swap["read"]["beside"]
+    better = sum(ex["size"][k]["HAR"] > ex["size"][k]["network as served"] for k in FOLDS) + sum(har["blocks"][k] > uns["blocks"][k]["size"]["net as served"][1] for k in G) + Y["V1"]["up"]
+    both = lambda n: "{} из {}".format(*(N[n]["today"][k] + B[f"{n}, 23 Binance"]["today"][k] for k in ("up", "n")))  # noqa: E731
+    assert len(FOLDS) + len(G) + Y["V1"]["n"] == 38 and N["N1"]["holds"] and N["N2"]["holds"] and not N["N4"]["holds"] and N["N4"]["nothing_that_matters"], "chapter 2 says: the network adds nothing to the formula"
+    words.update(size_up=f"{better} из 38", dir_up=both("N1"), rsi_all=both("N2"), n1_up=f"{N['N1']['today']['up']} из {N['N1']['today']['n']}", scale_up=f"{Y['scale - none']['up']} из {Y['scale - none']['n']}",
+                 v1_blocks=str(need["need"]["HAR - default network, size at 15 min"]["blocks"]))
     end = datetime(2026, 10, 12)                                                          # the last day of the project's Binance file (nt_fwd_data, D-069)
     new = (datetime.now() - end).days - 1
     words.update(bin_end="12 октября", since_end=str(new), form_now=f"{10 * need['formula_chance'][str(int(new // need['block_days']))]:.0f}", form_days=f"{round(need['need']['fading formula - default network, direction']['blocks'] * need['block_days'], -1):.0f}")

@@ -19,12 +19,13 @@ def load(p):
     return json.load(open(X / p, encoding="utf-8"))
 
 
-def blocks(r):
-    """Blocks a paired t test needs, from ``r`` = {n, mean, lo, hi}, a paired t interval over n blocks."""
-    sd = (r["hi"] - r["lo"]) / 2 / student.ppf(.975, r["n"] - 1) * r["n"] ** .5
+def blocks(r, level=.95, least=0.0):
+    """Blocks a paired t test needs to put the lower bound above ``least``, from ``r`` = {n, mean, lo, hi}, a paired t interval of that level over n blocks."""
+    up = (1 + level) / 2
+    sd = (r["hi"] - r["lo"]) / 2 / student.ppf(up, r["n"] - 1) * r["n"] ** .5
     for n in range(2, 100000):
-        q = student.ppf(.975, n - 1)
-        if nct.sf(q, n - 1, abs(r["mean"]) / sd * n ** .5) >= .8:
+        q = student.ppf(up, n - 1)
+        if nct.sf(q, n - 1, (abs(r["mean"]) - least) / sd * n ** .5) >= .8:
             return n
 
 
@@ -39,14 +40,16 @@ def years(est, lo, hi):
 
 
 if __name__ == "__main__":
-    har, unseen = load("unseen_days_s2/out/har.json")["tests"], load("unseen_days_s2/out/report.json")["tests"]
+    har, unseen, v1 = load("unseen_days_s2/out/har.json")["tests"], load("unseen_days_s2/out/report.json")["tests"], load("other_years_s3/out/report.json")["tests"]["V1"]
     f1, fills = load("policynet_s1/out/followup.json")["tests"]["F1"], load("tail_reversal_s1/out/fills.json")["open in, open out"]
     crash = fills["longs"]                                              # its trades come in episodes, but the interval that keeps the trades of one month together is the narrower one:
     assert fills["all"]["ci_months"][1] - fills["all"]["ci_months"][0] < fills["all"]["ci_trades"][1] - fills["all"]["ci_trades"][0]
     five = load("slow_money_s1/table.json")["against_hold"]["manual search, best 5"]
     out = {}
     form = load("length_s1/out/beside.json")["against the network"]["state | half-life 365 - today's network"][0]         # the formula that remembers all days, the old ones less (added 16:40)
-    for name, r in (("HAR - default network, size at 15 min", har["har - net"]), ("size networks - HAR", har["size - har"]), ("best blend - default network, direction", unseen["U1"]), ("fading formula - default network, direction", form)):
+    n = blocks(v1, .975, v1["effect"])                                  # since 18:05: by the rule that the stage 3 failed (lower bound of 97.5% at +0.005), with the spread of its fifteen stretches of 2021 to 2025
+    out["HAR - default network, size at 15 min"] = dict(blocks=n, years=n * BLOCK_DAYS / 365.25, blocks_above_zero=blocks(v1, .975), blocks_at_the_spread_of_one_year=blocks(har["har - net"]))
+    for name, r in (("size networks - HAR", har["size - har"]), ("best blend - default network, direction", unseen["U1"]), ("fading formula - default network, direction", form)):
         n = blocks(r)
         out[name] = dict(blocks=n, years=n * BLOCK_DAYS / 365.25)
     luck = load("policynet_s1/out/seedluck.json")["tests"]["F1"]        # the interval with the luck of the seeds, measured in that study, and its years taken as single cases

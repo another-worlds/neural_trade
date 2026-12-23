@@ -20,7 +20,7 @@ HAR is a plain regression on past variance. It stood in the place of the network
 - **D1 is open by a hair.** Nothing says that training helps the direction. A gain of up to +0.0046 is not excluded, the limit was +0.004.
 
 **By the words written before the run the default stays** ("V1 not confirmed: ... the default stays, and question B decides"). The decision is the lead's (NT-438 (6)). What the run adds to it: V2 is confirmed, and HAR has now been better than the head as served on 37 of 38 blocks.
-Settling V1 itself at this mean and spread would take about 29 new blocks in the same design (four cases of five), which is more graphics-card time than one study may use.
+Settling V1 itself at this mean and spread would take about 31 new blocks in the same design (four cases of five), which is more graphics-card time than one study may use.
 
 ## Block by block
 
