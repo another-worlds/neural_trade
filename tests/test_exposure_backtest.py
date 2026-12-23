@@ -320,6 +320,24 @@ def test_zero_cost_fills_are_the_plain_target_notional():
     assert checked >= 8
 
 
+def test_zero_cost_fills_trade_straight_to_the_target_bit_for_bit():
+    # NT-081: at zero cost the exact form is skipped, so every fill holds to x equity / mid as computed before it,
+    # to the bit. Prices from + and x only, so the expected path is the same on every platform.
+    n = 40
+    px = [100.0 + 0.37 * ((7 * t) % 13) - 0.11 * t for t in range(n)]
+    res = run_backtest(_signals(n), Bars(*(np.array(px),) * 4), Scripted(targets_by_bar=CAP_PATH))
+    cash, qty, path = 10_000.0, 0.0, [10_000.0]
+    fills = {t + 1: to for t, to in CAP_PATH.items()}
+    for t, p in enumerate(px):
+        for to in ([fills[t]] if t in fills else []) + ([0.0] if t == n - 1 else []):
+            new = to * (cash + qty * p) / p
+            cash -= (new - qty) * p
+            qty = new
+        path.append(cash + qty * p)
+    assert res.config.initial_equity == 10_000.0
+    assert res.equity.tolist() == path
+
+
 def test_exposure_strategies_get_a_deterministic_circular_shift_null_with_the_same_keys():
     f, bars = _frame(900, seed=10)
     s = SignalFrame.build(f, 1.0)
