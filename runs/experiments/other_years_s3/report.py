@@ -161,7 +161,9 @@ def main(check):
     R, problems, first = {}, [], None
     for f in json.load(open(HERE / "folds.json", encoding="utf-8")):
         k = f"b{f['block']}"
-        ds = [Path(p) for p in sorted(glob.glob(str(WT / f"runs/scenarios/other_years_s3/*-{k}__f-2__s{f['seed']}-*"))) if Path(p, "result.json").exists() and json.load(open(Path(p, "result.json"), encoding="utf-8")).get("status") == "done"]
+        mode = yaml.safe_load(open(HERE / f"cell_specs/{k}.yaml", encoding="utf-8"))["overrides"]["DETERMINISTIC_GRU"]                  # the pilot of b182 was trained in the other mode and is no cell of the study
+        ds = [Path(p) for p in sorted(glob.glob(str(WT / f"runs/scenarios/other_years_s3/*-{k}__f-2__s{f['seed']}-*"))) if Path(p, "result.json").exists() and json.load(open(Path(p, "result.json"), encoding="utf-8")).get("status") == "done"
+              and yaml.safe_load(open(Path(p, "config.yaml"), encoding="utf-8"))["DETERMINISTIC_GRU"] is mode]
         if len(ds) != 1:
             problems.append(f"{k}: {len(ds)} finished cells")
             continue

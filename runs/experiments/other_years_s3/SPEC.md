@@ -35,7 +35,7 @@ the letter. The idea that HAR beats the head comes from Binance and from the 202
 
 ## One training, three variances
 
-One cell per block: the shipped default network, `DETERMINISTIC_GRU: true` (D-082), batch 1024, at most 14 epochs, as in `funnel_night_v1`. From the same trained network:
+One cell per block: the shipped default network in its shipped, fast mode (`DETERMINISTIC_GRU: false`; why not the reproducible one: "Cost"), batch 1024, at most 14 epochs, as in `funnel_night_v1`. From the same trained network:
 
 | | variance served |
 |---|---|
@@ -75,9 +75,16 @@ difference is 0: 0.88 at Binance's spread for one seed (0.0041), 0.78 at 0.0045.
 
 ## Cost
 
-15 cells, about 10.5 minutes each: a cell takes 8 to 8.6 minutes on the fast path now, of which about 5 are training steps, and the reproducible mode costs about a third more per step (NT-312). Together about 160 GPU minutes, cap
-180 for everything the study runs, starts that the memory guard stops included. **The first cell (b182) is the pilot of D-082** and runs alone among the last cells of `planted_indicator_v1`: the other 14 enter the queue only after it. If it takes more than 12 minutes, a note
-here says what follows, before any score. The order of the cells mixes the years.
+**The pilot decided the mode (14:20, before any score was read).** Registered was the reproducible mode of D-082, with b182 alone as its pilot and the rule that a note follows if it takes more than 12 minutes. It took 14.4 minutes:
+1.28 s per training step, against 0.74 to 0.93 s for the last eight cells in the fast mode, about 55% more. The machine was not quiet in either case. Fifteen such cells would need about 215 GPU minutes; the project allows about three hours
+for one study. D-082 names this case itself: above +50% the rule is looked at again before the study runs.
+
+**All 15 cells train in the fast mode, b182 again among them.** D-082 wants the reproducible mode so that the noise between two trainings does not enter a paired difference. Here every difference is taken inside one training:
+the three variances come from the same network, and D1 compares it with formulas that have no randomness. So the rules, the 15 blocks with one seed each (D-070) and the power stay as they were. What is lost: a cell trained
+again will not repeat bit for bit; the stored predictions are the evidence. Fewer blocks in the reproducible mode would have broken D-070, more hours the project's limit.
+
+15 cells of about 8.5 minutes, together about 130 GPU minutes, with the pilot about 145. Cap 180 for everything the study runs, starts that the memory guard stops included. The pilot is no cell of the study
+(`cell_specs/pilot_b182.yaml`); its numbers will stand beside those of b182, without a rule. The order of the cells mixes the years.
 
 ## Before any score
 
@@ -95,3 +102,4 @@ No cell had finished and no score had been read. Rules V1, V2 and the guard-rail
 - D1's Binance number was that of three averaged seeds on five of the blocks (-0.0006 [-0.0022, +0.0010]); this study trains one. With it the chance of D1 was restated.
 - Three statements were too wide: which days are left out, that no network had been scored on them, and that the power holds for other years.
 - The cap counts all runs, as OPERATING_MODEL has it.
+- The mode of training, after the pilot ("Cost"). The report's own checks on the pilot: its minutes are the planned ones, and the engine's own HAR agrees to 1.1e-08.
