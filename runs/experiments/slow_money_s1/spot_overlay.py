@@ -41,11 +41,14 @@ def walk(delay, fill):
     return np.concatenate(T_), np.concatenate(P_), np.concatenate(H_), rule
 
 
-def overlay(core, t, p, h):
-    """Bar returns of the purchases, each sized by the cash the core leaves free at its signal, spread over the bars it is open."""
-    x, i = np.zeros(len(E["open"])), np.searchsorted(E["b"], B["m"][t] // 15)
-    for a, g, n in zip(i, p, np.maximum(h // 15, 1)):
-        x[a + 1:a + 1 + n] += (1.0 - core[max(a - 1, 0)]) * (g - COST) / n              # core[a - 1]: the newest decision at the signal's minute
+def overlay(core, t, p, h, delay, fill):
+    """Bar returns of the purchases, each sized by the cash the core leaves free at its signal and marked at every bar's open while it is held
+    (the first version spread a trade's result evenly over its bars, which hid the falls inside it)."""
+    x, i, o, m = np.zeros(len(E["open"])), np.searchsorted(E["b"], B["m"][t] // 15), E["open"], B["m"]
+    for a, k, g, n in zip(i, t + 1 + delay, p, h):
+        j0, j1 = (int(np.searchsorted(E["b"], -(-m[q] // 15))) for q in (k, k + n))       # the first bar opens at or after the purchase and the sale
+        v = np.append(o[j0:j1] / B[fill[0]][k] - 1.0 - COST / 2, g - COST)
+        x[j0 - 2:j1 - 1] += (1.0 - core[max(a - 1, 0)]) * np.diff(v, prepend=0.0)           # x[j - 2] ends at the open of bar j; core[a - 1]: the newest decision at the signal
     return x
 
 
@@ -63,13 +66,13 @@ for name, (delay, fill) in FILLS.items():
     t, p, h, rule = walk(delay, fill)
     x = p - COST
     r = out[name] = dict(rules=rule, n=len(p), net_bps=1e4 * float(x.mean()), t=float(tstat(x)), since_2022=[int((B["year"][t] >= 2022).sum()), 1e4 * float(x[B["year"][t] >= 2022].mean())],
-                         alone=stats(overlay(np.zeros(len(E["open"])), t, p, h)[W]), cores={})
+                         alone=stats(overlay(np.zeros(len(E["open"])), t, p, h, delay, fill)[W]), cores={})
     print(f"{name}: {r['n']} purchases, {r['net_bps']:+.0f} bps net (t {r['t']:.1f}); since 2022 {r['since_2022'][0]}, {r['since_2022'][1]:+.0f}; alone Sharpe {r['alone']['sharpe']:.2f}, a year {r['alone']['cagr']:+.1%}, drawdown {r['alone']['max_dd']:.0%}")
     print("   rules", rule)
     for core in ("hold @0.4", "manual search, best 1", "manual search, best 5", "manual search, best 20"):
         c = z[core].astype(float)
         a = account(c, E["open"])
-        b = a + overlay(c, t, p, h)
+        b = a + overlay(c, t, p, h, delay, fill)
         by = {int(y): [round(stats(v[E["year"] == y])["total"], 3) for v in (a, b)] for y in range(2019, 2026)}
         w22, w21 = E["year"] >= 2022, W & (E["year"] != 2021)
         q = r["cores"][core] = dict(core=stats(a[W]), both=stats(b[W]), gain=gain(a, b), by_year=by, since_2022=[stats(v[w22])["sharpe"] for v in (a, b)], without_2021=[stats(v[w21])["sharpe"] for v in (a, b)])

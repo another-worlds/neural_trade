@@ -95,7 +95,7 @@ held for four hours after the last signal. Purchases only, 10 bps per side. All 
 | over 4 h, held 1 h | +18.9%, 1.89, 13% | +8.5%, 2.18, 2% | +6.8%, 0.82, 17% | +2.1%, 0.67 | +2.4% |
 | buy and hold, the same days | +33.6%, 0.77, 81% | +115%, 1.86, 28% | | | -13.8% |
 
-The money is in the market 0.5% to 1.7% of the time.
+The average position is 0.5% to 1.7% of the account. Some position is held in 2.6% of the minutes ("4 h"; 1.2% to 6.8% over the four variants).
 
 - **By year ("4 h", next open):** 2018 to 2020 +12%, +12%, +9%; 2021 +77%; 2022 to 2024 +9%, +8%, +8%; 2025 to July 20 -0.3%.
 - **Episodes ("4 h", 2017-07 on):** 335 in 171 weeks, 71% end with a profit. The sum of the net returns is 1.78 [1.09, 2.52], bootstrap over

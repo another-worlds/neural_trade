@@ -1,6 +1,6 @@
 """slow_money_s1: 15-minute bars and a long/flat backtest with real costs.
 
-Bars: from the minute files, UTC (Bitstamp cut at 2025-07-20; Binance 2025-10-01..2026-10-01). A decision is taken at the close
+Bars: from the Bitstamp minute file, UTC, cut at 2025-07-20. This study reads no Binance price. A decision is taken at the close
 of bar t and filled at the open of bar t+1; the position earns open-to-open returns. Cost: 10 bps of the traded value per side
 unless stated. Positions are fractions of the capital in [0, 1] (spot, no leverage, no shorts).
 """
@@ -16,8 +16,6 @@ sys.path.insert(0, str(HERE.parent / "deep_history_s1"))
 CACHE = Path("D:/Разобрать/nt/nt_hyp_data/bars15")
 BAR = 15
 PER_YEAR = 365.25 * 24 * 60 / BAR
-CLOSED = [("2025-12-17", "2025-12-29"), ("2026-06-21", "2026-07-02"), ("2026-07-22", "2026-08-02"), ("2026-08-22", "2026-09-02"),
-          ("2026-09-22", "2026-10-13")]             # the never-scored Binance blocks: no profit is read there
 
 
 def bars(name):
@@ -38,11 +36,6 @@ def bars(name):
     o = M["open"]
     M["r"] = np.zeros(len(o))                         # what a position decided at t earns: open[t+1] -> open[t+2]
     M["r"][:-2] = o[2:] / o[1:-1] - 1.0
-    M["seen"] = np.ones(len(o), bool)
-    if name == "binance":
-        for a, b in CLOSED:
-            M["seen"] &= ~((M["t"] >= a) & (M["t"] < b)).to_numpy() if hasattr((M["t"] >= a), "to_numpy") else ~((M["t"] >= a) & (M["t"] < b))
-        M["seen"] &= np.asarray(M["t"] < "2026-10-01")
     return M
 
 
@@ -90,8 +83,6 @@ def ema(x, p):
 
 
 if __name__ == "__main__":
-    for n in ("bitstamp", "binance"):
-        M = bars(n)
-        print(n, len(M["b"]), M["t"][0], M["t"][-1], "bars with missing minutes", int((M["miss"] > 0).sum()), "seen", int(M["seen"].sum()))
-        w = M["seen"] & (M["year"] >= 2019)
-        print("  buy and hold", {k: round(v, 3) for k, v in stats(M["r"][w]).items()})
+    M = bars("bitstamp")
+    print(len(M["b"]), M["t"][0], M["t"][-1], "bars with missing minutes", int((M["miss"] > 0).sum()))
+    print("  buy and hold", {k: round(v, 3) for k, v in stats(M["r"][M["year"] >= 2019]).items()})

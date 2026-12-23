@@ -7,7 +7,6 @@ is off by a fifth). Run: python rules.py -> out/rules.json, out/rules_pos.npz
 """
 import json
 import time
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -99,7 +98,7 @@ def walk(R, M, years, top=1, crit="sharpe"):
 
 if __name__ == "__main__":
     t0 = time.time()
-    B, N = bars("bitstamp"), bars("binance")
+    B = bars("bitstamp")
     R = all_rules(B)
     years = range(2019, 2026)
     w = B["year"] >= 2019
@@ -122,7 +121,6 @@ if __name__ == "__main__":
     ins = {k: stats(pnl(p, B["r"])[w])["sharpe"] for k, p in R.items()}
     top = sorted(ins, key=ins.get, reverse=True)
     print("in-sample 2019-2025 Sharpe: best", [(k, round(ins[k], 2)) for k in top[:6]], "median", round(float(np.median(list(ins.values()))), 2))
-    RN = all_rules(N) if len(N["r"]) > 200 * D else {}
     np.savez_compressed(HERE / "out_rules_pos.npz", **{k.replace("/", "_"): p.astype(np.float32) for k, p in rows.items()})
     json.dump(out, open(HERE / "rules.json", "w"), indent=1)
     print(f"{time.time() - t0:.0f} s")
