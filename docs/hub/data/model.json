@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "91a801be",
+  "sha": "a7f8aac2",
   "date": "2026-12-23",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -155,7 +155,7 @@
    "state": "live",
    "asked": "2026-12-04",
    "title": "При каких издержках судить стратегии",
-   "text": "При нулевых издержках (D-044) рейтинг поощряет торговлю, которая не может окупиться (D-084). Стратегия по умолчанию зарабатывает до издержек 0,48 б.п. на сделку туда и обратно, делает 46 сделок в день и при 10 б.п. на сторону теряет около половины счёта за каждые 10 дней. Ещё три эксперимента (NT-388, NT-398 и отбор двух переключателей сети) дали то же. Новое (23 декабря): правила сравнили на настоящих строках рейтинга. На девяти блоках не выигрывает никто: удержание лучше всех даже без издержек. На пяти блоках сегодняшнее правило ставит первой стратегию, которая при 10 б.п. на сторону теряет около 11% счёта за 10 дней. Если издержки учесть, по (b) или по (c), не выигрывает никто. Значит, издержки нужно учитывать. Что лучше, (b) или (c), эти числа не говорят: разница держится на одной стратегии, и три её запуска сильно расходятся.",
+   "text": "При нулевых издержках (D-044) рейтинг поощряет торговлю, которая не может окупиться (D-084). Стратегия по умолчанию зарабатывает до издержек 0,48 б.п. на сделку туда и обратно, делает 46 сделок в день и при 10 б.п. на сторону теряет около половины счёта за каждые 10 дней. Ещё три эксперимента (NT-388, NT-398 и отбор двух переключателей сети) дали то же. Новое (23 декабря): правила сравнили на настоящих строках рейтинга. На девяти блоках не выигрывает никто: удержание лучше всех даже без издержек. На пяти блоках сегодняшнее правило ставит первой стратегию, которая при 10 б.п. на сторону теряет около 11% счёта за 10 дней. Если издержки учесть, по (b) или по (c), не выигрывает никто. Значит, издержки нужно учитывать. Что лучше, (b) или (c), эти числа не говорят: разница держится на одной стратегии, и три её запуска сильно расходятся. Ни одна из 58 торгующих строк, по оценке, не окупает даже 1 б.п. на сторону: лучшие выходят в ноль при 0,51 и 0,78 б.п.",
    "blocks": "рейтинг стратегий и материальную строку экспериментов (D-084)",
    "options": [
     {
@@ -182,7 +182,8 @@
    ],
    "items": [
     "NT-388",
-    "NT-398"
+    "NT-398",
+    "NT-523"
    ],
    "age_days": 19,
    "default": "рейтинг при нулевых издержках, строка при 10 б.п. рядом",
@@ -1960,32 +1961,6 @@
    "why": "in progress"
   },
   {
-   "id": "NT-444",
-   "title": "The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer-maths (a stability rule, D-077); QA: `qa-deep`",
-   "line": "in-progress (2026-12-23 12:59, the lead: implemented on nt-444 at fd4edfd3 (`implementer-maths`, 342,447 tokens), the ruling of 12:05 included. 130 light tests ",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-518",
-   "title": "The owner's page shows zero agent tokens and an old session's first-round results",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "lead (the hub; lead-verified by its tests and the page check)",
-   "line": "in-progress (2026-12-23 12:59, the lead: criteria 1 to 4 are on the plan at 69ac9157, criterion 5 follows it; tests/test_hub_cards.py, test_hub_model.py and tes",
-   "waits": null,
-   "holder": "lead",
-   "worker": "lead",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
    "id": "NT-516",
    "title": "The random-entry rank of a one-sided strategy counts the market's rise as skill",
    "status": "todo",
@@ -2051,12 +2026,64 @@
    "why": "STATUS Next"
   },
   {
+   "id": "NT-523",
+   "title": "The leaderboard shows at what cost per side each row comes out at zero",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer; QA: `qa` (a number the owner reads)",
+   "line": "todo (filed 2026-12-23 by the lead, from the second session's `yardstick_s1`).",
+   "waits": "L",
+   "holder": "owner",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
    "id": "NT-418",
    "title": "A stored CRPSS against `const_var` moves with the training block: comparisons across block lengths need a fixe",
    "status": "todo",
    "priority": "P2",
    "role": "implementer-maths (a metric, D-077); QA: qa-deep",
    "line": "todo (filed 2026-12-08 by the lead, from NT-417's SPEC, section I)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-142",
+   "title": "A non-finite step still moves the weights, and a norm overflow passes the guard",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-192",
+   "title": "The per-term probe fires once per 6-step cell and its epoch mean divides the shares by the number of epochs",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-460",
+   "title": "Non-finite steps in the diagnostics: what NT-385 and NT-387 left",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer-maths",
+   "line": "todo (filed 2026-12-23 by the lead).",
    "waits": null,
    "holder": "lead",
    "worker": "implementer-maths",
@@ -2112,45 +2139,6 @@
    "waits": null,
    "holder": "lead",
    "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-142",
-   "title": "A non-finite step still moves the weights, and a norm overflow passes the guard",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "todo",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-192",
-   "title": "The per-term probe fires once per 6-step cell and its epoch mean divides the shares by the number of epochs",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "todo",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-460",
-   "title": "Non-finite steps in the diagnostics: what NT-385 and NT-387 left",
-   "status": "todo",
-   "priority": "P3",
-   "role": "implementer-maths",
-   "line": "todo (filed 2026-12-23 by the lead).",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer-maths",
    "step": "crit",
    "why": "STATUS Next"
   },
@@ -2727,6 +2715,19 @@
    "why": "STATUS Next"
   },
   {
+   "id": "NT-522",
+   "title": "The screen after NT-444: its exit code, an unknown epoch length, a reader that loads TensorFlow",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer; lead-verified by its tests (D-060)",
+   "line": "todo (filed 2026-12-23 by the lead).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
    "id": "NT-482",
    "title": "Which epoch to serve: the pre-registered A/B of EPOCH_SELECT_METRIC, after a cheap screen on the dev folds",
    "status": "todo",
@@ -2805,12 +2806,12 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-514",
-   "title": "Seed ensembles on fresh folds: the pre-registered part of NT-315",
+   "id": "NT-524",
+   "title": "\"Fragile\" by a measured correlation between folds, not by the share of common training bars",
    "status": "todo",
-   "priority": "P2",
-   "role": "experimenter-maths; QA: `qa-deep`",
-   "line": "todo (2026-12-23, filed by the lead: the open half of NT-315's acceptance).",
+   "priority": "P3",
+   "role": "experimenter-maths, then",
+   "line": "todo (filed 2026-12-23 by the lead, from the second session's `fold_corr_s1`).",
    "waits": null,
    "holder": "lead",
    "worker": "experimenter-maths",
@@ -2850,6 +2851,19 @@
    "priority": "P3",
    "role": "experimenter-maths; QA: qa-deep",
    "line": "todo (filed 2026-12-23, from the second session of D-089; worth a run only after question B brings fresh blocks)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-514",
+   "title": "Seed ensembles on fresh folds: the pre-registered part of NT-315",
+   "status": "todo",
+   "priority": "P2",
+   "role": "experimenter-maths; QA: `qa-deep`",
+   "line": "todo (2026-12-23, filed by the lead: the open half of NT-315's acceptance).",
    "waits": null,
    "holder": "lead",
    "worker": "experimenter-maths",
@@ -2911,6 +2925,27 @@
  ],
  "raid": [
   {
+   "id": "issue:NT-142",
+   "kind": "issue",
+   "title": "one huge gradient element passes the finite check and turns the weights into NaN (NT-142)",
+   "likelihood": 3,
+   "impact": 2,
+   "owner_role": "implementer",
+   "response": "задача NT-142 (todo)",
+   "review": "2026-12-23",
+   "items": [
+    "NT-142"
+   ],
+   "question": null,
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "- **Known defects:** one huge gradient element passes the finite check and turns the weights into NaN (NT-142); dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
+   },
+   "rule": "known defect"
+  },
+  {
    "id": "issue:NT-107",
    "kind": "issue",
    "title": "dollar units without the switch (NT-107)",
@@ -2927,7 +2962,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
+    "quote": "- **Known defects:** one huge gradient element passes the finite check and turns the weights into NaN (NT-142); dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
    },
    "rule": "known defect"
   },
@@ -2948,7 +2983,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
+    "quote": "- **Known defects:** one huge gradient element passes the finite check and turns the weights into NaN (NT-142); dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
    },
    "rule": "known defect"
   },
@@ -2970,7 +3005,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
+    "quote": "- **Known defects:** one huge gradient element passes the finite check and turns the weights into NaN (NT-142); dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
    },
    "rule": "known defect"
   },
@@ -2991,7 +3026,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
+    "quote": "- **Known defects:** one huge gradient element passes the finite check and turns the weights into NaN (NT-142); dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
    },
    "rule": "known defect"
   },
@@ -3012,7 +3047,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
+    "quote": "- **Known defects:** one huge gradient element passes the finite check and turns the weights into NaN (NT-142); dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
    },
    "rule": "known defect"
   },
@@ -3033,7 +3068,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
+    "quote": "- **Known defects:** one huge gradient element passes the finite check and turns the weights into NaN (NT-142); dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
    },
    "rule": "known defect"
   },
@@ -3054,7 +3089,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
+    "quote": "- **Known defects:** one huge gradient element passes the finite check and turns the weights into NaN (NT-142); dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
    },
    "rule": "known defect"
   },
@@ -3076,7 +3111,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
+    "quote": "- **Known defects:** one huge gradient element passes the finite check and turns the weights into NaN (NT-142); dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
    },
    "rule": "known defect"
   },
@@ -3223,7 +3258,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Data:** the long file is not Binance (NT-308, question B). Its direction AUCs until 2020 are 0.03 to 0.04 too high, because they count the jump from the last trade of a minute to the next one (NT-519)."
+    "quote": "- **Data:** the long file is not Binance (NT-308, question B). Its direction AUCs until 2020 are 0.03 to 0.04 too high, because they count the jump from the last trade of a minute to the next one (NT-519). The project's own findings on that file (folds of 2023 and early 2024) stand without the jump: it costs them 3 to 5% of the skill (`stored_audit_s1`)."
    },
    "rule": "data caveat"
   },
@@ -3279,7 +3314,8 @@
    "review": "2026-12-25",
    "items": [
     "NT-388",
-    "NT-398"
+    "NT-398",
+    "NT-523"
    ],
    "question": "L",
    "source": {
@@ -3768,7 +3804,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Escalate to the owner",
-    "line": 323,
+    "line": 324,
     "quote": "GPU time over about **3 hours for one pre-registered study or other backlog item** (the sum over all runs in its SPEC: every variant, fold and seed, plus the judgement; splitting launches does not reset it), or any GPU job while the GPU is busy (RUNBOOK)."
    },
    "also": [],
@@ -3796,7 +3832,7 @@
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Escalate to the owner",
-     "line": 326,
+     "line": 327,
      "quote": "A sweep has its own cap instead: a budget over one night (about 12 GPU-hours) goes to the owner (above)."
     }
    ],
@@ -3878,7 +3914,7 @@
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Sweeps and pre-registered studies",
-     "line": 289,
+     "line": 290,
      "quote": "**Exception:** a physics-term ablation (NT-006) may carry one condition per term plus the family (D-003) instead of at most three variants; its GPU time still needs the owner."
     }
    ],
@@ -3900,7 +3936,7 @@
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Sweeps and pre-registered studies",
-     "line": 299,
+     "line": 300,
      "quote": "At least 3 seeds per fold (D-070) and at least 5 folds (D-046)."
     }
    ],
@@ -3916,13 +3952,13 @@
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
     "line": 272,
-    "quote": "**Seeds per fold** (D-070): a verdict between arms of the network (anything judged on its outputs) uses at least 3 seeds per judgement fold, paired on the per-fold seed mean, or at least 15 judgement folds with one seed; the SPEC states the expected power from the measured seed noise (within-fold seed sd of h1 AUC 0.025 and fold sd 0.023 on capacity_v1's folds, acc_recheck_v1 part S)."
+    "quote": "**Seeds per fold** (D-070): a verdict between arms of the network (anything judged on its outputs) uses at least 3 seeds per judgement fold, paired on the per-fold seed mean, or at least 15 judgement folds with one seed; the SPEC states the expected power from the measured seed noise (today's default network on Binance: seed sd of h1 AUC 0.0036 and block sd 0.0168, `ensemble_s1`; the network before D-073 on capacity_v1's folds: 0.025 and 0.023, acc_recheck_v1 part S)."
    },
    "also": [
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Sweeps and pre-registered studies",
-     "line": 299,
+     "line": 300,
      "quote": "At least 3 seeds per fold (D-070) and at least 5 folds (D-046)."
     }
    ],
@@ -3938,7 +3974,7 @@
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
     "line": 272,
-    "quote": "**Seeds per fold** (D-070): a verdict between arms of the network (anything judged on its outputs) uses at least 3 seeds per judgement fold, paired on the per-fold seed mean, or at least 15 judgement folds with one seed; the SPEC states the expected power from the measured seed noise (within-fold seed sd of h1 AUC 0.025 and fold sd 0.023 on capacity_v1's folds, acc_recheck_v1 part S)."
+    "quote": "**Seeds per fold** (D-070): a verdict between arms of the network (anything judged on its outputs) uses at least 3 seeds per judgement fold, paired on the per-fold seed mean, or at least 15 judgement folds with one seed; the SPEC states the expected power from the measured seed noise (today's default network on Binance: seed sd of h1 AUC 0.0036 and block sd 0.0168, `ensemble_s1`; the network before D-073 on capacity_v1's folds: 0.025 and 0.023, acc_recheck_v1 part S)."
    },
    "also": [],
    "use": []
@@ -3952,7 +3988,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 292,
+    "line": 293,
     "quote": "An inconclusive ablation is re-run at most once before the owner decides."
    },
    "also": [],
@@ -3967,7 +4003,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 296,
+    "line": 297,
     "quote": "**Short GPU screen:** 1 seed on at least 5 dev folds."
    },
    "also": [],
@@ -3982,7 +4018,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 307,
+    "line": 308,
     "quote": "Stage 3 keeps the 3-hour cap unless the owner grants more."
    },
    "also": [],
@@ -4151,18 +4187,13 @@
  ],
  "ci_runs": [
   {
-   "sha": "6acb134f",
-   "run": "51275638044",
+   "sha": "1dc471a9",
+   "run": "51282801311",
    "ok": true
   },
   {
    "sha": "56de4bed",
    "run": "51269720950",
-   "ok": true
-  },
-  {
-   "sha": "eae71ff2",
-   "run": "51269727385",
    "ok": true
   }
  ],
@@ -4607,14 +4638,14 @@
  },
  "backlog": {
   "counts": {
-   "done": 271,
-   "todo": 231,
+   "done": 273,
+   "todo": 234,
    "dropped": 5,
    "blocked": 6,
-   "in-progress": 5
+   "in-progress": 3
   },
   "off_plan": 9,
-  "total": 518,
+  "total": 521,
   "done_recent": [
    {
     "id": "NT-015",
@@ -5013,6 +5044,10 @@
     "date": "2026-12-23"
    },
    {
+    "id": "NT-444",
+    "date": "2026-12-23"
+   },
+   {
     "id": "NT-445",
     "date": "2026-12-23"
    },
@@ -5062,6 +5097,10 @@
    },
    {
     "id": "NT-502",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-518",
     "date": "2026-12-23"
    }
   ],
@@ -5324,6 +5363,7 @@
    "NT-441",
    "NT-442",
    "NT-443",
+   "NT-444",
    "NT-445",
    "NT-446",
    "NT-447",
@@ -5336,7 +5376,8 @@
    "NT-478",
    "NT-481",
    "NT-500",
-   "NT-502"
+   "NT-502",
+   "NT-518"
   ],
   "done_since_handoff": {
    "commit": "6dd2e5f2",
@@ -5432,6 +5473,7 @@
     "NT-441",
     "NT-442",
     "NT-443",
+    "NT-444",
     "NT-445",
     "NT-446",
     "NT-447",
@@ -5444,7 +5486,8 @@
     "NT-478",
     "NT-481",
     "NT-500",
-    "NT-502"
+    "NT-502",
+    "NT-518"
    ]
   }
  },
@@ -5707,11 +5750,11 @@
   },
   {
    "item": "NT-444",
-   "tokens_k": 354.0,
+   "tokens_k": 631.0,
    "fails": 0,
    "impl_k": 354.0,
-   "qa_k": 0,
-   "rounds": 0
+   "qa_k": 277.0,
+   "rounds": 1
   },
   {
    "item": "NT-446",
@@ -5869,7 +5912,7 @@
   "qa_first": {
    "session": [
     10,
-    35
+    36
    ],
    "before": [
     32,
@@ -5904,22 +5947,22 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** - green on 6acb134f (run 51275638044), the head of 12:24 with NT-502's figure; - green on 56de4bed (run 51269720950), the merged code of the night with its executed notebooks; - the slow suite: green on eae71ff2 (run 51269727385), the same code: 147 tests in 12 jobs, 13 to 19 minutes each.",
+   "ci": "- **CI:** - green on 1dc471a9 (run 51282801311), the night's last merge (NT-444). After it only the hub page and records changed; - green on 56de4bed (run 51269720950), the merged code of the night with its executed notebooks; - the slow suite: green on 1dc471a9 (run 51282801380): 12 jobs, 8 to 24 minutes each.",
    "speed": "- **Speed (D-018):** the night's merges did not slow the training step: new over old code 0.94 [0.86, 1.02], measured in alternating blocks (`runs/impl_logs/speed-1223/`). The machine is still in its slow regime (question N): a step of the reference setup takes about 0.41 s on a quiet machine and took 0.18 s on 2026-12-02.",
-   "defects": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435).",
-   "data": "- **Data:** the long file is not Binance (NT-308, question B). Its direction AUCs until 2020 are 0.03 to 0.04 too high, because they count the jump from the last trade of a minute to the next one (NT-519).",
-   "quality": "- **Model quality:** - The default network is the hygiene bundle (D-073). Its direction is level with the simple models, not above them (a 13-feature logistic); its variance head loses to HAR on 23 of 23 blocks, by 0.0073 CRPSS at the same scale (NT-309, `har_anchor_s1`). - Two repairs are built and off by default (`VARIANCE_CALIBRATION`, NT-438): one scale per horizon fitted on the calibration block closes about 55% of that gap, and HAR in the head's place closes it. A default change needs a stage 3: exactly the five closed Binance blocks, or question B's history. - An ensemble of 3 seeds gains +0.0161 h1 AUC over the mean seed on capacity_v1 (NT-315), a lead (study NT-514). - `WINDOW_NORMALIZER: window_sigma` (NT-107) and train90 (NT-417) stay leads; both need question B's data. - Learned periods, on a linear model: a random search with as many fits was as good as the gradient, and neither is shown to beat the textbook periods when the move starts one minute later (D-092 and its note)."
+   "defects": "- **Known defects:** one huge gradient element passes the finite check and turns the weights into NaN (NT-142); dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435).",
+   "data": "- **Data:** the long file is not Binance (NT-308, question B). Its direction AUCs until 2020 are 0.03 to 0.04 too high, because they count the jump from the last trade of a minute to the next one (NT-519). The project's own findings on that file (folds of 2023 and early 2024) stand without the jump: it costs them 3 to 5% of the skill (`stored_audit_s1`).",
+   "quality": "- **Model quality:** - The default network is the hygiene bundle (D-073). Its direction is level with the simple models, not above them (a 13-feature logistic); its variance head loses to HAR on 23 of 23 blocks, by 0.0073 CRPSS at the same scale (NT-309, `har_anchor_s1`). - Two repairs are built and off by default (`VARIANCE_CALIBRATION`, NT-438): one scale per horizon fitted on the calibration block closes about 55% of that gap, and HAR in the head's place closes it. A default change needs a stage 3: exactly the five closed Binance blocks, or question B's history. - Averaging several trainings helped the network before D-073 (+0.0161 h1 AUC on capacity_v1, NT-315). Today's default gains +0.0013 AUC and +0.0007 CRPSS on 14 Binance blocks, because its trainings hardly differ (`ensemble_s1`, NT-514). - `WINDOW_NORMALIZER: window_sigma` (NT-107) and train90 (NT-417) stay leads; both need question B's data. - Learned periods, on a linear model: a random search with as many fits was as good as the gradient, and neither is shown to beat the textbook periods when the move starts one minute later (D-092 and its note)."
   },
   "ci_latest": {
-   "sha": "6acb134f",
-   "run": "51275638044"
+   "sha": "1dc471a9",
+   "run": "51282801380"
   },
-  "ci_run": "51275638044",
+  "ci_run": "51282801380",
   "first_task": {
-   "id": "NT-517",
-   "title": "The last period row of an early-stopped run is the restored epoch, and the figures draw it",
+   "id": "NT-522",
+   "title": "The screen after NT-444: its exit code, an unknown epoch length, a reader that loads Tenso",
    "status": "todo",
-   "role": "implementer",
+   "role": "implementer; lead-verified by its tests (D-060)",
    "priority": "P3"
   },
   "status_date": "2026-12-23"

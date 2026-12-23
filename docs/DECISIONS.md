@@ -940,6 +940,11 @@ that extend or partly replace an entry.
   runs of the same code, seed and fold differ by up to 0.035 AUC because the attention model's cuDNN GRU trains
   non-deterministically by default (`DETERMINISTIC_GRU` off, NT-074). The measured noise is seed plus run-to-run noise;
   the rule stands, and a deterministic mode would not remove the seed part (NT-312).
+- **Note (2026-12-23, the lead): today's network is far less noisy.** On Binance the spread of h1 AUC between seeds is
+  0.0036 [0.0027, 0.0053] for today's default; for the network before D-073 it was 0.0112 [0.0078, 0.0197]. The spread
+  between blocks is 0.0168. The rule stands. A SPEC that judges today's network takes its power from these numbers or
+  from its own first cells, not from the 0.025 above. Evidence: `runs/experiments/ensemble_s1/REPORT.md`; the lead's own
+  recomputation, `runs/impl_logs/night-1223/checks/ensemble_check.txt`.
 
 ## D-071 The tactical session's owner decisions of 2026-10-11/13, recorded late (owner; entry by the lead, 2026-11-28)
 - **Context:** the tactical journal (branch `nt-tactical`: `docs/TACTICAL.md`, `runs/tactical/LOG.md` "For the MVP lead")
@@ -1506,6 +1511,16 @@ that extend or partly replace an entry.
   - This does not show that the adoptions are wrong. The share of common bars is a proxy for the correlation of the
     differences, not a measurement of it. **No verdict changes.**
   - `funnel_night_v1` stage 3 (D-073) shares no training bar, but reuses its three seeds on every fold.
+- **Note (2026-12-23, the lead): the share of common training bars is a poor proxy.** The second session measured the
+  correlation between folds on 261 consecutive Bitstamp blocks with eleven pairs of linear models
+  (`runs/experiments/fold_corr_s1/REPORT.md`); the lead recomputed it with own code
+  (`runs/impl_logs/night-1223/checks/`).
+  - Blocks 3 to 8 places apart that share 77 to 92% of their training minutes correlate no more than blocks that share
+    none: +0.010 [-0.057, +0.076]. For direct neighbours the question is open.
+  - Neighbouring blocks correlate all the same, because effects change over months and years: a 95% interval over 5, 9 and
+    14 of them holds the mean of all years in 84, 79 and 74% of the cases, and over 5 blocks a year apart in 93%.
+  - So a verdict over neighbouring folds speaks for its own stretch of time. Its sign is safer than its size.
+  - Rule 2 stands until a new entry replaces its label (NT-524). No verdict changes.
 
 ## D-091 CI on request for a work branch (lead, 2026-12-23)
 - **Context:** in the night of D-088 fourteen agents and a second session share this machine.

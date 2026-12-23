@@ -643,7 +643,7 @@ def facts(root, status, dec, items, ledger=()):
     pct = re.search(r"(\d+\.\d+)% slower", status)
     greens = re.findall(r"green on ([0-9a-f]{7,8})\**\s*\(run (\d{8,})\)", status)
     latest = max([{"sha": s, "run": r} for s, r in greens] or [{"sha": "", "run": "0"}], key=lambda x: int(x["run"]))
-    first = next(({"id": k, "title": v["title"][:90], "status": v["status"], "role": v["role"], "priority": v["priority"]}
+    first = next(({"id": k, "title": v["title"][:90], "status": v["status"], "role": role_of(v["role"]), "priority": v["priority"]}
                   for k, v in sorted(items.items(), key=lambda kv: -int(kv[0][3:]))
                   if v["status"] == "todo" and (v.get("priority") or "").startswith("P3")
                   # The implementer role itself (OPERATING_MODEL "Roles"): a maths item (implementer-maths, D-077) is

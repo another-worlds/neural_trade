@@ -168,6 +168,13 @@ def test_first_round_counts_come_from_the_session_ledger(hm):
     assert hm.qa_first("nothing", []) is None
 
 
+def test_the_newcomers_first_task_carries_a_role_the_page_can_name(model):
+    """The page prints the role by its Russian name. The item's backlog role field may say more than the role
+    ('implementer; lead-verified by its tests (D-060)', NT-522), and its English words then reached the page."""
+    first = model["facts"]["first_task"]
+    assert first is None or first["role"] in {r["id"] for r in model["roles"]}
+
+
 def test_tolerance_use_comes_from_status(model):
     status = (REPO / "docs" / "STATUS.md").read_text(encoding="utf-8")
     gpu = next(t for t in model["tolerances"] if t["id"] == "gpu_item")

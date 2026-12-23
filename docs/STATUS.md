@@ -1,8 +1,8 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-23 about 13:00 (the end of the
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-23 about 13:49 (the end of the
 night of D-088 and D-089):
-- this session took backlog items and integrated them: 100 are done, 85 new ones are filed;
+- this session took backlog items and integrated them: 102 are done, 88 new ones are filed;
 - a second session tested hypotheses and built new trading networks on the GPU (branch `nt-hyp-night`, D-089): nothing
   of it can be traded, two of its results repair the network;
 - the fast suite of any branch and the slow suite now run on GitHub on request (D-091)._
@@ -12,9 +12,9 @@ night of D-088 and D-089):
 - **Branch** `remediation/plan` (master untouched at 7002a71; D-054). **Working copy `D:/Разобрать/nt/neural_trade`**: the
   editable install points at the deleted `D:/nt` path, so every command sets `PYTHONPATH=<checkout>/src` (question A).
 - **CI:**
-  - green on 6acb134f (run 51275638044), the head of 12:24 with NT-502's figure;
+  - green on 1dc471a9 (run 51282801311), the night's last merge (NT-444). After it only the hub page and records changed;
   - green on 56de4bed (run 51269720950), the merged code of the night with its executed notebooks;
-  - the slow suite: green on eae71ff2 (run 51269727385), the same code: 147 tests in 12 jobs, 13 to 19 minutes each.
+  - the slow suite: green on 1dc471a9 (run 51282801380): 12 jobs, 8 to 24 minutes each.
 - **Records:** the training record (`golden_nt312.npz`) and the scoring record (NT-128, NT-470: 3,090 arrays, 20 s, no
   TensorFlow) are equal on the merged code. Tests that need no TensorFlow have their own tier (NT-131).
 - **Notebooks** 01 to 10 are executed on the merged code; reference run `20261223T044444Z-1a3b3249-dirty-d2a037b4`,
@@ -23,6 +23,9 @@ night of D-088 and D-089):
 - **Money (D-084):** nothing the project has pays at 10 bps per side.
   - The default strategy trades 46 times a day with a gross edge of 0.48 bps per round trip and loses about half its
     equity per 10-day block (question L).
+  - None of the 58 leaderboard rows that trade is estimated to pay even 1 bp per side (`yardstick_s1`; as a column of the
+    board: NT-523). Direction times size finds no trades that pay a round trip of 20 bps: 30, 130 and 75 trades in 6.5
+    years, none shown to earn (`edge_size_s1`).
   - The second session's slow rules and its network trained on its own profit are leads at best: none is shown to be
     better than holding bitcoin (`runs/experiments/hyp_night_v1/JOURNAL.md`).
 - **Model quality:**
@@ -32,7 +35,8 @@ night of D-088 and D-089):
   - Two repairs are built and off by default (`VARIANCE_CALIBRATION`, NT-438): one scale per horizon fitted on the
     calibration block closes about 55% of that gap, and HAR in the head's place closes it. A default change needs a
     stage 3: exactly the five closed Binance blocks, or question B's history.
-  - An ensemble of 3 seeds gains +0.0161 h1 AUC over the mean seed on capacity_v1 (NT-315), a lead (study NT-514).
+  - Averaging several trainings helped the network before D-073 (+0.0161 h1 AUC on capacity_v1, NT-315). Today's default
+    gains +0.0013 AUC and +0.0007 CRPSS on 14 Binance blocks, because its trainings hardly differ (`ensemble_s1`, NT-514).
   - `WINDOW_NORMALIZER: window_sigma` (NT-107) and train90 (NT-417) stay leads; both need question B's data.
   - Learned periods, on a linear model: a random search with as many fits was as good as the gradient, and neither is
     shown to beat the textbook periods when the move starts one minute later (D-092 and its note).
@@ -48,42 +52,48 @@ night of D-088 and D-089):
   default thresholds file (D-083).
 - **Statistics:** the report's Diebold-Mariano cells and ranked metrics use chunks of bars with a t test (NT-127,
   NT-446), because the 80-bar blocks rejected a true null in up to 25% of draws. The comparator prints the break-even
-  correlation (D-090, NT-441); two old studies are fragile by it (D-057, capacity_v1). No verdict changed.
+  correlation (D-090, NT-441); two old studies are fragile by it (D-057, capacity_v1). No verdict changed. The label
+  will change: neighbouring folds correlate because effects change over the years, and the share of common training bars
+  does not measure that (`fold_corr_s1`, NT-524).
 - **Speed (D-018):** the night's merges did not slow the training step: new over old code 0.94 [0.86, 1.02], measured in
   alternating blocks (`runs/impl_logs/speed-1223/`). The machine is still in its slow regime (question N): a step of the
   reference setup takes about 0.41 s on a quiet machine and took 0.18 s on 2026-12-02.
 - **Memory** stopped work eight times this night (02:01, 02:13, 03:01, 06:41, 07:50, 08:04, 09:48, 10:36), and C: fell to
   0.6 GB (question M). `scripts/machine_gate.py` (NT-169) is the gate every run of size passes now.
-- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the
-  soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN
-  passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL
-  term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435).
+- **Known defects:** one huge gradient element passes the finite check and turns the weights into NaN (NT-142); dollar
+  units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and
+  low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the
+  strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term
+  differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435).
 - **Data:** the long file is not Binance (NT-308, question B). Its direction AUCs until 2020 are 0.03 to 0.04 too high,
-  because they count the jump from the last trade of a minute to the next one (NT-519).
+  because they count the jump from the last trade of a minute to the next one (NT-519). The project's own findings on
+  that file (folds of 2023 and early 2024) stand without the jump: it costs them 3 to 5% of the skill
+  (`stored_audit_s1`).
 - **Verdicts** need 3 seeds per fold (D-070), deterministic arms (D-082), and state what their folds share (D-090).
 
-## Done this session (2026-12-23 01:17 to 13:00, the night of D-088)
+## Done this session (2026-12-23 01:17 to 13:49, the night of D-088)
 
 - **Owner:** D-088 (this session takes backlog items by itself, at least until 11:00) and D-089 (the second session).
 - **Decisions of the lead, each revocable by the owner:** D-090 (what the folds of a verdict share), D-091 (CI on request
   for a work branch, the slow suite included), D-092 (a random search beside every claim that learned indicators help).
-- **100 items done** (each BACKLOG line has its branch, tests and QA verdict). By theme:
+- **102 items done** (each BACKLOG line has its branch, tests and QA verdict). By theme:
   - **maths and loss terms:** NT-126, 135, 089, 090, 392, 394, 136, 387, 320;
   - **statistics:** NT-127, 446, 015, 178, 441, 437, 453, 474;
   - **training and its guards:** NT-103, 481, 386, 363, 402, 440, 391, 383, 429, 431, 366; code only: NT-380, NT-382;
-  - **experiment engine:** NT-315, 478, 063, 324, 168, 171, 364, 445, 172, 442, 158, 091, 093, 434, 423, 436, 438;
+  - **experiment engine:** NT-315, 478, 063, 324, 168, 171, 364, 445, 172, 442, 158, 091, 093, 434, 423, 436, 438, 444;
   - **backtest and strategies:** NT-016, 409, 081, 145, 146, 150, 151, 079, 057, 468, 500;
   - **figures, notebooks and the hub:** NT-020 to 023, 211, 443, 403, 058, 502, 139, 213, 045, 343, 138, 161, 462, 086,
     347, 518;
   - **tests, CI and the machine:** NT-055, 056, 128 to 132, 169, 170, 193, 206, 208, 209, 317, 339, 346, 348, 374 to
     376, 379, 428, 439, 447, 461, 470.
-- **The second session** (branch `nt-hyp-night`, merged up to ff63fa44): 22 studies, all exploratory. 20 are finished, and
-  `qa-deep` checked all of these but the last, `bounce_audit_s1`. Its page: `presentations/10_night_networks.html`; its
-  summary with the size of the evidence: `runs/experiments/hyp_night_v1/JOURNAL.md`; its backlog items: NT-450 to NT-459
-  and NT-519 to NT-521.
+- **The second session** (branch `nt-hyp-night`, merged up to c998f251): 26 studies, all exploratory. 24 are finished:
+  `qa-deep` checked 22 of them, the lead recomputed the other two (`ensemble_s1`, `fold_corr_s1`:
+  `runs/impl_logs/night-1223/checks/`). Its page: `presentations/10_night_networks.html`; its
+  summary with the size of the evidence: `runs/experiments/hyp_night_v1/JOURNAL.md`; its backlog items: NT-450 to NT-459,
+  NT-519 to NT-521, NT-523 and NT-524.
 - **GPU:** NT-423 16.6 min; notebook routine 21 min; the step-time comparison, 7 minutes. The rest was the second
   session's queue (5.2 hours of cells from 02:00 to 11:08, 0.9 of them stopped for memory, and more since).
-- **Agent ledger:** 73 agents, 21,143,638 tokens (the peak of each agent, as the harness reports it), one row per
+- **Agent ledger:** 74 agents, 21,420,625 tokens (the peak of each agent, as the harness reports it), one row per
   work in `runs/impl_logs/night-1223/agents.md`.
 - **Rules that were broken:**
   - three agents and once the lead started a small run without a GO from the memory gate. The role files now name
@@ -96,14 +106,12 @@ night of D-088 and D-089):
 
 ## In progress / blocked
 
-- **NT-444** (the screen's clip rule reads each group's own clipped share): implemented on `nt-444` at fd4edfd3.
-  Seven of its 16 trials, `qa-deep`, and CI with the slow suite on `nt-batch10` are running; then the merge.
-- **The second session goes on** (D-089): `ind_skip_s2` (NT-450, 10 of 16 cells done at 12:53, the end about 13:55) and
-  `planted_indicator_v1` (at most 150 minutes, the end about 16:30; both ends are estimates), queue
+- **This session's own items:** none is open.
+- **The second session goes on** (D-089): `ind_skip_s2` (NT-450, all 16 cells done at 13:47, its report follows) and
+  `planted_indicator_v1` (1 of 11 cells done at 13:47, the end about 16:00 to 16:30, an estimate), queue
   `hyp_night_v1/gpu_queue.py` in `D:/Разобрать/nt/nt_hyp_night`. It writes both reports on `nt-hyp-night`; if it ended
-  earlier, the next session runs `ind_skip_s2/report.py` and `planted_indicator_v1/analyse.py` under their SPECs. On the
-  CPU it tests next whether direction times size finds trades that pay 20 bps (`edge_size_s1`). **The next session merges
-  that branch's head** (D-033: every REPORT read, `test_hub_cards` run).
+  earlier, the next session runs `ind_skip_s2/report.py` and `planted_indicator_v1/analyse.py` under their SPECs. **The next
+  session merges that branch's head** (D-033: every REPORT read, `test_hub_cards` run).
 - **Blocked:** NT-319 (2)(3) and NT-382 (2) (question B); NT-326 (question K); NT-336 (question G); NT-335; NT-051.
 - **Waits for a quiet machine:** NT-380 (3), the cost of a cold census
   (`runs/impl_logs/nt-380/scripts/interleaved_cost.py`).
@@ -119,10 +127,10 @@ night of D-088 and D-089):
     `nt_exp_354`, `nt_exp_312`, `nt_exp_357`; also `nt_exp_356`, `nt_exp_417`, `nt_exp_421`, `nt_exp_424m`,
     `nt_exp_404`, `nt_exp_408`, `nt_exp_415`, `nt_exp_415_old`; the second session's `nt_hyp_night`, `nt_hyp_ci`,
     `nt_438`;
-  - of tonight's own, only `nt_444` and `nt_batch` (the joint tree) are left; they may go after NT-444's merge;
+  - this session's own worktrees of the night are gone; their branches stay;
   - never `git worktree prune` (question A).
 - **Branches on origin** that were only trials of a merge and may go when the owner agrees: `nt-batch`, `nt-batch2`,
-  `nt-batch3`, `nt-batch6`, `nt-batch7`, `nt-batch8`, `nt-batch9`.
+  `nt-batch3`, `nt-batch6`, `nt-batch7`, `nt-batch8`, `nt-batch9`, `nt-batch10`.
 - **Not ours, left as they are:** untracked `runs/nt_l2_run.log` and `runs/screens_smoke_console.log`;
   `.claude/settings.json` (the owner's edit); `D:/Radobrat_placeholder`. Stray files of our agents that the safety check
   did not let them delete: `targeted.txt` and `mutants_run.txt` at the root of Git Bash, `tmp_x` in
@@ -163,7 +171,8 @@ Live (they block current work):
   which loses about 11% of the account per 10-day block at 10 bps per side; with the costs counted, by (b) or by (c),
   nobody wins. So the numbers say: count the costs. They do not separate (b) from (c): the difference rests on one row
   whose three seeds differ much (Sharpe 9.3, 5.0, 4.2), and (b) failed its own registered test (7.4% of the pairs of
-  losing rows in the wrong order, 5% allowed).
+  losing rows in the wrong order, 5% allowed). None of the 58 rows that trade is estimated to pay even 1 bp per side:
+  the best come out at zero at 0.51 and 0.78 bps. That number becomes a column of the board under every option (NT-523).
   - (a) keep cost 0 for ranking and verdicts, with the 10 bps line shown beside it (today's reading of D-084);
   - (b) rank and judge at 10 bps per side, the Binance spot taker cost recommended for the desk (Q3) (recommended);
   - (c) keep cost 0 for ranking, but disqualify a row that loses money at 10 bps per side.
@@ -257,19 +266,21 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
 0. **Owner gates:**
    - question N: a reboot for the GPU's slow regime, then NT-415's 5-minute check before any timed GPU job;
    - question M: what may go from D:, because two TensorFlow runs at once are the limit until then;
-   - question B: its answer opens NT-319, NT-382, NT-514 and the check of HAR in the variance head's place.
+   - question B: its answer opens NT-319, NT-382 and the check of HAR in the variance head's place.
 1. **Lead, first:** CI on the handoff head; the second session's reports (`nt-hyp-night`), then its worktrees.
 2. **Implementer slot,** in pick order; items on one line are one batch with one branch (their BACKLOG entries say why):
-   - NT-444 when it is still open; wrong or misleading numbers: NT-516 (with NT-458 after question L); NT-486, NT-491 and
-     NT-506 (a missing value or a missing calibration passes in silence); NT-418;
-   - training: NT-134, NT-162, NT-449 and NT-456 (the loss-weight calibration, `implementer-maths`); NT-142, NT-192 and
-     NT-460 (non-finite steps); NT-049, NT-137, NT-140, NT-163, NT-164 and NT-062; NT-448 with the next thresholds file;
+   - wrong or misleading numbers: NT-516 (with NT-458 after question L); NT-486, NT-491 and NT-506 (a
+     missing value or a missing calibration passes in silence); NT-523 (the cost at which a row pays); NT-418;
+   - training: NT-142, NT-192 and NT-460 (non-finite steps, the overflow confirmed by numbers; `implementer-maths`);
+     NT-134, NT-162, NT-449 and NT-456 (the loss-weight calibration, `implementer-maths`); NT-049, NT-137, NT-140,
+     NT-163, NT-164 and NT-062; NT-448 with the next thresholds file;
    - indicators (`implementer-maths`): NT-495 and NT-503; NT-483;
    - evaluation: NT-013, NT-014, NT-180, NT-344, NT-153 and NT-475; NT-494; NT-519 (the start of the target move,
      `implementer-maths`; before anything else is trained or scored on the Bitstamp file);
    - engine and tests: NT-480; NT-411 with NT-410 and NT-435; NT-469 and NT-471; NT-479, NT-190 and NT-207 (1)-(4);
      NT-133; NT-212 and NT-154; NT-210; NT-080;
-   - P3 of the night: NT-511 (figures), NT-497 to NT-499, NT-501, NT-504, NT-507 to NT-510, NT-512, NT-513.
+   - P3 of the night: NT-511 (figures), NT-497 to NT-499, NT-501, NT-504, NT-507 to NT-510, NT-512, NT-513,
+     NT-522 (the newcomer's first task).
 3. **Experimenter slot** (D-084: beside the foundation track). The two studies in the queue end first. Then:
    - NT-482: a cheap screen of `EPOCH_SELECT_METRIC` on the dev folds, then its A/B; NT-451 asks the same of direction;
    - NT-520 when `ind_skip_s2` says that the direction skip may read indicators (NT-450);
@@ -277,6 +288,8 @@ Not questions: the readings in D-073, D-074 and D-077 are the lead's, and the ow
    - NT-515: the unsigned head against the HAR logistic, after NT-480;
    - NT-006 with `VAC_OVERFLOW_FORM` and `HD_LOCAL_VOL` on (D-052: 7 to 10 GPU-hours; in the slow regime about twice
      that, an estimate, so after question N);
-   - after question B: HAR in the variance head's place (five blocks are enough), NT-514, NT-396, NT-452, NT-521.
+   - NT-524 before the next stage-3 SPEC: the label "fragile" by a measured correlation (CPU);
+   - after question B: HAR in the variance head's place (five blocks are enough), NT-396, NT-452, NT-521; NT-514 only for
+     the size of the move.
 4. **Lead:** NT-061 (the TF32 decision; with NT-060 it closes MVP-6). MVP-5 closed this night. MVP-2 waits for NT-050,
    MVP-3 for NT-051 and MVP-4 for NT-052 (ROADMAP "Order").

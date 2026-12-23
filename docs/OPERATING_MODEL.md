@@ -271,8 +271,9 @@ live here only; RUNBOOK, the agent files and the backlog point here.
   - **Seeds per fold** (D-070): a verdict between arms of the network (anything judged on its outputs)
     uses at least 3 seeds per judgement fold, paired on the per-fold seed mean, or at least 15
     judgement folds with one seed; the SPEC states the expected power from the measured seed noise
-    (within-fold seed sd of h1 AUC 0.025 and fold sd 0.023 on capacity_v1's folds, acc_recheck_v1
-    part S). Price-only baselines and CPU rescoring need no seeds.
+    (today's default network on Binance: seed sd of h1 AUC 0.0036 and block sd 0.0168, `ensemble_s1`; the network
+    before D-073 on capacity_v1's folds: 0.025 and 0.023, acc_recheck_v1 part S). Price-only baselines and CPU
+    rescoring need no seeds.
   - **What the folds share** (D-090): the SPEC states the training bars each pair of judgement folds has in common and
     the seeds they reuse; the REPORT gives the break-even correlation beside the verdict. A design with one seed per fold
     gives each fold its own seed, the same in both arms.
