@@ -596,6 +596,13 @@ pipeline on the calibration block only.
   - Stored predictions keep the head's own variance as `variance_raw__h<i>` beside `variance_calibration`.
   - `calibration/pipeline_meta.json` records the mode, k and the HAR's coefficients. A bundle saved before NT-438
     loads as `none`.
+- **A sigma scaled by CRPS is not a standard deviation.** The moves are heavy-tailed, so the Gaussian that is best by
+  CRPS is narrower than they are: on the Binance calibration days the head's own sigma is right as a standard
+  deviation at 15 minutes (the moves divided by it have a root mean square of 1.01), the CRPS-best scale is 0.84 of
+  it (0.86 for a t with 4.5 degrees of freedom), and the central 99% Gaussian interval of the scaled sigma held 96.2%
+  of the moves; so a `scale` sigma, about 15% below the standard deviation, must not be read as one for position
+  sizes, stops or the probability of a large move (`har`'s k is fitted by CRPS too, not measured; `nt-hyp-night`
+  `runs/experiments/shape_s1/REPORT.md`, a stage-1 CPU screen not yet reviewed).
 - **Measured on stored cells, exploratory** (`runs/impl_logs/nt-438/check_stored_cells.txt`). These are the `hygiene`
   cells of funnel_night_v1, scored on their out-of-sample blocks. Choices have already used these folds.
   - Mean h1 CRPSS against the network as served, set A (9 folds): `scale` +0.0076 [-0.0001, +0.0153], `har` +0.0169
