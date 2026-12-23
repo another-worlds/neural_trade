@@ -320,12 +320,12 @@ def test_a_rescore_of_another_strategy_or_another_profile_does_not_apply(tmp_pat
     assert row.n_rescored == 0 and row.rescore_refusals == () and not row.cost_comparable
     # the same reader serves a board at another profile: a scenario at 5 bps/side takes the 5 bps configuration
     (row,) = _board(store, board_cost=scenario_cost_profile({"fee_bps": 5.0}))
-    assert row.n_rescored == 1 and row.cost_comparable and "(cq5bps)" in row.cost_text
+    assert row.n_rescored == 1 and row.cost_comparable and "(cq5bps;" in row.cost_text
     # the default entry quantile (0.9) written out is the same strategy as the cell's empty params
     _rescore(store, "explicit-20260301T000000Z", [a], confs=[
         {"id": "cq90", "strategy": "calibrated_quantile", "params": {"entry_quantile": 0.9},
          "backtest": {"fee_bps": 0.0, "half_spread_bps": 0.0, "slippage_bps": 0.0}}])
-    assert "(cq90)" in _board(store)[0].cost_text
+    assert "(cq90;" in _board(store)[0].cost_text
 
 
 def test_the_newest_rescore_by_its_own_stamp_wins_never_the_file_time(tmp_path):

@@ -505,7 +505,8 @@ into the frozen set.
   configuration, **ranked by the mean dev-cell net Sharpe**; sd, mean net return, max drawdown,
   trades, the share of dev cells beating buy-and-hold, the mean random-null percentile; the test
   cells in `test_` columns and a separate table, never ranking, D-020), `study.yaml` (the normalised
-  spec) and `meta.json` (git sha, scenario spec hash, cells used and skipped, configurations). Cost:
+  spec) and `meta.json` (git sha, scenario spec hash, cells used, each with its bar size and the sha256 of the
+  predictions files it read (NT-445), cells skipped, configurations; written last, by a rename). Cost:
   about 2 s per configuration and cell with 100 random-null seeds on the reference setup (measured
   once on fake cells, CPU; an estimate for other machines).
 - **The leaderboard's records** (`neural-trade leaderboard`, the control panel, notebook 06; module docstring of
@@ -524,12 +525,20 @@ into the frozen set.
   - **Recorded rescores (NT-171):** a cell whose stored net Sharpe was computed at another cost profile than the
     board's (13 bps/side before NT-094) takes its numbers from the newest rescore under `rescore/` (by the rescore's
     own `created_utc`) that re-backtested this very run at the board's profile with the cell's own strategy,
-    parameters and other backtest settings (a different random-null seed count is accepted and stated). The cost
-    column and the header name the rescore, the ranking value and the bar carry `[r]` (explained in the notes), and
-    the random-null percentile says when the rescore's null drew fewer seeds than the cells'. A rescore of another run
-    or run directory, made before the cell was scored, without its own `created_utc` (or of a cell without
-    `finished_utc`), or with other settings is refused and the header gives the reason. The board's profile itself
-    does not change (D-044).
+    parameters, bar size and other backtest settings (a different random-null seed count is accepted and stated).
+    A rescore since NT-445 records the sha256 of the cell's predictions files, and the board takes it only while the
+    files still match ("matched by predictions hash"); an older rescore without hashes is taken by the run id,
+    directory and time order, and says so ("matched by run id and time order: no predictions hash recorded"). The
+    cost column and the header name the rescore and that rule, the ranking value and the bar carry `[r]` (explained
+    in the notes), and the cost column and the random-null percentile say, in the same words, when the rescore's null
+    drew fewer seeds than the cells'. A rescore of another run or run directory, at another bar size, made before the
+    cell was scored, without its own `created_utc` (or of a cell without `finished_utc`), with a predictions hash
+    that no longer matches, or with other settings is refused and the header gives the reason. The control panel's
+    poll sees a rescore as soon as its `meta.json` and `cells.csv` are written, also when it found the folder empty
+    first (NT-445). The board's profile itself does not change (D-044).
+  - **Failed rows:** the guard-rails cell of the table and of the picture shows one short line per failure (at most
+    two, then a count); the whole text stays in the cells' `result.json`, the row's `status` guard-rail and the
+    picture's hover (NT-445).
   - **Stored specs:** with no spec file in `configs/scenarios/`, the newest stored spec is the one whose hash the
     newest run recorded (`meta.json` `engine.spec_hash`), then by hash; never by file time.
   - **Thresholds (NT-364):** the "training alarms" column names the monitor thresholds file of each row's cells

@@ -566,10 +566,12 @@ def test_no_table_text_is_cut_off_and_the_table_fits_the_figure():
         columns[c] += list(col)
     for c, cells in enumerate(columns):
         for cell in cells:
+            # NT-445: a failed row's error is shortened on purpose, and the cell says so; nothing else is cut
+            said = "(shortened:" in cell.replace("<br>", " ")
             for line in cell.split("<br>"):
                 text = line.replace("&lt;", "<").replace("&gt;", ">").replace("&amp;", "&")
                 assert len(text) <= COLUMN_CHARS[c], (c, text)
-                assert not text.endswith("...") and not text.endswith("…"), (c, text)
+                assert not text.endswith("...") and (said or not text.endswith("…")), (c, text)
     # every original character is still there (wrapping only, nothing dropped)
     for r_i, r in enumerate(board):
         for c, full in enumerate(table_cells(r)):
@@ -726,7 +728,8 @@ def test_the_real_store_reference_board_is_13_bps_stored_and_0_bps_from_its_reco
     (row,) = build_leaderboard(rows, store_root=runs)
     assert row.cost_comparable and row.n_rescored == 9
     assert row.cost_text.startswith("0 bps/side (D-044); 9 of 9 scored cells from a recorded rescore: "
-                                    "zero_cost_status-20260930T080826Z (cq[entry_quantile=0.9])")
+                                    "zero_cost_status-20260930T080826Z (cq[entry_quantile=0.9]; matched by run id "
+                                    "and time order: no predictions hash recorded)")
     with open(rescore / "cells.csv", encoding="utf-8", newline="") as fh:
         cq = [r for r in csv.DictReader(fh) if r["config_id"] == "cq[entry_quantile=0.9]" and r["role"] == "dev"]
     by_fold = {}
