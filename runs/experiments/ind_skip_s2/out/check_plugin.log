@@ -1,0 +1,52 @@
+2026-12-23 04:08:17.210113: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-23 04:08:17.227259: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-23 04:08:17.227655: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-23 04:08:17.228632: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+loaded plugin neural_trade_plugins.ind_skip
+ind_skip plug-in: the direction skip reads 19 indicators of the window
+DIRECTION_SKIP_STANDARDIZE: statistics of 19 features from 4000 training windows (std 0.168..1.101)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 2665 masked training windows (1326 up), |w| 1.347, b -0.002583
+DIRECTION_SKIP_INIT logistic: h1 fitted on 2905 masked training windows (1482 up), |w| 1.644, b 0.04002
+DIRECTION_SKIP_INIT logistic: h2 fitted on 3030 masked training windows (1522 up), |w| 1.889, b 0.009245
+{
+ "plain_features": 8,
+ "plugin_features": 19,
+ "largest_error": 6.555648156547633e-06,
+ "by_column": [
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  0.0,
+  5e-06,
+  4e-06,
+  4e-06,
+  7e-06,
+  4e-06,
+  3e-06,
+  0.0,
+  0.0,
+  0.0,
+  1e-06,
+  1e-06
+ ],
+ "weights": [
+  166,
+  166
+ ],
+ "weights_of_equal_shape_that_differ": [
+  "dense/kernel:0",
+  "dense_1/kernel:0",
+  "dense_5/kernel:0"
+ ],
+ "fitted_features": 19,
+ "kernel": [
+  19,
+  1
+ ],
+ "start_equals_the_logistic": 7.334392647662114e-07
+}
