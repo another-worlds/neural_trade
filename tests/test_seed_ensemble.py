@@ -520,7 +520,10 @@ def test_members_of_another_fold_configuration_seed_or_dataset_are_refused_by_na
     sc, store, _ = seeds
     _, ostore, _ = other
     s0, s1 = (cell_dir(store, sc.name, f"default__f-1__s{k}") for k in (0, 1))
-    with pytest.raises(EnsembleError, match=r"fold -2 \(fold id .*but member .* is fold -1"):
+    s1_id = json.loads((s1 / "meta.json").read_text(encoding="utf-8"))["run_id"]
+    # the members are checked in seed order, so the fold -2 cell (seed 0) is the reference and seed 1 is refused
+    with pytest.raises(EnsembleError, match=rf"member {re.escape(s1_id)}: fold -1 \(fold id .*\), but member .* is "
+                                            r"fold -2 \(fold id"):
         score_members([s1, cell_dir(store, sc.name, "default__f-2__s0")], out_store=tmp_path / "out")
     with pytest.raises(EnsembleError, match=r"configuration differs .* in \['DIR_DEADBAND_BPS'\]"):
         score_members([s1, cell_dir(ostore, "ens_other", "deadband__f-1__s0")], out_store=tmp_path / "out")
