@@ -567,6 +567,10 @@ New experiments go here, not into the frozen set.
     again;
   - **a removed or tightened field makes old cells run again:** a stored `config.yaml` that no longer parses has no
     identity, so the cell counts as not done.
+  - **Trap: a code change that moves an objective's numbers without a Config key is invisible to it** (NT-090's floor in
+    `pnl_utility`, 2026-12-23): a resume then mixes cells of two objectives in one scenario. Re-run across such a change
+    under a new scenario name. After a changed default a resumed scenario keeps its old cells beside the retrained ones,
+    and the board leaves those rows empty as duplicates.
 - **Spec** (YAML, `schema_version: 1`): `name`, `base_config` (a flat Config YAML, relative to
   the spec), `overrides`, `variants` (named Config overrides), `sweep: {mode: grid, axes: {FIELD:
   [values]}}`, `folds` (FOLD_INDEX values), `seeds`, `strategy: {name, params}` (Strategies registry,
@@ -2714,6 +2718,14 @@ included.
   - GPU studies are hit too: 3 of NT-370's 24 GPU runs trained to the end and then failed in scoring with a
     MemoryError while other agents' suites ran (2026-12-04). A memory guard before each launch (50 GB) reduced
     this but did not prevent it.
+- **Below-normal priority means the efficiency cores only (2026-12-23, measured by the second session at 11:02).** On this
+  processor (i9-13900F) logical processors 0-15 are the 8 fast cores and 16-31 the 16 efficiency cores. A busy process
+  at normal priority ran on the fast cores in every sample, the same process below normal in none.
+  - More than about 12 such processes starve the efficiency cores, and whatever else Windows puts there waits. From 10:26
+    to 11:02, 16 to 24 of them held those cores at 100% while the total load read 60%: a headless Edge did not open its
+    port in 90 s, a Python import took over 100 s, and a Chrome launch passed its limit of 180 s.
+  - Pin some of them to the fast cores (`ProcessorAffinity`) and leave a few processors of each kind free. A test or a
+    browser that times out beside such a load says nothing about the code: run it again.
 - **Concurrent training (NT-035, 2026-09-29; NT-422):** the allowed N is recorded per layout in
   `runs/experiments/gpu_measurements_v1/parallel_by_layout.json`. The reference layout keeps NT-035's record (at most
   3 training processes at once, `parallel_n.json`; with 4, one crashed with 0xC00000FD and the rest ran at half speed),

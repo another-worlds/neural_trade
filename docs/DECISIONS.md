@@ -105,6 +105,7 @@ that extend or partly replace an entry.
 | D-089 | The same night: a second session tests hypotheses and builds new trading networks on the GPU; how the two share the repository | owner (the split: the two sessions') | D-088 |
 | D-090 | The fold interval assumes independent folds: a verdict SPEC states what its folds share, gives the break-even correlation, and one-seed designs give each fold its own seed | lead (owner-revocable; extends D-046 and D-070) | |
 | D-091 | CI on request for a work branch: a push to `nt-*` runs the tests on GitHub when the head commit's message contains `[ci]` | lead (owner-revocable; beside D-017 and D-060) | |
+| D-092 | A claim that learned indicators help shows a random search with the same number of fits beside it | lead (owner-revocable; applies D-020 and D-025) | |
 
 ## D-001 Stay on TensorFlow 2.10 / Keras 2 (owner, 2026-09-22)
 - **Context:** TF 2.10 is the last release with native Windows GPU support; the owner trains on a
@@ -1528,3 +1529,18 @@ that extend or partly replace an entry.
   (`.github/workflows/slow.yml`). Its first whole run was green: 125 tests in 23 minutes of wall time (run 51216700035).
   D-059 stands, one slow suite per merge batch; a green `[slow]` run on the merged head replaces the local one, which
   took 72 minutes here on 2026-12-09 and needs a machine without a GPU training. **The owner may revoke it.**
+
+## D-092 A claim that learned indicators help shows a random search with the same number of fits beside it (lead, 2026-12-23)
+- **Context:** VISION asks the learned indicators to beat a manual search "under the same search budget". The second
+  session of the night of D-089 measured what that budget is worth on a linear model of direction
+  (`runs/experiments/learned_fair_s1/REPORT.md`, stage 1, CPU, 26 quarters of Bitstamp minutes; `qa-deep` recomputed
+  it). A random search over the same periods, with the same final model and as many fits, was as good as the
+  gradient: +0.0002 of AUC [-0.0009, +0.0013]. Both were about +0.002 above the textbook periods.
+- **Decision (lead's; applies D-020 and D-025):** a study that claims a gain from learned periods or combinations has an
+  arm that searches the same space at random, with the same final model and the same number of model fits. Its SPEC states
+  both counts. Without that arm its REPORT claims a gain over the textbook periods, not a gain of learning.
+- **Not claimed:** that learning the periods is useless in the project's network. The study's model is linear, and the
+  network learns the periods together with everything else in one training, where a search pays for every fit.
+- **Why the lead decides this:** it adds an arm to a SPEC and changes no verdict rule. **The owner may revoke it.**
+- **Consequence:** NT-453 done; NT-050's SPEC names the search and its number of fits; OPERATING_MODEL "Sweeps and
+  pre-registered studies".

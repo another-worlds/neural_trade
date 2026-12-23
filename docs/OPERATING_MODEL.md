@@ -278,6 +278,9 @@ live here only; RUNBOOK, the agent files and the backlog point here.
   - **Deterministic arms** (D-082): a verdict study sets `DETERMINISTIC_GRU: true` in every arm, so its cells
     reproduce bit for bit, and its SPEC states the mode's GPU cost from a quiet pilot. Screens and sweeps stay on
     the fast path.
+  - **Learned against searched** (D-092): a study that claims a gain from learned indicators has an arm that searches the
+    same space at random, with the same final model and the same number of fits, and its SPEC states both counts.
+    Without it the REPORT claims a gain over the textbook periods, not a gain of learning.
   - **Each arm's learning rate** (D-074, NT-329): an A/B SPEC states each arm's main and indicator LR, chosen before
     any verdict run either by the range test (`neural-trade lr-range`, SPEC `runs/experiments/lr_range_v2/`) or by a
     3-value sweep per arm on the screen layout. A verdict whose arms share an untested LR says so in its REPORT.
