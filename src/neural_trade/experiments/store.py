@@ -162,10 +162,24 @@ def ensemble_configuration(configuration: str, k: int) -> str:
     return f"{configuration}@ens{int(k)}"
 
 
+def distinct_commits(commits) -> List[str]:
+    """The distinct commits among ``commits`` (the engine's ``git rev-parse --short`` shas, ``-dirty`` when the tree had
+    changes; None and empty ones are left out). Two shas of one commit printed at different lengths count once; a dirty
+    tree counts apart from its clean commit, since its changes are unknown (NT-478)."""
+    out: List[str] = []
+    for c in sorted({str(c).strip() for c in commits if c and str(c).strip()}, key=lambda c: (-len(c), c)):
+        sha, dirty = (c[:-len("-dirty")], True) if c.endswith("-dirty") else (c, False)
+        if not any(k.endswith("-dirty") == dirty and (k[:-len("-dirty")] if dirty else k).startswith(sha) for k in out):
+            out.append(c)
+    return sorted(out)
+
+
 def read_ensemble(ens_dir, root) -> Tuple[Dict[str, Any], Dict[str, Optional[float]]]:
     """(row, scores) of one seed-ensemble directory (NT-315), from its files only: the index's columns where they
     apply (``run_id`` is the ensemble id, ``seed`` None, ``configuration`` ``<configuration>@ens<k>``) plus ``kind``
-    "ensemble", ``base_configuration``, ``k``, ``members`` (run ids) and ``member_seeds``."""
+    "ensemble", ``base_configuration``, ``k``, ``members`` (run ids), ``member_seeds``, ``member_commits`` (each
+    member's commit as its cell recorded it) and ``mixed_commits`` (NT-478: True when the members come from more than
+    one commit, :func:`distinct_commits`; ``commit_sha`` is the commit that scored the ensemble)."""
     ens_dir, root = Path(ens_dir), Path(root)
     rec = _read_json(ens_dir / ENSEMBLE_FILE) or {}
     result = _read_json(ens_dir / RESULT_FILE)
@@ -199,6 +213,8 @@ def read_ensemble(ens_dir, root) -> Tuple[Dict[str, Any], Dict[str, Optional[flo
         "error": (f"{error.get('type', 'Error')}: {error.get('message', '')}" if error else None),
         "kind": "ensemble", "base_configuration": rec.get("configuration"), "k": k,
         "members": [m.get("run_id") for m in members], "member_seeds": [m.get("seed") for m in members],
+        "member_commits": [m.get("commit") for m in members],
+        "mixed_commits": len(distinct_commits(m.get("commit") for m in members)) > 1,
     }
     for col, key in HEADLINE_SCORES.items():
         row[col] = scores.get(key)
