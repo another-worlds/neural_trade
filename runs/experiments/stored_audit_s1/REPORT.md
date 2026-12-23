@@ -1,12 +1,13 @@
 # REPORT: stored_audit_s1, the project's own direction findings on Bitstamp stand without the jump of the last price
 
-Stage 1, CPU, 5 seconds, no training. **Not yet checked by somebody else.** SPEC and scripts were committed (37cae44f, 13:16) before any score on the later move. `python run.py`, then
+Stage 1, CPU, 5 seconds, no training. **Checked independently at 13:26** (`qa-deep`), one sentence corrected, see the end. SPEC and scripts were committed (37cae44f, 13:16) before any score on the later move. `python run.py`, then
 `python report.py` (its output: `out/report.txt`). "Without the jump": the move is counted from the close one minute later (`delay_s1`), not from the last trade of the minute, at which nobody can buy.
 
 ## Answer
 
-1. **All three findings stand, almost unchanged.** On these days (2023-01 to 2024-03) the jump is 3 to 5% of the direction skill; it was 38% in 2018 to 2020. The yearly table of `delay_s1`
-   had said so already (2023: 0.549 today, 0.547 one minute later).
+1. **All three findings stand, almost unchanged.** Counting from one minute later costs 3 to 5% of the direction skill on these folds (January to March 2023, December 2023 to March 2024). That is no more than a
+   minute's wait costs on Binance (5%, `delay_s1`), where there is no jump, so the jump itself is at most that. In 2018 to 2020 it was 38%. The yearly table of `delay_s1` had said so already (2023: 0.549 today,
+   0.547 one minute later).
 2. **Two of the three are fragile** in the sense of D-090: they hold only if the folds' differences are nearly independent, and the folds share training days and seeds.
 3. **On these ten folds the simple logistic of trailing returns is better than the project's network of that time,** by +0.019 AUC at 15 minutes and +0.025 as the mean of the three horizons. That
    network still had the untrained random direction skip (NT-307); today's default does not (D-073).
@@ -61,6 +62,12 @@ The SPEC expected C2 to lose most, because the logistic's first feature is the l
 - C1 on today's move is NT-315's number: +0.0161, its interval [+0.0064, +0.0258], here [+0.0063, +0.0259]. The last digit comes from the cut of extreme probabilities before the logit
   (NT-315 at 1e-7, here 1e-12): with 1e-7 the stored interval comes out to the digit. Any cut between 1e-3 and 1e-12 leaves the verdict (later move: +0.0147 to +0.0150, lower bound +0.0047 to +0.0050).
 - `gru_small` on fold -93 has two directories; the one with a finished result is used. `ece0` on fold -39 is the re-run named in D-057.
+
+## The independent check (13:26)
+
+- **Reproduced** from the stored predictions with its own code: C1 to C3 on both moves, their intervals, the break-even correlations and the shares of common training bars. The SPEC was not changed after the scores.
+- **Not refitted:** the logistic of C2. `run.py` refits it and hits every stored AUC to 1e-15.
+- **Corrected:** the first version said "the jump is 3 to 5% of the skill". That is what one minute of waiting costs, with or without a jump.
 
 ## Files
 

@@ -55,7 +55,7 @@ Set B (19 rows, five blocks, the first seed of each, decides nothing): no row ea
 - So a table after costs cannot tell apart networks that feed the same strategy. The default strategy on the six networks trades 493 to 518 times a block and loses 62% to 64%. Six networks are too
   few to say what orders them (0.94 with the number of trades, 0.49 with the Sharpe ratio before costs).
 
-## At what cost does each row come out at zero? (13:06, descriptive, after the verdicts, not yet checked)
+## At what cost does each row come out at zero? (13:06, descriptive, after the verdicts; checked at 13:26)
 
 `breakeven.py`, asked for by [edge_size_s1](../edge_size_s1/REPORT.md). The account loses the same share for every basis point of cost, so the growth at 0 and at 10 bps gives the cost per side at which
 a row makes nothing. The project's engine, run at that cost for seven rows, gave between +0.001% and +0.030% a block. Intervals resample the blocks.
@@ -67,9 +67,14 @@ a row makes nothing. The project's engine, run at that cost for seven rows, gave
 | above zero | 19 | 7 |
 | **at 1 bp or more** | **none** | **none** |
 | the default strategy on its networks | -0.02 to +0.16 | +0.23 and +0.30 |
-| the highest upper bound of any | 5.1 (`enhanced_multi_horizon`, 9 trades a block) | 1.2 |
+| rows whose interval reaches 1 bp | 12 | 2 |
+| the highest upper bound of any | 5.1 (`enhanced_multi_horizon` on `hyg_noLET`, 9 trades a block) | 1.2 |
 
-- **No row that trades pays even one basis point per side.** The Binance spot taker cost is 10, and no interval reaches it. At cost 0 the table ranks differences of half a basis point.
+- **No row that trades is estimated to pay 1 bp per side.** The best come out at zero at 0.51 and 0.78 bps. Their intervals reach 1.2 bps, one rarely trading row's 5.1, so for about a quarter of set A's rows
+  these days do not exclude 1 bp. None comes near Binance's 10. At cost 0 the table ranks differences of half a basis point.
+- **The line of 30 trades decides who stands first on set B.** `enhanced_multi_horizon` on `hygiene`, with 23 trades, comes out at zero at 3.84 bps [-5.67, +4.80]. A line at 10 trades would put it first; with a line at
+  100 trades the sentence above holds as it stands (41 and 14 rows).
+- **The best row of set B differs between its three trainings:** 1.12, 0.78 and 0.52 bps.
 - Left out are rows that hold bitcoin all the time (`buy_and_hold`, `vol_target`: 16 to 208 bps on set A and -18 to -163 on set B, which is the market's rise and fall and not the row's skill) and ten
   rows with fewer than 30 trades.
 - **As a column of the leaderboard** the number needs no choice between the options of question L, and it shows at once how far a row is from the exchange's price. It must stand beside "against holding",
@@ -104,6 +109,11 @@ At 11:28:
 - On set B `run.py` had taken only the first of the three seeds of each block, as the SPEC had set, while the leaderboard averages all three. The winner's figures were therefore too good: Sharpe 9.30 (now 6.2),
   +1.7% (now +1.1%), rank 96 (now 88). `seeds.py` has all three seeds. The winners of the three rules are the same.
 - The loss after costs, 12.1%, was a compounded figure in a table that promised arithmetic means. The arithmetic mean was 11.7% on that seed and is 10.9% on all three (compounded 12.2%).
+
+At 13:26 (the break-even costs; every number reproduced with other resampling and by gross profit per trade / 2):
+
+- The first version said that no row "pays even one basis point per side". That is the estimate; the intervals of 12 rows on set A and 2 on set B reach 1 bp (13 on set A by the check's own resampling). It also
+  left out what the line of 30 trades does.
 
 Files: `run.py` (81 s, six processes) -> `out/rows.json`; `report.py` -> `out/verdicts.json`, `out/report.txt`; `extra.py` -> `out/extra.json`; `rails.py` -> `out/rails.json`,
 `out/rails.txt` (its set B has the first seeds only); `seeds.py` (50 s, five processes) -> `out/seeds.json`, `out/seeds.txt`; `breakeven.py` (12 s) ->
