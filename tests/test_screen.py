@@ -34,8 +34,10 @@ from neural_trade.experiments.screen import (D073_DEFAULT_CHANGES, ScreenError, 
 # NT-088 round 2's preflight (D-020) now refuses the implicit "use the newest data" case exactly as it
 # would an explicit one, since the newest data trivially sits inside the file's own protected span for
 # any DATA_END_PROTECTED_DAYS >= 0 - so every screen spec here needs an explicit, safely-old DATA_END.
-SAFE_DATA_END = "2025-10-13T04:19:00+00:00"      # 10 minutes before the fixture's last bar
-SAFE_PROTECTED_DAYS = 0.001                       # ~86 seconds: SAFE_DATA_END sits safely before it
+# NT-091: on a file shorter than 64 days the protected part is at least the test block of the default layout's latest
+# fold (data.processor.protected_start); on this fixture that block's first bar is 2025-10-12T19:05:00Z.
+SAFE_DATA_END = "2025-10-12T19:00:00+00:00"      # 5 minutes before the default layout's test block
+SAFE_PROTECTED_DAYS = 0.001                       # ~86 seconds; the test block protects more here
 
 
 # ------------------------------------------------------------------ fixtures
@@ -251,38 +253,50 @@ def test_load_cached_loads_the_raw_data_once_per_data_key_per_process(monkeypatc
     trials = build_trials(ScreenSpec.from_dict(s))
     assert len(trials) == 3 * 2 * 3   # 6 configurations x 1 slice x 3 seeds, one data key
 
-    calls = {"n": 0}
-    original = DataProcessor.load_and_prepare_data
+    calls = {"n": 0, "raw": 0}
+    original, original_raw = DataProcessor.prepare_frame, DataProcessor.load_raw
 
     def counting(self, *a, **kw):
         calls["n"] += 1
         return original(self, *a, **kw)
 
-    monkeypatch.setattr(DataProcessor, "load_and_prepare_data", counting)
+    def counting_raw(self, *a, **kw):
+        calls["raw"] += 1
+        return original_raw(self, *a, **kw)
+
+    monkeypatch.setattr(DataProcessor, "prepare_frame", counting)
+    monkeypatch.setattr(DataProcessor, "load_raw", counting_raw)
     cache = {}
     for t in trials:
         _load_cached(t.config, cache)
     assert calls["n"] == 1                # one data key: LR/BATCH_SIZE/SEED never change it
-    assert len(cache) == 1
+    assert calls["raw"] == 1              # one file read
+    assert len([k for k in cache if not k.startswith("frame:")]) == 1
 
 
 def test_load_cached_loads_the_raw_data_once_per_distinct_data_key(monkeypatch, bars_csv):
     s = spec_dict(bars_csv, slices=["2025-10-11T05:00:00+00:00", "2025-10-11T10:00:00+00:00"], seeds=[0])
     trials = build_trials(ScreenSpec.from_dict(s))
 
-    calls = {"n": 0}
-    original = DataProcessor.load_and_prepare_data
+    calls = {"n": 0, "raw": 0}
+    original, original_raw = DataProcessor.prepare_frame, DataProcessor.load_raw
 
     def counting(self, *a, **kw):
         calls["n"] += 1
         return original(self, *a, **kw)
 
-    monkeypatch.setattr(DataProcessor, "load_and_prepare_data", counting)
+    def counting_raw(self, *a, **kw):
+        calls["raw"] += 1
+        return original_raw(self, *a, **kw)
+
+    monkeypatch.setattr(DataProcessor, "prepare_frame", counting)
+    monkeypatch.setattr(DataProcessor, "load_raw", counting_raw)
     cache = {}
     for t in trials:
         _load_cached(t.config, cache)
     assert calls["n"] == 2                # two distinct DATA_END values -> two distinct data keys
-    assert len(cache) == 2
+    assert calls["raw"] == 1              # NT-091: but the file is read and preprocessed once, for both slices
+    assert len([k for k in cache if not k.startswith("frame:")]) == 2
 
 
 def test_windowed_cached_builds_windows_exactly_once_per_data_key_per_process(monkeypatch, bars_csv):

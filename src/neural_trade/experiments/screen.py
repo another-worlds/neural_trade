@@ -577,41 +577,27 @@ def _check_min_epochs_per_trial(trials: Sequence["Trial"], spec: ScreenSpec) -> 
 
 def _preflight_data_end(trials: Sequence["Trial"], spec: ScreenSpec) -> None:
     """D-020: validate every trial's ``DATA_END`` - explicit, or the implicit "use the newest data"
-    case (``DATA_END`` unset, which today's ``apply_data_end`` never checks at all, since that is the
-    ordinary, correct behaviour everywhere else) - against the protected dev/test span BEFORE any
-    trial trains. A spec with any violating slice fails immediately here, with no training for ANY
-    trial, not even the ones that would have been fine. Reads each distinct data file's raw,
-    preprocessed bars once (cheap: no windows built), cached by (CSV_PATH, DATA_LOADER,
-    PREPROCESSORS) across trials that share a file.
+    case (``DATA_END`` unset, which ``apply_data_end`` leaves alone, since that is the ordinary, correct
+    behaviour everywhere else, but which a screen never wants: its trials train on their whole slice) -
+    against the protected dev/test span BEFORE any trial trains. A spec with any violating slice fails
+    immediately here, with no training for ANY trial, not even the ones that would have been fine. Reads
+    each distinct data file's raw, preprocessed bars once (cheap: no windows built), cached by
+    (CSV_PATH, DATA_LOADER, PREPROCESSORS, RESAMPLE_MINUTES) across trials that share a file.
 
-    Also closes the other half of the D-020 gap: a screen spec could otherwise lower
-    ``DATA_END_PROTECTED_DAYS`` below the Config default (64 days) to sneak a ``DATA_END`` close to
-    the true tail past the guard. Forbidden here ONLY against a file that actually spans at least the
-    default protected span - the bundled 30-day CSV and the synthetic test fixtures are shorter than
-    that to begin with, so the default would refuse every ``DATA_END`` outright; RUNBOOK "Screen mode"
-    and ``configs/screens/example_6h.yaml`` document lowering it for that reason, and a real campaign
-    against the long 2017-2025 file (which does span more than 64 days) keeps the floor."""
+    The rule itself lives in :func:`neural_trade.data.processor.apply_data_end` (NT-091): on a file spanning at least
+    64 days ``DATA_END_PROTECTED_DAYS`` cannot be lowered, and on a shorter file (the bundled 30-day CSV, which
+    ``configs/screens/example_6h.yaml`` screens with 2 days) the protected part is at least the default layout's
+    test block. This preflight only applies it to every trial up front."""
     from neural_trade.data.processor import DataProcessor, apply_data_end
 
-    default_days = float(Config.field_specs()["DATA_END_PROTECTED_DAYS"].default)
-    file_cache: Dict[Tuple[str, str, Tuple[str, ...]], Tuple[Any, float]] = {}
+    file_cache: Dict[Tuple[str, str, Tuple[str, ...], int], Any] = {}
     for trial in trials:
         cfg = trial.config
-        fkey = (str(cfg.CSV_PATH), str(cfg.DATA_LOADER), tuple(cfg.PREPROCESSORS))
-        cached = file_cache.get(fkey)
-        if cached is None:
+        fkey = (str(cfg.CSV_PATH), str(cfg.DATA_LOADER), tuple(cfg.PREPROCESSORS), int(cfg.RESAMPLE_MINUTES))
+        df = file_cache.get(fkey)
+        if df is None:
             dp = DataProcessor(cfg)
-            df = dp.preprocess(dp.load_raw())
-            ts = df["timestamp"]
-            span_days = (ts.max() - ts.min()).total_seconds() / 86400.0
-            cached = file_cache[fkey] = (df, span_days)
-        df, span_days = cached
-        if span_days >= default_days and float(cfg.DATA_END_PROTECTED_DAYS) < default_days:
-            raise ScreenError(
-                f"{spec.where()}: trial {trial.index}: DATA_END_PROTECTED_DAYS="
-                f"{float(cfg.DATA_END_PROTECTED_DAYS)!r} is below the Config default ({default_days!r}) "
-                f"against a file spanning {span_days:.1f} days; only a file shorter than the default "
-                "protected span may lower it (D-020)")
+            df = file_cache[fkey] = dp.preprocess(dp.load_raw())
         probe_cfg = cfg if cfg.DATA_END is not None else cfg.copy(DATA_END=str(df["timestamp"].max()))
         try:
             apply_data_end(df, probe_cfg)
@@ -1032,15 +1018,28 @@ def _direction_auc(model, val_block: Mapping[str, Any], cfg: Config, target_scal
 def _load_cached(cfg: Config, cache: Dict[str, Any]) -> Tuple[Any, Any]:
     """``(df, close)`` of ``cfg``'s prepared data (:meth:`DataProcessor.load_and_prepare_data`,
     already sliced to ``DATA_END``), computed once per :func:`data_key` and cached in ``cache``
-    across trials that share it (tested directly: tests/test_screen.py)."""
+    across trials that share it (tested directly: tests/test_screen.py). The whole file's preprocessed
+    frame is loaded once per file (:func:`_frame_key`) and every ``DATA_END`` slice is cut from it
+    (:meth:`DataProcessor.prepare_frame`, NT-091): a slice no longer reloads and re-preprocesses the file."""
     from neural_trade.data.processor import DataProcessor
 
     key = data_key(cfg)
     cached = cache.get(key)
     if cached is None:
-        cached = DataProcessor(cfg).load_and_prepare_data()
+        dp = DataProcessor(cfg)
+        fkey = _frame_key(cfg)
+        frame = cache.get(fkey)
+        if frame is None:
+            frame = cache[fkey] = dp.preprocess(dp.load_raw())
+        cached = dp.prepare_frame(frame)
         cache[key] = cached
     return cached
+
+
+def _frame_key(cfg: Config) -> str:
+    """The cache key of the whole file's preprocessed frame: :func:`data_key` without ``DATA_END`` (every other field
+    that can change the loaded or preprocessed bars stays in it, NT-091)."""
+    return "frame:" + data_key(cfg.copy(DATA_END=None))
 
 
 def _windowed_cached(cfg: Config, cache: Dict[str, Any]) -> Tuple[Any, Any, Any, Any, Any]:
@@ -1506,16 +1505,39 @@ class ScreenReport:
     skipped: int = 0
     passed: int = 0
     failed: int = 0
+    noted: int = 0          # NT-436: trials run here whose row carries notes (what the rules could not judge)
+    notes: Dict[str, int] = field(default_factory=dict)   # each note's text -> how many of those rows carry it
 
     def to_dict(self) -> Dict[str, Any]:
         return {"name": self.name, "results_path": self.results_path, "n_trials": self.n_trials,
-                "ran": self.ran, "skipped": self.skipped, "passed": self.passed, "failed": self.failed}
+                "ran": self.ran, "skipped": self.skipped, "passed": self.passed, "failed": self.failed,
+                "noted": self.noted, "notes": dict(self.notes)}
+
+    def count(self, row: Mapping[str, Any]) -> None:
+        """Count one row this call wrote: passed or failed, and its notes (NT-436)."""
+        self.ran += 1
+        self.passed += int(bool(row["passed"]))
+        self.failed += int(not row["passed"])
+        row_notes = row.get("notes") or []
+        if row_notes:
+            self.noted += 1
+            for note in row_notes:
+                self.notes[str(note)] = self.notes.get(str(note), 0) + 1
+
+    def summary_line(self) -> str:
+        """One line for the log: the counts, and how many trials were judged with notes (NT-436)."""
+        line = (f"screen {self.name}: ran {self.ran} of {self.n_trials} trials ({self.skipped} already done): "
+                f"{self.passed} passed, {self.failed} failed")
+        if self.noted:
+            line += (f"; {self.noted} of the {self.ran} trials were judged with notes: "
+                     + "; ".join(f"{n} x {text}" for text, n in sorted(self.notes.items(), key=lambda kv: -kv[1])))
+        return line
 
 
 def _blocked_by_machine(row: Mapping[str, Any]) -> bool:
     """Whether a result row's preflight says the machine stopped its census (NT-365: ``preflight.infrastructure_error``,
     :func:`preflight_summary`). Such a row is not a result about its configuration: a resume runs the trial again
-    (NT-401, :func:`_existing_keys`) and a later row of the same trial replaces it (:func:`merge_results`)."""
+    (NT-401, :func:`_finished_keys`) and a later row of the same trial replaces it (:func:`merge_results`)."""
     from neural_trade.training.preflight import stopped_by_machine
 
     pf = row.get("preflight")
@@ -1681,18 +1703,75 @@ def _check_recorded_variance_context(spec: "ScreenSpec", out_dir: Path, value: b
         "default changed since the record also makes it train again.")
 
 
-def _merged_existing_keys(out_dir: Path, shard: Optional[Tuple[int, int]]) -> set:
-    """``trial_key``s already recorded by ANY shard of this run (or the plain file), so resuming one
-    shard also skips a trial some other shard already finished, not only its own file -- but ONLY
-    shard files for the SAME total shard count ``N`` (``shard[1]``, via ``_shard_glob``'s
-    ``results.shard-*-of-{n}.jsonl`` glob): shard files left over from a run with a DIFFERENT ``N``
-    are never merged or considered here, since a different ``N`` partitions the trial grid
-    differently and its shard files are not comparable to this run's."""
-    if shard is None:
-        return _existing_keys(out_dir / RESULTS_FILE)
-    keys = _existing_keys(out_dir / RESULTS_FILE)   # a prior unsharded run, if any
-    for path in _shard_glob(out_dir, shard[1]):
-        keys |= _existing_keys(path)
+def _result_paths(out_dir: Path) -> List[Path]:
+    """Every results file of a screen directory: the plain ``results.jsonl`` and every shard file, whatever its shard
+    count (NT-091: the trial key is the configuration's identity, not its place in a partition, so a run with any
+    ``--shard i/N``, or none, finds the rows of a run with another)."""
+    paths = [out_dir / RESULTS_FILE] if (out_dir / RESULTS_FILE).is_file() else []
+    return paths + sorted(out_dir.glob("results.shard-*-of-*.jsonl"))
+
+
+def _config_part(record: Mapping[str, Any]) -> str:
+    """What of a spec record decides its trials' configurations besides each row's own values: the base config file
+    and the overrides (NT-093)."""
+    return json.dumps({"base_config": record.get("base_config"), "overrides": record.get("overrides") or {}},
+                      sort_keys=True, default=str)
+
+
+def _row_identity(row: Mapping[str, Any], base: Config) -> Optional[str]:
+    """The identity (:func:`config_hash`) of the configuration a row records, recomputed with today's rule (NT-093):
+    ``base`` (the spec's base Config) with the row's ``config_diff``, ``seed`` and ``data_end``, as
+    :func:`build_trials` builds a trial. None when the row lacks them or they no longer make a valid Config (a field
+    removed or tightened since: the trial then runs again)."""
+    diff, seed = row.get("config_diff"), row.get("seed")
+    if not isinstance(diff, Mapping) or seed is None:
+        return None
+    field_specs = Config.field_specs()
+    overrides = {k: _snap(k, v, field_specs) for k, v in diff.items()}
+    overrides["SEED"] = int(seed)
+    if row.get("data_end") is not None:
+        overrides["DATA_END"] = row["data_end"]
+    try:
+        return config_hash(base.copy(**overrides))
+    except (InvalidConfigurationError, ValueError, TypeError):
+        return None
+
+
+def _finished_keys(out_dir: Path, spec: Optional["ScreenSpec"] = None) -> set:
+    """The keys of the trials the screen directory already holds a result for (a resume skips them, NT-091, NT-093):
+    every row of every results file (:func:`_result_paths`, any shard count), except a row the machine blocked
+    (NT-401, :func:`_blocked_by_machine`).
+
+    Each row counts under its recorded ``trial_key`` and, when ``spec`` is given, also under the identity recomputed
+    from the configuration it records (:func:`_row_identity`), so a row recorded under an older identity rule (NT-083
+    moved every key once) is still found. The recomputation uses ``spec``'s base, so it is done only for a row whose
+    spec record has the same base config and overrides as ``spec`` (the row's ``spec_hash``; a row written before it
+    had one belongs to the directory's only record, or to its records when they all agree). The caveats of
+    :func:`neural_trade.experiments.scenario.config_identity` apply: a default changed since the row was written does
+    not move the identity, so such a row still counts as done (``_check_recorded_variance_context`` refuses the one
+    such change a record shows)."""
+    rows = [row for path in _result_paths(out_dir) for row in _read_jsonl(path) if not _blocked_by_machine(row)]
+    keys = {row["trial_key"] for row in rows if row.get("trial_key") is not None}
+    if spec is None or not rows:
+        return keys
+    records: Dict[str, str] = {}
+    for path in sorted(out_dir.glob("spec-*.json")):
+        try:
+            record = json.loads(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if isinstance(record, Mapping):
+            records[path.stem[len("spec-"):]] = _config_part(record)
+    current = _config_part(spec.to_dict())
+    unnamed_ok = bool(records) and all(part == current for part in records.values())
+    base = spec.base()
+    for row in rows:
+        named = row.get("spec_hash")
+        same = records.get(named) == current if named is not None else unnamed_ok
+        if same:
+            key = _row_identity(row, base)
+            if key is not None:
+                keys.add(key)
     return keys
 
 
@@ -1748,7 +1827,7 @@ def run_trial(trial: Trial, spec: ScreenSpec, cache: Dict[str, Any],
     reasons are the violations, and it has no health numbers. A violation under ``warn`` trains the trial and fails
     its row with the same reasons. When the machine stopped the census (``preflight.infrastructure_error``), the row
     is written as it is, but a resume does not count it as done and runs the trial again (NT-401,
-    :func:`_existing_keys`)."""
+    :func:`_finished_keys`)."""
     from neural_trade.training.preflight import PreflightError
 
     t0 = time.perf_counter()
@@ -1836,7 +1915,7 @@ def run_screen(spec: ScreenSpec, *, store="runs", shard: Optional[Tuple[int, int
         record = dict(spec.to_dict(), effective={"VARIANCE_CONTEXT": variance_context})
         spec_path.write_text(json.dumps(record, indent=2, default=str), encoding="utf-8")
     results_path = _shard_result_path(out_dir, shard)
-    done_keys = _merged_existing_keys(out_dir, shard)
+    done_keys = _finished_keys(out_dir, spec)
     cache: Dict[str, Any] = {}
     report = ScreenReport(spec.name, str(results_path), len(trials))
     use_groups = trainer is None and spec.run.reuse_graph
@@ -1868,13 +1947,13 @@ def run_screen(spec: ScreenSpec, *, store="runs", shard: Optional[Tuple[int, int
             # trainer=None here (use_groups is False and it can still be an explicit fake): run_trial's
             # own default branch computes clip_skip_epochs from spec, identically to the group branch.
             row = run_trial(trial, spec, cache, trainer=trainer)
+        row["spec_hash"] = spec.spec_hash   # NT-093: the spec record whose base this row's configuration used
         _append_jsonl(results_path, row)
         done_keys.add(trial.key)
-        report.ran += 1
-        report.passed += int(row["passed"])
-        report.failed += int(not row["passed"])
+        report.count(row)
     if group is not None:
         tf.keras.backend.clear_session()
+    logger.log(logging.WARNING if report.noted else logging.INFO, "%s", report.summary_line())
     return report
 
 

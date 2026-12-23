@@ -296,7 +296,9 @@ _TINY = {"INPUT_SERIES": ["close"], "DIRECTION_SKIP_INIT": "glorot", "DIRECTION_
          "LAMBDA_EXTENDED_TREND": 0.1, "INDICATOR_FAMILIES": {}, "MA_SPANS": [5],
          "MACD_SETTINGS": [{"fast": 12, "slow": 26, "signal": 9}], "RSI_PERIODS": [14], "BB_PERIODS": [20],
          "BATCH_SIZE": 32, "DATA_END_PROTECTED_DAYS": 0.2}
-_SLICE = "2025-10-12T22:00:00"          # the synthetic bars run from 2025-10-11 02:30 to 2025-10-13 04:30
+# the synthetic bars run from 2025-10-11 02:30 to 2025-10-13 04:30; the default layout's test block starts at 19:05 on
+# 2025-10-12, and NT-091 protects it on a file this short
+_SLICE = "2025-10-12T19:00:00"
 
 
 @pytest.fixture

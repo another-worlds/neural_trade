@@ -1374,8 +1374,11 @@ class Config:
         return self
 
     def copy(self, **changes) -> "Config":
-        """A deep copy, optionally overridden."""
-        return type(self).from_dict(self.to_dict()).override(**changes)
+        """A deep copy, optionally overridden. A copy of a stored record stays one (NT-091, ``from_stored_dict``)."""
+        new = type(self).from_dict(self.to_dict())
+        if getattr(self, "_stored_record", False):
+            new._stored_record = True
+        return new.override(**changes)
 
     # --------------------------------------------------------------- serialisation
     def to_dict(self) -> Dict[str, Any]:
@@ -1403,7 +1406,12 @@ class Config:
         ``base_config`` and CLI configs keep today's defaults."""
         filled = dict(STORED_CONFIG_FILL)
         filled.update(data)
-        return cls.from_dict(filled, strict=strict)
+        cfg = cls.from_dict(filled, strict=strict)
+        # NT-091: a stored record is read as it was trained; a validation rule added since (the protected end of the
+        # data, data.processor.apply_data_end) warns about it instead of refusing it. Not a field: no identity,
+        # hash or file sees it; copy() keeps it.
+        cfg._stored_record = True
+        return cfg
 
     @classmethod
     def from_stored_yaml(cls, path) -> "Config":

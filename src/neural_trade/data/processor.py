@@ -26,38 +26,120 @@ from neural_trade.data.windowing import (compute_extended_trend_features, frame_
 logger = logging.getLogger(__name__)
 
 
-def apply_data_end(df, config):
-    """Slice ``df`` (already preprocessed, sorted by timestamp) to end at ``Config.DATA_END``, taken
-    BEFORE ``MAX_SEQUENCE_COUNT`` trims from the end of the slice (NT-088 screen mode: trials pick a
-    volatility regime anywhere in history, not only the file's newest bars). Refuses a ``DATA_END``
-    that falls within the protected dev/test span (the file's last ``DATA_END_PROTECTED_DAYS`` days),
-    so a screen trial cannot leak the long file's held-out period into training (D-020). ``None``
-    (the default): no slicing, today's behaviour."""
-    data_end = getattr(config, "DATA_END", None)
-    if data_end is None:
-        return df
-    try:
-        end = pd.Timestamp(data_end)
-    except (ValueError, TypeError) as exc:
-        raise ValueError(f"DATA_END={data_end!r} is not a valid timestamp: {exc}") from exc
-    ts = df["timestamp"]
+#: The default protected span, in days (``Config.DATA_END_PROTECTED_DAYS``'s default). On a file that spans at least
+#: this long the span cannot be lowered (NT-091).
+DEFAULT_PROTECTED_DAYS = 64.0
+
+
+def _as_file_time(value, ts):
+    """``value`` as a timestamp comparable with the frame's ``timestamp`` column (its time zone or none)."""
+    end = pd.Timestamp(value)
     tz = getattr(ts.dtype, "tz", None)
     if end.tzinfo is None and tz is not None:
         end = end.tz_localize(tz)
     elif end.tzinfo is not None and tz is None:
         end = end.tz_localize(None)
-    last = ts.max()
-    protected_days = float(getattr(config, "DATA_END_PROTECTED_DAYS", 64.0))
-    protected_start = last - pd.Timedelta(days=protected_days)
-    if end >= protected_start:
-        raise ValueError(
-            f"DATA_END={data_end} falls within the protected dev/test span: the file's last "
-            f"{protected_days:g} days start at {protected_start} (last bar {last}); choose an earlier "
-            "DATA_END, or the run's dev/test period could leak into training (D-020)")
+    return end
+
+
+def default_test_block_start(df, config):
+    """The first bar the test block of the default layout's latest fold reads (its earliest input bar), on ``df``'s
+    bars: the block notebooks 02 to 05 report (NT-091). The default layout is ``Config()``'s, on bars of the run's own
+    size (``RESAMPLE_MINUTES``). ``None`` when the default layout cannot be placed on ``df`` (too few bars)."""
+    from neural_trade.core.config import Config
+    from neural_trade.data.windowing import input_reach
+
+    ref = Config()
+    if int(getattr(config, "RESAMPLE_MINUTES", 1) or 1) != int(ref.RESAMPLE_MINUTES):
+        ref = ref.copy(RESAMPLE_MINUTES=int(config.RESAMPLE_MINUTES))
+    try:
+        plan = make_plan(ref, df)
+        test = plan.anchors[plan.fold(-1).test]
+    except (ValueError, IndexError):
+        return None
+    if not len(test):
+        return None
+    first_bar = max(0, int(np.min(test)) - input_reach(ref.LOOKBACK, ref.EXTENDED_TREND_PERIODS))
+    return df["timestamp"].iloc[first_bar]
+
+
+def protected_start(df, config):
+    """``(start, why)``: where the protected dev/test span of ``df`` (the preprocessed frame of the WHOLE file) begins
+    for ``config``, and the reason it begins there; ``DATA_END`` must fall before ``start``. Raises ValueError when
+    ``config`` lowers ``DATA_END_PROTECTED_DAYS`` on a file that spans at least the default protected span (NT-091).
+
+    The rule (NT-091, D-020), one home for every path (:func:`apply_data_end`):
+
+    * a file that spans at least :data:`DEFAULT_PROTECTED_DAYS` days: the file's last ``DATA_END_PROTECTED_DAYS``
+      days, which may be raised but not lowered below the default;
+    * a shorter file: the last ``DATA_END_PROTECTED_DAYS`` days, and at least the test block of the default layout's
+      latest fold (:func:`default_test_block_start`), the block notebooks 02 to 05 report. When the default layout
+      cannot be placed on the file, the whole file is protected (no ``DATA_END`` is allowed)."""
+    ts = df["timestamp"]
+    first, last = ts.min(), ts.max()
+    days = float(getattr(config, "DATA_END_PROTECTED_DAYS", DEFAULT_PROTECTED_DAYS))
+    span_days = (last - first).total_seconds() / 86400.0
+    by_days = last - pd.Timedelta(days=days)
+    if span_days >= DEFAULT_PROTECTED_DAYS:
+        if days < DEFAULT_PROTECTED_DAYS:
+            raise ValueError(
+                f"DATA_END_PROTECTED_DAYS={days:g} is below the default ({DEFAULT_PROTECTED_DAYS:g}) against a file "
+                f"spanning {span_days:.1f} days; only a file shorter than the default protected span may lower it "
+                "(D-020, NT-091)")
+        return by_days, f"the file's last {days:g} days start at {by_days}"
+    block = default_test_block_start(df, config)
+    if block is None:
+        return first, (f"the file spans {span_days:.1f} days, too few bars to place the default layout's latest "
+                       "fold, so the whole file is protected")
+    if block < by_days:
+        return block, (f"the test block of the default layout's latest fold (the block notebooks 02 to 05 report) "
+                       f"starts at {block}, before the file's last {days:g} days ({by_days})")
+    return by_days, f"the file's last {days:g} days start at {by_days}"
+
+
+def apply_data_end(df, config):
+    """Slice ``df`` (already preprocessed, sorted by timestamp) to end at ``Config.DATA_END``, taken
+    BEFORE ``MAX_SEQUENCE_COUNT`` trims from the end of the slice (NT-088 screen mode: trials pick a
+    volatility regime anywhere in history, not only the file's newest bars). ``None`` (the default): no
+    slicing, today's behaviour (the newest data, with the fold layout's own test block).
+
+    Refuses a ``DATA_END`` that falls within the protected dev/test span (:func:`protected_start`: the file's last
+    ``DATA_END_PROTECTED_DAYS`` days, not lowerable on a file of at least 64 days, and on a shorter file at least the
+    default layout's test block), so no run can train on the held-out period (D-020). This is the rule's only home
+    (NT-091): a plain Config, a scenario, a screen and the CLI all load their bars through it.
+
+    A configuration read back from a stored run (``Config.from_stored_dict``, :func:`is_stored_record`) is not
+    refused: reading or rescoring a stored run keeps working, and the refusal is logged as a warning."""
+    data_end = getattr(config, "DATA_END", None)
+    if data_end is None:
+        return df
+    ts = df["timestamp"]
+    try:
+        end = _as_file_time(data_end, ts)
+    except (ValueError, TypeError) as exc:
+        raise ValueError(f"DATA_END={data_end!r} is not a valid timestamp: {exc}") from exc
+    refusal = None
+    try:
+        start, why = protected_start(df, config)
+    except ValueError as exc:
+        refusal = str(exc)
+    else:
+        if end >= start:
+            refusal = (f"DATA_END={data_end} falls within the protected dev/test span: {why} (last bar {ts.max()}); "
+                       "choose an earlier DATA_END, or the run's dev/test period could leak into training (D-020)")
+    if refusal is not None:
+        if not is_stored_record(config):
+            raise ValueError(refusal)
+        logger.warning("a stored run's configuration would be refused today (NT-091), read as recorded: %s", refusal)
     sliced = df[ts <= end]
     if sliced.empty:
         raise ValueError(f"DATA_END={data_end} is before the data starts ({ts.min()})")
     return sliced.reset_index(drop=True)
+
+
+def is_stored_record(config) -> bool:
+    """Whether ``config`` was read back from a stored run or bundle (``Config.from_stored_dict``, NT-091)."""
+    return bool(getattr(config, "_stored_record", False))
 
 
 def _select_fold(folds, index):
@@ -142,7 +224,13 @@ class DataProcessor:
 
         ``read_csv_kwargs`` is passed through to ``pd.read_csv`` for the csv loader.
         """
-        df = self.preprocess(self.load_raw(read_csv_kwargs, **loader_kwargs))
+        return self.prepare_frame(self.preprocess(self.load_raw(read_csv_kwargs, **loader_kwargs)))
+
+    def prepare_frame(self, df):
+        """:meth:`load_and_prepare_data` from an already loaded and preprocessed frame of the WHOLE file (``df`` is
+        not changed): the ``DATA_END`` slice and its checks (:func:`apply_data_end`), then ``(df, close_values)``. A
+        caller that prepares several ``DATA_END`` slices of one file (NT-091, screen mode) loads and preprocesses it
+        once and slices it here; the result is the one :meth:`load_and_prepare_data` gives."""
         df = apply_data_end(df, self.config)
         logger.info(f"Dataset length after cleaning: {len(df)}")
         logger.info('%s %s %s %s', "Date range after cleaning:", df['Date'].min(), "to", df['Date'].max())
