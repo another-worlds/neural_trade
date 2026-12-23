@@ -162,7 +162,7 @@ changes).
 | [NT-127](#nt-127) | P1 | bug | implementer | in-progress | DM cells of the report: a HAC bandwidth that holds up under persistent volatility regimes |
 | [NT-128](#nt-128) | P2 | infra | implementer | in-progress | A training-free scoring golden tier (report, backtest, null, temperatures, betas) in CI |
 | [NT-129](#nt-129) | P2 | test-gap | implementer | in-progress | Pin the scorer's numbers: performance metrics, backtest engine rules, report variance block |
-| [NT-130](#nt-130) | P2 | test-gap | implementer | in-progress | Pin the served numbers: calibration pipeline, extended-trend features, purge gap for window_step > 1 |
+| [NT-130](#nt-130) | P2 | test-gap | implementer | done | Pin the served numbers: calibration pipeline, extended-trend features, purge gap for window_step > 1 |
 | [NT-131](#nt-131) | P2 | infra | implementer | in-progress | A fast TF-free health tier: tf marker from fixtures, TF-free read_metrics, data pin, a TF-free CI job |
 | [NT-132](#nt-132) | P2 | infra | implementer | done | check_coverage fails on a missing gated package and gates every package |
 | [NT-133](#nt-133) | P2 | bug | implementer | todo | Plugins load in the shared startup of training and serving |
@@ -225,7 +225,7 @@ changes).
 | [NT-190](#nt-190) | P2 | polish | implementer | todo | Stability harness v2 follow-ups: fuzz_jumps expected outcome, the tiny profile's variance-head blind spot, two test gaps, the baseline bound, dry-run n_eff |
 | [NT-191](#nt-191) | P1 | feature | implementer | done | Stability harness before NT-051: a probe-off default with probe-on re-runs of failing cells, a non-verdict class, dry-run and CSV fixes |
 | [NT-192](#nt-192) | P2 | bug | implementer | todo | The per-term probe fires once per 6-step cell and its epoch mean divides the shares by the number of epochs |
-| [NT-193](#nt-193) | P2 | bug | implementer | in-progress | The purge gap ignores past-delta lags that reach beyond LOOKBACK (D-034's W must be the longest lag, not LOOKBACK) |
+| [NT-193](#nt-193) | P2 | bug | implementer | done | The purge gap ignores past-delta lags that reach beyond LOOKBACK (D-034's W must be the longest lag, not LOOKBACK) |
 | [NT-194](#nt-194) | P3 | polish | implementer | todo | Remaining '$' and 'dollars' labels outside the visualization package |
 | [NT-195](#nt-195) | P2 | decision | owner | dropped | Make the `timed` layout (7/2/2/5 days, folds at dates or spacing) the default? |
 | [NT-196](#nt-196) | P3 | polish | implementer | todo | NT-041 residues: hole exits get their own reason, rescore skips an exposure configuration over a break, a test for the engine's break, SKIP_LAGS in minutes, fold roles |
@@ -2263,7 +2263,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Pin the served numbers: calibration pipeline, extended-trend features, purge gap for window_step > 1**
 
-- **status:** in-progress (2026-12-23 05:54: QA PASS on df63478a (qa, 311,334 tokens, 77 min): on the old code every
+- **status:** done (2026-12-23 06:15: merged as 6fe35688, CI green on the merged head bfbc2472 (run 51213040997); the
+  slow harness tests run on GitHub with the batch (NT-461)).
+  Earlier: in-progress (2026-12-23 05:54: QA PASS on df63478a (qa, 311,334 tokens, 77 min): on the old code every
   configuration with a lag beyond the window shared 60 to 181 bars between neighbouring blocks, on the new one none
   does; merged, CI on the merged head pending; the slow harness tests run with the batch).
   Earlier: in-progress (2026-12-23 04:36: implemented (`implementer`, Opus 5.5 medium, about 502k tokens, 126 min
@@ -3131,7 +3133,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The purge gap ignores past-delta lags that reach beyond LOOKBACK (D-034's W must be the longest lag, not LOOKBACK)**
 
-- **status:** in-progress (2026-12-23 05:54: QA PASS on df63478a (qa, 311,334 tokens, 77 min): on the old code every
+- **status:** done (2026-12-23 06:15: merged as 6fe35688, CI green on the merged head bfbc2472 (run 51213040997); the
+  slow harness tests run on GitHub with the batch (NT-461)).
+  Earlier: in-progress (2026-12-23 05:54: QA PASS on df63478a (qa, 311,334 tokens, 77 min): on the old code every
   configuration with a lag beyond the window shared 60 to 181 bars between neighbouring blocks, on the new one none
   does; merged, CI on the merged head pending; the slow harness tests run with the batch).
   Earlier: in-progress (2026-12-23 04:36: implemented (`implementer`, Opus 5.5 medium, about 502k tokens, 126 min
