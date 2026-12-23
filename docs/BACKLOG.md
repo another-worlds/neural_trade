@@ -87,8 +87,8 @@ changes).
 | [NT-052](#nt-052) | P1 | research | experimenter | todo | Stability-harness runs for N = 2 and N = 4 horizons on the reference data |
 | [NT-053](#nt-053) | P1 | research | lead | done | Window-free plan: a second research round that writes the path, gates and A/B specifications |
 | [NT-054](#nt-054) | P2 | performance | implementer | todo | Per-run fixed costs and GPU launches (independent of the window) |
-| [NT-055](#nt-055) | P2 | infra | implementer | in-progress | CI failure annotations: every failed test name readable, right paths for class tests and collection errors |
-| [NT-056](#nt-056) | P3 | infra | implementer | in-progress | CI and packaging hygiene: CI lints tests, actions off Node 20, the viz extra and jinja2 |
+| [NT-055](#nt-055) | P2 | infra | implementer | done | CI failure annotations: every failed test name readable, right paths for class tests and collection errors |
+| [NT-056](#nt-056) | P3 | infra | implementer | done | CI and packaging hygiene: CI lints tests, actions off Node 20, the viz extra and jinja2 |
 | [NT-057](#nt-057) | P3 | polish | implementer | todo | Random-null follow-ups: one mean-size definition, labels with the size, the CLI prints the matched null |
 | [NT-058](#nt-058) | P2 | polish | implementer | in-progress | Indicator views: which period is 'learned', RSI smoothing named, no private cross-module helpers |
 | [NT-059](#nt-059) | P1 | infra | implementer | done | Window-free benchmark kit in scripts/bench/ (kernel V1, assembly D6b, the A2 and today's layers, op census, TF32 check) |
@@ -164,7 +164,7 @@ changes).
 | [NT-129](#nt-129) | P2 | test-gap | implementer | todo | Pin the scorer's numbers: performance metrics, backtest engine rules, report variance block |
 | [NT-130](#nt-130) | P2 | test-gap | implementer | in-progress | Pin the served numbers: calibration pipeline, extended-trend features, purge gap for window_step > 1 |
 | [NT-131](#nt-131) | P2 | infra | implementer | in-progress | A fast TF-free health tier: tf marker from fixtures, TF-free read_metrics, data pin, a TF-free CI job |
-| [NT-132](#nt-132) | P2 | infra | implementer | in-progress | check_coverage fails on a missing gated package and gates every package |
+| [NT-132](#nt-132) | P2 | infra | implementer | done | check_coverage fails on a missing gated package and gates every package |
 | [NT-133](#nt-133) | P2 | bug | implementer | todo | Plugins load in the shared startup of training and serving |
 | [NT-134](#nt-134) | P2 | bug | implementer | todo | Loss-weight calibration samples the whole training block, not its oldest windows |
 | [NT-135](#nt-135) | P2 | bug | implementer | in-progress | The HD term ranks sigma by realised volatility, not by the window's price-level spread |
@@ -377,7 +377,7 @@ changes).
 | [NT-345](#nt-345) | P2 | bug | implementer | done | A resumed screen mixes rows with and without the variance context under one stale record |
 | [NT-346](#nt-346) | P3 | test | implementer | in-progress | The probe-value test compares against a Windows fixture: compute the old probe in the test instead |
 | [NT-347](#nt-347) | P2 | bug | lead | done | The hub's live defects found by its critique (recs 7 and 8, and the question ages) |
-| [NT-348](#nt-348) | P2 | test infrastructure | implementer | in-progress | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
+| [NT-348](#nt-348) | P2 | test infrastructure | implementer | done | CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push |
 | [NT-349](#nt-349) | P1 | feature | implementer | done | The hub's data model (phase P0): standard schemas, one generator from repository files, tolerances, the roles registry |
 | [NT-350](#nt-350) | P1 | feature | implementer | done | The new hub page (phase P1): the owner's desk, the task relay, decisions, goals and milestones, health and resources, and the team with role holders |
 | [NT-351](#nt-351) | P1 | governance | lead | done | Role holders: the owner's delegate and the newcomer test (D-079) |
@@ -403,8 +403,8 @@ changes).
 | [NT-371](#nt-371) | P3 | bug | implementer | todo | Checked readers: name the run when the data file is missing; the remaining unchecked readers (P3) |
 | [NT-372](#nt-372) | P3 | test | implementer-maths | todo | LR range test: three boundary tests, a non-numeric edge, the median's definition (P3) |
 | [NT-373](#nt-373) | P2 | bug | implementer-maths | done | With the probe on, gru_attention's training leaves the probe-off trajectory after the first probed step |
-| [NT-374](#nt-374) | P1 | infra | implementer | in-progress | CI's unit job runs close to its 60-minute limit: one push was cancelled by the timeout |
-| [NT-375](#nt-375) | P3 | polish | implementer | in-progress | The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files |
+| [NT-374](#nt-374) | P1 | infra | implementer | done | CI's unit job runs close to its 60-minute limit: one push was cancelled by the timeout |
+| [NT-375](#nt-375) | P3 | polish | implementer | done | The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files |
 | [NT-376](#nt-376) | P2 | bug | implementer | in-progress | Some tests use TF random ops before any seed and pass only after another test has seeded their worker |
 | [NT-377](#nt-377) | P2 | performance | implementer-maths | todo | The finite-gradient guard runs one IsFinite and one All per gradient each step; one check over all gradients gives the same answer |
 | [NT-378](#nt-378) | P2 | performance | implementer-maths | todo | A sweep trial's preflight still takes about 37 seconds: the maths check runs for every configuration |
@@ -1197,7 +1197,8 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **CI failure annotations: every failed test name readable, right paths for class tests and collection errors**
 
-- **status:** in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
+- **status:** done (2026-12-23 05:35: merged as 91aee5ee, CI green on the merged head 3f831c89 (run 51205938245)).
+  Earlier: in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
   new shard selection equals the old one on all five shards; no gate lowered; 19 of 32 mutants caught, the rest in
   NT-447; report `D:/Разобрать/nt/nt_scratch_1223/qa055/QA_REPORT.md`). Implementer: `implementer`, Opus 5.5 medium,
   140,982 tokens, 134 min. The lead accepts two parts unseen live: the job summary (its page needs a sign-in) and the
@@ -1214,7 +1215,8 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **CI and packaging hygiene: CI lints tests, actions off Node 20, the viz extra and jinja2**
 
-- **status:** in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
+- **status:** done (2026-12-23 05:35: merged as 91aee5ee, CI green on the merged head 3f831c89 (run 51205938245)).
+  Earlier: in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
   new shard selection equals the old one on all five shards; no gate lowered; 19 of 32 mutants caught, the rest in
   NT-447; report `D:/Разобрать/nt/nt_scratch_1223/qa055/QA_REPORT.md`). Implementer: `implementer`, Opus 5.5 medium,
   140,982 tokens, 134 min. The lead accepts two parts unseen live: the job summary (its page needs a sign-in) and the
@@ -2281,7 +2283,8 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **check_coverage fails on a missing gated package and gates every package**
 
-- **status:** in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
+- **status:** done (2026-12-23 05:35: merged as 91aee5ee, CI green on the merged head 3f831c89 (run 51205938245)).
+  Earlier: in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
   new shard selection equals the old one on all five shards; no gate lowered; 19 of 32 mutants caught, the rest in
   NT-447; report `D:/Разобрать/nt/nt_scratch_1223/qa055/QA_REPORT.md`). Implementer: `implementer`, Opus 5.5 medium,
   140,982 tokens, 134 min. The lead accepts two parts unseen live: the job summary (its page needs a sign-in) and the
@@ -5998,7 +6001,8 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **CI's `unit` job takes 40-53 minutes, against about 18 in OPERATING_MODEL: the 30-minute clause trips on every push**
 
-- **status:** in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
+- **status:** done (2026-12-23 05:35: merged as 91aee5ee, CI green on the merged head 3f831c89 (run 51205938245)).
+  Earlier: in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
   new shard selection equals the old one on all five shards; no gate lowered; 19 of 32 mutants caught, the rest in
   NT-447; report `D:/Разобрать/nt/nt_scratch_1223/qa055/QA_REPORT.md`). Implementer: `implementer`, Opus 5.5 medium,
   140,982 tokens, 134 min. The lead accepts two parts unseen live: the job summary (its page needs a sign-in) and the
@@ -7122,7 +7126,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **CI's unit job runs close to its 60-minute limit: one push was cancelled by the timeout**
 
-- **status:** in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
+- **status:** done (2026-12-23 05:35: merged as 91aee5ee, CI green on the merged head 3f831c89 (run 51205938245);
+  criterion 3's live annotations were read from tonight's red shards, for example run 51198507062).
+  Earlier: in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
   new shard selection equals the old one on all five shards; no gate lowered; 19 of 32 mutants caught, the rest in
   NT-447; report `D:/Разобрать/nt/nt_scratch_1223/qa055/QA_REPORT.md`). Implementer: `implementer`, Opus 5.5 medium,
   140,982 tokens, 134 min. The lead accepts two parts unseen live: the job summary (its page needs a sign-in) and the
@@ -7197,7 +7203,8 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The shard table's refresh tool lives in a run folder and does not write the workflow's format; the coverage job does not count its data files**
 
-- **status:** in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
+- **status:** done (2026-12-23 05:35: merged as 91aee5ee, CI green on the merged head 3f831c89 (run 51205938245)).
+  Earlier: in-progress (2026-12-23 04:50: QA PASS on 7e7ef945 (`qa`, Opus 5.5 medium, 238,182 tokens, 36 min: the
   new shard selection equals the old one on all five shards; no gate lowered; 19 of 32 mutants caught, the rest in
   NT-447; report `D:/Разобрать/nt/nt_scratch_1223/qa055/QA_REPORT.md`). Implementer: `implementer`, Opus 5.5 medium,
   140,982 tokens, 134 min. The lead accepts two parts unseen live: the job summary (its page needs a sign-in) and the
