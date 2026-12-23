@@ -519,6 +519,7 @@ changes).
 | [NT-496](#nt-496) | P3 | cleanup | implementer | todo | Leftovers of the indicator views and of the light test tier (NT-403, NT-058, NT-131) |
 | [NT-497](#nt-497) | P3 | test | implementer | todo | Study options of the engine: seven tests that are missing, and the messages and docs QA asked for |
 | [NT-498](#nt-498) | P3 | bug | implementer | todo | The rescore's predictions hash and the panel's fingerprint: five leftovers of NT-445 |
+| [NT-459](#nt-459) | P3 | feature | implementer-maths | todo | Seed ensembles and a served HAR do not mix: the ensemble's members get no history |
 
 ## Items
 
@@ -9449,7 +9450,10 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
 
 **`VARIANCE_CALIBRATION: none | scale | har`: the served variance rescaled on the calibration block, or taken from HAR**
 
-- **status:** in-progress (2026-12-23 08:52: ready on nt-438 f705f1e7 (the second session's implementer-maths, 258k
+- **status:** in-progress (2026-12-23 09:13, the lead: the head to merge is 0a35af0a (the second session's
+  implementer-maths, 369k tokens in all; it contains the plan 315e4958); in QA (qa-deep) at f705f1e7, then the merge's
+  diff).
+  Earlier: in-progress (2026-12-23 08:52: ready on nt-438 f705f1e7 (the second session's implementer-maths, 258k
   tokens); QA: qa-deep running; its author merges the plan 315e4958 meanwhile).
   Earlier: in-progress (2026-12-23 01:42, D-089): offered to the second session, which asked for it, together with
   NT-319 (1): both change `calibration/pipeline.py` and both need a HAR sigma per bar. Its implementer-maths works on
@@ -10791,3 +10795,20 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   4. The board does not hash the predictions files again on every rebuild (a cache keyed by path, time and size), and
      the panel's fingerprint covers the predictions files, or the choice is stated.
 - **source:** `qa` on NT-445 (2026-12-23), findings; the author's report.
+
+### NT-459
+
+**Seed ensembles and a served HAR do not mix: the ensemble's members get no history**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the second session's merge of NT-438 with NT-315)
+- **priority / type / role:** P3 / feature / implementer-maths; QA: `qa-deep`
+- **area:** `src/neural_trade/serving/ensemble.py`, `src/neural_trade/serving/predictor.py`, tests
+- **depends on:** NT-315, NT-438
+- **why:** `EnsemblePredictor` hands no price history to its members. An ensemble whose members use
+  `VARIANCE_CALIBRATION` or `CONFORMAL_SCALE` `har` is refused by name (`HarError`), which is loud and safe. With
+  `scale` the ensemble mixes the members' served variances and fits none of its own.
+- **acceptance:**
+  1. An ensemble with members that need the history gets it from the caller, as `Predictor.predict` does, and gives
+     the engine's stored numbers on the same bars; or the refusal stays and RUNBOOK says so beside "Seed ensembles".
+  2. RUNBOOK says what the served variance of an ensemble with `scale` members is, and a test pins it.
+- **source:** the session «Торговые сети и алгоритмы», 2026-12-23, on origin/nt-438 0a35af0a.
