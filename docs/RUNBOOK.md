@@ -1120,8 +1120,8 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   over the judged, logged updates with a finite norm, `joint_grad_norm_steps` of them; a small
   per-batch sampler reads the exact epoch accumulator `CustomTrainModel` already keeps; "logged
   steps" respects `TRAIN_METRICS_EVERY` — screens usually set it to 1 for exact per-step numbers,
-  since the cost is negligible at screen sizes), the training loss's first-to-last-epoch drop, the final validation loss, each loss term's share of
-  the final total loss (WEIGHTED by that term's actually-applied lambda — read from the trained
+  since the cost is negligible at screen sizes), the training loss's first-to-last-epoch drop, the
+  final validation loss, each loss term's share of the final total loss (WEIGHTED by that term's actually-applied lambda — read from the trained
   model itself (post-`run.calibrate`, post-`ABLATE_LAMBDAS`), not the pre-run `cfg.LAMBDA_*` — see
   `experiments.screen._term_multiplier` — so a huge `LAMBDA_*`, or one calibration rescaled, still
   shows up as its true share and `max_term_share` can catch it), per-horizon direction AUC on the validation block (labelled
@@ -1166,9 +1166,10 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
     epoch's judged updates), gets `clipped_share_larger_group: null`, a note "clipped share not
     judged: <why>" in `notes`, and `unjudged_rules: ["max_clipped_share"]`. It fails on no rule, and
     the screen's summary counts it apart from the passed trials ("N not judged"; `passed + failed +
-    not_judged == ran`). Before NT-444 a one-epoch screen judged its opening updates (the old default
-    skip of 1 epoch was clamped to `EPOCHS - 1`), so a network clipped at every update could pass or
-    fail on that transient alone.
+    not_judged == ran`). Before NT-444 a one-epoch screen judged every update, the opening transient
+    included (the old default skip of 1 epoch was clamped to `EPOCHS - 1`). A one-epoch screen whose
+    epoch has more than 6 updates is judged on the updates after them, so a network clipped at every
+    update still fails.
   - **Names, and rows written before NT-444.** The joint norm keeps its place under names that say
     what it is (`JOINT_NORM_RENAMES`): `clipped_share` -> `joint_grad_norm_above_clip_share`,
     `grad_global_norm_max` -> `joint_grad_norm_max`, `grad_global_norm_mean` -> `joint_grad_norm_mean`.
