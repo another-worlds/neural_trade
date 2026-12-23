@@ -478,7 +478,7 @@ def _match_source(root, file, heading, pattern):
     return value, {"file": file, "section": heading, "line": line, "quote": sentence_at(flat, m.start(), m.end())}
 
 
-def tolerances(root, status, ledger_rows):
+def tolerances(root, status, ledger_rows, ledger_file="docs/STATUS.md"):
     gpu_use = []
     gl = re.search(r"- \*\*GPU:\*\* ([^\n]*)", status)
     for part in (gl.group(1).split(";") if gl else []):
@@ -486,7 +486,7 @@ def tolerances(root, status, ledger_rows):
         if mm:
             v = float(mm[2]) if mm[3] == "GPU-h" else round(float(mm[2]) / 60, 3)
             gpu_use.append({"item": mm[1], "value": v, "from": "docs/STATUS.md 'GPU:' line"})
-    repair_use = [{"item": r["item"], "value": r["fails"], "from": "docs/STATUS.md agent ledger (QA FAIL rounds)"}
+    repair_use = [{"item": r["item"], "value": r["fails"], "from": f"{ledger_file} agent ledger (QA FAIL rounds)"}
                   for r in ledger_rows if r["fails"]]
     token_use, label = [], None
     for line in status.splitlines():
@@ -540,9 +540,28 @@ def agent_calls(root):
     return rec
 
 
-def ledger_rows(status):
+LEDGER_TABLE = re.compile(r"\| item \| implementer \| QA rounds \|\n *\|[-| ]+\|\n((?: *\|.*\|\n)+)")
+
+
+def ledger_source(root, status):
+    """``(file, text)`` of the session's agent ledger table: STATUS itself, or the file under runs/ that its "Agent ledger"
+    bullet names (NT-518: a night of 70 agents does not fit STATUS, and without the table the page showed zero tokens).
+    A named file without the table fails the build; no table and no file is an empty ledger."""
+    if LEDGER_TABLE.search(status):
+        return "docs/STATUS.md", status
+    named = re.search(r"`(runs/[^`]+\.md)`", _status_bullet(status, "Agent ledger"))
+    if not named:
+        return "docs/STATUS.md", ""
+    text = _read(root, named[1])
+    if not LEDGER_TABLE.search(text):
+        raise ValueError(f"STATUS names {named[1]} as the agent ledger, which has no table "
+                         "'| item | implementer | QA rounds |'")
+    return named[1], text
+
+
+def ledger_rows(text):
     out = []
-    m = re.search(r"\| item \| implementer \| QA rounds \|\n *\|[-| ]+\|\n((?: *\|.*\|\n)+)", status)
+    m = LEDGER_TABLE.search(text)
     for line in (m.group(1).splitlines() if m else []):
         cells = [x.strip() for x in line.strip().strip("|").split("|")]
         ks = [float(x) for x in re.findall(r"(\d+)k", " ".join(cells[1:]))]
@@ -576,7 +595,23 @@ def ci_runs(status):
     return out
 
 
-def facts(root, status, dec, items):
+def qa_first(dec, ledger):
+    """How many works failed their first QA: this session's from its ledger, the earlier ones from D-077's record.
+
+    A ledger row counts when it has a QA verdict, and it failed its first round when any of its rounds did (a repair
+    round follows a FAIL only). Without a ledger both pairs are D-077's, as before NT-518."""
+    m = re.search(r"QA failed (\d+) of (\d+) items on their first round\.\s+That is \d+%,\s+against (\d+) of (\d+) items before",
+                  dec)
+    if not m:
+        return None
+    bad, n, bad0, n0 = (int(x) for x in m.groups())
+    judged = [r for r in ledger if r["rounds"]]
+    if not judged:
+        return {"session": [bad, n], "before": [bad0, n0]}
+    return {"session": [sum(r["fails"] > 0 for r in judged), len(judged)], "before": [bad + bad0, n + n0]}
+
+
+def facts(root, status, dec, items, ledger=()):
     m73 = re.search(r"Size \(h1 Spearman[^)]*\): \+(\d\.\d+), 97\.5% \[\+(\d\.\d+), \+(\d\.\d+)\]", dec)
     m73d = re.search(r"(\d+) never-scored Binance folds × (\d+) seeds", dec)
     m73dir = re.search(r"Direction \(mean AUC h0-h2\): \+(\d\.\d+) \[\+(\d\.\d+), \+(\d\.\d+)\], against \+(\d\.\d+)", dec)
@@ -584,8 +619,6 @@ def facts(root, status, dec, items):
     mq = re.search(r"On (\w+)\s+stored cells.*?Spearman gap (-\d\.\d+) to (-\d\.\d+), z (-\d+) to\s+(-\d+)", status, re.S)
     vs_har = ({"cells": WORDS.get(mq[1], mq[1]), "gap": [float(mq[2]), float(mq[3])], "z": [int(mq[4]), int(mq[5])]}
               if mq else None)
-    m77 = re.search(r"QA failed (\d+) of (\d+) items on their first round\.\s+That is \d+%,\s+against (\d+) of (\d+) items before",
-                    dec)
     gpu_items = []
     gl = re.search(r"- \*\*GPU:\*\* ([^\n]*)", status)
     for part in (gl.group(1).split(";") if gl else []):
@@ -614,7 +647,7 @@ def facts(root, status, dec, items):
         "d073_design": [int(x) for x in m73d.groups()] if m73d else None,
         "d073_dir": [float(x) for x in m73dir.groups()] if m73dir else None,
         "vs_har": vs_har,
-        "qa_first": {"session": [int(m77[1]), int(m77[2])], "before": [int(m77[3]), int(m77[4])]} if m77 else None,
+        "qa_first": qa_first(dec, ledger),
         "gpu_items": gpu_items, "setup": setup,
         "speed_steps": [float(msp[1]), float(msp[2])] if msp else None,
         "speed_pct": float(pct.group(1)) if pct else None,
@@ -642,7 +675,8 @@ def build_model(repo_root=REPO):
     dlg = delegation(root)
     owner_decisions = {d["id"] for d in decisions(dec) if d["by"] == "owner"}
     qs = questions(c, status, dlg, items, today, owner_decisions)
-    ledger = ledger_rows(status)
+    ledger_file, ledger_text = ledger_source(root, status)
+    ledger = ledger_rows(ledger_text)
     counts = Counter(v["status"] for v in items.values())
     sha = git(root, "rev-parse", "--short=8", "HEAD").strip()
     recent_from = (date.fromisoformat(status_date(status)) - timedelta(days=RECENT_DAYS)).isoformat()
@@ -664,7 +698,7 @@ def build_model(repo_root=REPO):
                      "runs_per_week": ["git ls-files runs"],
                      "agent_calls": [".claude/agent_ledger.jsonl"],
                      "backlog": ["docs/BACKLOG.md", "docs/ROADMAP.md"],
-                     "ledger": ["docs/STATUS.md"],
+                     "ledger": sorted({"docs/STATUS.md", ledger_file}),
                      "model_table": ["docs/OPERATING_MODEL.md"],
                      "facts": ["docs/STATUS.md", "docs/DECISIONS.md", "configs/default.yaml",
                                "docs/hub/data/backlog_items.json"],
@@ -677,7 +711,7 @@ def build_model(repo_root=REPO):
         "raid": raid(status, items, qs, dlg["deadline_days"], status_date(status)),
         "roles": roles(root, opm),
         "delegation": dlg,
-        "tolerances": tolerances(root, status, ledger),
+        "tolerances": tolerances(root, status, ledger, ledger_file),
         "networks": [{"name": n["name"], "kind": n["kind"], "verdict": n["verdict"], "result": n["result"],
                       "source": n["src"]} for n in c.NETWORKS],
         "ci_runs": ci_runs(status),
@@ -694,7 +728,7 @@ def build_model(repo_root=REPO):
                     "done_since_handoff": done_since_handoff(root, items)},
         "ledger": ledger,
         "model_table": model_table(opm),
-        "facts": facts(root, status, dec, items),
+        "facts": facts(root, status, dec, items, ledger),
         "experiments": exps,
     }
 

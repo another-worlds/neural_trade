@@ -137,6 +137,37 @@ def test_tolerances_cover_every_numeric_limit_with_its_source_line(hm, model):
     assert rr["limit"] == 2
 
 
+LEDGER = ("| item | implementer | QA rounds |\n|---|---|---|\n"
+          "| NT-901 | implementer: 300k (with NT-902, 437 (3)) | qa: 120k, FAIL, PASS |\n"
+          "| NT-903 | implementer-maths: 200k | qa-deep: 80k, PASS |\n"
+          "| NT-904 | implementer: 50k | lead-verified |\n")
+
+
+def test_the_agent_ledger_is_read_from_the_file_status_names(hm, tmp_path):
+    """NT-518: a night of 70 agents does not fit STATUS; without its table the owner's page showed zero tokens."""
+    f = tmp_path / "runs" / "impl_logs" / "night" / "agents.md"
+    f.parent.mkdir(parents=True)
+    f.write_text("# Agents\n\n" + LEDGER + "\n## By agent\n\n| agent | role |\n|---|---|\n| x 999k | qa |\n", encoding="utf-8")
+    status = "- **Agent ledger:** 3 agents, one row per work in\n  `runs/impl_logs/night/agents.md`.\n- **Other:** `runs/x.md`\n"
+    file, text = hm.ledger_source(tmp_path, status)
+    assert file == "runs/impl_logs/night/agents.md"
+    assert [tuple(r[k] for k in ("item", "impl_k", "qa_k", "tokens_k", "fails", "rounds")) for r in hm.ledger_rows(text)] == [
+        ("NT-901", 300, 120, 420, 1, 2), ("NT-903", 200, 80, 280, 0, 1), ("NT-904", 50, 0, 50, 0, 0)]
+    # STATUS's own table wins; no table and no file is an empty ledger; a named file without the table fails the build
+    assert hm.ledger_source(tmp_path, status + LEDGER)[0] == "docs/STATUS.md"
+    assert hm.ledger_rows(hm.ledger_source(tmp_path, "- **Agent ledger:** none\n")[1]) == []
+    f.write_text("# Agents\n", encoding="utf-8")
+    with pytest.raises(ValueError, match="agents.md.*no table"):
+        hm.ledger_source(tmp_path, status)
+
+
+def test_first_round_counts_come_from_the_session_ledger(hm):
+    dec = "QA failed 6 of 14 items on their first round.\n  That is 43%, against 26 of 95 items before (x)"
+    assert hm.qa_first(dec, hm.ledger_rows(LEDGER)) == {"session": [1, 2], "before": [32, 109]}
+    assert hm.qa_first(dec, []) == {"session": [6, 14], "before": [26, 95]}      # no ledger: D-077's own pair
+    assert hm.qa_first("nothing", []) is None
+
+
 def test_tolerance_use_comes_from_status(model):
     status = (REPO / "docs" / "STATUS.md").read_text(encoding="utf-8")
     gpu = next(t for t in model["tolerances"] if t["id"] == "gpu_item")

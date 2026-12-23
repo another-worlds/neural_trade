@@ -523,7 +523,7 @@ changes).
 | [NT-499](#nt-499) | P3 | bug | implementer | todo | The analytics figures: labels that say "prediction" and "delta" over raw-head numbers, and five leftovers of NT-020's QA |
 | [NT-500](#nt-500) | P2 | bug | implementer | done | A technical-analysis rule loses its random null in the comparison figure, and a scenario accepts strategy parameters that fail only at scoring |
 | [NT-501](#nt-501) | P3 | bug | implementer-maths | todo | The served variance's options: a scale at its search bound, bar-count windows under resampling, the two-day block refused by one bar |
-| [NT-502](#nt-502) | P2 | bug | lead | in-progress | The indicator figures name the stopping epoch as the served one |
+| [NT-502](#nt-502) | P2 | bug | lead | done | The indicator figures name the stopping epoch as the served one |
 | [NT-503](#nt-503) | P2 | bug | implementer-maths | todo | The soft rolling extremum jumps where a learned period crosses a whole number |
 | [NT-504](#nt-504) | P3 | polish | implementer | todo | Indicator figures: exact periods for the drawn lines, and four layout defects |
 | [NT-505](#nt-505) | P3 | bug | implementer | todo | The protected end of the data: an overflow message, the fingerprint cache and the screen's rules in a resume |
@@ -547,6 +547,7 @@ changes).
 | [NT-515](#nt-515) | P2 | research | experimenter-maths | todo | The unsigned head against the HAR logistic: the study that decides whether it stays |
 | [NT-516](#nt-516) | P2 | bug | implementer | todo | The random-entry rank of a one-sided strategy counts the market's rise as skill |
 | [NT-517](#nt-517) | P3 | bug | implementer | todo | The last period row of an early-stopped run is the restored epoch, and the figures draw it as training |
+| [NT-518](#nt-518) | P2 | bug | lead | in-progress | The owner's page shows zero agent tokens and an old session's first-round results |
 
 ## Items
 
@@ -11343,7 +11344,10 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The indicator figures name the stopping epoch as the served one**
 
-- **status:** in-progress (2026-12-23 09:52, the lead: fixed in `served_epoch`, with tests; the executed notebooks 07
+- **status:** done (2026-12-23 12:43, D-088: commit c81c3d95; light tests 110 passed; notebook 09 executed again on
+  the CPU (76 s), check.py clean, the figure looked at; QA's reservation of the executed notebooks closed;
+  lead-verified (one subtitle); CI green on 6acb134f, run 51275638044).
+  Earlier: in-progress (2026-12-23 09:52, the lead: fixed in `served_epoch`, with tests; the executed notebooks 07
   and 09 show it, and QA of the notebooks checks it).
 - **priority / type / role:** P2 / bug / lead
 - **area:** src/neural_trade/visualization/indicator_evolution.py, tests/test_indicator_figures_served_epoch.py
@@ -11795,3 +11799,28 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
      epoch N"; the change panel names the epoch it measures to (test).
   3. Notebooks 07 and 09 are executed again; the training golden record is equal.
 - **source:** the lead, 2026-12-23, on the figure of notebook 09
+
+### NT-518
+
+**The owner's page shows zero agent tokens and an old session's first-round results**
+
+- **status:** in-progress (2026-12-23 12:43, the lead: built; tests/test_hub_cards.py, test_hub_model.py and
+  test_hub_page.py 82 passed; the page check passes every check at 1440 and 390 px; the desk, the tasks, the health
+  and the experiments modules looked at; CI follows). Was: in-progress (2026-12-23 12:34, the lead: built with tests; the page check and CI follow).
+- **priority / type / role:** P2 / bug / lead (the hub; lead-verified by its tests and the page check)
+- **area:** docs/hub/model.py, docs/hub/template.html, docs/hub/check_page.py, docs/hub/README.md,
+  tests/test_hub_model.py, tests/test_hub_cards.py, runs/impl_logs/night-1223/agents.md
+- **depends on:** none
+- **why:** the page reads the agent ledger from a table in STATUS. Since 2026-12-09 STATUS has no such table, so the
+  owner's desk said "≈0,0 млн токенов" and the panel of tokens per work was empty with a median of 0. The panel «С
+  первого раза» called the counts of D-077 (2026-12-03) "this session".
+- **acceptance:**
+  1. The model reads the table from STATUS or from the file under `runs/` that STATUS's "Agent ledger" bullet names; a
+     named file without the table fails the build (test).
+  2. The first-round counts of the session come from its ledger, the earlier ones from D-077 (test).
+  3. The panels draw the 12 dearest works and say how many there are; the page check passes at 1440 and 390 px, and
+     both modules are looked at.
+  4. The experiments tab keeps its text budget as studies are added (155 words with ten cards, the budget is 150): the
+     newest six cards are open, the older ones wait in one fold, and the page check opens every fold before it looks
+     for overflow, English text and missing cards (test).
+- **source:** the lead, 2026-12-23, on the page's screenshot

@@ -206,6 +206,15 @@ def test_the_module_is_in_the_model_the_page_and_the_check():
     assert "(visits, language, experiments)" in inspect.getsource(cp.check)
 
 
+def test_older_cards_fold_and_the_page_check_opens_the_fold():
+    """NT-518: the section's text budget holds as studies are added, and a folded card is still checked."""
+    page = (HUB / "template.html").read_text(encoding="utf-8")
+    cp = _load("hub_check_page_fold_under_test", HUB / "check_page.py")
+    assert int(re.search(r"const XP_OPEN = (\d+);", page).group(1)) == cp.XP_OPEN
+    assert 'class="xold"' in page and all("UNFOLD_JS" in inspect.getsource(f) for f in (cp.check, cp.language))
+    assert ".xold > summary" in inspect.getsource(cp.experiments)
+
+
 def test_the_committed_model_and_page_carry_the_cards():
     model = json.loads((HUB / "data" / "model.json").read_text(encoding="utf-8"))
     assert [e["study"] for e in model["experiments"]] == STUDIES

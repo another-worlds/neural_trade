@@ -10,7 +10,9 @@ Checks, every one on every built module (text_budget.HUB_MODULES):
 4. no console error and no uncaught page error, at 1440 and 390 px;
 plus the page's basics: the three shared documents are linked, and the modules of later phases are shown disabled;
 and (8, NT-389) the «Эксперименты» module: one card per experiment of the model, newest first, each with its thumbnail and
-both material-line charts; a click on a thumbnail opens the figure at full size, and Escape closes it.
+both material-line charts; a click on a thumbnail opens the figure at full size, and Escape closes it. The newest six cards
+are open and the older ones wait in one fold (NT-518). The text budget measures the page as it opens; the overflow, language
+and card checks open every fold first, so a folded card is checked like an open one.
 
 Each run starts from an empty browser profile (a first visit). With --shots DIR it saves a full-page screenshot of every
 module at both widths. Run with the desk_venv interpreter (Playwright and the installed Chrome):
@@ -55,6 +57,9 @@ OVERFLOW_JS = r"""() => {
   return {doc, vw, out: out.slice(0, 12), n: out.length};
 }"""
 COUNTS_JS = r"""() => [...document.querySelectorAll('[data-k]')].map(e => [e.dataset.k, e.dataset.v == null ? null : String(e.dataset.v)])"""
+# open every fold of the module; a folded chart is drawn on the first opening, so the caller waits after it
+UNFOLD_JS = "() => { const d = [...document.querySelectorAll('#screen details:not([open])')]; d.forEach(x => { x.open = true; }); " \
+            "return d.length; }"
 BASICS_JS = r"""() => ({
   docs: [...document.querySelectorAll('#docl a, #nav a.ext')].map(a => [a.textContent.trim(), a.getAttribute('href')]),
   off: [...document.querySelectorAll('#nav span.off')].map(s => s.textContent.trim()),
@@ -90,6 +95,11 @@ def check(page_path, shots=None):
                 pg.wait_for_timeout(400)
                 for k, v in pg.evaluate(COUNTS_JS):
                     counts.setdefault(k, {}).setdefault(v, []).append(f"{m}@{w}")
+                if shots:
+                    Path(shots).mkdir(parents=True, exist_ok=True)
+                    pg.screenshot(path=str(Path(shots) / f"{m}_{w}.png"), full_page=True)
+                if pg.evaluate(UNFOLD_JS):
+                    pg.wait_for_timeout(400)
                 if w == 390:
                     o = pg.evaluate(OVERFLOW_JS)
                     if o["doc"] > o["vw"] or o["n"]:
@@ -97,9 +107,6 @@ def check(page_path, shots=None):
                                         + "; ".join(o["out"]))
                 if basics is None:
                     basics = pg.evaluate(BASICS_JS)
-                if shots:
-                    Path(shots).mkdir(parents=True, exist_ok=True)
-                    pg.screenshot(path=str(Path(shots) / f"{m}_{w}.png"), full_page=True)
             errors += [f"@{w}: {e}" for e in errs]
             ctx.close()
         br.close()
@@ -263,6 +270,8 @@ def language(page_path):
             for m in MODULES:
                 pg.goto(uri + "#" + m)
                 pg.wait_for_timeout(350)
+                if pg.evaluate(UNFOLD_JS):
+                    pg.wait_for_timeout(400)
                 for kind, t in pg.evaluate(LATIN_JS):
                     n += 1
                     for r in latin_runs(t):
@@ -275,6 +284,7 @@ def language(page_path):
     return lines, [f"English text: {f}" for f in found]
 
 
+XP_OPEN = 6   # the template's XP_OPEN: the cards shown before the fold
 XP_JS = r"""() => ({
   model: DATA.model.experiments.map(e => [e.study, e.seq, DATA.figs[e.study] ? DATA.figs[e.study].w : null]),
   cards: [...document.querySelectorAll('#screen section.pn .xh')].map(h => h.querySelector('b').textContent),
@@ -294,6 +304,11 @@ def experiments(page_path):
         pg = br.new_page(viewport={"width": 1440, "height": 900})
         pg.goto(uri)
         pg.wait_for_timeout(500)
+        # Chrome gives boxes to the content of a closed fold too, so the fold itself is asked, not the card's box
+        shown = pg.evaluate("() => [...document.querySelectorAll('#screen .xh')].filter(h => !h.closest('details:not([open])')).length")
+        if pg.query_selector("#screen .xold > summary"):
+            pg.click("#screen .xold > summary")
+            pg.wait_for_timeout(500)
         x = pg.evaluate(XP_JS)
         full = []
         for i in range(len(x["thumbs"])):
@@ -307,10 +322,12 @@ def experiments(page_path):
                 bad.append(f"experiments: Escape does not close the figure of card {i}")
         br.close()
     seqs = [s for _, s, _ in x["model"]]
-    out.append(f"8. experiments: model {[(s, q) for s, q, _ in x['model']]}; cards shown {x['cards']}; thumbnails "
+    out.append(f"8. experiments: model {[(s, q) for s, q, _ in x['model']]}; {shown} cards before the fold is opened; cards "
+               f"{x['cards']}; thumbnails "
                f"(natural, shown px) {x['thumbs']}; charts {x['charts']}; full size {[(o, w) for o, w, _ in full]}")
     for cond, msg in ((x["model"], "the model has no experiment cards"),
                       (seqs == sorted(seqs, reverse=True), f"the cards are not newest first: {seqs}"),
+                      (shown == min(XP_OPEN, len(x["model"])), f"{shown} cards are open at first, not the newest {XP_OPEN}"),
                       (x["cards"] == x["titles"], f"the cards shown {x['cards']} are not the model's {x['titles']}"),
                       (len(x["thumbs"]) == len(x["model"]) and all(n > 0 and n > s for n, s in x["thumbs"]),
                        f"a card lacks its thumbnail, or the thumbnail is not smaller than the figure: {x['thumbs']}"),
