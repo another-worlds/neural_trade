@@ -15,9 +15,11 @@ numbers. `measure_gpu_logs/` also holds the console output (`measure_console.log
 | grouped, the group's first trial | 6.31 (it builds and traces the probe) | 72.9 s | 8.7% (6.31 / 72.9) |
 | grouped, each later trial | 3.16-3.21 (mean 3.19) | 37.4 s (35.6-39.4) | **8.5%** (3.19 / 37.4) |
 
-**Reading against the criterion's line.** A fresh trial pays about 8% for the checks. A grouped trial pays about the same
-share. Both are below "about 10%", by less than 2 points, so in this regime the criterion does not call for the
-follow-up. That is a narrow margin, not a clear pass:
+**Reading against the criterion's line** (reworded after QA, 2026-12-23). The checks take about 8-9% of a trial: fresh
+8.3% (6.6-9.6% per trial), grouped 8.5-9.4% depending on the denominator. That is 4 trials and one repeat, the arms not
+interleaved, in the slow GPU regime, on CPU-bound trials of 72 s. The criterion's 10% is not reached there, so it does
+not call for the follow-up now. It is not settled for trials shorter than about 60 s, where the same seconds would
+exceed 10%:
 
 - **The cost does not shrink with the GPU.** The checks' seconds are CPU work: building the probe, tracing it and the
   forward pass's dispatch. The GPU stays nearly idle during a trial (median utilisation 1% at P0-P2, 19 loaded
