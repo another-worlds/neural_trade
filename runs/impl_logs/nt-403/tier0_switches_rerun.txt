@@ -1,0 +1,57 @@
+git rev-parse HEAD: 689b2d0810f824d28c0e58b6516fa8bd8bc2167d
+command: pytest -p no:cacheprovider -n 0 -q -rfE tests/test_viz_indicators.py::test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392 tests/test_viz_indicators.py::test_the_view_and_family_lines_draw_the_layers_volume_floor_nt394 tests/test_viz_indicators.py::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369
+Wed Dec 23 09:26:08     2026
+F..                                                                      [100%]
+================================== FAILURES ===================================
+_______ test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392 ________
+
+tf = <module 'tensorflow' from 'C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\site-packages\\tensorflow\\__init__.py'>
+repo_root = WindowsPath('D:/Разобрать/nt/nt_403')
+
+    @pytest.mark.data
+    def test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392(tf, repo_root):
+        """NT-392's ``INDICATOR_WARMUP: fill`` changes what the layer computes on a window's first bars (RSI, CCI and %B
+        start from filled states instead of an artificial 0). The view of a run with the fill draws the layer's channel with
+        the fill (the families' own maths with ``warmup="fill"``), not the default's; ``family_lines`` and the numpy twin
+        ``indicator_lines`` take the setting too. A copy that drops it draws the default's lines and fails here."""
+        v_on, v_off, l_on, l_off = _nt392_case(repo_root, {"INDICATOR_WARMUP": "fill"})
+        fl_on, fl_off = DI.family_lines(v_on.x, {}, v_on.config), DI.family_lines(v_on.x, {}, v_off.config)
+        close = v_on.x[:, list(v_on.config.INPUT_SERIES).index("close")].astype(float)
+        per = {k: v for k, v in configured_periods(v_on.config).items() if k in ("rsi_period_0", "bb_period_0")}
+        tw_on, tw_off = DI.indicator_lines(close, per, warmup="fill"), DI.indicator_lines(close, per)
+        ulp = float(np.spacing(np.float32(np.abs(close).max())))       # one float32 rounding of the layer's prices
+        early = slice(1, 12)
+        for fam, ch, twin in (("rsi", "rsi", ("rsi_0", "rsi")), ("cci", "cci", None), ("bb", "bb_percent", ("bb_0", "pct_b"))):
+            want, default = _nt392_reference(v_on, fam, warmup="fill")[ch], _nt392_reference(v_on, fam)[ch]
+            tol = _F32_REL * max(float(np.abs(want).max()), 1e-6)
+            assert np.abs(want[early] - default[early]).max() > 1e3 * tol, f"{fam}: the fill moved nothing on these bars"
+            np.testing.assert_allclose(_layer_units(v_on, ch, l_on[f"{fam}_0"][ch]), want, rtol=0, atol=tol,
+                                       err_msg=f"the view of a run with the fill, {fam} {ch}")
+            np.testing.assert_allclose(_layer_units(v_off, ch, l_off[f"{fam}_0"][ch]), default, rtol=0, atol=tol,
+                                       err_msg=f"the view of a default run, {fam} {ch}")
+            np.testing.assert_allclose(fl_on[f"{fam}_0"][ch], want, rtol=0, atol=tol, err_msg=f"family_lines, {fam} {ch}")
+            np.testing.assert_allclose(fl_off[f"{fam}_0"][ch], default, rtol=0, atol=tol)
+            for lines, ref, how in ((tw_on, want, "with"), (tw_off, default, "without")) if twin else ():
+                atol = 50 * tol                                            # float64 against the layer's float32
+                if fam == "bb":   # %B = (x - lower) / (4 std + 1e-8): where the band is the guard alone (bar 0 has no
+                    # deviation yet, std = 1e-4) one float32 rounding of x - lower moves it by ulp / (4 std); 4 of those
+                    atol = atol + 4.0 * ulp / (4.0 * lines["bb_0"]["std"] + 1e-8)
+>               np.testing.assert_allclose(lines[twin[0]][twin[1]], ref, rtol=0, atol=atol,
+                                           err_msg=f"indicator_lines {how} the fill, {fam} {ch}")
+E               TypeError: unsupported format string passed to numpy.ndarray.__format__
+
+tests\test_viz_indicators.py:1453: TypeError
+---------------------------- Captured stderr call -----------------------------
+2026-12-23 09:26:59.475263: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_viz_indicators.py::test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392
+1 failed, 2 passed, 1 warning in 153.96s (0:02:33)
+exit 1
+Wed Dec 23 09:28:51     2026
