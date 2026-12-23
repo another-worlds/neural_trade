@@ -313,6 +313,7 @@ def train_and_evaluate(
     extra_callbacks: Optional[List[tf.keras.callbacks.Callback]] = None,
     run_context=None,
     save_artifacts: Optional[bool] = None,
+    loss_weights_only: bool = False,
 ) -> TrainResult:
     """Train (optionally) and evaluate, returning a rich result bundle.
 
@@ -320,6 +321,11 @@ def train_and_evaluate(
     - data prep + scaling
     - model heads and extraction
     - metrics and evaluation semantics
+
+    ``loss_weights_only`` (NT-063 (1)): stop right after the loss-weight calibration pass and return its result (the
+    dict of ``calibrate_loss_weights``, or None when it failed) instead of a TrainResult: nothing is trained, written
+    or bundled. The experiment engine's ``lambda_calibration: once`` measures a scenario's weights this way, on the
+    same data, model and datasets as a cell's training.
     """
 
     cfg = config or Config()
@@ -383,6 +389,8 @@ def train_and_evaluate(
             # First write: covers a warm-started run (below) that never calls fit(), so no other
             # status.json write would ever happen.
             _record_calib_failure_in_status(run_context, _calib_lambdas)
+    if loss_weights_only:       # NT-063 (1): the measurement only (experiments.runner.measure_loss_weights)
+        return _calib_lambdas
     # Ablations (Config.ABLATE_LAMBDAS) apply AFTER calibration so toggling one term never
     # rescales the others through the calibration reference.
     if getattr(cfg, 'ABLATE_LAMBDAS', None):

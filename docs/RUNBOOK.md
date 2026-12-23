@@ -414,8 +414,8 @@ adds:
 
 One scenario spec, one resumable runner, one run store with an sqlite index, one scorer (NT-026;
 code in `src/neural_trade/experiments/`: `scenario.py`, `runner.py`, `store.py`, `scorer.py`,
-`dataset.py`; strategy studies on stored cells: `rescore.py`, NT-076). New experiments go here, not
-into the frozen set.
+`dataset.py`; strategy studies on stored cells: `rescore.py`, NT-076; seed ensembles: `ensemble.py`, NT-315).
+New experiments go here, not into the frozen set.
 
 | Task | Command |
 |---|---|
@@ -423,6 +423,7 @@ into the frozen set.
 | Run or resume a scenario (GPU unless `CUDA_VISIBLE_DEVICES=-1`; GPU rules above) | `$PY -m neural_trade.cli scenario run configs/scenarios/reference.yaml [--max-cells N] [--retry-failed]` |
 | Rebuild the index from the run directories | `$PY -m neural_trade.cli scenario reindex [--store runs]` |
 | Re-score a strategy study on the scenario's stored cells (CPU, no training) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario rescore configs/scenarios/reference.yaml --study configs/strategy_studies/example.yaml [--store runs] [--random-seeds N]` |
+| Score the scenario's seed ensembles from its stored cells (CPU, no training; NT-315, "Seed ensembles" below) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario ensemble configs/scenarios/reference.yaml [--store runs] [--out-store DIR]` |
 
 - **Re-running one cell from a checkout whose tracked `runs/` holds that scenario's cells (trap, NT-354, 2026-12-04):**
   the engine skips done and failed cells and resumes the rest. So `--max-cells 1` runs the next unfinished cell, not the
@@ -511,6 +512,41 @@ into the frozen set.
 - **Long runs:** launch detached like any long job (next section) and resume with the same command.
 - Notebooks 02-05 never pick an engine run by default (`pick_run` skips `runs/scenarios/` and any
   run whose meta.json has an `engine` section).
+
+### Seed ensembles (NT-315)
+
+An ensemble scores the k single-seed cells of one configuration and fold as one forecaster, from their stored
+predictions (`experiments/ensemble.py`; the maths is in the docstring of `serving/ensemble.py`). It takes the mean of
+the raw P(up) logits, the mean of the raw deltas and the mixture variance. It then fits its own calibration pipeline
+on its calibration block. Nothing trains, and it runs on the CPU.
+
+| Task | How |
+|---|---|
+| Score a scenario's ensembles after its cells | `ensemble: true` (every seed and configuration) or `ensemble: {seeds: [0, 1, 2], configurations: [control]}` in the spec; `scenario run` scores them after the cells |
+| Score a finished scenario (CPU, no training) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario ensemble configs/scenarios/<s>.yaml [--store runs] [--out-store DIR] [--retry-failed]` (the spec's option, or every seed) |
+| Explicit members, for example from two stores | `experiments.ensemble.score_members([run_dir, ...], out_store=DIR, scenario=..., settings=...)` |
+| Serve one | `EnsemblePredictor(EnsembleBundle.from_record("<ensemble dir>")).predict(windows)`; the members must be trained with `run: {save_artifacts: true}` |
+
+- **Identity.** The option is outside every hash. A spec with it keeps its spec hash, settings hash, cells and run ids.
+- **Record.** `<store>/scenarios/<name>/ensembles/<ensemble id>/` holds:
+  - `ensemble.json`: the members' run ids, seeds and directories, and k;
+  - the scorer's files: `eval_report_<role>.json/.md`, `predictions_oos.npz`, `predictions_cal.npz`;
+  - `calibration/` and `result.json`.
+
+  The id `ens-<configuration>__f<fold>__k<k>-<8 hex>-<6 hex>` never equals a run id.
+- **Readers.** `RunStore.run_dirs`, the index, the leaderboard, the comparator, `scenario rescore` and the sweeps never
+  see ensembles. `RunStore.ensemble_rows` reads them by name, as configuration `<configuration>@ens<k>` with seed None.
+- **Refusals.** The ensemble is refused, with the member's run id, when a member:
+  - is missing or not done, or has no stored predictions;
+  - has a non-finite head;
+  - belongs to another fold, configuration or dataset, or repeats a seed.
+
+  `scenario run` and `scenario ensemble` record the refusal as a failed ensemble; `--retry-failed` tries again into
+  `-r2`. A group with a missing cell is listed as pending.
+- **Cost.** Scoring costs about one cell's scoring on the CPU, plus reading k members' blocks. Measured on a loaded
+  machine with k = 3 (`runs/impl_logs/nt-315/`): about 52 s per ensemble on the Binance timed layout, 38-43 s of it
+  scoring. The long file's folds took about 140 s, most of it rebuilding the 4.6-million-bar file. Serving costs k
+  trained networks (k trainings), and k forward passes and k models in memory for every prediction.
 
 ### Scale-free inputs: the `window_sigma` arm (NT-107)
 
@@ -605,6 +641,42 @@ value is in the model input's price units: target-scaler units, or the window's 
   or the window's own u in quote currency with `window_sigma` (`input_price_unit`). It does so for the learned and
   the textbook lines alike. When it cannot find the scale, it draws the ratios without the floor and says so in the
   subtitle.
+
+### Options for pre-registered studies (NT-063, NT-324, NT-437 (3))
+
+The engine's options for the designs of the window-free plan ("Pre-registered designs") and D-046, D-070, D-082 and
+D-090. Each is off by default: a spec without it keeps every cell, hash and run id
+(`tests/test_engine_options_nt063.py` checks every spec in `configs/scenarios/`). Code: `experiments/scenario.py` and
+`experiments/runner.py` (their docstrings), `experiments/speed.py`.
+
+```yaml
+schema_version: 1
+name: ab_example
+base_config: ../default.yaml
+overrides: {DETERMINISTIC_GRU: true}                  # D-082
+variants:
+  control: {EPOCHS: 20, EARLY: 6}
+  treatment: {EPOCHS: 20, EARLY: 6, LAMBDA_HD: 0.0}   # its own LAMBDA_HD stays: an ablation arm
+folds: [-6, -5, -4, -3, -2]                            # judgement folds (D-046)
+seeds_by_fold: {-6: [0], -5: [1], -4: [2], -3: [3], -2: [4]}   # each fold its own seed, the same in both arms (D-090)
+lambda_calibration: {mode: once, fold: -7, seed: 0}    # measured once on a dev fold before the judgement folds
+run: {calibrate: true, cap_extension: true}
+```
+
+| Option | What it does | Where it shows |
+|---|---|---|
+| Run order (always, NT-324) | Cells train fold-major; inside a (fold, seed) the arms alternate A B, B A, ... (ABBA); a resume keeps the done cells and trains the rest in the same order. The order changes no cell, hash or run id. | `runner.run_order`; meta.json `engine.started_utc` |
+| `scenario speed SPEC --arms A B [--markdown]` | The paired per-fold ratio of `sec_per_step` (B over A) from cells of one (fold, seed) that trained next to each other; the geometric mean over folds with a 95% t interval when there are two or more folds. Pairs that did not train next to each other, or lack a timing, are listed and left out. | stdout (JSON or Markdown) |
+| `seeds_by_fold: {fold: [seeds]}` | Each fold trains its own seeds, the same for every arm; in place of `seeds:` (both, a sweep, or an ensemble whose seeds a fold lacks are refused). | spec hash only |
+| `lambda_calibration: {mode: once, fold, seed}` | The loss weights are measured once by the trainer's own calibration pass (`train_and_evaluate(loss_weights_only=True)`) on the shared configuration (`base_config` and `overrides`, no variant) at that dev fold and seed; the test fold is refused. Stored in `scenarios/<name>/lambda_calibration.json` (fold, fold_id, seed, configuration hash, commit, the weights and everything the pass returned) and never overwritten; one runner measures under a claim, a second waits for the file. Every cell trains with these weights and no pass of its own; a `LAMBDA_*` a variant sets stays its own; `ABLATE_LAMBDAS` applies last. A file of another configuration, fold, seed or commit, or a cell that finds no file, stops the run before training. Needs `run.calibrate` (default true). | settings hash; meta.json `engine.lambda_calibration` (frozen and variant fields), `engine.spec_values` |
+| `EPOCHS`, `EARLY` per arm | Config fields: a variant sets them. **Early stopping off** for an arm: set its `EARLY` to its `EPOCHS` or more; every epoch trains and the best-validation epoch is served, restored after training (D-011). A `CALLBACKS` list without `early_stopping` serves the last epoch instead: not for a study. | meta.json `engine.early_stopping` (`on`, `off`, `none`, the served epoch) |
+| `run: {cap_extension: true}` | A cell whose training ran all `EPOCHS` epochs without early stopping ending it is trained once more, same configuration, fold and seed, at 2 x `EPOCHS`; an extension is never extended. Both runs stay; the extension is the cell's result. Arms with early stopping off are refused. `scenario plan` names the possible extensions; a cell can cost up to three times its own training. | settings hash; result.json `cap` and `extends`; meta.json `engine.cap_extension`; `scenarios/<name>/supersede.json` (NT-441's record: the leaderboard, the comparator and the rescore use the extension) |
+| GPU-free reading (always) | Each cell records a 3-sample `nvidia-smi dmon` reading at its start (a record, not a gate; the sweep's launch gate is NT-422). | meta.json `engine.gpu_at_start` |
+
+- **Identity.** An option that trains a cell with fields away from its spec values (the frozen weights, the doubled
+  `EPOCHS`) records those fields' spec values in meta.json `engine.spec_values`; `config_hash_of_dir` computes the
+  cell's identity with them, so a resume, the rescore and the ensembles find the run as the spec's cell.
+- **Not built:** a re-time of a slow cell (`retimed_from`); see the backlog.
 
 ### Paired comparator ("A beats B", NT-032, D-025, D-046)
 
