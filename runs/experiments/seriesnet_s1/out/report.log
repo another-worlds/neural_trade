@@ -1,0 +1,32 @@
+Set A, 9 folds, one seed of the default network (design folds)
+   {'dir:net': 0.5249, 'dir:logit': 0.5273, 'dir:lin_frozen': 0.5382, 'dir:lin': 0.539, 'dir:prod_frozen': 0.5345, 'dir:prod': 0.54, 'var:net': 0.0735, 'var:har_cal': 0.0904, 'var:rv': 0.0908, 'var:y': 0.09}
+   memory ladder {'dir:logit': 0.5273, 'dir:L15': 0.5341, 'dir:L30': 0.5364, 'dir:L60': 0.5377, 'dir:L120': 0.5366, 'dir:L240': 0.5397, 'dir:L480': 0.5379, 'dir:L960': 0.54, 'dir:L1920': 0.538, 'dir:net': 0.5249, 'var:har_cal': 0.0904, 'var:har_train': 0.0905, 'var:V15': 0.0892, 'var:V30': 0.0902, 'var:V60': 0.0907, 'var:V120': 0.0909, 'var:V240': 0.0907, 'var:V480': 0.0908, 'var:V960': 0.0907, 'var:V1920': 0.0906, 'var:net': 0.0735}
+   direction arms that kept epoch 0: {'A': [('-2', 'lin'), ('-2', 'prod'), ('-2', 'prod_frozen')], 'ladder': [('-2', 'L120'), ('-2', 'L1920'), ('-2', 'L240'), ('-2', 'L480'), ('-2', 'L960'), ('-3', 'L240')], 'B': []}
+   memory ladder minus L60 on the 7 folds where every arm trained: {'L15': '-0.0065 [-0.0163, +0.0033]', 'L30': '-0.0024 [-0.0090, +0.0042]', 'L120': '+0.0031 [-0.0027, +0.0089]', 'L240': '+0.0077 [-0.0024, +0.0179]', 'L480': '+0.0025 [-0.0077, +0.0127]', 'L960': '+0.0024 [-0.0105, +0.0153]', 'L1920': '+0.0013 [-0.0090, +0.0116]'}
+Set B, 5 folds, 3 seeds of the default network (the SPEC's tests)
+   {'dir:logit': 0.5393, 'dir:L60': 0.5539, 'dir:net': 0.5412, 'var:har_cal': 0.1037, 'var:har_train': 0.1032, 'var:V120': 0.1034, 'var:net': 0.0901}
+A_tests
+   lin_frozen-net                      +0.0133 [+0.0016, +0.0249]  8/9  lead, above zero up to a common correlation of 0.03
+   lin_frozen-logit                    +0.0109 [+0.0001, +0.0217]  8/9  lead, above zero up to a common correlation of 0.00
+   lin-lin_frozen                      +0.0009 [-0.0069, +0.0086]  6/9  fails
+   prod-lin                            +0.0010 [-0.0064, +0.0083]  5/9  fails
+   rv-net                              +0.0173 [+0.0091, +0.0255]  9/9  lead, above zero up to a common correlation of 0.28
+   rv-har_cal                          +0.0003 [-0.0014, +0.0021]  6/9  fails
+   y-rv                                -0.0007 [-0.0013, -0.0001]  2/9  fails
+tests
+   H1                     V120 - net   +0.0133 [+0.0095, +0.0172]  5/5  lead, above zero up to a common correlation of 0.69
+   H2                     L60 - net    +0.0128 [-0.0088, +0.0343]  3/5  fails
+   H3                     L60 - logit  +0.0147 [-0.0058, +0.0352]  5/5  fails
+pooled
+   H1                     V120 - net   +0.0159 [+0.0109, +0.0209]  14/14  beats, above zero up to a common correlation of 0.39, above +0.010 up to 0.03
+   H2                     L60 - net    +0.0128 [+0.0053, +0.0203]  11/14  lead, above zero up to a common correlation of 0.12
+   H3                     L60 - logit  +0.0119 [+0.0047, +0.0191]  12/14  lead, above zero up to a common correlation of 0.11
+same scale, H1: +0.0045 [+0.0013, +0.0077] 5/5 lead, above zero up to 0.16, above +0.010 up to None
+same scale, pooled: +0.0080 [+0.0051, +0.0110] 14/14 lead, above zero up to 0.32, above +0.010 up to None
+Planted markets, 3 seeds: AUC on the bars of the references
+   X20: lin_frozen 0.5348  prod 0.5765  oracle 0.5832  linear 0.5189  products 0.5779  boosting 0.5669  retention {'lin_frozen': 0.42, 'prod': 0.92, 'linear': 0.23, 'products': 0.94, 'boosting': 0.8}
+   X35: lin_frozen 0.5717  prod 0.6529  oracle 0.6503  linear 0.5599  products 0.6466  boosting 0.6475  retention {'lin_frozen': 0.48, 'prod': 1.02, 'linear': 0.4, 'products': 0.98, 'boosting': 0.98}
+   R10: lin_frozen 0.5356  prod 0.5344  oracle 0.5399  linear 0.5390  products 0.5396  boosting 0.5319  retention {'lin_frozen': 0.89, 'prod': 0.86, 'linear': 0.98, 'products': 0.99, 'boosting': 0.8}
+   N0: lin_frozen 0.5000  prod 0.4959  oracle 0.5025  linear 0.4897  products 0.4945  boosting 0.5049  retention {'lin_frozen': None, 'prod': None, 'linear': None, 'products': None, 'boosting': None}
+   X20: products - linear, bars in blocks and folds resampled: +0.0575 [+0.0366, +0.0808]
+   X35: products - linear, bars in blocks and folds resampled: +0.0930 [+0.0636, +0.1173]

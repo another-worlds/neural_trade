@@ -78,6 +78,8 @@ an exponential head 0.0934, eighteen features and the exponential head 0.0952, H
 | N0 (2 folds) | 0.5025 | 0.4897 | 0.5049 | 0.5000 | 0.4959 | - |
 
 - Products - linear is positive on every fold: +0.037 to +0.075 on X20, +0.081 and +0.105 on X35.
+  With folds and blocks of bars resampled the difference is +0.058 [+0.037, +0.081] on X20 and +0.093 [+0.064, +0.117] on X35 (`planted_boot.py`;
+  with four and two folds these intervals are rough).
 - The oracle scores the next bar; it is not a ceiling at 10 to 20 minutes, so a retention of 1.02 is possible.
 - On the market without a signal (N0) every arm kept its starting weights: the early stop refused to learn. That is a sound outcome of
   the training rule, not evidence about a trained model.
