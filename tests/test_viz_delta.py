@@ -544,7 +544,10 @@ def test_beta_zero_on_every_horizon_shrinks_row5_to_a_strip(fig_beta0, fig_block
         # rows 2-4 keep their pixel height
         assert (d4[1] - d4[0]) * _plot_px(fig_beta0) == pytest.approx(
             (e4[1] - e4[0]) * _plot_px(fig_block), abs=0.5)
-    assert fig_block.layout.height == 1820 and fig_beta0.layout.height < 1650
+    # the rows' budget comes from the default height (1820); the table and the gaps take what their text needs on
+    # top of it (beta = 0 adds n/a notes to the table), so a figure is at least that tall and the strip shortens it
+    assert fig_block.layout.height >= 1820
+    assert fig_beta0.layout.height < fig_block.layout.height
 
 
 def test_beta_zero_row4_heading_is_the_raw_heads_not_same_for_served(fig_beta0, fig_block):
@@ -651,7 +654,13 @@ def test_without_raw_heads_every_row_with_nothing_to_draw_is_a_strip(fig_noraw0,
             _, ya = _axes(fig_noraw0, row, j)
             dom = fig_noraw0.layout["yaxis" + ya[1:]].domain
             assert (dom[1] - dom[0]) * plot == pytest.approx(STRIP_PX, abs=1), (row, j)
-    assert fig_noraw0.layout.height < 1000 < fig_block.layout.height
+    # every row is a strip: the figure is the block figure less what the four rows saved (same table and gaps)
+    rows = 0.0
+    for row in (2, 3, 4, 5):
+        _, ya = _axes(fig_block, row, 1)
+        dom = fig_block.layout["yaxis" + ya[1:]].domain
+        rows += (dom[1] - dom[0]) * _plot_px(fig_block)
+    assert fig_noraw0.layout.height == pytest.approx(fig_block.layout.height - rows + 4 * STRIP_PX, abs=2)
     heads = [t for t in _texts(fig_noraw0) if t.startswith("<b>")]
     assert len(heads) == 4 and all("not drawn." in t for t in heads)
     assert sum("The served delta is 0 on every horizon" in t for t in heads) == 4

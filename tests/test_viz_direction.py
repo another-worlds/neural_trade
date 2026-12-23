@@ -575,12 +575,12 @@ def test_constant_gaussian_readout_is_replaced_by_the_raw_price_head(viz_config)
         auc = roc_auc_score(lab[mask], g)
         assert abs(auc - 0.5) > 0.01                                           # the raw readout ranks
         _, first, *rest = text.split("<br>")
-        second = "<br>".join(rest)
         m = re.match(r"Gaussian (\d\.\d{3}) \[(\d\.\d\d), (\d\.\d\d)\]$", first)
         assert m and float(m.group(1)) == pytest.approx(auc, abs=5e-4), first
         lo, hi = S.auc_ci(auc, int(lab[mask].sum()), int((1 - lab[mask]).sum()), steps=fr.horizon_steps[j - 1])
         assert (float(m.group(2)), float(m.group(3))) == pytest.approx((lo, hi), abs=5e-3)
-        assert _plain(second).startswith("Gaussian of the raw price head · ")
+        src_line, verdict = [_plain(t) for t in rest]
+        assert src_line == "Gaussian of the raw price head" and "chance" in verdict and "95% CI" in verdict
         (curve,) = _named(fig, 2, j, "Gaussian readout (raw price head)")
         assert curve.line.dash == T.ALT_DASH and np.ptp(np.asarray(curve.y, float)) > 0
         d, dlo, dhi = auc_difference(lab[mask], fr.prob(h)[mask], g, steps=fr.horizon_steps[j - 1])

@@ -95,7 +95,8 @@ def test_coherence_chance_note_is_in_r_units():
                             direction_prob={h: 1 / (1 + np.exp(-0.5 * sig[:, i])) for i, h in enumerate(HORIZONS)},
                             variance_scaled={h: np.ones(n) for h in HORIZONS}, pred_scale=100.0)
     fig = coherence_analytics_figure(frame, n_boot=0)
-    note = next(a.text for a in fig.layout.annotations if "is within chance" in (a.text or ""))
+    # the note is wrapped to its column at spaces (NT-020): its lines joined
+    note = next(a.text for a in fig.layout.annotations if "within chance" in (a.text or "")).replace("<br>", " ")
     assert "|r| &lt; 0.63 is within chance (n_eff = N / 20 = 10)" in note
 
 

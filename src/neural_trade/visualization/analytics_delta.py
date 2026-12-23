@@ -43,6 +43,7 @@ on the linearised loss ratio (``skill_half_width``), so a heavy-tailed head's ow
 """
 from __future__ import annotations
 
+import math
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -374,27 +375,28 @@ def delta_analytics_figure(frame, config=None, *, raw_delta: Optional[Dict[str, 
                                   f"window)<br>block {_f(st[h]['corr'], '+.3f')}") for h in hs]
     titles += [skill_title(h) for h in hs]
 
-    # pixel layout: the table and the gaps keep their px height; a strip row shortens the figure. The table
-    # takes the height its rows need at the narrowest layout width (DESIGN_PX), the gaps the two-line panel
-    # titles and, under the table, the footer's lines
+    # pixel layout: the panel rows get their px height from ``height`` alone, so every figure drawn at one height has
+    # the same rows (a strip row shortens the figure). The table takes at least the height its rows need at the
+    # narrowest layout width (DESIGN_PX), and the gaps hold the two-line panel titles and, under the table, the
+    # footer's lines: what they need beyond the rows' budget makes the figure taller, never the panels shorter
     top_m, bottom_m = 150, 44
-    plot_px = height - top_m - bottom_m
+    plot0 = height - top_m - bottom_m
+    gap0 = VSPACE * plot0 + TITLE2_PX
+    avail0 = plot0 - 4 * gap0
+    table0 = min(0.35 * avail0, TABLE_PX)
+    rows_px = [(avail0 - table0) * r for r in ROW_SHARES]
     rows_tab, foot = _table_rows(st, config, served_known), _footer(st, served_known)
     table_need = 24 + sum(table_rows_px(rows_tab, _TABLE_WIDTHS[:1] + [1] * n_h, DESIGN_PX - MARGIN_L - MARGIN_R,
                                         size=11, row_px=21)) + 6
-    foot_px = FOOT_LINE_PX * len(foot)
-    gap_px = max(VSPACE * plot_px + TITLE2_PX, foot_px + 90)
-    avail = plot_px - 4 * gap_px
-    table_px = max(min(0.35 * avail, TABLE_PX), table_need)
-    rows_px = [(avail - table_px) * r for r in ROW_SHARES]
-    cut = [k for k, row in enumerate(FLAT_KEY) if strips[row] and rows_px[k] > STRIP_PX]
-    if cut:
-        height = int(round(height - sum(rows_px[k] - STRIP_PX for k in cut)))
-        plot_px = height - top_m - bottom_m
-        for k in cut:
-            rows_px[k] = STRIP_PX
-        # the last strip absorbs the rounding, so the rows fill the plot exactly
-        rows_px[cut[-1]] = plot_px - 4 * gap_px - table_px - sum(v for k, v in enumerate(rows_px) if k != cut[-1])
+    gap_px = max(gap0, FOOT_LINE_PX * len(foot) + 90)
+    table_px = max(table0, table_need)
+    for k, row in enumerate(FLAT_KEY):
+        if strips[row]:
+            rows_px[k] = min(rows_px[k], STRIP_PX)
+    height = int(math.ceil(top_m + bottom_m + table_px + 4 * gap_px + sum(rows_px)))
+    plot_px = height - top_m - bottom_m
+    # the last row absorbs the rounding, so the rows fill the plot exactly
+    rows_px[-1] = plot_px - 4 * gap_px - table_px - sum(rows_px[:-1])
     specs = [[{"type": "table", "colspan": n_h}] + [None] * (n_h - 1)] + [[{} for _ in hs] for _ in range(4)]
     fig = make_subplots(rows=5, cols=n_h, specs=specs, subplot_titles=titles, row_heights=[table_px] + rows_px,
                         vertical_spacing=gap_px / plot_px, horizontal_spacing=0.055)
