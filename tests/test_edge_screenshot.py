@@ -346,8 +346,11 @@ def test_a_reused_id_is_not_taken_for_the_stopped_process(tmp_path, monkeypatch)
 def test_a_call_whose_browser_is_in_a_job_lists_no_process(tmp_path, monkeypatch, other_browser):
     """The job holds the whole tree, so stopping it needs no listing (QA: one listing of 799 processes took 162-250 s
     on the loaded machine, on every try)."""
+    listings = []                       # recorded, not raised: the cleanup swallows a failing listing
+
     def no_listing(*a, **kw):
-        raise AssertionError("a process listing ran although the job held the browser")
+        listings.append(a)
+        return []
 
     monkeypatch.setattr(lf, "processes_holding", no_listing)
     monkeypatch.setattr(lf, "_command_lines", no_listing)
@@ -358,6 +361,7 @@ def test_a_call_whose_browser_is_in_a_job_lists_no_process(tmp_path, monkeypatch
     assert not _alive(beat) and not _alive(Path(str(beat) + ".child"))
     assert not [p for p in tmp_path.glob("edge_profile_*") if p.is_dir()]
     assert _alive(other_browser)
+    assert listings == [], "a process listing ran although the job held the browser"
 
 
 @pytest.mark.skipif(sys.platform != "win32", reason="image names filter the listing on Windows only")
