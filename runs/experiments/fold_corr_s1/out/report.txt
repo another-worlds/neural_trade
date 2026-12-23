@@ -1,0 +1,60 @@
+R1 holds: 365-day minus short windows, distances 3 to 8: +0.010 [-0.057, +0.075]
+R2 fails: distance 1, 66 % common: +0.315 [+0.166, +0.401]
+R3 fails: coverage of five neighbours: +0.821 [+0.793, +0.861]
+
+correlation at distance                                 1      2      3      4      5      6      8     12     18     24     36
+direction: indicators - returns, 30 days            +0.15  +0.20  +0.15  +0.17  +0.13  +0.14  +0.14  +0.12  +0.05  +0.04  -0.05
+direction: indicators - returns, fresh 30 days      +0.11  +0.01  +0.02  +0.00  +0.03  -0.03  +0.07  +0.02  -0.12  +0.08  -0.04
+direction: indicators - returns, 90 days            +0.24  +0.25  +0.16  +0.10  +0.07  +0.13  +0.11  +0.14  -0.03  +0.01  -0.02
+direction: indicators - returns, 365 days           +0.20  +0.26  +0.12  +0.10  +0.15  +0.16  +0.10  +0.07  -0.08  -0.01  -0.04
+direction: refit - layout                           +0.26  +0.12  -0.00  -0.04  -0.03  -0.03  -0.03  -0.01  +0.07  -0.01  +0.02
+direction: 365 days - layout                        +0.29  +0.26  +0.10  +0.02  -0.01  +0.04  -0.01  +0.07  +0.05  -0.01  +0.06
+direction: the skill itself, layout                 +0.74  +0.64  +0.60  +0.62  +0.58  +0.56  +0.48  +0.53  +0.41  +0.44  +0.29
+size: all - har, 20.8 days                          +0.19  +0.14  +0.17  +0.11  +0.15  +0.14  +0.08  +0.08  +0.02  +0.01  -0.00
+size: all - har, 365 days                           +0.33  +0.13  +0.19  +0.24  +0.22  +0.18  +0.07  +0.14  +0.04  +0.09  -0.06
+size: trees - har, 365 days                         +0.27  -0.03  -0.11  -0.03  +0.03  +0.05  -0.06  -0.06  +0.06  +0.08  -0.02
+size: har, 365 - 20.8 days                          +0.02  -0.02  +0.04  +0.40  +0.06  -0.01  +0.29  +0.08  -0.04  +0.14  +0.18
+size: refit - layout                                +0.37  +0.22  +0.01  -0.03  -0.09  -0.09  -0.01  +0.06  -0.00  +0.01  +0.11
+
+distance 1, direction: indicators - returns, 30 days                                                 +0.149 [-0.021, +0.221]
+distance 1, direction: indicators - returns, fresh 30 days                                           +0.114 [-0.017, +0.258]
+distance 1, direction: indicators - returns, 90 days                                                 +0.235 [+0.092, +0.317]
+distance 1, direction: indicators - returns, 365 days                                                +0.197 [+0.037, +0.353]
+distance 1, direction: refit - layout                                                                +0.256 [+0.058, +0.356]
+distance 1, direction: 365 days - layout                                                             +0.286 [+0.090, +0.381]
+distance 1, direction: the skill itself, layout                                                      +0.741 [+0.441, +1.040]
+distance 1, size: all - har, 20.8 days                                                               +0.191 [+0.083, +0.280]
+distance 1, size: all - har, 365 days                                                                +0.328 [+0.199, +0.452]
+distance 1, size: trees - har, 365 days                                                              +0.271 [+0.115, +0.494]
+distance 1, size: har, 365 - 20.8 days                                                               +0.018 [-0.029, +0.066]
+distance 1, size: refit - layout                                                                     +0.374 [+0.134, +0.689]
+distances 3 to 8, direction: indicators - returns, 30 days                                           +0.142 [+0.065, +0.219]
+distances 3 to 8, direction: indicators - returns, fresh 30 days                                     +0.023 [-0.040, +0.106]
+distances 3 to 8, direction: indicators - returns, 90 days                                           +0.113 [+0.024, +0.215]
+distances 3 to 8, direction: indicators - returns, 365 days                                          +0.121 [+0.018, +0.239]
+distances 3 to 8, direction: refit - layout                                                          -0.026 [-0.073, +0.017]
+distances 3 to 8, direction: 365 days - layout                                                       +0.011 [-0.051, +0.080]
+distances 3 to 8, direction: the skill itself, layout                                                +0.553 [+0.322, +0.795]
+distances 3 to 8, size: all - har, 20.8 days                                                         +0.128 [+0.050, +0.207]
+distances 3 to 8, size: all - har, 365 days                                                          +0.169 [+0.062, +0.269]
+distances 3 to 8, size: trees - har, 365 days                                                        -0.017 [-0.130, +0.056]
+distances 3 to 8, size: har, 365 - 20.8 days                                                         +0.128 [+0.067, +0.227]
+distances 3 to 8, size: refit - layout                                                               -0.050 [-0.139, +0.010]
+distances 3 to 8, direction: indicators - returns, 365 days minus direction: indicators - returns, 30 days -0.021 [-0.123, +0.081]
+distances 3 to 8, size: all - har, 365 days minus size: all - har, 20.8 days                         +0.041 [-0.042, +0.117]
+
+coverage of the 95 % t interval, n = 5: the mean of all blocks 0.821, of the year around 0.905; spread folds, the mean of all 0.946
+coverage of the 95 % t interval, n = 9: the mean of all blocks 0.747, of the year around 0.897; spread folds, the mean of all 0.943
+coverage of the 95 % t interval, n = 14: the mean of all blocks 0.699, of the year around 0.944; spread folds, the mean of all 0.935
+  n = 5, direction: indicators - returns, 30 days           all 0.92, year 0.96, spread 0.96
+  n = 5, direction: indicators - returns, fresh 30 days     all 0.94, year 0.96, spread 0.96
+  n = 5, direction: indicators - returns, 90 days           all 0.92, year 0.98, spread 0.94
+  n = 5, direction: indicators - returns, 365 days          all 0.88, year 0.94, spread 1.00
+  n = 5, direction: refit - layout                          all 0.79, year 0.85, spread 0.94
+  n = 5, direction: 365 days - layout                       all 0.77, year 0.87, spread 1.00
+  n = 5, direction: the skill itself, layout                all 0.50, year 0.88, spread 0.98
+  n = 5, size: all - har, 20.8 days                         all 0.83, year 0.96, spread 0.96
+  n = 5, size: all - har, 365 days                          all 0.83, year 0.94, spread 0.98
+  n = 5, size: trees - har, 365 days                        all 0.90, year 0.96, spread 0.94
+  n = 5, size: har, 365 - 20.8 days                         all 0.85, year 0.87, spread 0.87
+  n = 5, size: refit - layout                               all 0.71, year 0.69, spread 0.81

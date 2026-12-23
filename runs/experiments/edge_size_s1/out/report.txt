@@ -1,0 +1,77 @@
+3441560 tested minutes, 79 months, 6.55 years
+
+E1 to E3: net per trade at 20 bps a round trip
+  15 min      30 trades,  +125.6 bps [-33.4, +347.7], p 0.0481 | since 2022     1 trades,   -65.7 bps [-65.7, +0.0], p 1.0000 | promised 22 bps -> fails
+     by year: {2019: (3, 592), 2020: (18, 117), 2021: (8, -7), 2022: (1, -66), 2023: (0, None), 2024: (0, None), 2025: (0, None)}
+     purchases:    17 trades,  +144.0 bps [-5.1, +677.5], p 0.0314 | sales:    13 trades,  +101.5 bps [-271.2, +202.7], p 0.1930
+     worst prices:    30 trades,   -87.3 bps [-219.9, +184.9], p 0.8514 | account {'total': 0.397, 'hold': 30.976, 'on_crash_days': 0.833, 'days': 13}
+  60 min     130 trades,   +23.3 bps [-37.4, +58.8], p 0.1982 | since 2022 no trades | promised 23 bps -> fails
+     by year: {2019: (64, -19), 2020: (43, 65), 2021: (23, 64), 2022: (0, None), 2023: (0, None), 2024: (0, None), 2025: (0, None)}
+     purchases:    53 trades,   +77.2 bps [+10.9, +136.4], p 0.0152 | sales:    77 trades,   -13.8 bps [-90.0, +36.6], p 0.7072
+     worst prices:   130 trades,   -57.7 bps [-119.2, -23.7], p 0.9998 | account {'total': 0.288, 'hold': 30.976, 'on_crash_days': 0.392, 'days': 84}
+  240 min     75 trades,    -2.9 bps [-64.7, +53.5], p 0.5655 | since 2022 no trades | promised 25 bps -> fails
+     by year: {2019: (74, -2), 2020: (1, -73), 2021: (0, None), 2022: (0, None), 2023: (0, None), 2024: (0, None), 2025: (0, None)}
+     purchases:    36 trades,   +29.3 bps [-66.8, +111.0], p 0.2611 | sales:    39 trades,   -32.6 bps [-101.2, +48.1], p 0.8220
+     worst prices:    75 trades,   -53.4 bps [-122.0, -1.1], p 0.9786 | account {'total': -0.043, 'hold': 30.976, 'on_crash_days': 0.147, 'days': 56}
+
+E4: strictest 1% at 15 minutes, by expected move - by confidence: +4.73 bps [+2.93, +6.45] -> PASSES
+
+gross bps of the strictest minutes, by expected move | by confidence | difference
+  15 min   top    5%   +2.6 [+1.5, +3.7] (since 2022 +0.0, 79 months) |   +2.3 [+1.3, +3.3] (since 2022 +0.4, 79 months) | +0.4 [-0.3, +0.9]
+  15 min   top    1%   +8.5 [+5.1, +11.2] (since 2022 +5.1, 76 months) |   +3.8 [+1.0, +6.4] (since 2022 -1.0, 79 months) | +4.7 [+2.9, +6.4]
+  15 min   top  0.2%  +21.6 [+11.0, +30.0] (since 2022 +18.2, 65 months) |   +7.6 [+2.8, +12.1] (since 2022 -2.5, 68 months) | +13.9 [+5.1, +21.8]
+  15 min   top 0.05%  +51.1 [+30.3, +68.7] (since 2022 +43.5, 47 months) |  +14.3 [+4.8, +24.7] (since 2022 -2.6, 55 months) | +36.8 [+18.9, +53.8]
+  60 min   top    5%   +4.7 [+1.6, +7.8] (since 2022 -2.2, 74 months) |   +3.9 [+0.8, +7.2] (since 2022 -2.7, 79 months) | +0.8 [-0.8, +2.3]
+  60 min   top    1%  +23.1 [+15.3, +29.3] (since 2022 +48.2, 51 months) |   +8.2 [+2.6, +13.7] (since 2022 +4.5, 54 months) | +14.9 [+10.2, +19.2]
+  60 min   top  0.2%  +62.1 [+35.3, +82.0] (since 2022 -90.9, 35 months) |  +10.2 [+1.8, +18.5] (since 2022 -43.7, 40 months) | +51.9 [+25.9, +71.0]
+  60 min   top 0.05% +116.2 [+51.9, +162.7] (since 2022 +0.0, 31 months) |  +13.9 [+1.9, +26.5] (since 2022 -101.1, 33 months) | +102.3 [+40.3, +148.5]
+  240 min  top    5%   +0.1 [-6.0, +5.0] (since 2022 +10.3, 31 months) |   -0.8 [-5.9, +4.8] (since 2022 -1.1, 79 months) | +0.9 [-2.8, +4.1]
+  240 min  top    1%  +24.2 [+5.8, +43.6] (since 2022 +0.0, 16 months) |   +6.4 [-6.8, +21.7] (since 2022 -12.9, 79 months) | +17.9 [+9.3, +32.3]
+  240 min  top  0.2%  +48.7 [+19.5, +86.2] (since 2022 +0.0, 15 months) |  +10.7 [-13.0, +35.4] (since 2022 -94.2, 51 months) | +38.0 [+19.6, +71.7]
+  240 min  top 0.05%  +46.7 [+6.2, +90.4] (since 2022 +0.0, 14 months) |   -3.0 [-40.9, +31.9] (since 2022 -80.5, 30 months) | +49.7 [+10.5, +87.4]
+
+the same rule at other costs, bps per side: trades a year, net bps per trade, net % a year (since 2022)
+  15 min      0:    32834,   +0.46 [+0.30, +0.63],   +151.3%   (32813, +0.16, +51.1%)
+  15 min      1:     4010,   -0.10 [-1.00, +0.74],     -3.8%   (2121, -1.54, -32.7%)
+  15 min      2:      862,   +1.33 [-1.09, +3.38],    +11.5%   (323, -0.28, -0.9%)
+  15 min      3:      265,   +4.90 [-0.41, +10.02],    +13.0%   (75, -0.92, -0.7%)
+  15 min      5:       46,  +32.54 [+12.54, +53.81],    +14.9%   (10, +45.03, +4.4%)
+  15 min    7.5:       11,  +98.90 [+35.69, +168.57],    +10.6%   (1, +11.80, +0.2%)
+  15 min     10:        5, +125.56 [-33.40, +347.72],     +5.7%   (0, -65.67, -0.2%)
+  60 min      0:     8612,   -0.05 [-0.60, +0.48],     -4.0%   (8607, -0.33, -28.5%)
+  60 min      1:     3111,   -0.34 [-1.59, +0.89],    -10.7%   (1027, -1.09, -11.2%)
+  60 min      2:     1132,   -2.24 [-5.31, +0.65],    -25.4%   (125, -7.47, -9.3%)
+  60 min      3:      519,   +0.71 [-5.16, +5.62],     +3.7%   (24, -7.47, -1.8%)
+  60 min      5:      156,   +9.80 [-5.14, +24.61],    +15.3%   (2, +44.07, +0.7%)
+  60 min    7.5:       48,  +33.41 [-2.32, +62.36],    +16.0%   (0, +0.00, +0.0%)
+  60 min     10:       20,  +23.32 [-37.38, +58.78],     +4.6%   (0, +0.00, +0.0%)
+  240 min     0:     1070,   +1.55 [-0.65, +3.69],    +16.6%   (950, +1.65, +15.7%)
+  240 min     1:      351,   -4.42 [-8.29, +0.16],    -15.5%   (14, +11.18, +1.5%)
+  240 min     2:      221,   -9.36 [-18.89, -0.20],    -20.7%   (1, +86.03, +0.7%)
+  240 min     3:      144,   +1.85 [-10.95, +14.64],     +2.7%   (0, +0.00, +0.0%)
+  240 min     5:       65,  +21.38 [-6.96, +55.44],    +13.9%   (0, +0.00, +0.0%)
+  240 min   7.5:       28,  -10.22 [-49.03, +21.27],     -2.9%   (0, +0.00, +0.0%)
+  240 min    10:       11,   -2.86 [-64.72, +53.50],     -0.3%   (0, +0.00, +0.0%)
+
+Binance, 23 open blocks
+  15 min      0 bps per side: 21344 trades,    +0.2 bps [-0.0, +0.5], p 0.0313, +81.5% a year
+  15 min      1 bps per side:   350 trades,    -1.3 bps [-5.5, +2.8], p 0.7572, -6.9% a year
+  15 min      2 bps per side:    28 trades,   -26.1 bps [-43.1, -4.6], p 0.9853, -11.2% a year
+  15 min      3 bps per side:     4 trades,  +104.8 bps [-30.0, +337.2], p 0.0833, +6.5% a year
+  15 min      5 bps per side: no trades, +0.0% a year
+  15 min    7.5 bps per side: no trades, +0.0% a year
+  15 min     10 bps per side: no trades, +0.0% a year
+  60 min      0 bps per side:  5589 trades,    +0.6 bps [-0.3, +1.6], p 0.0869, +55.6% a year
+  60 min      1 bps per side:   140 trades,   +15.4 bps [+3.9, +27.6], p 0.0063, +33.3% a year
+  60 min      2 bps per side:     2 trades,  -400.9 bps [-679.4, +0.0], p 1.0000, -12.3% a year
+  60 min      3 bps per side: no trades, +0.0% a year
+  60 min      5 bps per side: no trades, +0.0% a year
+  60 min    7.5 bps per side: no trades, +0.0% a year
+  60 min     10 bps per side: no trades, +0.0% a year
+  240 min     0 bps per side:  1403 trades,    +1.5 bps [-4.0, +8.0], p 0.3145, +33.2% a year
+  240 min     1 bps per side:    82 trades,    -7.2 bps [-38.6, +24.0], p 0.6792, -9.1% a year
+  240 min     2 bps per side:     9 trades,   -85.3 bps [-217.8, +33.5], p 0.8639, -11.8% a year
+  240 min     3 bps per side:     3 trades,   +26.9 bps [-27.0, +86.1], p 0.2357, +1.2% a year
+  240 min     5 bps per side:     2 trades,   +32.6 bps [+0.0, +43.9], p 0.1195, +1.0% a year
+  240 min   7.5 bps per side: no trades, +0.0% a year
+  240 min    10 bps per side: no trades, +0.0% a year

@@ -1,0 +1,42 @@
+E1: fails
+E2: fails
+E3: passes
+break-even correlations {'E1': 0.01, 'E2': 0.51, 'E3': 0.33}, mean share of common training minutes 0.05
+
+direction, AUC: average - single                                                 15 min  +0.0013 [+0.0001, +0.0025] up 12/14
+direction, AUC: average - single                                                 10 min  +0.0009 [-0.0001, +0.0020] up 12/14
+direction, AUC: average - single                                                 20 min  +0.0010 [+0.0003, +0.0017] up 12/14
+direction, AUC: average - single                                                all min  +0.0011 [+0.0001, +0.0020] up 12/14
+direction, AUC: average - single, nine blocks of two seeds                       15 min  +0.0007 [-0.0001, +0.0016] up 7/9
+direction, AUC: average - single, nine blocks of two seeds                      all min  +0.0006 [+0.0000, +0.0011] up 7/9
+direction, AUC: average - single, five blocks of three seeds                     15 min  +0.0023 [-0.0014, +0.0060] up 5/5
+direction, AUC: average - single, five blocks of three seeds                    all min  +0.0019 [-0.0011, +0.0050] up 5/5
+direction, AUC: two of the three seeds - single, the same five                   15 min  +0.0016 [-0.0010, +0.0043] up 5/5
+direction, AUC: two of the three seeds - single, the same five                  all min  +0.0014 [-0.0008, +0.0036] up 5/5
+direction, AUC: the network before D-073, three seeds - single, the same five    15 min  +0.0089 [+0.0040, +0.0138] up 5/5
+direction, AUC: the network before D-073, three seeds - single, the same five   all min  +0.0077 [+0.0010, +0.0145] up 5/5
+size, CRPSS: average - single                                                    15 min  +0.0007 [+0.0005, +0.0009] up 14/14
+size, CRPSS: average - single                                                    10 min  +0.0008 [+0.0004, +0.0012] up 13/14
+size, CRPSS: average - single                                                    20 min  +0.0010 [+0.0007, +0.0013] up 14/14
+size, CRPSS: average - single                                                   all min  +0.0009 [+0.0006, +0.0011] up 14/14
+size, CRPSS: average - single, nine blocks of two seeds                          15 min  +0.0006 [+0.0004, +0.0008] up 9/9
+size, CRPSS: average - single, nine blocks of two seeds                         all min  +0.0008 [+0.0005, +0.0010] up 9/9
+size, CRPSS: average - single, five blocks of three seeds                        15 min  +0.0009 [+0.0005, +0.0014] up 5/5
+size, CRPSS: average - single, five blocks of three seeds                       all min  +0.0010 [+0.0005, +0.0015] up 5/5
+size, CRPSS: two of the three seeds - single, the same five                      15 min  +0.0007 [+0.0004, +0.0010] up 5/5
+size, CRPSS: two of the three seeds - single, the same five                     all min  +0.0008 [+0.0004, +0.0011] up 5/5
+size, CRPSS: the network before D-073, three seeds - single, the same five       15 min  +0.0024 [+0.0006, +0.0042] up 5/5
+size, CRPSS: the network before D-073, three seeds - single, the same five      all min  +0.0023 [+0.0007, +0.0040] up 5/5
+size, CRPSS: HAR - average                                                       15 min  +0.0051 [+0.0033, +0.0069] up 14/14
+size, CRPSS: HAR - average                                                       10 min  +0.0066 [+0.0038, +0.0094] up 14/14
+size, CRPSS: HAR - average                                                       20 min  +0.0050 [+0.0030, +0.0070] up 14/14
+size, CRPSS: HAR - average                                                      all min  +0.0056 [+0.0035, +0.0076] up 14/14
+size, CRPSS: HAR - single                                                        15 min  +0.0058 [+0.0040, +0.0077] up 14/14
+size, CRPSS: HAR - single                                                        10 min  +0.0074 [+0.0046, +0.0102] up 14/14
+size, CRPSS: HAR - single                                                        20 min  +0.0060 [+0.0039, +0.0082] up 14/14
+size, CRPSS: HAR - single                                                       all min  +0.0064 [+0.0043, +0.0085] up 14/14
+direction, AUC: logistic of 19 indicators - average, nine blocks                 15 min  +0.0011 [-0.0155, +0.0178] up 5/9
+direction, AUC: logistic of 19 indicators - average, nine blocks                all min  +0.0006 [-0.0151, +0.0163] up 5/9
+
+level at 15 minutes: {"today, auc": {"single": 0.5346, "average": 0.5359}, "today, crpss": {"single": 0.0931, "average": 0.0938}, "before D-073, auc": {"single": 0.5302, "average": 0.5391}, "before D-073, crpss": {"single": 0.0897, "average": 0.0921}}
+rank correlation between two seeds' logits (10, 15, 20 min): {"today, nine blocks": [0.953, 0.918, 0.905], "today, five blocks": [0.883, 0.888, 0.863], "before D-073, five blocks": [0.066, 0.339, 0.126]}

@@ -1,0 +1,477 @@
+{
+ "distance 1, the ten or eleven differences between two models": {
+  "mean": 0.21997826503742793,
+  "lo": 0.1362637131929357,
+  "hi": 0.2684920377353384
+ },
+ "distance 1, 30-day windows without the skill itself": {
+  "mean": 0.17292283362706426,
+  "lo": 0.03253671403962605,
+  "hi": 0.24126704294266116
+ },
+ "distances 3 to 8, all differences": {
+  "mean": 0.06748446787620088,
+  "lo": 0.03146217171832086,
+  "hi": 0.09985239755012797
+ },
+ "coverage by distance, without the skill itself": {
+  "5 folds, 1 apart": {
+   "coverage": 0.842235585426247,
+   "worst": 0.6809338521400778,
+   "same_as_correlation": 0.23800000000000002,
+   "groups": 257
+  },
+  "5 folds, 2 apart": {
+   "coverage": 0.8598634567014014,
+   "worst": 0.7549407114624506,
+   "same_as_correlation": 0.20400000000000001,
+   "groups": 253
+  },
+  "5 folds, 3 apart": {
+   "coverage": 0.8809784592917125,
+   "worst": 0.7710843373493976,
+   "same_as_correlation": 0.162,
+   "groups": 249
+  },
+  "5 folds, 6 apart": {
+   "coverage": 0.887993862677407,
+   "worst": 0.7679324894514767,
+   "same_as_correlation": 0.148,
+   "groups": 237
+  },
+  "5 folds, 12 apart": {
+   "coverage": 0.9018352539479302,
+   "worst": 0.7746478873239436,
+   "same_as_correlation": 0.11800000000000001,
+   "groups": 213
+  },
+  "5 folds, 18 apart": {
+   "coverage": 0.9090909090909091,
+   "worst": 0.7671957671957672,
+   "same_as_correlation": 0.10200000000000001,
+   "groups": 189
+  },
+  "5 folds, 24 apart": {
+   "coverage": 0.9179063360881542,
+   "worst": 0.793939393939394,
+   "same_as_correlation": 0.082,
+   "groups": 165
+  },
+  "5 folds, 36 apart": {
+   "coverage": 0.933954933954934,
+   "worst": 0.8205128205128205,
+   "same_as_correlation": 0.043000000000000003,
+   "groups": 117
+  },
+  "5 folds, 52 apart": {
+   "coverage": 0.9399656946826759,
+   "worst": 0.7924528301886793,
+   "same_as_correlation": 0.027,
+   "groups": 53
+  },
+  "9 folds, 1 apart": {
+   "coverage": 0.7890765361121092,
+   "worst": 0.6324110671936759,
+   "same_as_correlation": 0.17200000000000001,
+   "groups": 253
+  },
+  "9 folds, 2 apart": {
+   "coverage": 0.8059369202226345,
+   "worst": 0.6285714285714286,
+   "same_as_correlation": 0.155,
+   "groups": 245
+  },
+  "9 folds, 3 apart": {
+   "coverage": 0.8427311085538934,
+   "worst": 0.6497890295358649,
+   "same_as_correlation": 0.116,
+   "groups": 237
+  },
+  "9 folds, 6 apart": {
+   "coverage": 0.8612889457959881,
+   "worst": 0.6525821596244131,
+   "same_as_correlation": 0.097,
+   "groups": 213
+  },
+  "9 folds, 12 apart": {
+   "coverage": 0.9008264462809916,
+   "worst": 0.7333333333333333,
+   "same_as_correlation": 0.056,
+   "groups": 165
+  },
+  "9 folds, 18 apart": {
+   "coverage": 0.9013209013209014,
+   "worst": 0.7435897435897436,
+   "same_as_correlation": 0.055,
+   "groups": 117
+  },
+  "9 folds, 24 apart": {
+   "coverage": 0.9117259552042161,
+   "worst": 0.6956521739130435,
+   "same_as_correlation": 0.044,
+   "groups": 69
+  },
+  "14 folds, 1 apart": {
+   "coverage": 0.7353372434017594,
+   "worst": 0.5403225806451613,
+   "same_as_correlation": 0.148,
+   "groups": 248
+  },
+  "14 folds, 2 apart": {
+   "coverage": 0.7837524177949711,
+   "worst": 0.548936170212766,
+   "same_as_correlation": 0.112,
+   "groups": 235
+  },
+  "14 folds, 3 apart": {
+   "coverage": 0.8116298116298115,
+   "worst": 0.527027027027027,
+   "same_as_correlation": 0.092,
+   "groups": 222
+  },
+  "14 folds, 6 apart": {
+   "coverage": 0.8574267262791853,
+   "worst": 0.5792349726775956,
+   "same_as_correlation": 0.061,
+   "groups": 183
+  },
+  "14 folds, 12 apart": {
+   "coverage": 0.9090909090909091,
+   "worst": 0.7523809523809524,
+   "same_as_correlation": 0.028,
+   "groups": 105
+  },
+  "14 folds, 18 apart": {
+   "coverage": 0.9393939393939394,
+   "worst": 0.8148148148148148,
+   "same_as_correlation": 0.007,
+   "groups": 27
+  }
+ },
+ "a clear result over five folds has the sign of all the other blocks": {
+  "neighbours": {
+   "clear": 827,
+   "of": 2827,
+   "right": 0.9586835823993358,
+   "by_pair": {
+    "direction: indicators - returns, 30 days": [
+     40,
+     0.925
+    ],
+    "direction: indicators - returns, fresh 30 days": [
+     40,
+     1.0
+    ],
+    "direction: indicators - returns, 90 days": [
+     73,
+     0.9726027397260274
+    ],
+    "direction: indicators - returns, 365 days": [
+     80,
+     0.975
+    ],
+    "direction: refit - layout": [
+     49,
+     1.0
+    ],
+    "direction: 365 days - layout": [
+     32,
+     0.90625
+    ],
+    "size: all - har, 20.8 days": [
+     130,
+     1.0
+    ],
+    "size: all - har, 365 days": [
+     155,
+     1.0
+    ],
+    "size: trees - har, 365 days": [
+     159,
+     1.0
+    ],
+    "size: har, 365 - 20.8 days": [
+     30,
+     0.7666666666666667
+    ],
+    "size: refit - layout": [
+     39,
+     1.0
+    ]
+   },
+   "pooled": 0.9794437726723095
+  },
+  "a year apart": {
+   "clear": 283,
+   "of": 1287,
+   "right": 0.9121900826446282,
+   "by_pair": {
+    "direction: indicators - returns, 30 days": [
+     11,
+     0.9090909090909091
+    ],
+    "direction: indicators - returns, fresh 30 days": [
+     13,
+     1.0
+    ],
+    "direction: indicators - returns, 90 days": [
+     16,
+     1.0
+    ],
+    "direction: indicators - returns, 365 days": [
+     21,
+     1.0
+    ],
+    "direction: refit - layout": [
+     24,
+     1.0
+    ],
+    "direction: 365 days - layout": [
+     8,
+     0.625
+    ],
+    "size: all - har, 20.8 days": [
+     43,
+     1.0
+    ],
+    "size: all - har, 365 days": [
+     67,
+     1.0
+    ],
+    "size: trees - har, 365 days": [
+     68,
+     1.0
+    ],
+    "size: har, 365 - 20.8 days": [
+     2,
+     0.5
+    ],
+    "size: refit - layout": [
+     10,
+     1.0
+    ]
+   },
+   "pooled": 0.9823321554770318
+  }
+ },
+ "the night's intervals with longer runs of neighbours": {
+  "direction: indicators - returns, 30 days": {
+   "runs of 6": {
+    "mean": 0.0025945639199940083,
+    "lo": 0.0007968599729036768,
+    "hi": 0.004599639186985855
+   },
+   "runs of 12": {
+    "mean": 0.0025945639199940083,
+    "lo": 0.0007490010525510754,
+    "hi": 0.005169406369329436
+   },
+   "runs of 36": {
+    "mean": 0.0025945639199940083,
+    "lo": 0.0006238867049149328,
+    "hi": 0.005911269515098872
+   }
+  },
+  "direction: indicators - returns, fresh 30 days": {
+   "runs of 6": {
+    "mean": 0.0034738068107925506,
+    "lo": 0.0020531343074652606,
+    "hi": 0.005040857663604246
+   },
+   "runs of 12": {
+    "mean": 0.0034738068107925506,
+    "lo": 0.0019624719682766268,
+    "hi": 0.005091853265844151
+   },
+   "runs of 36": {
+    "mean": 0.0034738068107925506,
+    "lo": 0.0020393433317211266,
+    "hi": 0.005375576997992277
+   }
+  },
+  "direction: indicators - returns, 90 days": {
+   "runs of 6": {
+    "mean": 0.00428649060401191,
+    "lo": 0.002947021783050774,
+    "hi": 0.006005404714452028
+   },
+   "runs of 12": {
+    "mean": 0.00428649060401191,
+    "lo": 0.0027344703991662176,
+    "hi": 0.006256569730318543
+   },
+   "runs of 36": {
+    "mean": 0.00428649060401191,
+    "lo": 0.002548575731840809,
+    "hi": 0.006891694954477293
+   }
+  },
+  "direction: indicators - returns, 365 days": {
+   "runs of 6": {
+    "mean": 0.005234140469173215,
+    "lo": 0.0038537110628072925,
+    "hi": 0.006755947456018172
+   },
+   "runs of 12": {
+    "mean": 0.005234140469173215,
+    "lo": 0.003669663355720556,
+    "hi": 0.007143786249875965
+   },
+   "runs of 36": {
+    "mean": 0.005234140469173215,
+    "lo": 0.0035360845595449205,
+    "hi": 0.007518203364261728
+   }
+  },
+  "direction: refit - layout": {
+   "runs of 6": {
+    "mean": 0.005555548988270834,
+    "lo": 0.0040874298680480484,
+    "hi": 0.006802769576383727
+   },
+   "runs of 12": {
+    "mean": 0.005555548988270834,
+    "lo": 0.004011144310801648,
+    "hi": 0.006358499657717144
+   },
+   "runs of 36": {
+    "mean": 0.005555548988270834,
+    "lo": 0.0042892264152705984,
+    "hi": 0.006114177977077248
+   }
+  },
+  "direction: 365 days - layout": {
+   "runs of 6": {
+    "mean": 0.004012135436657809,
+    "lo": 0.0019008118700403688,
+    "hi": 0.005728770077337764
+   },
+   "runs of 12": {
+    "mean": 0.004012135436657809,
+    "lo": 0.0015929376207765391,
+    "hi": 0.005354284737519745
+   },
+   "runs of 36": {
+    "mean": 0.004012135436657809,
+    "lo": 0.0017941782850288677,
+    "hi": 0.0050137132967205565
+   }
+  },
+  "size: all - har, 20.8 days": {
+   "runs of 6": {
+    "mean": 0.0021050052535769195,
+    "lo": 0.0017548216746212939,
+    "hi": 0.0024823534819337894
+   },
+   "runs of 12": {
+    "mean": 0.0021050052535769195,
+    "lo": 0.0016881838935941548,
+    "hi": 0.0025541977554701437
+   },
+   "runs of 36": {
+    "mean": 0.0021050052535769195,
+    "lo": 0.001530116337862327,
+    "hi": 0.0027115762795689507
+   }
+  },
+  "size: all - har, 365 days": {
+   "runs of 6": {
+    "mean": 0.0020220211980517344,
+    "lo": 0.00173817505950188,
+    "hi": 0.002324639811370993
+   },
+   "runs of 12": {
+    "mean": 0.0020220211980517344,
+    "lo": 0.0016951984937808911,
+    "hi": 0.0023987816742101838
+   },
+   "runs of 36": {
+    "mean": 0.0020220211980517344,
+    "lo": 0.0016076857149207523,
+    "hi": 0.0024852701727242597
+   }
+  },
+  "size: trees - har, 365 days": {
+   "runs of 6": {
+    "mean": 0.0024615839345665685,
+    "lo": 0.002122887416669403,
+    "hi": 0.0028030021551104164
+   },
+   "runs of 12": {
+    "mean": 0.0024615839345665685,
+    "lo": 0.0021439770716618197,
+    "hi": 0.002824348183118981
+   },
+   "runs of 36": {
+    "mean": 0.0024615839345665685,
+    "lo": 0.002149587554313203,
+    "hi": 0.002868683437972564
+   }
+  },
+  "size: har, 365 - 20.8 days": {
+   "runs of 6": {
+    "mean": 0.0008103049067630056,
+    "lo": 0.00046770476022483983,
+    "hi": 0.0012297605018291406
+   },
+   "runs of 12": {
+    "mean": 0.0008103049067630056,
+    "lo": 0.00040747281096305775,
+    "hi": 0.0013085006251113368
+   },
+   "runs of 36": {
+    "mean": 0.0008103049067630056,
+    "lo": 0.00021016919595762444,
+    "hi": 0.0015636916750051092
+   }
+  },
+  "size: refit - layout": {
+   "runs of 6": {
+    "mean": 0.0019641435158538573,
+    "lo": 0.0012421247575376345,
+    "hi": 0.002886167435893441
+   },
+   "runs of 12": {
+    "mean": 0.0019641435158538573,
+    "lo": 0.0013258653206696433,
+    "hi": 0.002887391361089046
+   },
+   "runs of 36": {
+    "mean": 0.0019641435158538573,
+    "lo": 0.0013882248868205699,
+    "hi": 0.002926426001802281
+   }
+  }
+ },
+ "distance 1, 365-day (97 % common) minus short windows (50 to 66 %)": {
+  "mean": 0.09290078881280651,
+  "lo": 0.011523244095033563,
+  "hi": 0.21860686879317534
+ },
+ "365-day windows, distance 1 minus distances 3 to 8": {
+  "mean": 0.12210551924474382,
+  "lo": 0.0026912875070959083,
+  "hi": 0.2047019176123397
+ },
+ "short windows, distance 1 minus distances 3 to 8": {
+  "mean": 0.0327755465960364,
+  "lo": -0.08071728363940397,
+  "hi": 0.08638572683691864
+ },
+ "windows without a common minute, distances 3 to 8": {
+  "mean": 0.043543275741487045,
+  "lo": 0.008157699959851676,
+  "hi": 0.0718908079116916
+ },
+ "coverage, windows of at most 30 days": {
+  "5 folds, 1 apart": 0.8272373540856031,
+  "5 folds, 3 apart": 0.8803212851405624,
+  "5 folds, 12 apart": 0.8976525821596244,
+  "9 folds, 1 apart": 0.8023715415019763,
+  "9 folds, 3 apart": 0.8523206751054854,
+  "9 folds, 12 apart": 0.9066666666666666,
+  "14 folds, 1 apart": 0.7629032258064516,
+  "14 folds, 3 apart": 0.8315315315315315,
+  "14 folds, 12 apart": 0.9199999999999999
+ }
+}

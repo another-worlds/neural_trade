@@ -103,7 +103,7 @@ def planted_result():
                     ("X20", "слабая связь двух индикаторов"), ("X35", "та же связь, сильнее"), ("R10", "один простой индикатор"), ("N0", "где сигнала нет, ничего не выдумывает"))])
 
 
-def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit):
+def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg):
     """The rows of the overview: every rule that was written before its run. s: ok, weak (held, with a caveat of the check), no, wait."""
     d4 = lambda r, m="diff": ci(r, 4, m)  # noqa: E731
     d2 = lambda r: ci(r, 2, "diff")  # noqa: E731
@@ -165,9 +165,20 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
             ("K2", no(delay["K2"]["holds"]), "то же, ещё минутой позже", f"остаётся {pc(delay['K2'])}"),
             ("K3", no(delay["K3"]["holds"]), "на Bitstamp 2018–2020 часть угадывания — скачок цены", f"первая минута ожидания стоит на {pc(delay['K3'])} угадывания больше второй"),
             ("K4", "weak" if delay["K4"]["holds"] else "no", "простая модель, обученная без скачка, точнее на Binance", ci(delay["K4"], 4, "value") + "; прибавка маленькая, по одной подгонке на модель"), *late_cells]),
-        row("Без скачка цены", "прошлые выводы", "два из трёх устояли", [(k, {"stands": "ok", "shrinks": "weak", "falls": "no"}[audit[k]["verdict"]], w, f"{ci(audit[k])}, было {was}") for k, w, was in (
+        row("Направление и размер", "вместе", "не окупаются", [*[(k, no(edge["tests"][h]["passes"]), f"сделки на {w}, где ожидаемое движение больше издержек", f"{ci(edge['tests'][h], 0)} б.п. после издержек, сделок {edge['tests'][h]['n']}")
+                                                                   for k, h, w in (("E1", "15 min", "15 минут"), ("E2", "60 min", "час"), ("E3", "240 min", "четыре часа"))],
+                                                                 ("E4", "weak" if edge["tests"]["E4"]["passes"] else "no", "отбор по ожидаемому движению против отбора по уверенности", f"{ci(edge['tests']['E4'], 1)} б.п. до издержек на Bitstamp; на Binance не видно")]),
+        row("Без скачка цены", "выводы этой ночи", "два устояли, третий не доказан", [(k, {"stands": "ok", "shrinks": "weak", "falls": "no"}[audit[k]["verdict"]], w, f"{ci(audit[k])}, было {was}" + ("; больше не доказано" if audit[k]["verdict"] == "falls" else "")) for k, w, was in (
             ("A1", "свежие дни обучения, направление, Bitstamp", ci(fr["ind: refit - layout"], 4, "diff")), ("A2", "обученные периоды против учебных", ci(by["P2"]["all"]) if fair else ""),
             ("A3", "долгое обучение против ранней остановки", d4(S["S3"])))]),
+        row("Без скачка цены", "старые выводы проекта", "все три устояли, два хрупки", [(k, s, w, f"{ci(stored[f]['15']['l'])}, было {ci(stored[f]['15']['t'])}" + more) for k, s, f, w, more in (
+            ("C1", "weak", "three seeds averaged - the mean seed", "среднее трёх обучений тогдашней сети против одного, Bitstamp, начало 2023", "; хрупко: пять блоков с общими днями обучения"),
+            ("C2", "weak", "logistic - network", "простая модель против тогдашней сети, Bitstamp, начало 2023 и зима 2023/24", "; хрупко: у блоков общие дни обучения"),
+            ("C3", "ok", "network - 0.5", "тогдашняя сеть (среднее трёх обучений) против монеты, те же дни", ""))]),
+        row("Усреднение сетей", "несколько обучений", "нынешней сети почти не помогает", [
+            ("E1", no(avg["passed"]["E1"]), "направление: среднее нескольких обучений против одного, Binance", f"{ci(avg['tests']['direction, AUC: average - single']['15'])}, нужно +0,005; прежней сети помогало: {ci(avg['tests']['direction, AUC: the network before D-073, three seeds - single, the same five']['15'])}"),
+            ("E2", no(avg["passed"]["E2"]), "размер движения: то же", f"{ci(avg['tests']['size, CRPSS: average - single']['15'])}, нужно +0,002"),
+            ("E3", no(avg["passed"]["E3"]), "простая формула размера против среднего нескольких сетей", f"{ci(avg['tests']['size, CRPSS: HAR - average']['15'])}; лучше на {avg['tests']['size, CRPSS: HAR - average']['15']['up']} блоках из {avg['tests']['size, CRPSS: HAR - average']['15']['n']}")]),
         row("Издержки в таблице", "вопрос L", "считать надо, способ не выбран", [
             ("Y1", "weak" if yard["A"]["Y1"] else "no", "после издержек зарабатывают хотя бы три строки с прогнозом", f"{yard['A']['forecast_rows_that_earn']} из {yard['A']['forecast_rows']}, но шесть из них держат биткоин, пока он рос"),
             ("Y2", "weak" if yard["A"]["Y2"] else "no", "Шарп после издержек ставит убыточные строки в порядке потерь", f"не в том порядке {num(100 * yard['A']['wrong_pairs'], 1)} % пар, можно было 5 %"),
@@ -220,11 +231,29 @@ def main():
     yard, rails, seeds, cond = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/rails.json"), load("yardstick_s1/out/seeds.json"), load("shape_s1/out/conditional.json")
     skip, own = skip_result(), planted_result()
     delay, jumps, plus, later = load("delay_s1/out/report.json"), load("delay_s1/out/extra.json"), load("har_plus_s1/out/report.json"), load("later_move_s2/out/report.json", need=False)
+    edge, edge2 = load("edge_size_s1/out/report.json"), load("edge_size_s1/out/extra.json")
+    acc = edge2["account"]                                                               # what the account does in a year, every trade with all of it
+    pays = [dict(c=float(c), n=q["n_year"], net=q["net"], v=acc[c]["since 2019"]["account"], late=acc[c]["since 2022"]["account"], sum=acc[c]["since 2019"]["sum"], bin=acc[c]["Binance"]["account"] if acc[c]["Binance"]["n"] else None)
+            for c, q in edge["cost"]["15 min"].items()]
+    assert not any(edge["tests"][k]["passes"] for k in ("15 min", "60 min", "240 min")) and edge["tests"]["E4"]["passes"] and pays[0]["v"] > 100 and max(pays[1][k] for k in ("v", "late", "bin")) < 0
+    be = load("yardstick_s1/out/breakeven.json")                                         # the cost per side at which every row of the leaderboard comes out at zero
+    even = [dict(set=t, name=r["strategy"], v=r["even"], lo=r["lo"], hi=r["hi"], n=round(r["trades"]), few=r["kind"] == "few") for t in "AB" for r in be[t]["rows"] if r["kind"] == "trades" or r["kind"] == "few" and r["trades"] >= 10]
+    live, lead = [r for r in even if not r["few"]], [next(r for r in be[t]["rows"] if r["kind"] == "trades") for t in "AB"]
+    assert len(live) == be["A"]["trading"] + be["B"]["trading"] and max(r["v"] for r in live) < 1 and sum(r["hi"] > 2.5 for r in live) == 1 and max(r["hi"] for r in live) < 10, "the text says: none is estimated to pay one basis point, one interval reaches far"
+    gone = load("bounce_audit_s1/out/losses.json")
+    assert gone["A2 learned periods over the textbook"]["to 2020"]["lo"] > 0 > gone["A2 learned periods over the textbook"]["since 2021"]["lo"] and min(gone["A1 by year, later move"].values()) > 0 and len(gone["A1 by year, later move"]) == 8, "chapters 5 and 6"
+    assert .6 < gone["S1 depth over linear, new stop rule"]["all"]["loss"] / gone["S1 depth over linear, new stop rule"]["all"]["today"] < .67, "chapter 6: almost two thirds"
+    assert all(edge2["binance"][f"{k}, top 1%"]["difference"]["lo"] < 0 < edge2["binance"][f"{k}, top 1%"]["difference"]["hi"] for k in ("this study's model", "the default network")), "the overview says: not seen on Binance"
+    old = {c: (sum(v for y, v in r.items() if int(y) < 2022), sum(r.values())) for c, r in edge2["by_year"].items()}
+    assert all(a > .8 * b > 0 for c, (a, b) in old.items() if float(c) >= 2), "the text says: the gains on the right were mostly made before 2022"
     audit = load("bounce_audit_s1/out/report.json")
     redo, aside = {k[:2]: v for k, v in audit["tests"].items()}, audit["beside"]              # the night's findings with the move counted from one minute later
     assert [redo[k]["verdict"] for k in ("A1", "A2", "A3")] == ["stands", "falls", "stands"] and aside["S1 sym new - lin new, tl"]["lo"] < 0, "chapters 5, 6 and 9 say: two of three stand, depth does not"
+    stored = load("stored_audit_s1/out/report.json")                                     # the project's older findings on the same file, the move counted from one minute later
+    assert set(stored["rules"].values()) == {"stands"} and stored["break_even_correlation"]["C3"] > stored["shared_training_bars"]["C3"] and all(
+        stored["break_even_correlation"][k] < stored["shared_training_bars"][k] for k in ("C1", "C2")), "the overview says: all three stand, two are fragile"
     money, noise = load("size_money_s1/out/report.json"), load("size_money_s1/out/noise.json")["wildest"]
-    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo)
+    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"], load("ensemble_s1/out/report.json"))
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
 
     # 1. the size of the move, block by block (CRPSS at 15 minutes: how much smaller the error is than with a constant spread)
@@ -359,7 +388,7 @@ def main():
     assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .25 and all(r["years"] > 4 for r in power["rows"][3:]) and unseen_effect_missed(uns)
 
     data = dict(grid=grid, tails=tails, power=power, count=count, size=size, level=level, direction=direction, calls=calls, cost=cost, inputs=inputs, crash=crash, curves={k: curves["curves"][k] + [curves["stats"][k]["total"] + 1] for k in ("hold", "best5", "both", "both_worst")},
-                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, skip=skip and skip["good"], fifths=fifths, luck=lucky, crown=crown, jobs=jobs, late=late, better=better, built=datetime.now().isoformat(timespec="minutes"))
+                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, skip=skip and skip["good"], fifths=fifths, luck=lucky, crown=crown, jobs=jobs, late=late, better=better, pays=pays, even=even, built=datetime.now().isoformat(timespec="minutes"))
     U1, U4 = uns["tests"]["U1"], uns["tests"]["U4"]
     m1 = tm["tests"]["sym uninformed late"]
     words = dict(
@@ -370,7 +399,7 @@ def main():
         u1=ci(U1), u4=ci(U4), cells=str(cells), cagr0=f"{100 * best['core']['cagr']:.0f}", cagr1=f"{100 * best['both']['cagr']:.0f}", dd0=f"{100 * best['core']['max_dd']:.0f}", dd1=f"{100 * best['both']['max_dd']:.0f}",
         hold_dd=f"{100 * curves['stats']['hold']['max_dd']:.0f}", trades=str(len(crash["trades"])), prodf=num(exact["prodf"]["cost 10"]["sharpe"], 2), manual=num(exact["manual search, best 5"]["cost 10"]["sharpe"], 2),
         top_year=str(top["y"]), learn_s=f"{periods['seconds']['learned']:.0f}", search_s=f"{periods['seconds']['search']:.0f}", p2=ci(fair["tests"]["multi - textbook"]["all"]) if fair else "", f1=ci(f1, 4, "diff"),
-        b1_up=f"{b1[3]} из {b1[4]}", s3=ci(st["tests"]["S3"], 4, "diff"), s3_later=ci(redo["A3"]), p2_later=ci(redo["A2"]), m1=ci(m1, 1), early=sg(tm["tests"]["sym uninformed early"]["mean"], 1), prod_found=f"{100 * ret['prod']:.0f}", lin_found=f"{100 * ret['linear']:.0f}",
+        e0=f"{pays[0]['v']:.0f}", e0_sum=f"{pays[0]['sum']:.0f}", e1=num(-pays[1]["v"], 0), be_n=str(len(live)), be_hi=num(max(r["hi"] for r in lead), 1), be_far=num(max(r["hi"] for r in live), 0), be_best=" и ".join(num(r["even"], 2) for r in lead), e_n=str(edge["tests"]["15 min"]["n"]), b1_up=f"{b1[3]} из {b1[4]}", s3=ci(st["tests"]["S3"], 4, "diff"), s3_later=ci(redo["A3"]), p2_later=ci(redo["A2"]), m1=ci(m1, 1), early=sg(tm["tests"]["sym uninformed early"]["mean"], 1), prod_found=f"{100 * ret['prod']:.0f}", lin_found=f"{100 * ret['linear']:.0f}",
         pf_words="", guard=f"{100 * luck['guard']['calibrated_quantile']['50']:.0f}", guard75=f"{100 * luck['guard']['calibrated_quantile']['75']:.0f}", ms_luck=f"{100 * nul['search']['N3']['p']:.0f}", pf_mean=f"{100 * pf['mean']:.0f}", pf_mid=f"{100 * pf['mid']:.0f}", hours=num(hours, 1), lost=num(lost, 1), cagr2=f"{100 * worst['both']['cagr']:.0f}", dd2=f"{100 * worst['both']['max_dd']:.0f}", first=power["rows"][0]["text"],
         n_drop=str(len(re.findall(r"^\| T\d \|", (EXP / "deep_history_s1/SPEC.md").read_text(encoding="utf-8"), re.M))), thin=f"{100 * extra['k'] / extra['rms'] - 100:.0f}".replace("-", ""), new_n=str(U1["n"]), cells_all=str(len(list((EXP / "ind_skip_s2/cell_specs").glob("*")))), quarters=str(lp["kinds"]["dir"]["diff"]["learned - textbook"]["all"]["n"]),
         frozen=num(exact["frozen"]["cost 10"]["sharpe"], 2), learned=num(exact["learned"]["cost 10"]["sharpe"], 2), firm=str(sum(sl[k]["seeds_and_days"][0] > 0 for k in ("F1", "F2", "F3"))),
@@ -394,6 +423,8 @@ def main():
     words["late_words"] = later_words(later)
     simple = next(r for r in direction if r["label"] == "Простая модель, восемь лет")
     words["simple_tip"] = f"19 индикаторов в одной формуле, восемь лет Bitstamp. На виденных блоках точнее нынешней сети на {sg(simple['seen']['est'], 4)}, на новых {sg(simple['new']['est'], 4)}: не доказано. Кандидат на вход нынешней сети."
+    gone_old = [100 * (1 - stored["findings"][k][h]["l"]["mean"] / stored["findings"][k][h]["t"]["mean"]) for k in ("network - 0.5", "logistic - 0.5") for h in ("15", "all")]
+    words["old_jump"] = f"{int(min(gone_old))}–{int(max(gone_old)) + 1}"                      # what one minute of waiting costs in the project's own cells of early 2023 and the winter of 2023/24: the jump is at most that
     words["own_words"] = f" Нынешняя сеть проекта нашла {num(100 * own['keep']['X20'], 0)} %." if own else ""
 
     page = (HERE / "template.html").read_text(encoding="utf-8")
