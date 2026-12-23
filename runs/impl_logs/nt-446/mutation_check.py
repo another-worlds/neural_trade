@@ -19,19 +19,19 @@ REPORT = "src/neural_trade/evaluation/report.py"
 TABLES = "src/neural_trade/visualization/analytics_tables.py"
 TESTS = ["tests/test_interval_toolkit.py", "tests/test_nt446_report.py", "tests/test_viz_variance.py",
          "tests/test_viz_direction.py", "tests/test_viz_delta.py", "tests/test_viz_tables.py", "tests/test_viz_misc.py",
-         "tests/test_statistics_module.py", "tests/test_eval_metrics.py"]
+         "tests/test_statistics_module.py", "tests/test_eval_metrics.py", "tests/test_notebook_ui.py"]
 AV = "src/neural_trade/visualization/analytics_variance.py"
 AD = "src/neural_trade/visualization/analytics_delta.py"
+CP = "src/neural_trade/visualization/calibration_plots.py"
 MUTANTS = [
     ("jackknife factor (K-1)/K dropped", STATS, "return math.sqrt((k - 1.0) / k * float(", "return math.sqrt(1.0 / k * float("),
-    ("cluster correction G/(G-1) dropped", STATS, "se = math.sqrt(g / (g - 1.0) * float(sums @ sums)) / m",
-     "se = math.sqrt(float(sums @ sums)) / m"),
     ("one chunk allowed (no 'not resolved')", STATS, "return chunk_labels(n, k) if k >= 2 else None",
      "return chunk_labels(n, max(k, 2))"),
     ("t critical value -> normal 1.96", STATS, "return float(student_t.ppf(1.0 - alpha / 2.0, df))", "return Z95"),
+    ("jackknife interval on a normal reference", STATS, "    half = t_critical(df, alpha) * se\n",
+     "    half = Z95 * se\n"),
     ("jackknife weights keep only chunk k", STATS, "return (lab[None, :] != np.arange(k)[:, None]).astype(float)",
      "return (lab[None, :] == np.arange(k)[:, None]).astype(float)"),
-    ("chunk factor ignored in the Wilson band", STATS, "    ne = n / f\n", "    ne = float(n)\n"),
     ("boot z on a normal reference (t not mapped)", REPORT, "z = t_to_normal_z(margin / se, df) if se > 0 else None",
      "z = margin / se if se > 0 else None"),
     ("report chunks of 80 bars", REPORT, "chunk = time_chunks(len(frame), int(max(frame.horizon_steps)))",
@@ -42,20 +42,25 @@ MUTANTS = [
      "return label"),
     ("'not resolved' dropped from the baseline table", TABLES, "verdict += \" (not resolved: no noise test)\"",
      "verdict += \"\""),
-    ("reliability band below the binomial one (floor dropped)", STATS,
-     "se = max(se, math.sqrt(m * (1 - m) / n))", "se = se"),
-    ("PIT band halved", AV, "out.append(chunk_mean_band(inside, chunk)[1] / (b - a))",
-     "out.append(chunk_mean_band(inside, chunk)[1] / (b - a) / 2)"),
-    ("PIT band one width for every bin", AV, "    return np.array(out, float)\n\n\ndef binned_rms(",
-     "    return np.full(len(out), float(np.mean(out)))\n\n\ndef binned_rms("),
-    ("corr band without the delta-method term", STATS,
-     "_, se, df = chunk_mean_se(sa * sb - r * (sa * sa + sb * sb) / 2.0, chunk)", "_, se, df = chunk_mean_se(sa * sb, chunk)"),
-    ("skill band on a normal reference", STATS,
-     "return float(t_critical(df, alpha) * se) if df >= 1 and math.isfinite(se) else float(\"nan\")\n\n\n# ---",
-     "return float(Z95 * se) if df >= 1 and math.isfinite(se) else float(\"nan\")\n\n\n# ---"),
     ("ECE tested by the jackknife again", REPORT, "and metric not in JACKKNIFE_UNTESTED:", ":"),
-    ("decile bars back on Newey-West", AD, "t = binned_means_chunked(d, y, q[\"chunk\"], ctx[\"n_bins\"])",
-     "t = binned_means(d, y, ctx[\"n_bins\"], steps=q[\"steps\"])"),
+    ("reliability clusters of one bar", STATS,
+     "blk = max(1, int(block)) if block is not None else max(RELIABILITY_BLOCK, 2 * int(steps))", "blk = 1"),
+    ("reliability clusters ignore the horizon (80 bars always)", STATS,
+     "blk = max(1, int(block)) if block is not None else max(RELIABILITY_BLOCK, 2 * int(steps))",
+     "blk = max(1, int(block)) if block is not None else RELIABILITY_BLOCK"),
+    ("reliability band below the binomial one (floor dropped)", STATS,
+     "se = max(float(np.sqrt(np.sum(sums * sums))) / n, math.sqrt(m * (1 - m) / n))",
+     "se = float(np.sqrt(np.sum(sums * sums))) / n"),
+    ("calibration explorer back on its HAC band", CP, "return reliability_bins(labels, probs, n_bins=n_bins, steps=max(int(lag), 1), "
+     "independent=not lag)[:, :5]", "return _binned_rate(probs, labels, n_bins, lag)"),
+    ("PIT band halved", AV, "hw.append(1.96 * np.sqrt(w * (1 - w) * f / n) / w)",
+     "hw.append(1.96 * np.sqrt(w * (1 - w) * f / n) / w / 2)"),
+    ("PIT band one width for every bin (the mean factor)", AV, "    return np.array(hw, float), np.array(fac, float)\n",
+     "    return np.full(len(hw), float(np.mean(hw))), np.array(fac, float)\n"),
+    ("skill interval without the overlap lag", STATS, "    lag = 2 * int(steps) if steps > 1 else 0\n    return float(Z95",
+     "    lag = 0\n    return float(Z95"),
+    ("decile bars on independent samples", AD, "t = binned_means(d, y, ctx[\"n_bins\"], steps=q[\"steps\"])",
+     "t = binned_means(d, y, ctx[\"n_bins\"], steps=1)"),
 ]
 
 
