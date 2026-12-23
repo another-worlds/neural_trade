@@ -649,6 +649,103 @@ def test_the_serving_ensemble_combines_as_the_engine(seeds, tmp_path):
         EnsemblePredictor(bundle, predictors=[_FakeMember(members[0].run_dir, members[0].config), shifted])
 
 
+# ------------------------------------------------------------------ only a done record is served (no TensorFlow)
+def _records(store: Path):
+    """Two ensemble records of two members with artifact bundles, written by the engine's own writers without
+    scoring anything: one refused before scoring (``_write_refused``), one failed while scoring (``write_ensemble`` on
+    members whose role no scoring knows). Returns (refused dir, failed dir, member run ids, artifact dirs)."""
+    from neural_trade.core.config import Config
+    from neural_trade.experiments.ensemble import _write_refused, write_ensemble
+
+    cells, members = [], []
+    for seed in (0, 1):
+        run_id = f"20261223T000000Z-abc1234-0000000{seed}-default__f-1__s{seed}-123456"
+        run_dir = store / "scenarios" / "x" / run_id
+        (run_dir / "artifacts").mkdir(parents=True)
+        (run_dir / "artifacts" / "meta.json").write_text("{}", encoding="utf-8")
+        cells.append(SimpleNamespace(run_id=run_id, run_dir=run_dir, seed=seed, cell_key=f"default__f-1__s{seed}",
+                                     role="dev"))
+        members.append(Member(run_dir, run_id, {"engine": {"seed": seed, "fold": -1, "role": "lockbox",
+                                                           "configuration": "default"}}, {"status": "done"}, Config()))
+    settings = ScoringSettings("calibrated_quantile", calibrate=False)
+    refused = _write_refused(out_root=store, scenario="x", configuration="default", fold=-1, cells=cells,
+                             settings=settings, spec_hash=None, member_store=store,
+                             error=EnsembleError(f"member {cells[1].run_id}: status 'failed', not done"))
+    failed = write_ensemble(SimpleNamespace(members=members, reference=members[0], config=Config()), out_root=store,
+                            scenario="y", settings=settings, member_store=store)
+    assert (refused.status, failed.status) == ("failed", "failed")
+    return refused.directory, failed.directory, [c.run_id for c in cells], [c.run_dir / "artifacts" for c in cells]
+
+
+def _state(d: Path, state: str) -> None:
+    """Put the failed record ``d`` into ``state`` by its files, as an interruption or a hand would leave it."""
+    result = d / "result.json"
+    if state in ("interrupted", "no result.json"):
+        result.unlink()
+        if state == "interrupted":      # stopped between its calibration/ and result.json, which comes last
+            (d / "calibration").mkdir()
+            for name in ("eval_report_dev.json", "predictions_oos.npz"):
+                (d / name).write_text("{}", encoding="utf-8")
+    elif state == "unreadable":
+        result.write_text('{"status": "do', encoding="utf-8")
+    elif state == "running":
+        result.write_text(json.dumps({"status": "running"}), encoding="utf-8")
+    elif state == "done":
+        result.write_text(json.dumps({"status": "done", "scores": {}}), encoding="utf-8")
+
+
+@pytest.mark.parametrize("state, match", [
+    ("refused", r"refused: its members were refused before scoring \(EnsembleError: member {s1}: status 'failed', "
+                r"not done\)"),
+    ("failed", r"failed while scoring \(EnsembleError: the members' role 'lockbox' is not one of"),
+    ("interrupted", r"interrupted: it holds \['calibration', 'eval_report_dev\.json', 'predictions_oos\.npz'\] but no "
+                    r"result\.json, which the engine writes last"),
+    ("no result.json", r"no result\.json: never scored"),
+    ("unreadable", r"its result\.json does not read \(JSONDecodeError"),
+    ("running", r"status 'running', not done"),
+])
+def test_only_a_done_record_is_served_and_the_refusal_names_the_record_and_its_state(tmp_path, state, match):
+    refused, failed, run_ids, _art = _records(tmp_path / "runs")
+    d = refused if state == "refused" else failed
+    _state(d, state)
+    pattern = (rf"^ensemble record {re.escape(str(d))}: " + match.format(s1=re.escape(run_ids[1]))
+               + r"(.*); only a done ensemble is served$")
+    with pytest.raises(EnsembleError, match=pattern):
+        EnsembleBundle.from_record(d)
+
+
+def test_a_done_record_of_uncalibrated_members_loads_without_calibration(tmp_path):
+    """run.calibrate false: the record rightly has no calibration/, and serves the members' combination as scored."""
+    _refused, d, run_ids, art = _records(tmp_path / "runs")
+    _state(d, "done")
+    assert not (d / "calibration").exists()
+    assert json.loads((d / "ensemble.json").read_text(encoding="utf-8"))["calibrate"] is False
+    b = EnsembleBundle.from_record(d)
+    assert b.calibration_pipeline is None and [m.resolve() for m in b.members] == [a.resolve() for a in art]
+    assert b.meta["member_run_ids"] == run_ids and b.meta["k"] == 2
+    with pytest.raises(EnsembleError, match="a saved ensemble bundle, not an engine record: load it with "
+                                            "EnsembleBundle.load"):
+        EnsembleBundle.from_record(b.save(tmp_path / "saved"))
+
+
+def test_the_newest_attempt_of_an_ensemble_is_ordered_by_its_number(tmp_path):
+    """Retries within one second: ``<id>-r10`` is newer than ``<id>-r9``; a later second still comes first."""
+    eid = "ens-default__f-1__k2-0123abcd-456789"
+    base = tmp_path / "scenarios" / "x" / "ensembles"
+    for attempt in range(1, 11):
+        d = base / (eid if attempt == 1 else f"{eid}-r{attempt}")
+        d.mkdir(parents=True)
+        (d / "ensemble.json").write_text(json.dumps({"ensemble_id": eid, "scenario": "x", "configuration": "default",
+                                                     "k": 2, "created_utc": "20261223T060000Z"}), encoding="utf-8")
+        (d / "result.json").write_text(json.dumps({"status": "done" if attempt == 10 else "failed"}), encoding="utf-8")
+    (row,) = RunStore(tmp_path).ensemble_rows("x")
+    assert row["run_dir"].endswith(f"/{eid}-r10") and row["status"] == "done"
+    rec = base / f"{eid}-r3" / "ensemble.json"
+    rec.write_text(rec.read_text(encoding="utf-8").replace("060000Z", "060001Z"), encoding="utf-8")
+    (row,) = RunStore(tmp_path).ensemble_rows("x")
+    assert row["run_dir"].endswith(f"/{eid}-r3") and row["status"] == "failed"
+
+
 @pytest.mark.slow
 def test_a_served_ensemble_bundle_predicts_the_engines_numbers(tmp_path, bars_csv):
     """Criterion 4 end to end: two members trained for real (CPU) with their bundles, the engine's ensemble, then
