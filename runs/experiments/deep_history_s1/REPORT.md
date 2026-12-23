@@ -3,14 +3,19 @@
 **Answer.** Eight years of minutes and a deep network do not give the project what thirty days and a linear model miss. The network is a little better
 than a linear layer on the same data, and the difference is too small for every test that was written down:
 
-- **Direction, 2020 to 2025-07:** AUC 0.5502 against 0.5455, **+0.0047 [+0.0022, +0.0074]** with the fairer stop rule. The test asked for +0.005. Since 2023 it
-  is +0.0011 [-0.0007, +0.0030]: nothing shown.
+- **Direction, 2020 to 2025-07:** AUC 0.5502 against 0.5455, **+0.0047 [+0.0022, +0.0074]** with the fairer stop rule. The test asked for +0.005. The
+  linear reference also stopped at step 24 in 2022; against a logistic fitted to convergence the difference is +0.0042 [+0.0017, +0.0065] (independent
+  check). Since 2023 it is +0.0011 [-0.0007, +0.0030]: nothing shown.
 - **Size of the move:** CRPSS +0.0012 [+0.0008, +0.0017], better in all six years, a quarter of what was asked.
-- **What did matter was the stop rule.** The usual early stop left the direction networks almost untrained in 2022, 2024 and 2025. A stop on a loss that ignores
-  confidence is worth **+0.0043 [+0.0027, +0.0061]**, in 87% of the months and all six years (S3 passes).
+- **What did matter was how long the direction networks trained.** The usual early stop left them untrained in 2022, 2024 and 2025. With the new stop rule
+  they trained to step 480 to 800 in 10 of 12 runs, 5 of them to the cap of 800. That is worth **+0.0043 [+0.0027, +0.0061]**, in 87% of the months and
+  all six years (S3 passes); more than four fifths of it come from those three years. Whether the loss that ignores confidence or the longer training
+  does it is not separated.
 - **On Binance, untuned,** the network trained on Bitstamp reaches 0.5453 on 14 blocks against 0.5307 for the project's default network. The same 19 indicators
-  fitted on the block's own thirty days reach 0.5433. **So the inputs make the difference, not the years and not the depth.** On days not seen this
-  night that lead shrinks to +0.005 and is not confirmed ([unseen_days_s2](../unseen_days_s2/REPORT.md)); the size network's lead is.
+  fitted on the block's own thirty days reach 0.5433. On these 14 blocks the years and the depth add nothing
+  detectable over that logistic (+0.0002 and +0.0020, intervals of about ±0.008); what separates it from the default network (inputs, model or training) is
+  not isolated. On days not seen this night the lead shrinks to +0.005 and is not confirmed ([unseen_days_s2](../unseen_days_s2/REPORT.md)); the size
+  network's lead is.
 
 | test | difference | result | months up | years up | passes |
 |---|---|---|---|---|---|
@@ -38,7 +43,7 @@ the follow-up's scores, which are in the commit of this report. Tables: `out/wal
 
 - **The untrained year.** With the old stop the linear model of 2025 kept its start (AUC 0.5000), and so did two of the three `sym` seeds. That flattered the
   network in W1 and W2. Without 2025, S1 is +0.0054 [+0.0028, +0.0082] over five years.
-- **Direction gets harder every year,** from 0.59 in 2020 to 0.52 in 2025, for every model.
+- **Direction is harder after 2020:** from 0.58 to 0.59 in 2020 to 0.52 in 2025, for every model; 2022 and 2023 sit above 2021.
 - **Beside the tests, exploratory** (`out/walk_report.txt`, `out/stop_report.txt`):
   - depth shows more at longer horizons: with the new stop +0.0101 [+0.0062, +0.0141] at one hour and +0.0096 [+0.0016, +0.0178] at four hours, though at four
     hours not since 2023 (+0.0076 [-0.0051, +0.0192]);
@@ -69,7 +74,9 @@ costs in 2020 to 2022 and +10.1 ± 4.7 in 2023 to 2025-07 (249 trades). At 10 to
 
 ## What the folds share (D-090)
 
-The training blocks are nested and the seeds are the same every year, so the years are not independent. The intervals resample blocks of three months.
+The training blocks are nested and the seeds are the same every year, so the years are not independent. The intervals resample blocks of three months. One
+model is trained per year, so they leave out the noise of training. With the years as the unit: W1 [-0.0033, +0.0091], S1 [-0.0023, +0.0108], S3 [+0.0006,
++0.0088]; S3 still passes.
 The Binance networks are the same in all 14 blocks.
 
 ## Deviations
@@ -83,6 +90,11 @@ The Binance networks are the same in all 14 blocks.
 
 - **Look at the stop rule first.** The project also stops its direction head on a loss that punishes confidence. A check on stored cells: does the epoch with the
   best scale-free loss rank better? (candidate item)
-- **More history is not the lever for direction,** neither is depth at 10 to 20 minutes. Inputs with memory beyond 60 minutes and fresh data are cheaper
+- **Neither more history nor depth shows a gain for direction at 10 to 20 minutes.** Inputs with memory beyond 60 minutes and fresh data are cheaper to try
   ([freshness_s1](../freshness_s1/REPORT.md)).
 - **If depth is tried again, try it at one to four hours,** where it showed most and where a move is large enough to carry costs.
+
+## Corrections (after an independent check, 07:45)
+
+The check reproduced every number and found no protected block scored. It limited the stop rule's gain to longer training as a whole, added the converged
+reference for S1 and the intervals by year, and withdrew "the inputs make the difference" and "harder every year".
