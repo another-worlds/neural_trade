@@ -24,6 +24,7 @@ the figure size follow from those budgets, so no text is cut off.
 """
 from __future__ import annotations
 
+import json
 import logging
 import os
 import shutil
@@ -284,7 +285,8 @@ def remove_when_free(path, *, wait_s: float = CLEANUP_WAIT_S, poll_s: float = 0.
 
 
 def _command_lines():
-    """(pid, command line) of every process this user can read, as an iterator. psutil when installed (fast);
+    """(pid, command line) of every process this user can read, as an iterator. psutil when installed (it took 2-19 s
+    on this loaded Windows machine, so there it is only the fallback of the job object, NT-462);
     otherwise /proc (Linux), ``ps`` (other POSIX) or a CIM query through PowerShell (Windows, about 1 s)."""
     try:
         import psutil
@@ -297,13 +299,18 @@ def _command_lines():
                 yield p.info["pid"], " ".join(cmd)
         return
     if os.name == "nt":
-        ps = ("Get-CimInstance Win32_Process | Where-Object { $_.CommandLine } | "
-              "ForEach-Object { \"$($_.ProcessId) $($_.CommandLine)\" }")
+        ps = ("[Console]::OutputEncoding = [Text.Encoding]::UTF8; Get-CimInstance Win32_Process | "
+              "Select-Object ProcessId, CommandLine | ConvertTo-Json -Compress")
         try:
-            out = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True,
+            raw = subprocess.run(["powershell", "-NoProfile", "-NonInteractive", "-Command", ps], capture_output=True,
                                  timeout=30).stdout.decode("utf-8", "replace")
-        except (OSError, subprocess.SubprocessError):
+            rows = json.loads(raw or "[]")
+        except (OSError, subprocess.SubprocessError, ValueError):
             return
+        for row in rows if isinstance(rows, list) else [rows]:
+            if row.get("CommandLine"):
+                yield int(row["ProcessId"]), row["CommandLine"]
+        return
     elif Path("/proc").is_dir():
         for d in Path("/proc").iterdir():
             if d.name.isdigit():
