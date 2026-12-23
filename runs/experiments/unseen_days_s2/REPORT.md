@@ -1,13 +1,16 @@
 # unseen_days_s2: REPORT (stage 2, confirmation on other days, 2026-12-23)
 
-**Answer.** On days that no model of this night had been scored on, **the gain in direction did not repeat and the gain in size did.**
+**Answer.** On days that no direction or size model of this night had been scored on, **the gain in direction did not repeat and the gain in size
+did.** Four sentences were corrected after an independent check (07:30), which reproduced every number with its own code.
 
 - **Direction: not confirmed.** The night's best model has an AUC of 0.5359 against 0.5299 for the project's default network: +0.0060 [-0.0085, +0.0205],
   better on 6 of 9 blocks. On the 14 blocks looked at all night the same difference was +0.0179. U1, U2 and U3 fail.
-- **Size: confirmed as a lead.** A network trained on eight years of Bitstamp, never tuned on Binance, predicts the size of the next 15 minutes better
-  than the default network on 9 of 9 unseen blocks: CRPSS +0.0077 [+0.0051, +0.0104]. With the seen blocks it is 23 of 23.
-- **Money:** the most confident 1% to 5% of the direction calls earn 0.4 to 1.6 bps a trade before costs. They pay for costs of at most 0.8 bps per
-  side; the exchange takes 10.
+- **Size: confirmed as a lead for these three networks.** Trained on eight years of Bitstamp and never tuned on Binance, they predict the size of the
+  next 15 minutes better than the default network on 9 of 9 unseen blocks: CRPSS +0.0077 [+0.0051, +0.0104]. With the seen blocks it is 23 of 23.
+  Against the required +0.005 the pass holds only up to a correlation of 0.01 between the blocks, and every block uses the same networks: under D-090
+  (rule 2) it is **fragile**. That the gain is above zero holds up to 0.46.
+- **Money:** the most confident 1% to 5% of the direction calls earn 0.4 to 1.6 bps a trade before costs, and none of the six numbers is distinguishable
+  from zero (t 0.3 to 1.9). They would pay for costs of at most 0.8 bps per side; the exchange takes 10.
 
 | test | difference | result | break-even correlation against 0 / against the effect | passes |
 |---|---|---|---|---|
@@ -52,8 +55,8 @@ after them.
 
 ## What holds for the size of the move
 
-- The gain has two halves of the same size. One number per horizon, fitted on the calibration days, is worth +0.0078 [-0.0007, +0.0163] to the default
-  network here and +0.0079 on the seen blocks. The network trained on the years adds another +0.0077.
+- One number per horizon, fitted on the calibration days, adds +0.0078 [-0.0007, +0.0163] to the default network here (7 of 9 blocks, not
+  distinguishable from zero on its own) and +0.0079 [+0.0031, +0.0126] on the seen blocks. The networks trained on the years add +0.0077 on top of it.
 - The size network is **not** shown to beat a HAR regression: on the seen blocks they are level (+0.0002 [-0.0011, +0.0016], `deep_history_s1`). The
   practical reading is that the default variance head loses to simple means, and that it need not.
 - The same three networks serve every block, so U4 is a statement about these networks. The effect of +0.005 holds only up to a correlation of 0.01
@@ -65,6 +68,11 @@ after them.
 and not at all beyond that. The default network's training blocks do not overlap; its two seeds are the same in every block.
 
 One of the three direction networks (seed 1) kept an early step, 64 of 800, by its stop rule; its AUC is level with the others (0.5339, 0.5339, 0.5328).
+
+**Two facts about the comparison with the seen blocks.**
+- The +0.0179 there used one direction network (`deep`, seed 0); `both` here averages three.
+- The crash rule of `tail_reversal_s1` had traded 7 times on E2, G-9 and G-5 before this SPEC. It is another model and chose nothing here; no direction or
+  size model had been scored on these days.
 
 ## Files
 
