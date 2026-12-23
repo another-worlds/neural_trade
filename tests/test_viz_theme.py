@@ -19,12 +19,15 @@ from tests._colour_vision import delta_e00, min_distance
 VIZ = Path(T.__file__).parent
 _PATTERN = re.compile(r"^\s*\d+(\.\d+)?(px|%)?(\s*,\s*\d+(\.\d+)?(px|%)?)+\s*$")
 _FRAGMENT = re.compile(r"px\s*,|,\s*\d+(\.\d+)?px")      # part of a pattern built in an f-string
+_NUM = r"(\d+(\.\d+)?|%\w|\{\w*\})"                    # a number, or the place where one is formatted in
+_PIECE = re.compile(rf"^\s*,?\s*{_NUM}px(\s*,\s*{_NUM}px)*\s*,?\s*$")     # '6px,' + '3px', '%dpx,%dpx', ['5px', '4px']
 _NAMED = {"dash", "dot", "dashdot", "longdash", "longdashdot"}
 
 # The scan looks from the dash side (NT-023, after QA of f78e832f): every dash literal in visualization/ outside
 # theme.py is a violation, whatever colour, variable, dict, **kw or update_* call carries it, unless
 # - its module is PENDING (it still draws reference lines with dashes of its own; the list only shrinks), or
-# - (module, literal) is on ALLOWED: a pattern that encodes a series, not a reference line, with its reason.
+# - (module, constant, literal) is on ALLOWED: a pattern that encodes a series, not a reference line, with its
+#   reason. It is allowed in the one module-level constant that names it, nowhere else in the module.
 PENDING = {
     "analytics_common.py": "the realised up-rate line '6px,3px' (nt-020 / nt-446 have the file open)",
     "analytics_delta.py": "DIAG_DASH '6px,3px' for y = x (nt-020 / nt-446 have the file open)",
@@ -35,32 +38,50 @@ PENDING = {
     "training_dashboard.py": "reference lines 'dash' (outside NT-023's files; only the lead's nt-batch trees touch it)",
 }
 ALLOWED = {
-    ("analytics_variance.py", "dash"): "the two edges of the noise band over the bars, not a reference line",
-    ("calibration_plots.py", "dash"): "RAW_DASH: the raw P(up) series in its horizon colour",
-    ("trading_dashboard.py", "8px,2px,2px,2px"): "the TP1 level of a trade (a series of levels)",
-    ("trading_dashboard.py", "14px,4px"): "the take-profit level of a trade",
-    ("trading_dashboard.py", "6px,6px"): "the stop level of a trade",
+    ("analytics_variance.py", "_BAND_EDGE_DASH", "dash"): "the two edges of the noise band over the bars",
+    ("calibration_plots.py", "RAW_DASH", "dash"): "the raw P(up) series in its horizon colour",
+    ("trading_dashboard.py", "_LEVELS", "8px,2px,2px,2px"): "the TP1 level of a trade (a series of levels)",
+    ("trading_dashboard.py", "_LEVELS", "14px,4px"): "the take-profit level of a trade",
+    ("trading_dashboard.py", "_LEVELS", "6px,6px"): "the stop level of a trade",
 }
+#: Dotted means training (D-014), so only the modules that draw training curves may use the theme's training dash.
+TRAINING_MODULES = {"live_training.py", "training_dashboard.py"}
 
 
 def _literals(path: Path) -> list:
-    """(line, literal) of every dash literal in a module: a string that is a plotly dash name or a dash
-    pattern, or an f-string piece of a pattern."""
+    """(line, literal, constant) of every dash literal in a module: a string that is a plotly dash name, a dash
+    pattern or a piece one is built from. ``constant`` names the module-level constant that holds it, or ''."""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     in_fstring = {id(v) for n in ast.walk(tree) if isinstance(n, ast.JoinedStr) for v in n.values}
+    holder = {id(c): st.targets[0].id for st in tree.body
+              if isinstance(st, ast.Assign) and len(st.targets) == 1 and isinstance(st.targets[0], ast.Name)
+              for c in ast.walk(st.value)}
     out = []
     for n in ast.walk(tree):
         if isinstance(n, ast.Constant) and isinstance(n.value, str):
             v = n.value
-            if v.strip() in _NAMED or _PATTERN.match(v) or (id(n) in in_fstring and _FRAGMENT.search(v)):
-                out.append((n.lineno, v))
+            if (v.strip() in _NAMED or _PATTERN.match(v) or _PIECE.match(v)
+                    or (id(n) in in_fstring and _FRAGMENT.search(v))):
+                out.append((n.lineno, v, holder.get(id(n), "")))
     return sorted(set(out))
 
 
+def _training_dash_uses(path: Path) -> list:
+    """(line, name) of every use of the theme's training dash, as an attribute or an imported name."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    used = [n for n in ast.walk(tree) if (isinstance(n, ast.Attribute) and n.attr == "TRAIN_DASH")
+            or (isinstance(n, ast.Name) and n.id == "TRAIN_DASH")
+            or (isinstance(n, ast.alias) and n.name == "TRAIN_DASH")
+            or (isinstance(n, ast.Constant) and n.value == "TRAIN_DASH")]
+    return sorted({(getattr(n, "lineno", 0), "TRAIN_DASH") for n in used})
+
+
 def _violations(path: Path) -> list:
+    dotted = [] if path.name in TRAINING_MODULES else _training_dash_uses(path)
     if path.name in PENDING:
-        return []
-    return [(ln, v) for ln, v in _literals(path) if (path.name, v.strip()) not in ALLOWED]
+        return dotted
+    own = [(ln, v) for ln, v, const in _literals(path) if (path.name, const, v.strip()) not in ALLOWED]
+    return sorted(own + dotted)
 
 
 def test_ref_dash_is_defined_once_in_the_theme():
@@ -78,7 +99,7 @@ def test_no_visualization_module_has_a_dash_literal_of_its_own():
     assert not found, f"dash literals outside the theme (use theme.REF_DASH or a theme series dash): {found}"
     clean = sorted(k for k in PENDING if not _literals(VIZ / k))
     assert not clean, f"these modules no longer have a dash literal: drop them from PENDING: {clean}"
-    unused = sorted(k for k in ALLOWED if not any(v.strip() == k[1] for _, v in _literals(VIZ / k[0])))
+    unused = sorted(k for k in ALLOWED if not any((c, v.strip()) == k[1:] for _, v, c in _literals(VIZ / k[0])))
     assert not unused, f"ALLOWED entries no module uses any more: {unused}"
 
 
@@ -101,6 +122,14 @@ _ATTACKS = {
     "func_default_positional_color": "def g(fig, y, color=T.NEUTRAL, dash='dash'):\n    pass\n",
     "dash_from_dict_lookup": "DASHES = {'ref': '5px,4px'}\n"
                              "def f(fig):\n    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash=DASHES['ref']))\n",
+    # the second round (qa023/scan_attack2.py): patterns put together at run time, and the training dash itself
+    "concatenated": "def f(fig):\n    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash='6px,' + '3px'))\n",
+    "percent_format": "def f(fig):\n    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash='%dpx,%dpx' % (5, 4)))\n",
+    "str_format": "def f(fig):\n    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash='{}px,{}px'.format(5, 4)))\n",
+    "joined": "def f(fig):\n    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash=','.join(['5px', '4px'])))\n",
+    "training_dash": "def f(fig):\n    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash=T.TRAIN_DASH))\n",
+    "training_dash_imported": "from neural_trade.visualization.theme import TRAIN_DASH as D\n"
+                              "def f(fig):\n    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash=D))\n",
 }
 
 
@@ -118,6 +147,21 @@ def test_the_scan_catches_every_way_of_hiding_a_literal_dash(tmp_path, name):
                      "def f(fig):\n    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash=T.REF_DASH))\n",
                      encoding="utf-8")
     assert _violations(clean) == []
+
+
+@pytest.mark.parametrize("module, line", [
+    ("calibration_plots.py", "    fig.add_hline(y=0.5, line=dict(color=T.NEUTRAL, dash='dash'))"),
+    ("analytics_variance.py", "    fig.add_hline(y=1.0, line=dict(color=T.NEUTRAL, dash='dash'))"),
+    ("trading_dashboard.py", "    fig.add_hline(y=0.0, line=dict(color=T.NEUTRAL, dash='14px,4px'))"),
+])
+def test_an_allowed_pattern_is_allowed_only_in_its_own_constant(tmp_path, module, line):
+    """A pattern on ALLOWED stands for one series: the same pattern on a new reference line fails the scan."""
+    src = (VIZ / module).read_text(encoding="utf-8")
+    p = tmp_path / module
+    p.write_text(src, encoding="utf-8")
+    assert _violations(p) == []
+    p.write_text(src + f"\n\ndef _new(fig):\n{line}\n", encoding="utf-8")
+    assert [ln for ln, _ in _violations(p)] == [len(src.splitlines()) + 4]
 
 
 @pytest.mark.parametrize("module, use", [
