@@ -1,0 +1,11 @@
+git rev-parse HEAD: 2123efcb95c58169c9c65fcdedbc0cf41d9174cf
+== train_step
+  base 88bf4ddc                          top  19050  library  3696  total  22746  (kernel ops  15461)
+  head (NT-387)                          top  19050  library  3711  total  22761  (kernel ops  15473)
+  -- base 88bf4ddc  ->  head (NT-387): total +15, kernel ops +12
+     library  Const +1, IsFinite +2, Mul +2, ReadVariableOp +2, SelectV2 +8   (net +15)
+== test_step
+  base 88bf4ddc                          top  10074  library   588  total  10662  (kernel ops   5752)
+  head (NT-387)                          top  10089  library   588  total  10677  (kernel ops   5764)
+  -- base 88bf4ddc  ->  head (NT-387): total +15, kernel ops +12
+     top      Const +1, IsFinite +2, Mul +2, ReadVariableOp +2, SelectV2 +8   (net +15)
