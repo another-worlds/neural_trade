@@ -4938,6 +4938,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
      future only for the label; sigma is the 60-return RMS ending at the decision bar.
   2. **The baseline:** a HAR logistic per horizon and event on the seven variance-context features, fitted on the training
      block. On three stored Binance folds its AUC equals `summary_unsigned.json`'s `har_lr` within 0.0005.
+     **Changed by the lead (2026-12-23, after QA's measurement):** as written, 2 contradicts 3, because the network's own
+     features differ from the reference's in the hour and in the constant inside the log. The criterion now asks for the
+     fit: on features aligned with the reference it reproduces `har_lr` within 0.0005 (QA: at most 0.00035 over ten folds).
+     On the network's features the distance is up to 0.0040 (fold -1); the docstring says so and names both causes. A
+     study compares the head with its own recorded baseline, never with `har_lr`.
   3. **The head starts at the baseline:** a linear skip on the same seven features, set to the logistic's coefficients,
      plus a zero-initialised deep logit from the trunk (as D-073 did for direction). At initialisation its probabilities
      equal the baseline's within 1e-5 (test). Its loss is BCE per horizon and event, weight `LAMBDA_UNSIGNED`.
