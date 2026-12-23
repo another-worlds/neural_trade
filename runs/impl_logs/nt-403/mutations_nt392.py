@@ -60,7 +60,9 @@ def main(out_path: str) -> int:
     originals = {p: p.read_bytes() for p in (CHANNELS, TWINS)}
     hashes = {p: sha(p) for p in originals}
     head = subprocess.run(["git", "rev-parse", "HEAD"], cwd=ROOT, capture_output=True, text=True).stdout.strip()
-    lines = [f"git HEAD: {head} (with the uncommitted view edits)",
+    dirty = subprocess.run(["git", "status", "--porcelain", "--", "src", "tests"], cwd=ROOT, capture_output=True,
+                           text=True).stdout.strip()
+    lines = [f"git HEAD: {head} ({'with uncommitted edits in src/tests' if dirty else 'src and tests committed'})",
              "sources before: " + ", ".join(f"{p.name} {h[:12]}" for p, h in hashes.items()), ""]
     caught_all = True
     for name, path, old, new, tests in MUTATIONS:
