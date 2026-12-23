@@ -52,8 +52,10 @@ N_REL_BINS = 10          # equal-count reliability bins
 # vertical layout (pixels): figure title + three subtitle lines and row 1's three-line column titles, the
 # gap between panel rows below the column titles (tick labels, x title, the next row's heading), the space
 # a heading keeps above its column titles. Column titles are short lines (a column is ~236 px wide in a
-# 900 px notebook, NT-020); the rows reserve the height of the tallest title block of their row.
-_TOP_PX, _BOTTOM_PX, _GAP_PX, _HEADING_PX = 174, 20, 100, 12
+# 900 px notebook, NT-020); the rows reserve the height of the tallest title block of their row. A heading is
+# a legend with its title on its own line (theme.panel_legend, NT-023): _TOP_PX and _GAP_PX hold both lines,
+# so that it keeps clear of the subtitle and of the x titles above it.
+_TOP_PX, _BOTTOM_PX, _GAP_PX, _HEADING_PX = 192, 20, 118, 12
 # the scorecard: header and one line per row; a row whose cells wrap at DESIGN_PX gets their height
 _HEADER_PX, _ROW_PX = 26, 22
 _SCORECARD_TITLE = "<b>Scorecard</b> · labelled samples · definitions as in the evaluation report"
@@ -268,7 +270,7 @@ def _small(text):
 
 
 # ------------------------------------------------------------------ figure
-def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: int = 1650,
+def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: int = 1722,
                                ci_block: int = CI_BLOCK, max_points: int = 400, raw_delta=None):
     """Direction heads: P(up) by realised move, ROC lift over chance, reliability, scorecard.
 

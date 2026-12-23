@@ -65,6 +65,45 @@ def annotation_boxes(fig, width: float, *, base: float = 12.0) -> List[Box]:
     return out
 
 
+def title_box(fig, width: float, *, size: float = 15.0, first: float = 9.0) -> Box:
+    """The drawn box of the figure title and its subtitle lines: from ``first`` px below the figure's top, the
+    middle of the first line (headless Chrome, a 1:1 render of the direction figure, 2026-12-23)."""
+    lines = text_lines(fig.layout.title.text or "")
+    h = [LINE * (sz or size) for _, sz in lines]
+    y0 = first - h[0] / 2
+    return Box("[title]", 0.01 * width, 0.01 * width + max(text_px(t, sz or size) for t, sz in lines), y0, y0 + sum(h))
+
+
+def x_title_boxes(fig, width: float, *, size: float = 12.0) -> List[Box]:
+    """The drawn box of every x-axis title below its axis. plotly.js puts the first baseline 10 px and three
+    font sizes under the axis line when its tick labels are drawn (two without), unless ``standoff`` is set."""
+    left, top, pw, ph = plot_area(fig, width)
+    out = []
+    for _, ax in _x_axes(fig):
+        text = ax.title.text if ax.title else None
+        if not text or ax.side == "top" or (ax.title.standoff is not None):
+            continue
+        fs = ax.title.font.size if ax.title.font and ax.title.font.size else size
+        ydom = _domain(fig, ax.anchor or "y", "y")
+        base = top + (1 - ydom[0]) * ph + 10 + fs * (2 if ax.showticklabels is False else 3)
+        lines = text_lines(text)
+        w = max(text_px(t, sz or fs) for t, sz in lines)
+        xm = left + (ax.domain[0] + ax.domain[1]) / 2 * pw
+        out.append(Box("[x title] " + text, xm - w / 2, xm + w / 2, base - fs, base + 0.3 * fs
+                       + LINE * fs * (len(lines) - 1)))
+    return out
+
+
+def too_close(heads: List[Box], others: List[Box], *, gap: float = 6.0):
+    """Pairs (heading, other box) that share columns of the figure and are less than ``gap`` px apart in y."""
+    bad = []
+    for a in heads:
+        for b in others:
+            if min(a.x1, b.x1) - max(a.x0, b.x0) > 0 and max(a.y0 - b.y1, b.y0 - a.y1) < gap:
+                bad.append((a.text[:60], b.text[:60], round(max(a.y0 - b.y1, b.y0 - a.y1), 1)))
+    return bad
+
+
 def overlaps(boxes: List[Box], *, tol: float = 1.0):
     """Pairs of boxes that intersect by more than ``tol`` px in both directions."""
     bad = []
