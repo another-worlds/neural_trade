@@ -44,7 +44,7 @@ def positions(var, last, n, target):
     for i, t in enumerate(last):
         if np.isfinite(var[i]):
             q = min(1.0, target / math.sqrt(var[i] * 365.25))
-            if abs(q - held) >= BAND or (q == 1.0 and held > 1.0 - BAND):
+            if abs(q - held) >= BAND:
                 held = q
         p[t:(last[i + 1] if i + 1 < len(last) else n)] = held
     return p
