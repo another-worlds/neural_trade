@@ -36,7 +36,10 @@ beside it gives each block's bars and label balance. **`matplotlib_splits`** is 
 scikit-learn `TimeSeriesSplit` train and test spans alternating in yellow and green. It does not show the
 purge gaps or the four-way blocks; use `split_overview` for those.
 
-## 01 Train and monitor, and 04 Diagnostics: the training record
+## 01 Train and monitor: the training record
+
+Notebook 01 is these figures' home (D-028); 08 draws the dashboard and the loss terms of the long run while it
+trains, and 09 those of its candidate run.
 
 These read a run's `metrics.jsonl` (the number of values per epoch depends on the model and the enabled terms).
 
@@ -66,7 +69,10 @@ direction metric per horizon with its reference and chance range). It is an HTML
 **`qbox_dashboard_html`**: the HTML block of the physics (T-perp / QBOX) loss terms for the per-epoch
 dashboard; empty when every term is about zero.
 
-## 01 and 04: the heads on a held-out block
+## 04 Diagnostics: the heads on a held-out block
+
+Notebook 04 is these figures' home (D-028); 09 draws the direction, price and variance analytics of its
+candidate run.
 
 All five analytics figures take the served predictions of the out-of-sample block (calibrated P(up), shrunk
 delta, conformal intervals) and draw one column per horizon. Direction numbers use only moves outside the
@@ -135,6 +141,9 @@ shrinkage and miscoverage on the calibration block and shows the test result nex
 
 ## 02 Backtest and 03 Signals and trades
 
+Notebook 02 is the home of these figures (D-028) on the whole block; 03 draws `trading_dashboard` on a window
+of the block, the only view with holds and stop / target levels, and links to 02 for the per-trade analytics.
+
 **`trading_dashboard`** (`explorer.dashboard`): seven panels on one time axis with one shared hover:
 price with entries and exits (and, on a short view, holds and stop / target levels); P(up) per horizon and
 the weighted P(up) with the entry lines; confidence and signal strength; predicted sigma at h1; net P&L
@@ -152,7 +161,10 @@ the random null. Costs default to 0 (D-044), so net equals gross unless a study 
 rank against the null tells skill from chance. **`plotly_trading`** is the registry entry for one `BacktestResult`: price
 with entries and exits, equity (net and gross) and the position held.
 
-## 04 and 07: the learned indicators
+## 07 Discovered indicators: the learned indicators
+
+Notebook 07 is the home of every indicator figure (D-028); 09 draws `indicator_evolution` of its candidate run
+without the applied periods.
 
 **`indicator_evolution`**: base periods per family over the epochs on a log scale, the change of every
 period from its start, and each period's correlation with the validation loss (epoch-to-epoch changes

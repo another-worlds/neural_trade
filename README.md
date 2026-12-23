@@ -109,15 +109,19 @@ defaults and committed with their outputs ([scripts/notebooks/README.md](scripts
 | Notebook | What you can do |
 |---|---|
 | `00_data_and_splits` | See the bars, the purged train / val / cal / test blocks of any walk-forward fold, and the label balance per block |
-| `01_train_and_monitor` | Train in the background with Pause / Resume / Stop, watch the live dashboard and health tiles, then read the test report with baselines and the analytics of every head |
-| `02_backtest` | Pick a strategy, settings and costs and press Run; trading dashboard, per-trade analytics, every strategy against a random null |
-| `03_signals_and_trades` | The trading dashboard for a window of bars, the signal features, and the trades |
-| `04_diagnostics` | Everything about a saved run: training dashboard, head analytics, learned periods, and the calibration explorer |
+| `01_train_and_monitor` | Train in the background with Pause / Resume / Stop, watch the live dashboard and health tiles, keep the run's training record, then read the test report with baselines |
+| `02_backtest` | Pick a strategy, settings and costs and press Run; trading dashboard of the whole block, per-trade analytics, every strategy against a random null |
+| `03_signals_and_trades` | The trading dashboard for a window of bars, the signal features, and the trade tables |
+| `04_diagnostics` | A saved run's heads: the test block re-scored with the baselines, the analytics of every head, and the calibration explorer |
 | `05_compare_runs` | Compare scored runs side by side, and read the ablation verdicts with their paired deltas |
 | `06_control_panel` | Choose a scenario, a search space and a mode; launch or resume a sweep; watch the leaderboard; compare rows with a paired verdict. Executing it starts nothing; only the Launch button does |
-| `07_discovered_indicators` | The learned indicators drawn on price next to their textbook periods, how the periods moved, and permutation importance |
+| `07_discovered_indicators` | The learned indicators drawn on price next to their textbook periods, how the periods moved over training and across windows, and permutation importance |
 | `08_long_run` | Launch and monitor the 360-day training run (`LAUNCH = False` by default: nothing starts) |
 | `09_candidate_run` | One saved run end to end from its own files: summary, training record, fit evaluation, backtest |
+| `10_live_training_panel` | Attach to any run directory, training or finished: losses per term, gradients, saturation, distributions, baselines and the monitor's alarms |
+
+Each figure has one home notebook (D-028, NT-045); a notebook that gave a figure up links to its home.
+`tests/test_notebook_figure_homes.py` lists the homes and the few exceptions, each with its reason.
 
 ## Python API
 
