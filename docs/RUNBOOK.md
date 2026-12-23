@@ -236,7 +236,10 @@ NT-024, which would have made it refuse, was dropped for NT-026; the script is i
 Every number a doc, report or notebook cites links to a tracked run (NT-010). A run directory is a
 directory under `runs/`, at any depth, whose name starts with a run id
 `YYYYMMDDTHHMMSSZ-<sha7>[-dirty]-<hash8>` (`runs/<id>/`, `runs/ablations/<name>/runs/<id>-<cell>/`,
-`runs/experiments/<name>/runs/<id>-<name>/`). Every file in it is tracked except the heavy artefacts,
+`runs/experiments/<name>/runs/<id>-<name>/`; two direct runs of one config in the same second get `-2`, `-3` ...,
+NT-158). `-dirty` (NT-158) marks a run whose code may differ from the commit: a changed or staged tracked file, or an
+untracked file under `src`, `scripts`, `configs` or `plugins`; untracked run directories under `runs/` do not count.
+Every file in it is tracked except the heavy artefacts,
 which `.gitignore` ignores: weights `*.h5`, `*.joblib`, `*.pkl`, `*.npz`, `*.parquet` and `tb/`. The
 experiment log folders `runs/ablations/*/cells/`, `runs/ablations/*/logs/` and
 `runs/experiments/*/logs/` are ignored too. Tracked: `config.yaml`, `meta.json`, `status.json`,
@@ -484,8 +487,21 @@ New experiments go here, not into the frozen set.
 - **Index.** `runs/index.sqlite` (tables `runs` and `scores`; `--index` moves it) is derived from
   the run directories' light JSON files; delete it freely, `scenario reindex` rebuilds it. Resume:
   a cell counts as finished when a `done` (or, without `--retry-failed`, `failed`) run with the same
-  config hash and scoring settings exists; an interrupted cell (no `result.json`) stays on disk as
+  config hash and scoring settings exists, trained on the fold blocks the plan cuts today (NT-442: the recorded
+  `blocks.gap` and block ranges equal the plan's; a run that records neither counts only where the plan's gap is
+  LOOKBACK + max(HORIZON_STEPS), the only gap before NT-193); an interrupted cell (no `result.json`) stays on disk as
   `incomplete` and trains again into a new directory.
+  **An earlier run that is not the cell's result is named, never silently replaced (NT-172, NT-442):** the plan lists
+  it under `not_reused` (`scenario plan`, and `not_reused` in the run report) with the reason: the Config fields that
+  differ with the run's and the spec's value (a default changed since: the six of D-073, `LAMBDA_SOFT_ECE` and
+  `LAMBDA_VOL` of D-057, `INDICATOR_FAMILIES` of D-047, `PNL_COST_BPS` of D-044; or an edit of the spec), other
+  settings, or fold blocks that moved (both purge gaps). The runner logs a warning per such run before the cell trains
+  anew. To score such a run, pin its values in the spec (a variant or `overrides`) or keep it under its own scenario
+  name. The measurement of every stored scenario: `runs/impl_logs/nt-172/` (`fields_*.csv`, `scenarios_*.csv`).
+  `scenario rescore` lists the same field differences as its skip reasons, and a stored cell whose blocks no longer
+  line up is refused with both purge gaps named; `notebook.run_report.load_checked_block` warns when a block still
+  lines up but the run trained under another gap (the `tscv` out-of-sample block). Every run records its purge gap
+  (meta.json `purge_gap`; engine runs also `blocks.gap`).
 - **Strategy studies (`scenario rescore`, NT-076).** A study spec (YAML, `schema_version: 1`,
   `configs/strategy_studies/`): `name`, `description`, `entries: [{id, strategy, params, backtest,
   grid}]`; `grid: {knob: [values]}` expands into one configuration per combination with ids like
@@ -511,7 +527,12 @@ New experiments go here, not into the frozen set.
   once on fake cells, CPU; an estimate for other machines).
 - **Long runs:** launch detached like any long job (next section) and resume with the same command.
 - Notebooks 02-05 never pick an engine run by default (`pick_run` skips `runs/scenarios/` and any
-  run whose meta.json has an `engine` section).
+  run whose meta.json has an `engine` section). Of the rest they take the newest by when it was made (meta.json
+  `created_utc`, else the run id's stamp; NT-158), not by the directory's modification time.
+- `neural-trade train` records `--epochs` as the run's `EPOCHS` in `config.yaml`, and both flags in meta.json `cli`
+  (`epochs`, `calibrate`); `neural-trade backtest --out` writes `backtest.json` as strict JSON (`null` for a missing
+  number such as the hit rate of a strategy without trades, never `NaN`; NT-158). The engine's `result.json` still
+  writes `NaN` (the stability harness reads a NaN head score as a broken head; NT-158 (3), found in the batch).
 
 ### Seed ensembles (NT-315)
 

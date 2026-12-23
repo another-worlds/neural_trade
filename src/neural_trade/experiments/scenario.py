@@ -43,6 +43,16 @@ trusts that recorded value: :func:`config_hash_of_dir` recomputes it from the ce
 did not exist back then at its current default, or at its old value for the keys in ``STORED_CONFIG_FILL``), so it is directly comparable with a freshly
 computed identity from the current spec.
 
+**Stored cells that no longer match (NT-172).** Measured on every stored scenario (2026-12-23,
+``runs/impl_logs/nt-172/``): every field in which a stored cell's identity differs from its spec cell's is a real
+difference of configuration, never an artefact of the identity: the six defaults of D-073 (the values before the
+change are ``core.config.STORED_CONFIG_FILL``; new runs write every key, so their config.yaml carries the old value
+explicitly), ``LAMBDA_SOFT_ECE`` and ``LAMBDA_VOL`` (D-057), ``INDICATOR_FAMILIES`` (D-047), ``PNL_COST_BPS`` (D-044),
+``MOMENTUM_CLIP_MAX`` 60 at LOOKBACK 240 (NT-125), and ``BATCH_SIZE`` where a spec was edited after an
+out-of-memory attempt. None is normalised: such a cell is another configuration and stays apart. Instead every
+reader says why: :func:`identity_difference` and :func:`describe_identity_difference` name the fields with the run's
+and the spec's value (the runner's plan, ``PlannedCell.stale``; the rescore's skip reasons).
+
 **Seed ensembles (NT-315).** ``ensemble:`` (``true``, or a mapping of ``seeds`` (default: every seed, at least
 two) and ``configurations`` (default: all)) also scores, beside the cells, each configuration x fold's single-seed
 cells as one ensemble forecaster, from their stored predictions (experiments.ensemble: no training, CPU only). It is
@@ -195,8 +205,8 @@ def config_hash(config: Config) -> str:
     return short_hash(config_identity(config))
 
 
-def config_hash_of_dir(run_dir) -> Optional[str]:
-    """:func:`config_hash` recomputed from a run directory's ``config.yaml`` (NT-083), instead of
+def config_identity_of_dir(run_dir) -> Optional[Dict[str, Any]]:
+    """:func:`config_identity` recomputed from a run directory's ``config.yaml`` (NT-083), instead of
     trusting the ``config_hash`` recorded in its meta.json (computed by whatever engine version
     wrote it, under whatever hash rule was current then). ``Config.from_stored_yaml`` builds the Config
     with today's field set, so a field the cell predates is filled in at its current default (a key whose default
@@ -223,7 +233,45 @@ def config_hash_of_dir(run_dir) -> Optional[str]:
             cfg = cfg.copy(**spec_values)
         except (InvalidConfigurationError, ValueError, TypeError):
             return None
-    return config_hash(cfg)
+    return config_identity(cfg)
+
+
+def config_hash_of_dir(run_dir) -> Optional[str]:
+    """:func:`config_hash` recomputed from a run directory (:func:`config_identity_of_dir`, see there); None when its
+    ``config.yaml`` is missing or does not parse."""
+    identity = config_identity_of_dir(run_dir)
+    return None if identity is None else short_hash(identity)
+
+
+def identity_difference(stored: Mapping[str, Any], wanted: Mapping[str, Any]) -> Dict[str, Tuple[Any, Any]]:
+    """The fields in which two :func:`config_identity` dicts differ (NT-172): ``{field: (stored value, wanted value)}``,
+    a side that leaves the field at its default reading as today's default value. Empty when the identities match."""
+    defaults = _default_config_dict()
+    out: Dict[str, Tuple[Any, Any]] = {}
+    for k in sorted(set(stored) | set(wanted)):
+        a, b = stored.get(k, defaults.get(k)), wanted.get(k, defaults.get(k))
+        if (k in stored) != (k in wanted) or a != b:
+            out[k] = (a, b)
+    return out
+
+
+def describe_identity_difference(diff: Mapping[str, Tuple[Any, Any]], *, limit: int = 8) -> str:
+    """One line naming the fields of :func:`identity_difference` with the run's and the spec's value. A run value that
+    is the value a key had before its default changed (``STORED_CONFIG_FILL``) says so: such a run is the old
+    configuration, not this cell's result."""
+    from neural_trade.core.config import STORED_CONFIG_FILL
+
+    def short(v: Any) -> str:
+        text = canonical_json(v)
+        return text if len(text) <= 40 else text[:37] + "..."
+
+    parts = []
+    for k, (a, b) in list(diff.items())[:limit]:
+        old = " (its value before the default changed)" if k in STORED_CONFIG_FILL and a == STORED_CONFIG_FILL[k] else ""
+        parts.append(f"{k}: run {short(a)}{old}, spec {short(b)}")
+    if len(diff) > limit:
+        parts.append(f"and {len(diff) - limit} more")
+    return "; ".join(parts)
 
 
 # ------------------------------------------------------------------ the spec

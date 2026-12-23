@@ -23,7 +23,11 @@ taken gets a ``-2``, ``-3`` ... suffix.
 **Resume.** Re-running the same scenario skips every cell that already has a finished run
 (``done``; ``failed`` too unless ``retry_failed``) with the same config identity (NT-083: the
 fields that are not at their Config default, recomputed from that run's config.yaml) and settings
-hash.
+hash, and that trained on the fold blocks today's plan cuts (NT-442: the recorded purge gap and block ranges equal
+the plan's). An earlier run of the cell that differs in its configuration (NT-172: a default changed since, or the spec
+was edited), its settings or its blocks is never this cell's result and is never reused: the plan names it with the
+reason (``PlannedCell.stale``, ``plan_table``'s ``not_reused``), and before the cell trains anew the runner logs a
+warning naming the cell, what differs and what to do. Nothing is retrained silently.
 A cell whose directory has no result.json (interrupted) is kept as it is, indexed as
 ``incomplete``, and trained again into a new directory. Cells run one at a time in this process;
 each starts from a cleared Keras session and a seeded state, so a resumed scenario reproduces
@@ -78,13 +82,16 @@ import traceback
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional
+from typing import Any, Callable, Dict, List, Mapping, Optional
 
 from neural_trade.core.config import Config
 from neural_trade.core.costs import COST_FIELDS
+from neural_trade.evaluation.frame import legacy_purge_gap
 from neural_trade.experiments.dataset import LayoutCache, setup_of
 from neural_trade.experiments.scenario import (LOSS_WEIGHT_FIELDS, Cell, Scenario, ScenarioError, _config_step,
-                                               config_hash, config_hash_of_dir, early_stopping_of, short_hash)
+                                               config_hash, config_identity,
+                                               config_identity_of_dir, describe_identity_difference,
+                                               early_stopping_of, identity_difference, short_hash)
 from neural_trade.experiments.store import RESULT_FILE, RunStore
 from neural_trade.utils.atomic import atomic_write_json
 
@@ -133,6 +140,54 @@ def cell_run_name(scenario: str, cell_key: str) -> str:
     return f"{cell_key}-{hashlib.sha256(scenario.encode('utf-8')).hexdigest()[:6]}"
 
 
+BLOCK_NAMES = ("train", "val", "cal", "test")
+
+
+def _recorded_blocks(run_dir) -> Dict[str, Any]:
+    """The fold blocks a run recorded (meta.json ``blocks``: the purge ``gap`` and each block's ``start`` and ``stop``);
+    {} when it records none."""
+    try:
+        meta = json.loads((Path(run_dir) / "meta.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    blocks = meta.get("blocks") if isinstance(meta, dict) else None
+    return blocks if isinstance(blocks, dict) else {}
+
+
+def blocks_moved(recorded: Mapping[str, Any], fold: Mapping[str, Any], config: Config) -> Optional[str]:
+    """NT-442: why a run's fold blocks are not the ones today's plan cuts for its cell, or None when they are.
+
+    A run that records its blocks (meta.json ``blocks``, every engine run) is compared on the purge gap and on each
+    block's sequence range. A run that records neither its gap nor its blocks is judged by the rule of NT-442 (2): it
+    trained with the only gap there was, LOOKBACK + max(HORIZON_STEPS), so it is this cell's run when the plan's gap
+    is that one, and not otherwise."""
+    plan_gap = int(fold["gap"])
+    plan_blocks = fold.get("blocks") or {}
+    run_gap = recorded.get("gap")
+    has_blocks = any(isinstance(recorded.get(b), dict) for b in BLOCK_NAMES)
+    if run_gap is None and not has_blocks:
+        old = legacy_purge_gap(config)
+        if plan_gap == old:
+            return None
+        return (f"it records no fold blocks, so it trained with the purge gap of every run before NT-193, {old} bars "
+                f"(LOOKBACK + max(HORIZON_STEPS)); the plan cuts this fold with a gap of {plan_gap} bars")
+    parts = []
+    if run_gap is not None and int(run_gap) != plan_gap:
+        parts.append(f"purge gap {int(run_gap)} bars in the run, {plan_gap} in the plan")
+    for b in BLOCK_NAMES:
+        rb, pb = recorded.get(b), plan_blocks.get(b)
+        if not isinstance(rb, dict) or not isinstance(pb, dict):
+            continue
+        r_rng, p_rng = (rb.get("start"), rb.get("stop")), (pb.get("start"), pb.get("stop"))
+        if None not in r_rng and None not in p_rng and tuple(map(int, r_rng)) != tuple(map(int, p_rng)):
+            parts.append(f"{b} block [{r_rng[0]}, {r_rng[1]}) in the run, [{p_rng[0]}, {p_rng[1]}) in the plan")
+    if not parts:
+        return None
+    why = ("NT-193 widened the purge gap of configurations whose longest past-delta lag reaches beyond LOOKBACK"
+           if run_gap is not None and int(run_gap) != plan_gap else "the fold layout changed since the run")
+    return "its fold blocks moved: " + "; ".join(parts) + f" ({why})"
+
+
 def _recorded_gap_policy(run_dir) -> bool:
     """True when the run's meta.json carries the hole record (``dataset.gaps``) the gap policy writes."""
     try:
@@ -159,6 +214,8 @@ class PlannedCell:
     extends: Optional[str] = None        # NT-063 (3): state "extend": the done run at the cap that is to be extended
     # NT-063 (3): (short run id, extension run directory, the cell's EPOCHS) of each done extension of this cell
     done_extensions: List[tuple] = field(default_factory=list)
+    # NT-172, NT-442: earlier runs of this cell key that are not this cell's result: {"run_id", "status", "reason"}
+    stale: List[Dict[str, str]] = field(default_factory=list)
 
     @property
     def key(self) -> str:
@@ -179,6 +236,8 @@ class RunReport:
     ran: List[Dict[str, str]] = field(default_factory=list)   # {"cell", "status", "run_dir"}
     pending: List[str] = field(default_factory=list)          # not run (max_cells reached)
     ensembles: Optional[Dict[str, Any]] = None                # NT-315: the scenario's seed ensembles, when it asks
+    # NT-172, NT-442: per cell that this call trains, its earlier runs that are not its result, with the reason
+    not_reused: Dict[str, List[Dict[str, str]]] = field(default_factory=dict)
 
     @property
     def failed(self) -> List[str]:
@@ -189,6 +248,8 @@ class RunReport:
                "skipped": self.skipped, "ran": self.ran, "failed": self.failed, "pending": self.pending}
         if self.ensembles is not None:
             out["ensembles"] = self.ensembles
+        if self.not_reused:
+            out["not_reused"] = self.not_reused
         return out
 
 
@@ -450,16 +511,23 @@ class Runner:
     def _mark_states(self, planned: List[PlannedCell]) -> None:
         """A cell's earlier attempts: same cell key and settings hash, AND the same config identity
         (NT-083: recomputed from that run directory's config.yaml, never trusted from the index's
-        cached config_hash column, which mirrors whatever the writing engine version recorded)."""
+        cached config_hash column, which mirrors whatever the writing engine version recorded), AND the fold blocks
+        the plan cuts today (NT-442, :func:`blocks_moved`). A run of the cell key that fails one of these is recorded
+        in ``pc.stale`` with the reason (NT-172) and never counted."""
         rows = self.store.sync(self.scenario.name) if self.store.scenario_dir(self.scenario.name).is_dir() else []
         settings = self.scenario.settings_hash
         by_cell: Dict[str, List[Dict[str, Any]]] = {}
         for r in rows:
             by_cell.setdefault(r["cell_key"], []).append(r)
         for pc in planned:
-            attempts = [r for r in by_cell.get(pc.key, [])
-                        if r["settings_hash"] == settings
-                        and config_hash_of_dir(self.store.root / r["run_dir"]) == pc.config_hash]
+            attempts, pc.stale = [], []
+            for r in by_cell.get(pc.key, []):
+                run_dir = self.store.root / r["run_dir"]
+                reason = self._not_this_cell(pc, r, run_dir, settings)
+                if reason is None:
+                    attempts.append(r)
+                else:
+                    pc.stale.append({"run_id": r["run_id"], "status": str(r["status"]), "reason": reason})
             if sum((pc.fold.get("windows_dropped") or {}).values()):
                 # NT-041: a hole lies inside this fold's blocks. A run made before the gap policy recorded no
                 # dataset.gaps and trained on windows that span the hole: it is not this cell's result.
@@ -477,9 +545,37 @@ class Runner:
             pc.runs = [r["run_id"] for r in attempts]
             if self.scenario.run.cap_extension:
                 self._cap_state(pc, attempts)
-                continue
-            states = {r["status"] for r in attempts}
-            pc.state = "done" if "done" in states else ("failed" if "failed" in states else "pending")
+            else:
+                states = {r["status"] for r in attempts}
+                pc.state = "done" if "done" in states else ("failed" if "failed" in states else "pending")
+            if pc.stale:
+                self._log_stale(pc)
+
+    def _not_this_cell(self, pc: PlannedCell, row: Mapping[str, Any], run_dir: Path, settings: str) -> Optional[str]:
+        """Why an earlier run of ``pc``'s cell key is not this cell's result (None: it is)."""
+        if row["settings_hash"] != settings:
+            return ("its settings differ (strategy, backtest, calibration pass or an engine option: settings hash "
+                    f"{row['settings_hash']}, the spec's {settings})")
+        stored = config_identity_of_dir(run_dir)
+        if stored is None:
+            return "its config.yaml is missing or does not read as a Config"
+        moved = blocks_moved(_recorded_blocks(run_dir), pc.fold, pc.config)
+        if short_hash(stored) != pc.config_hash:
+            diff = identity_difference(stored, config_identity(pc.config))
+            return "its configuration differs: " + describe_identity_difference(diff) + (f"; and {moved}" if moved else "")
+        return moved
+
+    def _log_stale(self, pc: PlannedCell) -> None:
+        """NT-172, NT-442: say which earlier runs of the cell are not reused and why; a warning when the cell is not
+        done (it trains anew), information when another run is its result."""
+        level = logging.INFO if pc.state in ("done", "extend") else logging.WARNING
+        what = ("" if level == logging.INFO else
+                " The cell trains anew under the spec; it is not resumed from these runs. To use such a run instead, "
+                "pin its values in the spec (a variant or the overrides) or read it under its own scenario name; "
+                "nothing is deleted.")
+        for s in pc.stale:
+            logger.log(level, "[scenario %s] cell %s: run %s (%s) is not this cell's result: %s.%s",
+                       self.scenario.name, pc.key, s["run_id"], s["status"], s["reason"], what)
 
     def _same_loss_weights(self, pc: PlannedCell, attempts: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
         """NT-063 (1): only the attempts that trained with the weights of today's frozen file count; an attempt with
@@ -538,6 +634,8 @@ class Runner:
                 report.skipped.append(pc.key)
             else:
                 todo.append(pc)
+                if pc.stale:
+                    report.not_reused[pc.key] = [dict(x) for x in pc.stale]
         if sc.run.cap_extension:
             self._supersede_missing(planned)
         if sc.run.cap_extension and todo:
@@ -713,7 +811,8 @@ class Runner:
         for attempt in range(1, 1000):
             name = base if attempt == 1 else f"{base}-{attempt}"
             try:
-                return RunContext.create(pc.config, root=root, seed=pc.cell.seed, tags=tags, name=name, meta=meta)
+                return RunContext.create(pc.config, root=root, seed=pc.cell.seed, tags=tags, name=name, meta=meta,
+                                         on_collision="raise")
             except FileExistsError:
                 continue       # the name is taken (same second, same cell): never write into that directory
         raise RuntimeError(f"no free run directory name for {pc.key} under {root}")
@@ -885,8 +984,10 @@ def plan_table(planned: List[PlannedCell]) -> List[Dict[str, Any]]:
     """One row per cell for printing: key, configuration, fold, role, seed, state, earlier run ids."""
     return [{"cell": pc.key, "configuration": pc.cell.configuration.name, "fold": pc.cell.fold,
              "fold_id": pc.fold["fold_id"], "role": pc.role, "seed": pc.cell.seed, "state": pc.state,
-             "runs": pc.runs, **({"extends": pc.extends} if pc.extends else {})} for pc in planned]
+             "runs": pc.runs, **({"extends": pc.extends} if pc.extends else {}),
+             # NT-172, NT-442: earlier runs of the cell key that are not its result, with the reason
+             **({"not_reused": [dict(x) for x in pc.stale]} if pc.stale else {})} for pc in planned]
 
 
-__all__ = ["ENGINE_SCHEMA_VERSION", "LOSS_WEIGHTS_FILE", "PlannedCell", "RunReport", "Runner", "measure_loss_weights",
-           "plan_table", "run_order", "train_cell"]
+__all__ = ["BLOCK_NAMES", "ENGINE_SCHEMA_VERSION", "LOSS_WEIGHTS_FILE", "PlannedCell", "RunReport", "Runner",
+           "blocks_moved", "measure_loss_weights", "plan_table", "run_order", "train_cell"]
