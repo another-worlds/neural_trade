@@ -1,0 +1,7 @@
+Round 2 (lead's decision 2026-12-23): engine planner (stability.plan_cases, bundled 30-day file) on the new layout of
+horizons_5_60_240, run on 5dea85af + the uncommitted layout change (the content of commit "the harness case
+horizons_5_60_240 keeps v2's pre-registered window counts"):
+tiny horizons_5_60_240__f-2__s0 gap 481 [364, 178, 178, 540] n_eff [108, 9, 2]
+reference horizons_5_60_240__f-2__s0 gap 481 [1800, 630, 630, 2250] n_eff [450, 37, 9]
+(train / val / cal / test; v2 table: tiny 364/540/[108,9,2], reference 1800/2250/[450,37,9]: equal)
+Note: this check imported TensorFlow on the CPU for a few seconds without asking the gate.
