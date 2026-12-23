@@ -89,7 +89,7 @@ changes).
 | [NT-054](#nt-054) | P2 | performance | implementer | todo | Per-run fixed costs and GPU launches (independent of the window) |
 | [NT-055](#nt-055) | P2 | infra | implementer | done | CI failure annotations: every failed test name readable, right paths for class tests and collection errors |
 | [NT-056](#nt-056) | P3 | infra | implementer | done | CI and packaging hygiene: CI lints tests, actions off Node 20, the viz extra and jinja2 |
-| [NT-057](#nt-057) | P3 | polish | implementer | todo | Random-null follow-ups: one mean-size definition, labels with the size, the CLI prints the matched null |
+| [NT-057](#nt-057) | P3 | polish | implementer | in-progress | Random-null follow-ups: one mean-size definition, labels with the size, the CLI prints the matched null |
 | [NT-058](#nt-058) | P2 | polish | implementer | in-progress | Indicator views: which period is 'learned', RSI smoothing named, no private cross-module helpers |
 | [NT-059](#nt-059) | P1 | infra | implementer | done | Window-free benchmark kit in scripts/bench/ (kernel V1, assembly D6b, the A2 and today's layers, op census, TF32 check) |
 | [NT-060](#nt-060) | P1 | infra | experimenter | todo | GPU run of the window-free benchmark kit (G-A2) |
@@ -111,7 +111,7 @@ changes).
 | [NT-076](#nt-076) | P1 | feature | implementer | done | Engine: store each cell's predictions; `scenario rescore` compares strategies on stored cells (CPU) |
 | [NT-077](#nt-077) | P1 | feature | implementer | done | Target-exposure backtest mode and the shortlisted variance-driven strategies with EWMA twins |
 | [NT-078](#nt-078) | P1 | research | implementer | dropped | EWMA and HAR-RV variance baselines in the evaluation report, same block, with the DM test |
-| [NT-079](#nt-079) | P3 | bug | implementer | todo | Strategy study spec: values of cal-fitted strategies are not checked at load |
+| [NT-079](#nt-079) | P3 | bug | implementer | in-progress | Strategy study spec: values of cal-fitted strategies are not checked at load |
 | [NT-080](#nt-080) | P2 | feature | implementer | todo | Exposure-aware backtest views; explorer hides fitted knobs; YAML loading of cal-fitted strategies |
 | [NT-081](#nt-081) | P2 | bug | implementer | in-progress | Timing null replay micro-rebalances after a capped fill; a full target leaves cash negative by the costs |
 | [NT-082](#nt-082) | P1 | feature | implementer | done | Long-history run: SHUFFLE_BUFFER setting and notebook 08 (launch and live progress of an engine run) |
@@ -123,9 +123,9 @@ changes).
 | [NT-088](#nt-088) | P1 | feature | implementer | done | Screen mode: mass ultra-small runs (6-hour training block) for maths, hyperparameters and losses |
 | [NT-089](#nt-089) | P2 | bug | implementer | in-progress | HD physics term: a +inf bar in x_window sends NaN gradients to the variance heads even at LAMBDA_HD 0 |
 | [NT-090](#nt-090) | P2 | bug | implementer | in-progress | pnl_utility: sigma floor 1e-6 makes flat windows a 2600x cost; config guard; test pins |
-| [NT-091](#nt-091) | P2 | bug | implementer | todo | DATA_END protection: floor for short files and outside screen mode; screen resume across shard counts; first-trial windowing of the whole file |
+| [NT-091](#nt-091) | P2 | bug | implementer | in-progress | DATA_END protection: floor for short files and outside screen mode; screen resume across shard counts; first-trial windowing of the whole file |
 | [NT-092](#nt-092) | P1 | feature | implementer | done | Screen phase 2: reuse the traced graph across trials (trace is 73% of a 6-hour trial); clip rule skips the first epoch |
-| [NT-093](#nt-093) | P2 | bug | implementer | todo | Identity follow-ups: notebook 08 launch guard trusts the recorded hash; screen trial keys moved once; config_identity docs |
+| [NT-093](#nt-093) | P2 | bug | implementer | in-progress | Identity follow-ups: notebook 08 launch guard trusts the recorded hash; screen trial keys moved once; config_identity docs |
 | [NT-094](#nt-094) | P1 | feature | implementer | done | Trading costs default to 0 (D-044) |
 | [NT-095](#nt-095) | P2 | feature | implementer | done | Notebook 09: the candidate run (training, fit, backtest) |
 | [NT-096](#nt-096) | P1 | bug | implementer | done | Loss hygiene: epsilon inside every batch std, coherence without its zero-gradient parts and logged, stale comments |
@@ -183,14 +183,14 @@ changes).
 | [NT-148](#nt-148) | P3 | bug | implementer | todo | A refused Config.override leaves the config half-changed; train_and_evaluate changes the caller's Config |
 | [NT-149](#nt-149) | P3 | performance | implementer | todo | Backtest loop about 2x faster with bitwise-identical results |
 | [NT-150](#nt-150) | P3 | bug | implementer | in-progress | Stop and take-profit fills follow the bar's price order; close-mode exits fill at the next open |
-| [NT-151](#nt-151) | P3 | bug | implementer | todo | Strategy parameters: refuse derived thresholds, YAML params only for their own strategy, YAML random_seeds respected |
+| [NT-151](#nt-151) | P3 | bug | implementer | in-progress | Strategy parameters: refuse derived thresholds, YAML params only for their own strategy, YAML random_seeds respected |
 | [NT-152](#nt-152) | P3 | bug | implementer | todo | Calibration and serving edge cases: conformal rank clamp, interval names that follow alpha, n/a coverage, one pipeline constructor |
 | [NT-153](#nt-153) | P3 | bug | implementer | todo | The scorer and the delta-shrinkage fit handle a non-finite head |
 | [NT-154](#nt-154) | P3 | docs | implementer | todo | Loss documentation numbers: Casimir bound, effective L2 coefficient, LAMBDA_DIR yaml comment, soft-ECE scale |
 | [NT-155](#nt-155) | P3 | polish | implementer | todo | CLI and logging polish: invalid log level, one-line user errors, the `loss` alias, plugins README matches the code |
 | [NT-156](#nt-156) | P3 | test-gap | implementer | todo | The layering test misses cycles longer than two packages |
 | [NT-157](#nt-157) | P3 | cleanup | implementer | todo | Stale removal, round 2 (D-029) |
-| [NT-158](#nt-158) | P3 | bug | implementer | todo | Run-record hygiene: dirty flag, run order, strict JSON, recorded CLI flags, same-second ids |
+| [NT-158](#nt-158) | P3 | bug | implementer | in-progress | Run-record hygiene: dirty flag, run order, strict JSON, recorded CLI flags, same-second ids |
 | [NT-159](#nt-159) | P3 | bug | implementer | todo | NT-119 follow-ups: warn once on a frame without raw heads; drop the redundant second prediction in backtest_ui; INCOH on a real run |
 | [NT-160](#nt-160) | P0 | infra | implementer | done | Run-evidence check: external runs (the remote sweep's cloud runs) are declared, not missing |
 | [NT-161](#nt-161) | P3 | bug | implementer | in-progress | check_run_evidence reads only the id column of runs/EXTERNAL_RUNS.md and requires the file tracked |
@@ -204,7 +204,7 @@ changes).
 | [NT-169](#nt-169) | P3 | infra | implementer | in-progress | A suite lock: no two full pytest suites at once, enforced instead of checked by eye |
 | [NT-170](#nt-170) | P3 | test-gap | implementer | in-progress | Look-ahead guard: probe every order bar; NaN-safe trace comparison; trace Order.info |
 | [NT-171](#nt-171) | P2 | feature | implementer | in-progress | Leaderboard: read a recorded zero-cost rescore; stored-spec fallback independent of file mtime |
-| [NT-172](#nt-172) | P2 | bug | implementer | todo | Stored cells of most scenarios no longer match their spec cell (rescore skips them, resume would retrain) |
+| [NT-172](#nt-172) | P2 | bug | implementer | in-progress | Stored cells of most scenarios no longer match their spec cell (rescore skips them, resume would retrain) |
 | [NT-173](#nt-173) | P1 | research | experimenter | todo | Re-measure the GPU parallel-trials record (NT-035) on the D-047 default before any sweep with --parallel above 1 |
 | [NT-174](#nt-174) | P2 | decision | owner | done | Direction heads with no usable signal: what the calibrated P(up) and the strategies do when the temperature fit has no interior minimum (NT-124) |
 | [NT-175](#nt-175) | P3 | bug | implementer | todo | Sweep: a clear 'no eligible trial' outcome; tests for a missing status.json, an empty metrics.jsonl, the quick leader; deterministic mode in the setup match |
@@ -460,7 +460,7 @@ changes).
 | [NT-433](#nt-433) | P3 | test | implementer | todo | A test for `_execute`'s relaunch of an unmarked RUNNING trial; in-process N = 1 trials record the caller's `NT_PARALLEL_CELLS` |
 | [NT-434](#nt-434) | P2 | bug | experimenter-maths | in-progress | `example_6h`'s rule `max_clipped_share: 0.5` fails every trial of today's default network (clipped share 1.0) |
 | [NT-435](#nt-435) | P3 | bug | implementer-maths | todo | With Grappler's arithmetic rewrite on, `model.predict` differs run to run by up to 2.4e-5 relative on the CPU; the op is not isolated |
-| [NT-436](#nt-436) | P3 | bug | implementer | todo | A screen's summary counts its noted rows (`row["notes"]` is never read); NT-423's measurement script's CPU smoke flag leaves one fold |
+| [NT-436](#nt-436) | P3 | bug | implementer | in-progress | A screen's summary counts its noted rows (`row["notes"]` is never read); NT-423's measurement script's CPU smoke flag leaves one fold |
 | [NT-437](#nt-437) | P3 | feature | implementer-maths | in-progress | The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds (D-090) |
 | [NT-438](#nt-438) | P2 | feature (maths) | implementer-maths | in-progress | `VARIANCE_CALIBRATION: none \| scale \| har`: the served variance rescaled on the calibration block, or taken from HAR; with NT-319 (1) in the same branch |
 | [NT-439](#nt-439) | P3 | infra | implementer | in-progress | One watcher of GitHub Actions for every agent, and a local wait for a commit's result (D-091) |
@@ -472,7 +472,7 @@ changes).
 | [NT-440](#nt-440) | P2 | bug | implementer-maths | in-progress | The preflight census takes its worker count from the CPU count and never looks at the memory: 14 GB per run |
 | [NT-441](#nt-441) | P2 | bug | implementer-maths | in-progress | The comparator ignores a scenario's supersede record: a verdict and the leaderboard can read different cells |
 | [NT-450](#nt-450) | P2 | research | experimenter-maths | in-progress | The direction skip reads scale-free indicators computed inside the input window |
-| [NT-442](#nt-442) | P3 | bug | implementer | todo | A resume counts a stored cell as done although the fold blocks have moved since it ran |
+| [NT-442](#nt-442) | P3 | bug | implementer | in-progress | A resume counts a stored cell as done although the fold blocks have moved since it ran |
 | [NT-443](#nt-443) | P2 | bug | implementer | in-progress | The variance figure with missing or extreme values: an exceedance axis of 17 decades, trailing lines that vanish, readouts that are not measurements |
 | [NT-444](#nt-444) | P2 | bug | implementer-maths | todo | The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead |
 | [NT-445](#nt-445) | P3 | bug | implementer | todo | Rescore records: write each cell's predictions hash; the settings comparison leaves out the bar size |
@@ -488,9 +488,9 @@ changes).
 | [NT-465](#nt-465) | P3 | bug | implementer | todo | Seed ensembles: two processes can score one ensemble, and a superseded member keeps an old record beside the new one |
 | [NT-466](#nt-466) | P3 | polish | implementer | todo | Masked steps do not show in the panel, the dashboard and the history table; three small leftovers of NT-387 |
 | [NT-467](#nt-467) | P3 | bug | implementer | todo | Three readers of cells that still ignore a re-run: a doubled seed in the panel's mean, the long-run notebook, the monitor's calibration |
-| [NT-468](#nt-468) | P3 | polish | implementer | todo | Backtest leftovers of NT-081 and NT-145: a silent fallback, two unpinned rules, three labels |
+| [NT-468](#nt-468) | P3 | polish | implementer | in-progress | Backtest leftovers of NT-081 and NT-145: a silent fallback, two unpinned rules, three labels |
 | [NT-469](#nt-469) | P2 | tooling | implementer | todo | The machine gate knows the light test tier: its real size, and no hold on a GPU cell |
-| [NT-470](#nt-470) | P3 | test | implementer | todo | The scoring record does not see costs, the same-bar tie, slippage or the null's size |
+| [NT-470](#nt-470) | P3 | test | implementer | in-progress | The scoring record does not see costs, the same-bar tie, slippage or the null's size |
 | [NT-471](#nt-471) | P3 | test | implementer | todo | Leftovers of the light test tier: lazy import paths, a subprocess that loads TensorFlow, the pip cache |
 
 ## Items
@@ -1245,7 +1245,8 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Random-null follow-ups: one mean-size definition, labels with the size, the CLI prints the matched null**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
+  NT-468, `implementer`, branch `nt-151` on 2adc7a37; QA: `qa`).
 - **priority / type / role:** P3 / polish / implementer
 - **area:** src/neural_trade/visualization/trade_analytics.py (`_mean_size`, `_usable_null`, `_default_label`), src/neural_trade/cli.py (cmd_backtest output), src/neural_trade/strategy/backtest.py (the baselines' own null), tests/
 - **why:** Found by NT-002's implementer and QA (2026-09-28, b0fd0cf): trade_analytics.py:595-598 `_mean_size` (an unclipped mean over all decisions) is a second definition of the null's size next to `backtest._mean_fill_size` (clipped, size-0 orders left out); `_default_label` describes a `random_signal` run by rate and hold but not by its new `size_frac` knob; `neural-trade backtest` prints only `random_percentile_return` (the matched size, the 5-95% band and the gross percentile are only in `--out backtest.json`); `backtest()` also computes a null for the baselines themselves (backtest.py:339), so on engine results `buy_and_hold` shows "beats 100% of random" (trade rate 1.0), visible in the trade-analytics comparison figure (not in the notebooks).
@@ -1542,7 +1543,8 @@ at W + max(H) - 1, accepted at W + max(H); the mutant `<` for `<=` survives toda
 
 **Strategy study spec: values of cal-fitted strategies are not checked at load**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
+  NT-468, `implementer`, branch `nt-151` on 2adc7a37; QA: `qa`).
 - **priority / type / role:** P3 / bug / implementer
 - **area:** src/neural_trade/experiments/rescore.py (spec load, about lines 215-220), tests/test_rescore.py
 - **why:** QA of NT-076: `grid: {entry_quantile: [0.9, 1.5]}` or a string value is accepted at load for a from_calibration strategy and fails only during the rescore, probably with a traceback (only InvalidConfigurationError and RescoreError are caught).
@@ -1696,7 +1698,8 @@ at W + max(H) - 1, accepted at W + max(H); the mutant `<` for `<=` survives toda
 
 **DATA_END protection: floor for short files and outside screen mode; screen resume across shard counts; first-trial windowing of the whole file**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the screen batch NT-091 + NT-093 + NT-436,
+  `implementer`, branch `nt-091` on 2adc7a37; NT-444 follows on top of it by `implementer-maths`; QA: `qa`).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/experiments/screen.py, src/neural_trade/data/processor.py, src/neural_trade/core/config.py, tests/
 - **why:** re-QA of NT-088 (2026-09-30): (1) on files shorter than 64 days DATA_END_PROTECTED_DAYS can be lowered to 0, so a screen on the bundled CSV can train on its test block (the one notebooks 02-05 report); (2) outside screen mode any Config can set DATA_END_PROTECTED_DAYS 0 with a late DATA_END on the long file (only the screen pre-flight enforces the floor); (3) resume only sees shard files with the same N (a plain run after --shard 0/3 re-runs 22 duplicates); (4) the first trial of each data key windows the whole file up to DATA_END (10-20 s) and each slice reloads the CSV (6-7 s).
@@ -1730,7 +1733,8 @@ at W + max(H) - 1, accepted at W + max(H); the mutant `<` for `<=` survives toda
 
 **Identity follow-ups: notebook 08 launch guard trusts the recorded hash; screen trial keys moved once; config_identity docs**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the screen batch NT-091 + NT-093 + NT-436,
+  `implementer`, branch `nt-091` on 2adc7a37; NT-444 follows on top of it by `implementer-maths`; QA: `qa`).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/notebook/longrun.py (_cells_of_spec, ~319-326), src/neural_trade/experiments/screen.py (resume keys), src/neural_trade/experiments/scenario.py (config_identity docstring), docs/RUNBOOK.md, tests/
 - **why:** QA of NT-083 (2026-09-30): (1) longrun._cells_of_spec still compares the recorded meta.json config_hash, so notebook 08's "already done" guard no longer fires (micro_l2 shows 0 of 15 done) and a relaunch starts a runner that then skips every cell (no retraining, a wasted launch). (2) The new identity moved every recorded screen trial_key (0 of 960 match in runs/screens/l1_*): re-launching a finished screen would re-run all trials and append duplicates; one-time, later field additions no longer move keys. (3) By design a new field whose default changes behaviour leaves old cells marked done, and a removed or tightened field makes from_yaml fail so old cells rerun: undocumented.
@@ -2649,7 +2653,8 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Strategy parameters: refuse derived thresholds, YAML params only for their own strategy, YAML random_seeds respected**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
+  NT-468, `implementer`, branch `nt-151` on 2adc7a37; QA: `qa`).
 - **priority / type / role:** P3 / bug / implementer
 - **area:** src/neural_trade/strategy/params.py, cli.py (cmd_backtest), tests/
 - **depends on:** none
@@ -2739,7 +2744,8 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Run-record hygiene: dirty flag, run order, strict JSON, recorded CLI flags, same-second ids**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the stored-cell batch NT-172 + NT-442 + NT-158,
+  `implementer`, branch `nt-172` on a3462274 (the plan branch with nt-063 merged in); QA: `qa`).
 - **priority / type / role:** P3 / bug / implementer
 - **area:** src/neural_trade/utils/env.py, notebook/runs.py, cli.py, experiments/runner.py, core/run_context.py, tests/
 - **depends on:** none
@@ -2938,7 +2944,8 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Stored cells of most scenarios no longer match their spec cell (rescore skips them, resume would retrain)**
 
-- **status:** todo
+- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the stored-cell batch NT-172 + NT-442 + NT-158,
+  `implementer`, branch `nt-172` on a3462274 (the plan branch with nt-063 merged in); QA: `qa`).
 - **priority / type / role:** P2 / bug / implementer
 - **area:** src/neural_trade/experiments/scenario.py, rescore.py, runner.py, tests/
 - **depends on:** none
@@ -9191,7 +9198,8 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **A screen's summary counts its noted rows (`row["notes"]` is never read); NT-423's measurement script's CPU smoke flag leaves one fold**
 
-- **status:** todo (filed 2026-12-09 by the lead, from `qa` on NT-423)
+- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the screen batch NT-091 + NT-093 + NT-436,
+  `implementer`, branch `nt-091` on 2adc7a37; NT-444 follows on top of it by `implementer-maths`; QA: `qa`). Was: todo (filed 2026-12-09 by the lead, from `qa` on NT-423)
 - **priority / type / role:** P3 / bug / implementer; lead-verified
 - **area:** `src/neural_trade/experiments/screen.py` (the summary and report), `runs/impl_logs/nt-423/measure_output_checks.py`
 - **depends on:** NT-423
@@ -9383,7 +9391,8 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
 
 **A resume counts a stored cell as done although the fold blocks have moved since it ran**
 
-- **status:** todo (filed 2026-12-23 by the lead, from NT-193's implementer)
+- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the stored-cell batch NT-172 + NT-442 + NT-158,
+  `implementer`, branch `nt-172` on a3462274 (the plan branch with nt-063 merged in); QA: `qa`). Was: todo (filed 2026-12-23 by the lead, from NT-193's implementer)
 - **priority / type / role:** P3 / bug / implementer
 - **area:** `src/neural_trade/experiments/runner.py` (the done check, lines 200-226 on nt-193),
   `experiments/scenario.py` (what a cell's identity excludes), tests
@@ -9797,7 +9806,8 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **Backtest leftovers of NT-081 and NT-145: a silent fallback, two unpinned rules, three labels**
 
-- **status:** todo (filed 2026-12-23 by the lead, from the implementer and the QA of NT-081, NT-145, NT-146, NT-150)
+- **status:** in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
+  NT-468, `implementer`, branch `nt-151` on 2adc7a37; QA: `qa`). Was: todo (filed 2026-12-23 by the lead, from the implementer and the QA of NT-081, NT-145, NT-146, NT-150)
 - **priority / type / role:** P3 / polish / implementer; lead-verified, or `qa` when a figure changes
 - **area:** `src/neural_trade/strategy/` (`before_costs_return`, the random null, `hold_cap`),
   `src/neural_trade/notebook/backtest_ui.py`, `tests/test_random_null.py`
@@ -9838,7 +9848,8 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The scoring record does not see costs, the same-bar tie, slippage or the null's size**
 
-- **status:** todo (filed 2026-12-23 by the lead, from the QA of NT-128)
+- **status:** in-progress (2026-12-23 07:24, the lead, D-088: `implementer`, branch `nt-470` on 2adc7a37;
+  lead-verified with the mutants' log). Was: todo (filed 2026-12-23 by the lead, from the QA of NT-128)
 - **priority / type / role:** P3 / test / implementer; `qa` with the mutants below
 - **area:** `scripts/golden_run.py` (`run_scoring`), `tests/fixtures/golden_scoring.npz`,
   `tests/test_golden_scoring.py`
