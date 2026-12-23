@@ -6,6 +6,8 @@ No test touches a GPU: the card, the cells' readings and the step-rate monitor a
 from __future__ import annotations
 
 import json
+import time
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -62,6 +64,8 @@ def _lone(store, csv, name, sps, *, env=None, monkeypatch=None):
     (row,) = [r for r in store.index.rows(status="done") if r.get("scenario") == name]
     if env:
         _set_env(store.root / row["run_dir"], **env)
+    while datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ") <= row["created_utc"]:
+        time.sleep(0.05)                 # created_utc counts whole seconds: the next run must be newer, not equal
     return row
 
 

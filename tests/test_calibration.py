@@ -132,7 +132,9 @@ def test_interval_scale_modes_and_errors():
     assert len(interval_scale("none", variance_scaled=var)["h1"]) == 50
     np.testing.assert_allclose(interval_scale("sigma", variance_scaled=var, pred_scale=200.0)["h2"], 100.0)
     rv = interval_scale("realized_vol", windows=win, horizon_steps=(4, 9, 16))
-    np.testing.assert_allclose(rv["h1"] / rv["h0"], 1.5) and np.testing.assert_allclose(rv["h2"] / rv["h0"], 2.0)
+    # NT-130 (2): two statements (assert_allclose returns None, so an `and` never ran the h2 check)
+    np.testing.assert_allclose(rv["h1"] / rv["h0"], 1.5)
+    np.testing.assert_allclose(rv["h2"] / rv["h0"], 2.0)
     for mode, kw, match in (("bogus", {}, "one of"), ("none", {}, "needs n"), ("sigma", {"variance_scaled": var}, "pred_scale"),
                             ("realized_vol", {}, "raw input windows")):
         with pytest.raises(ValueError, match=match):
@@ -225,3 +227,113 @@ def test_delta_shrinkage_scales_the_price_head_to_its_calibration_value(tmp_path
     assert CalibrationPipeline.load(str(tmp_path / "s")).delta_scale == pytest.approx(pipe.delta_scale)
     off = CalibrationPipeline().fit_from_arrays(preds, y, np.full(n, 110_000.0))
     assert off.delta_scale == {h: 1.0 for h in H}
+
+
+# ---------------------------------------------------------------------------- NT-130 (1)-(2): pins of the served numbers
+def test_realized_vol_scale_is_the_window_step_sd_times_the_root_of_the_horizon():
+    """The realised-volatility scale per horizon: sd of the window's 1-bar changes times sqrt(k), each horizon its own
+    k (an h2 x1.3 or a k-instead-of-sqrt(k) mutant fails here and in the ratio checks above)."""
+    from neural_trade.calibration.conformal import interval_scale
+
+    rng = np.random.default_rng(4)
+    win = 100 + np.cumsum(rng.normal(0, 3.0, (40, 60)), axis=1)
+    sd = np.diff(win, axis=1).std(axis=1)
+    rv = interval_scale("realized_vol", windows=win, horizon_steps=(10, 15, 20))
+    for h, k in zip(H, (10, 15, 20)):
+        np.testing.assert_allclose(rv[h], sd * np.sqrt(k), rtol=1e-12)
+
+
+def test_temperature_fit_uses_only_the_moves_outside_the_deadband():
+    """The deadband mask: moves with |return| <= DIR_DEADBAND_BPS are neutral and stay out of the temperature fit.
+    The fit with a 10 bps deadband equals the fit on the outside moves alone; ignoring the mask (the neutral moves
+    then count as 'down' at a confident 0.9) would give another temperature."""
+    from neural_trade.calibration.temperature_scaling import _fit_temperature_status
+
+    rng = np.random.default_rng(11)
+    n = 4_000
+    lc = np.full(n, 100_000.0)
+    z = rng.normal(0, 1, (n, 3))
+    up = rng.uniform(size=(n, 3)) < 1 / (1 + np.exp(-z))
+    y = np.where(up, 1.0, -1.0) * rng.uniform(150.0, 400.0, (n, 3))       # 15-40 bps: outside the deadband
+    probs = 1 / (1 + np.exp(-2.0 * z))
+    neutral = rng.uniform(size=(n, 3)) < 0.3
+    y[neutral] = rng.uniform(-90.0, 90.0, neutral.sum())                   # under 9 bps: inside the deadband
+    probs[neutral] = 0.9
+    preds = {"delta": {h: np.zeros(n) for h in H}, "direction_prob": {h: probs[:, i] for i, h in enumerate(H)},
+             "variance": {h: np.ones(n) for h in H}}
+    pipe = CalibrationPipeline().fit_from_arrays(preds, y, lc, deadband_bps=10.0)
+    for i, h in enumerate(H):
+        keep = ~neutral[:, i]
+        want, _ = _fit_temperature_status(probs[keep, i], up[keep, i].astype(float))
+        unmasked, _ = _fit_temperature_status(probs[:, i], (y[:, i] / lc > 0.001).astype(float))
+        assert pipe.temperature_scaler.temperatures[h] == pytest.approx(want, rel=1e-9), h
+        assert abs(unmasked - want) > 0.2 * want, (h, unmasked, want)       # the mask matters on this data
+
+
+@pytest.mark.parametrize("ls_scale", [-0.4, 0.3, 0.8, 1.7])
+def test_delta_shrinkage_beta_is_the_least_squares_scale_clipped_to_0_1(ls_scale):
+    """beta = clip(E[yd] / E[d^2], 0, 1) on the calibration block (D-007), exactly: a clip at 0.5 fails at 0.8."""
+    rng = np.random.default_rng(12)
+    n = 20_000
+    d = rng.normal(0, 100, (n, 3))
+    y = ls_scale * d + rng.normal(0, 30, (n, 3))
+    preds = {"delta": {h: d[:, i] for i, h in enumerate(H)}, "direction_prob": {h: np.full(n, 0.5) for h in H},
+             "variance": {h: np.ones(n) for h in H}}
+    pipe = CalibrationPipeline(shrink_delta=True).fit_from_arrays(preds, y, np.full(n, 110_000.0))
+    for i, h in enumerate(H):
+        ls = float(np.dot(y[:, i], d[:, i]) / np.dot(d[:, i], d[:, i]))
+        assert pipe.delta_scale[h] == pytest.approx(min(max(ls, 0.0), 1.0), abs=1e-12), (h, ls)
+    assert pipe.delta_scale["h1"] == pytest.approx(min(max(ls_scale, 0.0), 1.0), abs=0.01)
+
+
+def _scores_regressor(n):
+    """A plain regressor whose sorted scores are exactly 1 .. n."""
+    from neural_trade.calibration.conformal import ConformalRegressor
+
+    return ConformalRegressor().fit(np.arange(1.0, n + 1.0)[::-1], np.zeros(n))
+
+
+@pytest.mark.parametrize("n, alpha, rank", [
+    (20, 0.1, 19),       # ceil(0.9 * 21) = 19; without the (N + 1) correction ceil(0.9 * 20) = 18
+    (10, 0.1, 10),       # ceil(0.9 * 11) = 10; without it 9
+    (99, 0.1, 90),       # ceil(0.9 * 100) = 90
+    (40, 0.2, 33),       # ceil(0.8 * 41) = 33; without it 32
+])
+def test_conformal_quantile_is_the_n_plus_1_corrected_rank(n, alpha, rank):
+    """q_hat is the ceil((1 - alpha)(N + 1))-th smallest score (1-based): dropping the (N + 1) correction or shifting
+    the rank by one fails here."""
+    reg = _scores_regressor(n)
+    assert reg.empirical_quantile(alpha) == rank
+    lo, hi = reg.predict_interval(np.array([0.0, 5.0]), alpha=alpha)
+    np.testing.assert_array_equal(hi - [0.0, 5.0], [rank, rank])
+    np.testing.assert_array_equal([0.0, 5.0] - lo, [rank, rank])
+
+
+def test_conformal_small_n_clamps_to_the_largest_score():
+    """Small N, documented as it is today: when ceil((1 - alpha)(N + 1)) > N (N < 9 at alpha 0.1) the
+    finite-sample guarantee needs an unbounded interval; the regressor instead clamps to the largest calibration
+    score, so its interval is finite and the coverage guarantee does not hold there. Pinned so that a change of
+    this rule is deliberate (NT-130 (1)); from N = 9 at alpha 0.1 the rank is inside the scores."""
+    for n in (1, 2, 5, 8):
+        assert int(np.ceil(0.9 * (n + 1))) > n
+        assert _scores_regressor(n).empirical_quantile(0.1) == n
+    assert _scores_regressor(9).empirical_quantile(0.1) == 9          # ceil(0.9 * 10) = 9 = N: the largest, by rule
+    assert _scores_regressor(10).empirical_quantile(0.1) == 10
+
+
+def test_conformal_scale_floor_is_one_percent_of_the_calibration_median():
+    """Normalised conformal: the scale is floored at max(1e-12, 0.01 * median of the calibration scales), in the fit
+    and at prediction; a different floor changes the served width of a flat window."""
+    from neural_trade.calibration.conformal import ConformalRegressor
+
+    u = np.r_[np.full(10, 200.0), np.full(11, 50.0)]           # median 50 -> floor 0.5
+    resid = np.arange(1.0, 22.0)
+    reg = ConformalRegressor().fit(resid, np.zeros(21), scale=u)
+    assert reg.scale_floor == pytest.approx(0.5, rel=1e-12)
+    np.testing.assert_allclose(reg._scores, np.sort(resid / u), rtol=1e-12)
+    q = reg.empirical_quantile(0.1)                            # rank ceil(0.9 * 22) = 20 of the 21 scores
+    assert q == pytest.approx(np.sort(resid / u)[19], rel=1e-12)
+    lo, hi = reg.predict_interval(np.zeros(3), alpha=0.1, scale=np.array([1e-6, 0.5, 4.0]))
+    np.testing.assert_allclose(hi, q * np.array([0.5, 0.5, 4.0]), rtol=1e-12)    # 1e-6 is lifted to the floor
+    tiny = ConformalRegressor().fit(resid, np.zeros(21), scale=np.full(21, 1e-20))
+    assert tiny.scale_floor == 1e-12
