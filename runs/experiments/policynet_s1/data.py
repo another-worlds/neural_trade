@@ -57,7 +57,7 @@ def to_bars(H, B, p):
 
 
 if __name__ == "__main__":
-    for n in ("bitstamp", "binance"):
+    for n in ("bitstamp",):                                          # never the Binance file: it holds blocks that no study may score
         t0 = time.time()
         H = build(n)
         t = pd.to_datetime(H["h"][[0, -1]] * 3600, unit="s")
