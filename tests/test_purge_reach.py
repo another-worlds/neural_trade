@@ -200,7 +200,9 @@ def test_every_committed_scenario_keeps_its_hashes_and_its_blocks(monkeypatch):
     ``runs/impl_logs/nt-193/record_layouts.py --data repo``: every scenario's spec and settings hashes, every
     configuration's config hash, and, for the configurations whose data file is in the repository, every fold's gap
     and its blocks' first and last timestamps and sizes. All of it holds today; the gap differs only for the
-    configurations of REACH_BEYOND_THE_WINDOW, where it is now W + max(H)."""
+    configurations of REACH_BEYOND_THE_WINDOW, where it is now W + max(H). One later re-record: since NT-366 a monitor
+    thresholds file named by its path is part of a cell's identity, which moved the config hash of the eight
+    monitor_v6_* configurations that name configs/monitor_thresholds_v6.yaml, and nothing else."""
     from neural_trade.data.splits import purge_gap
     from neural_trade.experiments.dataset import LayoutCache
     from neural_trade.experiments.scenario import Scenario, config_hash

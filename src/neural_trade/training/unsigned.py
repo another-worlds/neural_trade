@@ -26,7 +26,6 @@ import numpy as np
 from neural_trade.core.horizons import horizon_keys
 from neural_trade.core.unsigned import UNSIGNED_OUTPUT, events_of, head_on, output_index, split_outputs
 from neural_trade.evaluation.unsigned import BASELINE_C, UnsignedBaseline, fit_unsigned_baseline, sigmoid
-from neural_trade.losses.unsigned import mask_names
 
 logger = logging.getLogger(__name__)
 
@@ -50,6 +49,9 @@ class UnsignedState:
     @property
     def mask_names(self) -> Tuple[str, ...]:
         """The term's mask counters (``masked_<name>``)."""
+        # here, not at the top: losses imports TensorFlow, and serving.predictor loads this module without it (NT-131)
+        from neural_trade.losses.unsigned import mask_names
+
         return mask_names(self.n_horizons)
 
     @property

@@ -93,8 +93,8 @@ def probe_cell_values(monkeypatch):
     real_probe = CustomTrainModel._run_gradient_probe
     probed = []
 
-    def both_probes(self, x_window, y_true, last_close, extended_trends):
-        real_probe(self, x_window, y_true, last_close, extended_trends)
+    def both_probes(self, x_window, y_true, last_close, extended_trends, **kw):   # kw: NT-320's unsigned_labels
+        real_probe(self, x_window, y_true, last_close, extended_trends, **kw)
         _old_per_group_probe(self, old_means, x_window, y_true, last_close, extended_trends)
         probed.append(1)
 

@@ -1,7 +1,8 @@
 """Write ``tests/data/stability_no_spec_baseline.json``: the stability harness's planned cells, scenario and dry run
-with NO dataset spec, on 15,000 synthetic one-minute bars (NT-209). Recorded on the code before NT-209 (base
-commit d4eb3748); ``tests/test_stability_dataset_spec.py`` checks that the harness without a spec still gives exactly
-this. Re-record only for a change that is meant to move the harness's no-spec plan.
+with NO dataset spec, on 15,000 synthetic one-minute bars (NT-209). Recorded on the code without NT-209: first at
+d4eb3748, then at 6c23f425, because NT-193 moved the blocks of ``horizons_5_60_240`` (its purge gap now covers the
+480-minute lag) and nothing else. ``tests/test_stability_dataset_spec.py`` checks that the harness without a spec still
+gives exactly this. Re-record only for a change that is meant to move the harness's no-spec plan.
 
     PYTHONPATH=src CUDA_VISIBLE_DEVICES=-1 python tests/data/make_stability_no_spec_baseline.py
 """
@@ -36,10 +37,15 @@ def synthetic_bars(freq: str = "1min", n: int = N_BARS):
 
 
 def config_sha256(cfg: dict) -> str:
-    """sha256 of a cell's Config (CSV_PATH taken out) as sorted JSON: every field, without a 750 kB fixture."""
+    """sha256 of what a cell's Config sets away from the defaults (CSV_PATH taken out), as sorted JSON, without a
+    750 kB fixture. A field that Config gains later sits at its default in every cell and does not move the record."""
     import hashlib
 
-    return hashlib.sha256(json.dumps(json.loads(json.dumps(cfg, default=str)), sort_keys=True).encode()).hexdigest()
+    from neural_trade.core.config import Config
+
+    default, plain = (json.loads(json.dumps(c, default=str)) for c in (Config().to_dict(), cfg))
+    changed = {k: v for k, v in plain.items() if k not in default or default[k] != v}
+    return hashlib.sha256(json.dumps(changed, sort_keys=True).encode()).hexdigest()
 
 
 def snapshot(csv) -> dict:

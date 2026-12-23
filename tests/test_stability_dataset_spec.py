@@ -17,7 +17,7 @@ from neural_trade.core.exceptions import InvalidConfigurationError
 from neural_trade.experiments import stability as st
 from neural_trade.experiments.scenario import ScenarioError
 
-from .test_stability_harness import HarnessFake
+from .test_stability_harness import HARNESS_BARS, HarnessFake
 
 DATA = Path(__file__).resolve().parent / "data"
 BASELINE = DATA / "stability_no_spec_baseline.json"
@@ -43,7 +43,7 @@ def one_minute_csv(tmp_path_factory):
 @pytest.fixture(scope="module")
 def five_minute_csv(tmp_path_factory):
     path = tmp_path_factory.mktemp("spec_data") / "bars_5min.csv"
-    _baseline_module().synthetic_bars("5min", 3_000).to_csv(path, index=False)
+    _baseline_module().synthetic_bars("5min", HARNESS_BARS).to_csv(path, index=False)
     return path
 
 
@@ -64,7 +64,7 @@ class SpecFake(HarnessFake):
 
 # ------------------------------------------------------------------ no spec: nothing changes
 def test_without_a_spec_the_planned_cells_scenario_and_dry_run_equal_the_record_made_before_nt209(one_minute_csv):
-    """tests/data/stability_no_spec_baseline.json was written by the code of d4eb3748 (before NT-209) on the same
+    """tests/data/stability_no_spec_baseline.json was written by the code of 6c23f425 (without NT-209) on the same
     synthetic bars; the harness without a spec, with an empty spec and with a spec equal to the defaults gives it."""
     mod = _baseline_module()
     recorded = json.loads(BASELINE.read_text(encoding="utf-8"))
