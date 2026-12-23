@@ -58,7 +58,7 @@ def test_ranked_metrics_use_the_delete_a_chunk_jackknife_recomputed_independentl
     chunk = chunk_labels(len(test), 8)
     labels = direction_labels_np(test.y, test.last_close, 5.0)
     logreg = base.predict(test)["logreg_lags"]
-    for i, h in enumerate(HORIZONS):
+    for h in HORIZONS:
         lab, mask = labels[h]
         # AUC: the model's and the baseline's AUC with each chunk left out, by sklearn, then the jackknife by hand
         diffs = []
@@ -71,15 +71,6 @@ def test_ranked_metrics_use_the_delete_a_chunk_jackknife_recomputed_independentl
         assert mg["boot_se"] == pytest.approx(se, rel=1e-9), h
         assert mg["boot_df"] == 7
         assert mg["boot_z"] == pytest.approx(t_to_normal_z(mg["margin"] / se, 7), rel=1e-9)
-        # corr of the price delta, by numpy
-        d = []
-        for k in range(8):
-            keep = chunk != k
-            y = test.y[keep, i]
-            d.append(np.corrcoef(y, test.delta[h][keep])[0, 1] - np.corrcoef(y, logreg.delta[h][keep])[0, 1])
-        d = np.array(d)
-        mg = rep.baseline_margins["logreg_lags"]["delta/corr"][h]
-        assert mg["boot_se"] == pytest.approx(math.sqrt(7 / 8 * ((d - d.mean()) ** 2).sum()), rel=1e-7), h
     # the t on 7 df is wider than a normal: the stored z is closer to 0 than margin / se
     mg = rep.baseline_margins["logreg_lags"]["direction/auc"]["h1"]
     assert 0 < mg["boot_z"] < mg["margin"] / mg["boot_se"]

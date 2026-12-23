@@ -1037,11 +1037,13 @@ class EvalReport:
                    "ranked metrics have none; re-score it with evaluate(). ")
         else:
             how = "This report has no noise test (written before it existed); re-score it with evaluate(). "
+        why = ("a block too short for two chunks, or ECE, which the jackknife cannot test"      # NT-446 (6)
+               if "boot_chunks" in self.meta else "a block too short for its test")
         L = ["", "## Against baselines (fit on the training block)", "",
              "Each cell: model vs baseline, the margin (positive = the model is better) and the verdict. "
              "\"noise\": |z| < 1.96, so the ordering is not established; \"significantly worse\": the model "
-             "loses with z <= -1.96; \"not resolved\": no noise test could be run on this cell (a block too short "
-             "for two chunks, or ECE, which the jackknife cannot test), so \"beats\" there is only the point values. " + how
+             "loses with z <= -1.96; \"not resolved\": no noise test could be run on this cell (" + why
+             + "), so \"beats\" there is only the point values. " + how
              + "Rows that only restate the RMSE verdict for a constant prediction (EV, corr and "
              "skill against zero_delta / mean_delta) are left out; the JSON keeps every verdict.", "",
              "| baseline | metric | " + " | ".join(head) + " |", "|---|---|" + "---|" * len(head)]

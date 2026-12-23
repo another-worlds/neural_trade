@@ -1,0 +1,525 @@
+PASS tests/test_interval_toolkit.py::test_batch_means_chunks_are_cut_over_the_scored_bars_when_unscored_bars_bunch 0.0s
+PASS tests/test_interval_toolkit.py::test_chunk_intervals_hold_their_size_where_short_bandwidths_do_not 0.3s
+PASS tests/test_interval_toolkit.py::test_chunk_labels_cut_like_batch_means_and_time_chunks_follow_the_dm_rule 0.0s
+PASS tests/test_interval_toolkit.py::test_jackknife_of_a_mean_equals_batch_means_and_the_t_interval_uses_k_minus_1_df 0.0s
+FAIL tests/test_interval_toolkit.py::test_moved_helpers_unit
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_scratch_1223\nt446\mini_runner.py", line 68, in <module>
+    fn(**kw)
+  File "D:\Разобрать\nt\nt_446\tests\test_interval_toolkit.py", line 168, in test_moved_helpers_unit
+    assert ST.design_effect(ar, ar2, 3) == pytest.approx(want, abs=0.1)
+AssertionError
+PASS tests/test_interval_toolkit.py::test_pit_band_is_per_bin_and_wider_at_the_edges_on_overlapping_heavy_tailed_data 0.0s
+PASS tests/test_interval_toolkit.py::test_reliability_bins_never_go_below_the_binomial_band_and_cluster_by_max_80_2h 0.0s
+SKIP tests/test_interval_toolkit.py::test_reliability_table_and_the_direction_rows_call_one_function_with_identical_half_widths (fixtures ['monkeypatch'])
+PASS tests/test_interval_toolkit.py::test_t_to_normal_z_fallback_joins_the_exact_tail_where_both_exist 0.0s
+PASS tests/test_interval_toolkit.py::test_t_to_normal_z_far_tail_fallback_matches_the_density_leading_term{'t': 1e+100, 'df': 4} 0.0s
+PASS tests/test_interval_toolkit.py::test_t_to_normal_z_far_tail_fallback_matches_the_density_leading_term{'t': 1e+100, 'df': 9} 0.0s
+PASS tests/test_interval_toolkit.py::test_t_to_normal_z_far_tail_fallback_matches_the_density_leading_term{'t': 1e+300, 'df': 4} 0.0s
+PASS tests/test_interval_toolkit.py::test_t_to_normal_z_far_tail_fallback_matches_the_density_leading_term{'t': 1e+300, 'df': 9} 0.0s
+PASS tests/test_interval_toolkit.py::test_the_figure_helpers_live_in_the_shared_module_and_the_figures_import_them_from_there 0.0s
+PASS tests/test_interval_toolkit.py::test_the_rank_correlation_difference_is_the_hand_jackknife 0.1s
+PASS tests/test_tf_free.py::test_a_listed_test_is_marked_and_its_parameters_too 0.0s
+PASS tests/test_tf_free.py::test_every_library_module_the_rule_calls_light_imports_without_tensorflow 9.6s
+PASS tests/test_tf_free.py::test_every_listed_test_exists 7.0s
+SKIP tests/test_tf_free.py::test_items_are_marked_by_the_rule (fixtures ['request'])
+PASS tests/test_tf_free.py::test_tensorflow_is_really_absent_in_this_tier 0.0s
+PASS tests/test_tf_free.py::test_the_list_is_refreshed_from_a_blocked_log 0.0s
+PASS tests/test_tf_free.py::test_the_rule_follows_a_test_into_its_helpers 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_known_modules 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': 'import numpy\n', 'needs': False} 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': 'import tensorflow as tf\n', 'needs': True} 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': 'from neural_trade.training.trainer import train_and_evaluate\n', 'needs': True} 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': 'from neural_trade.training import trainer\n', 'needs': True} 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': 'from neural_trade.evaluation import applied_period_stats\n', 'needs': True} 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': 'from neural_trade.evaluation import EvalReport\n', 'needs': False} 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': 'from neural_trade.telemetry.epoch_logger import JsonlEpochLogger\n', 'needs': True} 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': 'def test_x():\n    import tensorflow\n', 'needs': False} 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': 'from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    import tensorflow\n', 'needs': False} 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': 'try:\n    import keras\nexcept ImportError:\n    keras = None\n', 'needs': True} 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': 'import pytest\npytestmark = pytest.mark.tf\n', 'needs': True} 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': "import pytest\npytestmark = [pytest.mark.slow, pytest.mark.usefixtures('tf')]\n", 'needs': True} 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': 'import pytest\npytestmark = pytest.mark.slow\n', 'needs': False} 0.0s
+PASS tests/test_tf_free.py::test_the_rule_on_module_text{'text': "import pytest\nTF = pytest.importorskip('tensorflow')\n", 'needs': True} 0.0s
+PASS tests/test_tf_free.py::test_these_imports_leave_tensorflow_out{'module': 'neural_trade', 'name': None} 0.6s
+PASS tests/test_tf_free.py::test_these_imports_leave_tensorflow_out{'module': 'neural_trade.telemetry.epoch_logger', 'name': 'read_metrics'} 1.7s
+PASS tests/test_tf_free.py::test_these_imports_leave_tensorflow_out{'module': 'neural_trade.evaluation.report', 'name': 'evaluate'} 5.0s
+PASS tests/test_tf_free.py::test_these_imports_leave_tensorflow_out{'module': 'neural_trade.evaluation', 'name': 'EvalReport'} 5.6s
+PASS tests/test_tf_free.py::test_these_imports_leave_tensorflow_out{'module': 'neural_trade.strategy', 'name': 'backtest'} 5.1s
+PASS tests/test_tf_free.py::test_these_imports_leave_tensorflow_out{'module': 'neural_trade.calibration.pipeline', 'name': 'CalibrationPipeline'} 1.5s
+PASS tests/test_tf_free.py::test_these_imports_leave_tensorflow_out{'module': 'neural_trade.experiments.scorer', 'name': 'fit_and_backtest'} 2.0s
+PASS tests/test_statistics_module.py::test_auc_score_matches_sklearn_and_report_and_figures_agree_with_it 0.1s
+PASS tests/test_statistics_module.py::test_evaluation_report_and_figures_import_the_shared_module 0.2s
+PASS tests/test_statistics_module.py::test_no_other_auc_implementation_in_src 0.2s
+PASS tests/test_statistics_module.py::test_statistics_module_holds_auc_delong_bootstrap_and_long_run_variance 0.0s
+PASS tests/test_eval_metrics.py::test_a_frame_can_carry_its_raw_heads_and_betas_to_evaluate 0.6s
+PASS tests/test_eval_metrics.py::test_a_saved_report_re_renders_from_its_json 4.1s
+PASS tests/test_eval_metrics.py::test_a_served_delta_of_zero_is_found_in_the_data_when_no_beta_is_recorded 2.1s
+PASS tests/test_eval_metrics.py::test_a_significant_loss_is_called_significantly_worse 5.0s
+PASS tests/test_eval_metrics.py::test_a_zero_beta_is_flagged_and_the_sign_checks_use_the_raw_heads 0.4s
+PASS tests/test_eval_metrics.py::test_baseline_margins_carry_both_values_and_flag_wins_inside_the_noise 9.1s
+PASS tests/test_eval_metrics.py::test_block_bootstrap_metrics_reproduce_the_report_at_unit_weights 3.1s
+PASS tests/test_eval_metrics.py::test_coherence_scores_the_trained_ordering_on_the_raw_heads 1.0s
+PASS tests/test_eval_metrics.py::test_confidence_gap_separates_signal_from_noise 1.2s
+PASS tests/test_eval_metrics.py::test_crps_closed_form_matches_monte_carlo 0.4s
+PASS tests/test_eval_metrics.py::test_delta_block_reports_dollar_errors_against_zero_and_the_bias 0.0s
+PASS tests/test_eval_metrics.py::test_direction_block_reports_the_confusion_matrix_and_every_rate 0.0s
+FAIL tests/test_eval_metrics.py::test_direction_skip_share_is_empty_when_the_flag_is_off
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_scratch_1223\nt446\mini_runner.py", line 68, in <module>
+    fn(**kw)
+  File "D:\Разобрать\nt\nt_446\tests\test_eval_metrics.py", line 875, in test_direction_skip_share_is_empty_when_the_flag_is_off
+    from neural_trade.registries.models import Models
+  File "D:\Разобрать\nt\nt_446\src\neural_trade\registries\models.py", line 11, in <module>
+    from neural_trade.models.registry import Models, ensure_predictive_outputs
+  File "D:\Разобрать\nt\nt_446\src\neural_trade\models\registry.py", line 26, in <module>
+    import tensorflow as tf
+ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+FAIL tests/test_eval_metrics.py::test_direction_skip_share_matches_a_direct_numpy_computation
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_scratch_1223\nt446\mini_runner.py", line 68, in <module>
+    fn(**kw)
+  File "D:\Разобрать\nt\nt_446\tests\test_eval_metrics.py", line 791, in test_direction_skip_share_matches_a_direct_numpy_computation
+    import tensorflow as tf
+ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+FAIL tests/test_eval_metrics.py::test_direction_skip_share_matches_a_direct_numpy_computation_on_ohlcv
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_scratch_1223\nt446\mini_runner.py", line 68, in <module>
+    fn(**kw)
+  File "D:\Разобрать\nt\nt_446\tests\test_eval_metrics.py", line 833, in test_direction_skip_share_matches_a_direct_numpy_computation_on_ohlcv
+    import tensorflow as tf
+ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+PASS tests/test_eval_metrics.py::test_dm_z_holds_its_size_under_persistent_volatility_and_still_finds_an_oracle_sigma 8.5s
+PASS tests/test_eval_metrics.py::test_dm_z_is_a_batch_means_t_test_given_on_the_normal_scale 0.0s
+PASS tests/test_eval_metrics.py::test_dm_z_lag_keeps_the_newey_west_rule_of_reports_scored_before_nt127 0.0s
+PASS tests/test_eval_metrics.py::test_ece_positive_class_calibrated_is_zero_and_top_label_is_not_used 0.0s
+PASS tests/test_eval_metrics.py::test_ev_price_trap_is_not_reported 0.4s
+PASS tests/test_eval_metrics.py::test_evaluate_recovers_the_raw_heads_from_the_betas_or_estimates_the_betas 1.2s
+PASS tests/test_eval_metrics.py::test_health_block_aggregates_grad_health_and_dead_zones 0.0s
+PASS tests/test_eval_metrics.py::test_health_block_empty_without_rows 0.0s
+PASS tests/test_eval_metrics.py::test_health_block_per_epoch_carries_n_steps_and_clip_share 0.0s
+PASS tests/test_eval_metrics.py::test_health_section_renders_in_the_markdown_report 0.4s
+PASS tests/test_eval_metrics.py::test_health_section_renders_the_per_epoch_table_and_the_numbers 0.4s
+PASS tests/test_eval_metrics.py::test_informative_model_beats_baselines_and_n_eff_is_reported 4.2s
+PASS tests/test_eval_metrics.py::test_legacy_report_keys_keep_their_meaning 0.5s
+PASS tests/test_eval_metrics.py::test_logreg_baseline_builds_lag_features_and_predicts 0.4s
+PASS tests/test_eval_metrics.py::test_markdown_at_beta_zero_prints_the_raw_heads_correlations_not_the_constant 1.8s
+PASS tests/test_eval_metrics.py::test_markdown_coherence_does_not_score_the_ties_of_a_served_delta_of_zero 1.4s
+PASS tests/test_eval_metrics.py::test_markdown_direction_table_counts_the_effective_size_of_the_scored_moves 0.6s
+PASS tests/test_eval_metrics.py::test_markdown_of_an_older_report_without_the_new_fields_still_renders 0.0s
+PASS tests/test_eval_metrics.py::test_markdown_shows_the_classification_rates_dollar_errors_and_baseline_values 4.9s
+PASS tests/test_eval_metrics.py::test_plain_report_labels_the_frame_deltas_served_and_says_the_raw_heads_are_missing 0.5s
+PASS tests/test_eval_metrics.py::test_ranked_metrics_get_a_paired_bootstrap_noise_flag 8.1s
+PASS tests/test_eval_metrics.py::test_the_coherence_note_claims_no_served_ordering_when_no_served_delta_varies 0.9s
+PASS tests/test_eval_metrics.py::test_the_gaussian_readout_of_a_served_delta_of_zero_is_na_and_the_raw_heads_readout_is_scored 1.1s
+SKIP tests/test_nt041_repair.py::test_a_cell_at_another_profile_is_not_comparable (fixtures ['tmp_path', 'bars_csv'])
+SKIP tests/test_nt041_repair.py::test_a_copy_of_the_real_old_index_opens (no real index on this machine)
+PASS tests/test_nt041_repair.py::test_a_hole_does_not_move_any_block_boundary 3.4s
+PASS tests/test_nt041_repair.py::test_a_read_only_old_index_is_read_with_n_a_for_the_new_columns 0.0s
+PASS tests/test_nt041_repair.py::test_bars_mark_a_jump_of_the_anchors_as_a_break_and_the_engine_closes_before_it 0.1s
+FAIL tests/test_nt041_repair.py::test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_scratch_1223\nt446\mini_runner.py", line 68, in <module>
+    fn(**kw)
+  File "D:\Разобрать\nt\nt_446\tests\test_nt041_repair.py", line 193, in test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks
+    first = Runner(sc, root, trainer=FakeTrainer()).run()
+  File "D:\Разобрать\nt\nt_446\src\neural_trade\experiments\runner.py", line 231, in run
+    planned = self.plan()
+  File "D:\Разобрать\nt\nt_446\src\neural_trade\experiments\runner.py", line 165, in plan
+    self._check_components([cfg for _, cfg in pairs])
+  File "D:\Разобрать\nt\nt_446\src\neural_trade\experiments\runner.py", line 191, in _check_components
+    load_all(None, strict=False)
+  File "D:\Разобрать\nt\nt_446\src\neural_trade\registries\__init__.py", line 75, in load_all
+    regs = all_registries()
+  File "D:\Разобрать\nt\nt_446\src\neural_trade\registries\__init__.py", line 36, in all_registries
+    return {name: getattr(importlib.import_module(mod), name) for name, mod in REGISTRY_MODULES.items()}
+  File "D:\Разобрать\nt\nt_446\src\neural_trade\registries\__init__.py", line 36, in <dictcomp>
+    return {name: getattr(importlib.import_module(mod), name) for name, mod in REGISTRY_MODULES.items()}
+  File "C:\Users\Step\miniforge3\envs\nt\lib\importlib\__init__.py", line 126, in import_module
+    return _bootstrap._gcd_import(name[level:], package, level)
+  File "<frozen importlib._bootstrap>", line 1050, in _gcd_import
+  File "<frozen importlib._bootstrap>", line 1027, in _find_and_load
+  File "<frozen importlib._bootstrap>", line 1006, in _find_and_load_unlocked
+  File "<frozen importlib._bootstrap>", line 688, in _load_unlocked
+  File "<frozen importlib._bootstrap_external>", line 883, in exec_module
+  File "<frozen importlib._bootstrap>", line 241, in _call_with_frames_removed
+  File "D:\Разобрать\nt\nt_446\src\neural_trade\registries\models.py", line 11, in <module>
+    from neural_trade.models.registry import Models, ensure_predictive_outputs
+  File "D:\Разобрать\nt\nt_446\src\neural_trade\models\registry.py", line 26, in <module>
+    import tensorflow as tf
+ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+PASS tests/test_nt041_repair.py::test_every_open_of_an_old_index_adds_the_new_columns 0.1s
+PASS tests/test_nt041_repair.py::test_the_baseline_caption_names_the_block_the_report_used 0.0s
+SKIP tests/test_nt041_repair.py::test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable (fixtures ['tmp_path', 'bars_csv'])
+PASS tests/test_nt041_repair.py::test_the_dashboard_margin_leaves_room_for_the_quote_code 0.0s
+SKIP tests/test_nt041_repair.py::test_the_default_board_stays_at_zero_costs (fixtures ['tmp_path', 'bars_csv'])
+PASS tests/test_nt041_repair.py::test_the_leaderboard_and_the_panel_read_an_old_index_without_syncing 0.2s
+PASS tests/test_nt041_repair.py::test_the_trade_panel_titles_follow_the_spec_not_the_import 0.0s
+Dataset length after cleaning: 143700
+Date range after cleaning: 2025-01-01 00:00:00 to 2025-04-10 23:59:00
+PASS tests/test_nt041_repair.py::test_the_trainer_blocks_equal_the_layouts_blocks_with_a_hole 6.7s
+PASS tests/test_nt309_honest_baselines.py::test_attach_reference_context_stores_no_future_quantity_for_a_scored_block 0.1s
+PASS tests/test_nt309_honest_baselines.py::test_auc_unmasked_literal_number 0.0s
+SKIP tests/test_nt309_honest_baselines.py::test_cli_train_report_carries_the_references (fixtures ['monkeypatch', 'tmp_path', 'capsys'])
+PASS tests/test_nt309_honest_baselines.py::test_contrarian_on_a_planted_reversal_has_auc_one 0.6s
+PASS tests/test_nt309_honest_baselines.py::test_fit_references_reads_only_the_calibration_block 0.5s
+PASS tests/test_nt309_honest_baselines.py::test_flat_scores_carry_the_new_keys_and_the_gaps_are_model_minus_reference 2.4s
+SKIP tests/test_nt309_honest_baselines.py::test_har_ols_recovers_an_exact_linear_log_variance (fixtures ['monkeypatch'])
+PASS tests/test_nt309_honest_baselines.py::test_markdown_prints_the_unmasked_auc_and_the_references_crpss 2.7s
+PASS tests/test_nt309_honest_baselines.py::test_reference_context_trailing_future_and_warmup_numbers 0.0s
+PASS tests/test_nt309_honest_baselines.py::test_references_in_the_report_beat_a_regime_blind_network_and_are_paired_with_noise_tests 2.6s
+PASS tests/test_nt309_honest_baselines.py::test_rv_gauss_and_har_predict_the_documented_sigma 0.0s
+SKIP tests/test_nt309_honest_baselines.py::test_walk_forward_evaluate_result_fits_the_references_and_the_horizon_lag_contrarian (fixtures ['monkeypatch'])
+SKIP tests/test_viz_delta.py::test_axis_titles_on_every_row (fixtures ['fig_block'])
+SKIP tests/test_viz_delta.py::test_beta_zero_on_every_horizon_shrinks_row5_to_a_strip (fixtures ['fig_beta0', 'fig_block'])
+SKIP tests/test_viz_delta.py::test_beta_zero_on_one_horizon_only_marks_that_horizon (fixtures ['viz_config'])
+SKIP tests/test_viz_delta.py::test_beta_zero_row4_heading_is_the_raw_heads_not_same_for_served (fixtures ['fig_beta0', 'fig_block'])
+SKIP tests/test_viz_delta.py::test_beta_zero_row5_draws_nothing_and_says_why (fixtures ['fig_beta0'])
+SKIP tests/test_viz_delta.py::test_beta_zero_table_and_footer_say_n_a_not_a_measured_zero (fixtures ['fig_beta0'])
+PASS tests/test_viz_delta.py::test_binned_ci_is_overlap_adjusted 0.0s
+SKIP tests/test_viz_delta.py::test_colours_by_role (fixtures ['fig_block'])
+PASS tests/test_viz_delta.py::test_correlation_band_matches_a_circular_shift_null 0.3s
+SKIP tests/test_viz_delta.py::test_delta_analytics_uses_the_raw_heads_when_given (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_delta.py::test_diagonal_and_block_mean_swatches_look_different (fixtures ['fig_block'])
+SKIP tests/test_viz_delta.py::test_every_row_has_its_own_legend_heading (fixtures ['fig_block'])
+SKIP tests/test_viz_delta.py::test_every_sample_is_drawn_once_and_inside_the_axes (fixtures ['fig_block', 'block'])
+SKIP tests/test_viz_delta.py::test_figure_uses_the_overlap_adjusted_ci (fixtures ['fig_block', 'block'])
+PASS tests/test_viz_delta.py::test_is_flat_ignores_missing_values 0.0s
+SKIP tests/test_viz_delta.py::test_magnitude_ordering_raw_vs_served_is_stated (fixtures ['fig_block', 'block'])
+SKIP tests/test_viz_delta.py::test_no_dotted_lines_dotted_means_training (fixtures ['fig_block'])
+SKIP tests/test_viz_delta.py::test_no_empty_panel_and_size_budget_on_a_full_size_block (fixtures ['viz_config'])
+SKIP tests/test_viz_delta.py::test_no_served_rolling_correlation_duplicate (fixtures ['fig_block'])
+SKIP tests/test_viz_delta.py::test_points_beyond_the_range_sit_in_a_shaded_margin_inside_the_axes (fixtures ['fig_block', 'block'])
+SKIP tests/test_viz_delta.py::test_reference_lines_have_legend_entries (fixtures ['fig_block'])
+SKIP tests/test_viz_delta.py::test_rolling_rows_carry_a_no_skill_band_and_the_block_value (fixtures ['fig_block', 'block'])
+SKIP tests/test_viz_delta.py::test_rolling_x_axis_is_in_hours (fixtures ['fig_block', 'block'])
+SKIP tests/test_viz_delta.py::test_scatter_x_axis_spans_the_predictions_not_the_outcomes (fixtures ['fig_block', 'block'])
+PASS tests/test_viz_delta.py::test_scatter_x_range_is_fenced_against_a_burst_of_extreme_predictions 0.0s
+SKIP tests/test_viz_delta.py::test_served_beta_is_derived_and_drawn (fixtures ['block', 'fig_block'])
+PASS tests/test_viz_delta.py::test_served_skill_band_keeps_95_percent_coverage_across_volatility_regimes 0.2s
+SKIP tests/test_viz_delta.py::test_short_block_and_constant_prediction_still_draw (fixtures ['viz_config'])
+SKIP tests/test_viz_delta.py::test_skill_cells_use_status_colours_only_with_a_symbol (fixtures ['fig_block'])
+PASS tests/test_viz_delta.py::test_skill_interval_matches_a_block_bootstrap_on_heavy_tailed_predictions 0.6s
+SKIP tests/test_viz_delta.py::test_skill_intervals_in_the_table_and_row_titles (fixtures ['fig_block', 'block'])
+SKIP tests/test_viz_delta.py::test_table_cells_avoid_the_greater_than_sign (fixtures ['fig_block'])
+SKIP tests/test_viz_delta.py::test_table_errors_skill_and_sign_agreement (fixtures ['fig_block', 'block'])
+SKIP tests/test_viz_delta.py::test_titles_name_the_slope_through_zero_and_give_rank_correlation (fixtures ['fig_block', 'block'])
+SKIP tests/test_viz_delta.py::test_trimmed_fit_drops_the_top_half_percent (fixtures ['fig_block', 'block'])
+SKIP tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_has_no_scatter_statistics (fixtures ['fig_noraw0'])
+SKIP tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_is_not_measured (fixtures ['fig_noraw0'])
+SKIP tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_on_one_horizon_marks_that_column (fixtures ['viz_config'])
+SKIP tests/test_viz_delta.py::test_without_raw_heads_every_row_with_nothing_to_draw_is_a_strip (fixtures ['fig_noraw0', 'fig_block'])
+SKIP tests/test_viz_delta.py::test_without_raw_heads_the_figure_says_it_shows_the_served_delta (fixtures ['block', 'viz_config'])
+PASS tests/test_viz_direction.py::test_auc_difference_is_paired_and_scales_with_effective_samples 0.0s
+SKIP tests/test_viz_direction.py::test_auc_titles_carry_the_effective_sample_interval (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_direction.py::test_beta_zero_layout_fits_a_1000px_notebook (fixtures ['viz_config'])
+SKIP tests/test_viz_direction.py::test_calibration_shift_key_does_not_look_like_the_perfect_line (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_direction.py::test_constant_gaussian_readout_is_not_given_intervals_or_verdicts (fixtures ['viz_config'])
+SKIP tests/test_viz_direction.py::test_constant_gaussian_readout_is_replaced_by_the_raw_price_head (fixtures ['viz_config'])
+PASS tests/test_viz_direction.py::test_degenerate_horizon_still_draws_every_panel 1.8s
+PASS tests/test_viz_direction.py::test_ece_title_describes_the_plotted_equal_count_bins 0.6s
+SKIP tests/test_viz_direction.py::test_frame_without_calibration_is_labelled_as_raw (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_direction.py::test_gaussian_legend_key_names_the_readout_of_every_drawn_curve (fixtures ['viz_config'])
+PASS tests/test_viz_direction.py::test_histogram_axis_is_shared_and_not_stretched_by_one_heavy_tail 0.6s
+PASS tests/test_viz_direction.py::test_histogram_row_folds_the_tails_into_the_end_bins_and_labels_its_axes 0.6s
+SKIP tests/test_viz_direction.py::test_layout_fits_a_1000px_notebook (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_direction.py::test_legend_keys_use_role_colours_and_every_reference_is_explained (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_direction.py::test_mixed_betas_mark_only_the_zero_horizon (fixtures ['viz_config'])
+SKIP tests/test_viz_direction.py::test_no_empty_panel_size_budget_and_old_calls (fixtures ['viz_config'])
+SKIP tests/test_viz_direction.py::test_notebook_call_without_raw_delta_reads_the_raw_heads_of_a_from_result_frame (fixtures ['viz_config'])
+SKIP tests/test_viz_direction.py::test_positive_betas_are_unchanged_by_the_raw_heads (fixtures ['viz_config'])
+SKIP tests/test_viz_direction.py::test_raw_and_calibrated_are_told_apart_by_marker_and_nothing_is_dotted (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_direction.py::test_reliability_axes_are_shared_and_ignore_single_extreme_predictions (fixtures ['viz_frame', 'viz_config'])
+PASS tests/test_viz_direction.py::test_reliability_bars_are_clustered_for_overlapping_outcomes 0.0s
+SKIP tests/test_viz_direction.py::test_reliability_panels_draw_the_realised_up_rate (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_direction.py::test_roc_curve_matches_sklearn (fixtures ['viz_frame'])
+PASS tests/test_viz_direction.py::test_roc_points_auc_matches_sklearn_with_ties_and_thresholds_are_monotone 0.0s
+SKIP tests/test_viz_direction.py::test_scorecard_matches_the_evaluation_report (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_direction.py::test_sign_row_is_na_when_the_served_delta_is_zero_and_no_raw_heads_are_known (fixtures ['viz_config'])
+SKIP tests/test_viz_direction.py::test_sign_row_uses_the_raw_heads_when_beta_is_zero (fixtures ['viz_config'])
+SKIP tests/test_viz_direction.py::test_titles_state_labelled_and_effective_n (fixtures ['viz_frame', 'viz_config'])
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+PASS tests/test_viz_noise_bands.py::test_coherence_chance_note_is_in_r_units 0.3s
+PASS tests/test_viz_noise_bands.py::test_corr_null_keeps_its_fisher_z_value_and_both_count_effective_samples 0.0s
+PASS tests/test_viz_noise_bands.py::test_corr_null_r_is_the_fisher_band_back_transformed_to_r{'n': 7} 0.0s
+PASS tests/test_viz_noise_bands.py::test_corr_null_r_is_the_fisher_band_back_transformed_to_r{'n': 10} 0.0s
+PASS tests/test_viz_noise_bands.py::test_corr_null_r_is_the_fisher_band_back_transformed_to_r{'n': 19} 0.0s
+PASS tests/test_viz_noise_bands.py::test_corr_null_r_is_the_fisher_band_back_transformed_to_r{'n': 50} 0.0s
+PASS tests/test_viz_noise_bands.py::test_corr_null_r_is_the_fisher_band_back_transformed_to_r{'n': 286} 0.0s
+PASS tests/test_viz_noise_bands.py::test_corr_null_r_is_the_fisher_band_back_transformed_to_r{'n': 3000} 0.0s
+PASS tests/test_viz_noise_bands.py::test_delta_corr_band_is_in_r_units 0.0s
+SKIP tests/test_viz_noise_bands.py::test_table_noise_bands_are_in_r_units (fixtures ['viz_config'])
+SKIP tests/test_viz_noise_bands.py::test_trade_analytics_chance_band_is_in_rho_units_for_few_trades (fixtures ['viz_backtest'])
+SKIP tests/test_viz_noise_bands.py::test_training_mcc_band_is_in_mcc_units_on_a_small_validation_block (fixtures ['viz_config'])
+SKIP tests/test_viz_confidence.py::test_a_horizon_without_scored_samples_does_not_break_the_figure (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_confidence.py::test_accuracy_is_drawn_as_points_and_bars_start_at_zero (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_confidence.py::test_categorical_axes_keep_every_category (fixtures ['viz_frame', 'viz_config'])
+PASS tests/test_viz_confidence.py::test_chance_reference_is_the_test_block_majority_and_the_call_mix 1.7s
+SKIP tests/test_viz_confidence.py::test_coherence_bar_keys_and_wording (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_confidence.py::test_coherence_colours_by_role (fixtures ['viz_frame', 'viz_config'])
+PASS tests/test_viz_confidence.py::test_confidence_gap_matches_the_eval_report{'case': 'works'} 0.2s
+PASS tests/test_viz_confidence.py::test_confidence_gap_matches_the_eval_report{'case': 'inverted'} 0.2s
+PASS tests/test_viz_confidence.py::test_confidence_gap_matches_the_eval_report{'case': 'noise'} 0.2s
+PASS tests/test_viz_confidence.py::test_confidence_gap_matches_the_eval_report{'case': 'one_sided'} 0.0s
+PASS tests/test_viz_confidence.py::test_confidence_gap_matches_the_eval_report{'case': 'short'} 0.0s
+SKIP tests/test_viz_confidence.py::test_confusion_matrix_is_row_normalised_with_correct_calls_on_the_diagonal (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_confidence.py::test_every_accuracy_row_shares_one_y_range (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_confidence.py::test_every_legend_key_has_the_colour_of_what_it_names (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_confidence.py::test_expected_if_calibrated_marker_and_decile_edges (fixtures ['viz_frame', 'viz_config'])
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+PASS tests/test_viz_confidence.py::test_gate_line_reports_the_raw_flags_when_the_raw_heads_are_present 0.4s
+SKIP tests/test_viz_confidence.py::test_head_alignment_and_raw_magnitude_ordering (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_confidence.py::test_independent_outcomes_keep_intervals_close_to_wilson (fixtures ['viz_frame', 'viz_config'])
+PASS tests/test_viz_confidence.py::test_intervals_widen_for_overlapping_outcomes 2.0s
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+PASS tests/test_viz_confidence.py::test_legend_shows_no_key_for_a_series_with_nothing_drawn 1.1s
+SKIP tests/test_viz_confidence.py::test_legends_are_row_and_panel_headings (fixtures ['viz_frame', 'viz_config'])
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+PASS tests/test_viz_confidence.py::test_one_horizon_at_beta_0_only_blanks_what_it_touches{'betas': (0.3, 0.0, 0.2)} 0.8s
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+PASS tests/test_viz_confidence.py::test_one_horizon_at_beta_0_only_blanks_what_it_touches{'betas': (0.3, 0.3, 0.0)} 0.8s
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+PASS tests/test_viz_confidence.py::test_partial_beta_0_ordering_note_names_what_is_na_and_keeps_the_other_betas{'betas': (0.3, 0.2, 0.0), 'want': 'beta h0 0.3 / h1 0.2 / h2 0: served ordering n/a where it involves h2'} 0.7s
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+PASS tests/test_viz_confidence.py::test_partial_beta_0_ordering_note_names_what_is_na_and_keeps_the_other_betas{'betas': (0.0, 0.3, 0.2), 'want': 'beta h0 0 / h1 0.3 / h2 0.2: served ordering n/a where it involves h0'} 0.7s
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+PASS tests/test_viz_confidence.py::test_partial_beta_0_ordering_note_names_what_is_na_and_keeps_the_other_betas{'betas': (0.3, 0.0, 0.2), 'want': 'beta h0 0.3 / h1 0 / h2 0.2: served ordering n/a'} 0.8s
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+PASS tests/test_viz_confidence.py::test_partial_beta_0_without_raw_heads_sign_note_says_pass_raw_delta 0.4s
+PASS tests/test_viz_confidence.py::test_peak_memory_stays_small_on_a_month_of_bars 19.5s
+SKIP tests/test_viz_confidence.py::test_positive_betas_alone_recover_the_raw_heads_as_evaluate_does (fixtures ['viz_config'])
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+PASS tests/test_viz_confidence.py::test_positive_betas_keep_measured_served_statistics_and_name_the_betas 1.0s
+PASS tests/test_viz_confidence.py::test_prefix_sum_bootstrap_equals_the_dense_resample_weights 0.0s
+PASS tests/test_viz_confidence.py::test_raw_heads_and_betas_default_to_what_the_frame_carries 0.8s
+SKIP tests/test_viz_confidence.py::test_registry_passes_the_new_options (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_confidence.py::test_report_accepts_an_eval_report_json_path (fixtures ['tmp_path', 'viz_frame', 'viz_config'])
+SKIP tests/test_viz_confidence.py::test_report_confidence_gap_goes_into_the_titles (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_confidence.py::test_selective_accuracy_keys_are_the_horizon_lines (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_confidence.py::test_selective_curve_is_thinned_and_its_axis_shows_2_percent (fixtures ['viz_frame', 'viz_config'])
+PASS tests/test_viz_confidence.py::test_served_delta_ordering_is_na_not_100_percent_when_beta_is_0 0.4s
+PASS tests/test_viz_confidence.py::test_short_block_falls_back_to_effective_sample_wilson 0.9s
+PASS tests/test_viz_confidence.py::test_sign_agreement_reads_the_raw_heads_when_beta_is_0 0.4s
+PASS tests/test_viz_confidence.py::test_size_budget_on_a_long_block 8.0s
+SKIP tests/test_viz_confidence.py::test_strategy_vote_agreement_comes_from_signalframe (fixtures ['viz_frame', 'viz_config'])
+PASS tests/test_viz_confidence.py::test_the_frame_extras_are_read_by_the_reports_own_helpers 0.0s
+SKIP tests/test_viz_confidence.py::test_up_rate_by_votes_per_horizon (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_confidence.py::test_variance_confidence_row_uses_the_strategies_confidence (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_confidence.py::test_vote_lines_are_the_ones_signalframe_applies (fixtures ['viz_frame', 'viz_config', 'monkeypatch'])
+SKIP tests/test_viz_confidence.py::test_vote_patterns_and_the_independence_reference (fixtures ['viz_frame', 'viz_config'])
+SignalFrame.build: the frame carries no raw price heads (meta['delta_raw']); the coherence flags fall back to the served delta, contrary to D-051
+PASS tests/test_viz_confidence.py::test_without_raw_heads_every_served_statistic_is_na_at_beta_0 0.4s
+SKIP tests/test_viz_tables_zero_delta.py::test_gaussian_readout_is_measured_where_the_served_delta_varies (fixtures ['viz_frame', 'viz_config'])
+SKIP tests/test_viz_tables_zero_delta.py::test_gaussian_readout_of_a_served_delta_of_zero_is_na_not_a_measured_chance_level (fixtures ['viz_frame', 'viz_config'])
+PASS tests/test_eval_report_beta0.py::test_beta_above_zero_the_raw_heads_correlation_equals_the_served_one 0.5s
+PASS tests/test_eval_report_beta0.py::test_beta_zero_prints_the_raw_heads_correlation_not_the_served_zero 0.7s
+PASS tests/test_eval_report_beta0.py::test_without_raw_heads_a_zero_beta_horizon_reads_n_a_and_the_others_are_measured 0.6s
+PASS tests/test_horizons_n_viz.py::test_eval_report_figure_draws_every_horizon{'n_h': 2} 0.2s
+PASS tests/test_horizons_n_viz.py::test_eval_report_figure_draws_every_horizon{'n_h': 4} 0.1s
+PASS tests/test_horizons_n_viz.py::test_horizon_colours_extend_in_a_fixed_order_and_avoid_the_reserved_roles 0.0s
+PASS tests/test_horizons_n_viz.py::test_model_analytics_figures_draw_every_horizon{'name': 'direction_analytics', 'n_h': 2} 0.7s
+PASS tests/test_horizons_n_viz.py::test_model_analytics_figures_draw_every_horizon{'name': 'direction_analytics', 'n_h': 4} 0.9s
+PASS tests/test_horizons_n_viz.py::test_model_analytics_figures_draw_every_horizon{'name': 'delta_analytics', 'n_h': 2} 0.7s
+PASS tests/test_horizons_n_viz.py::test_model_analytics_figures_draw_every_horizon{'name': 'delta_analytics', 'n_h': 4} 1.7s
+PASS tests/test_horizons_n_viz.py::test_model_analytics_figures_draw_every_horizon{'name': 'variance_analytics', 'n_h': 2} 0.8s
+PASS tests/test_horizons_n_viz.py::test_model_analytics_figures_draw_every_horizon{'name': 'variance_analytics', 'n_h': 4} 1.5s
+PASS tests/test_horizons_n_viz.py::test_model_analytics_figures_draw_every_horizon{'name': 'confidence_analytics', 'n_h': 2} 1.0s
+PASS tests/test_horizons_n_viz.py::test_model_analytics_figures_draw_every_horizon{'name': 'confidence_analytics', 'n_h': 4} 2.5s
+PASS tests/test_horizons_n_viz.py::test_model_analytics_figures_draw_every_horizon{'name': 'coherence_analytics', 'n_h': 2} 0.4s
+PASS tests/test_horizons_n_viz.py::test_model_analytics_figures_draw_every_horizon{'name': 'coherence_analytics', 'n_h': 4} 0.5s
+PASS tests/test_horizons_n_viz.py::test_reference_frame_figures_unchanged_in_shape 0.8s
+PASS tests/test_horizons_n_viz.py::test_report_tables_cover_every_horizon{'n_h': 2} 2.6s
+PASS tests/test_horizons_n_viz.py::test_report_tables_cover_every_horizon{'n_h': 4} 1.0s
+PASS tests/test_horizons_n_viz.py::test_signal_frame_and_strategies_trade_on_n_horizons{'n_h': 2} 0.2s
+PASS tests/test_horizons_n_viz.py::test_signal_frame_and_strategies_trade_on_n_horizons{'n_h': 4} 0.2s
+PASS tests/test_horizons_n_viz.py::test_trading_figures_draw_on_n_horizons{'n_h': 2} 1.5s
+PASS tests/test_horizons_n_viz.py::test_trading_figures_draw_on_n_horizons{'n_h': 4} 1.3s
+PASS tests/test_horizons_n_viz.py::test_training_figures_draw_every_logged_horizon{'name': 'training_dashboard', 'n_h': 2} 4.8s
+PASS tests/test_horizons_n_viz.py::test_training_figures_draw_every_logged_horizon{'name': 'training_dashboard', 'n_h': 4} 8.8s
+PASS tests/test_horizons_n_viz.py::test_training_figures_draw_every_logged_horizon{'name': 'training_direction_detail', 'n_h': 2} 1.8s
+PASS tests/test_horizons_n_viz.py::test_training_figures_draw_every_logged_horizon{'name': 'training_direction_detail', 'n_h': 4} 4.8s
+PASS tests/test_horizons_n_viz.py::test_training_figures_draw_every_logged_horizon{'name': 'training_loss_terms', 'n_h': 2} 0.4s
+PASS tests/test_horizons_n_viz.py::test_training_figures_draw_every_logged_horizon{'name': 'training_loss_terms', 'n_h': 4} 0.6s
+  TemperatureScaler [h0]: T = 1.0130
+  TemperatureScaler [h1]: T = 1000.0000
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h2]: T = 0.9558
+PASS tests/test_direction_signal_surfaces.py::test_a_fit_at_either_bound_is_flagged_none{'status': 'upper_bound', 'bound': 1000.0} 0.0s
+  TemperatureScaler [h0]: T = 1.0130
+  TemperatureScaler [h1]: T = 0.0100
+  TemperatureScaler [h1]: T = 0.01 is at the lower bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h2]: T = 0.9830
+PASS tests/test_direction_signal_surfaces.py::test_a_fit_at_either_bound_is_flagged_none{'status': 'lower_bound', 'bound': 0.01} 0.0s
+CalibrationPipeline: fitting on 1500 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1000.0000
+  TemperatureScaler [h0]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h1]: T = 0.0100
+  TemperatureScaler [h1]: T = 0.01 is at the lower bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h2]: T = 0.9705
+
+[2/2] Conformal regressors (price delta intervals, scale=none)...
+ConformalRegressor: fitted on 1500 samples, median score = 38.2615
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 90.63 raw units
+ConformalRegressor: fitted on 1500 samples, median score = 36.2102
+  [h1] coverage @ alpha=0.10: 0.901 (target >= 0.90),  mean half-width 89.21 raw units
+ConformalRegressor: fitted on 1500 samples, median score = 37.6402
+  [h2] coverage @ alpha=0.10: 0.901 (target >= 0.90),  mean half-width 89.69 raw units
+
+CalibrationPipeline: fitting complete.
+PASS tests/test_direction_signal_surfaces.py::test_calibration_pipeline_reports_both_bounds_after_a_real_fit 0.1s
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+PASS tests/test_direction_signal_surfaces.py::test_explorer_flags_a_horizon_fit_at_the_upper_bound_and_leaves_the_others_alone 0.7s
+  TemperatureScaler [h1]: T = 0.01 is at the lower bound [0.01, 1000]: the NLL has no interior minimum on this block
+PASS tests/test_direction_signal_surfaces.py::test_explorer_flags_the_lower_bound_too_and_a_normal_fit_has_no_flag 0.1s
+CalibrationPipeline: fitting on 1500 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 0.8964
+  TemperatureScaler [h1]: T = 1000.0000
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h2]: T = 1.1372
+
+[2/2] Conformal regressors (price delta intervals, scale=none)...
+ConformalRegressor: fitted on 1500 samples, median score = 35.8665
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 88.33 raw units
+ConformalRegressor: fitted on 1500 samples, median score = 35.2674
+  [h1] coverage @ alpha=0.10: 0.901 (target >= 0.90),  mean half-width 88.30 raw units
+ConformalRegressor: fitted on 1500 samples, median score = 35.1197
+  [h2] coverage @ alpha=0.10: 0.901 (target >= 0.90),  mean half-width 88.59 raw units
+
+CalibrationPipeline: fitting complete.
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+PASS tests/test_direction_signal_surfaces.py::test_explorer_tables_keep_numeric_columns_float_and_round_works 0.1s
+PASS tests/test_direction_signal_surfaces.py::test_frame_from_result_carries_the_signal_flag 0.0s
+PASS tests/test_direction_signal_surfaces.py::test_no_signal_note_text 0.0s
+PASS tests/test_direction_signal_surfaces.py::test_reliability_figure_ece_na_names_any_curve 0.2s
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+PASS tests/test_direction_signal_surfaces.py::test_reliability_subtitle_gives_no_calibrated_ece_on_a_no_signal_horizon 0.5s
+CalibrationPipeline: fitting on 1500 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 0.8964
+  TemperatureScaler [h1]: T = 1000.0000
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h2]: T = 1.1372
+
+[2/2] Conformal regressors (price delta intervals, scale=none)...
+ConformalRegressor: fitted on 1500 samples, median score = 35.8665
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 88.33 raw units
+ConformalRegressor: fitted on 1500 samples, median score = 35.2674
+  [h1] coverage @ alpha=0.10: 0.901 (target >= 0.90),  mean half-width 88.30 raw units
+ConformalRegressor: fitted on 1500 samples, median score = 35.1197
+  [h2] coverage @ alpha=0.10: 0.901 (target >= 0.90),  mean half-width 88.59 raw units
+
+CalibrationPipeline: fitting complete.
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+PASS tests/test_direction_signal_surfaces.py::test_saved_table_carries_the_saved_pipelines_signal 0.1s
+SKIP tests/test_direction_signal_surfaces.py::test_served_batch_and_its_frame_carry_the_signal_flag (fixtures ['monkeypatch'])
+CalibrationPipeline: fitting on 1500 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 0.8964
+  TemperatureScaler [h1]: T = 1000.0000
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h2]: T = 1.1372
+
+[2/2] Conformal regressors (price delta intervals, scale=none)...
+ConformalRegressor: fitted on 1500 samples, median score = 35.8665
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 88.33 raw units
+ConformalRegressor: fitted on 1500 samples, median score = 35.2674
+  [h1] coverage @ alpha=0.10: 0.901 (target >= 0.90),  mean half-width 88.30 raw units
+ConformalRegressor: fitted on 1500 samples, median score = 35.1197
+  [h2] coverage @ alpha=0.10: 0.901 (target >= 0.90),  mean half-width 88.59 raw units
+
+CalibrationPipeline: fitting complete.
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+PASS tests/test_direction_signal_surfaces.py::test_styled_comparison_table_shows_na_and_keeps_every_cell 6.9s
+CalibrationPipeline: fitting on 1500 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 0.8964
+  TemperatureScaler [h1]: T = 1000.0000
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h2]: T = 1.1372
+
+[2/2] Conformal regressors (price delta intervals, scale=none)...
+ConformalRegressor: fitted on 1500 samples, median score = 35.8665
+  [h0] coverage @ alpha=0.10: 0.900 (target >= 0.90),  mean half-width 88.33 raw units
+ConformalRegressor: fitted on 1500 samples, median score = 35.2674
+  [h1] coverage @ alpha=0.10: 0.901 (target >= 0.90),  mean half-width 88.30 raw units
+ConformalRegressor: fitted on 1500 samples, median score = 35.1197
+  [h2] coverage @ alpha=0.10: 0.901 (target >= 0.90),  mean half-width 88.59 raw units
+
+CalibrationPipeline: fitting complete.
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+PASS tests/test_direction_signal_surfaces.py::test_widget_table_shows_na_not_nan 10.3s
+SKIP tests/test_viz_trade_analytics.py::test_excursions_bound_the_realised_move_and_every_winner_passed_break_even (fixtures ['viz_backtest'])
+PASS tests/test_viz_trade_analytics.py::test_excursions_ignore_the_bar_after_a_next_open_exit_in_a_real_backtest 0.0s
+PASS tests/test_viz_trade_analytics.py::test_excursions_window_follows_the_engine_fills 0.0s
+SKIP tests/test_viz_trade_analytics.py::test_no_hover_spec_starts_with_a_plus_sign (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_predicted_vs_realised_scores_the_raw_head_when_the_served_delta_is_zero (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_predicted_vs_realised_without_raw_heads_has_nothing_to_score (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_reference_lines_are_dashed_in_the_keys_too (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_strategy_comparison_draws_the_matched_random_null (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_strategy_comparison_layout (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_strategy_comparison_old_call (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_strategy_comparison_palette_and_key (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_the_sign_check_counts_only_non_zero_predictions (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_trade_analytics_colours_by_role (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_trade_analytics_draws_every_panel_with_its_own_key (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_trade_analytics_holding_time_is_jittered_but_hovers_true_bars (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_trade_analytics_long_vs_short_totals (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_trade_analytics_of_one_trade_prints_no_nan (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_trade_analytics_per_trade_panels_are_in_percent_of_notional (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_trade_analytics_predicted_vs_realised_is_like_for_like (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_trade_analytics_profit_factor_with_no_losing_trade_reads_infinity (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_trade_analytics_reads_the_signal_at_the_decision_bar (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_trade_analytics_says_which_input_a_panel_needs (fixtures ['viz_backtest'])
+SKIP tests/test_viz_trade_analytics.py::test_trade_analytics_with_no_trades_is_one_short_message (fixtures ['viz_backtest'])
+SKIP tests/test_viz_training.py::test_a_diverged_epoch_is_critical_and_nothing_green_says_nan (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_a_metrics_path_reads_the_bundle_next_to_it (fixtures ['tmp_path', 'viz_config'])
+PASS tests/test_viz_training.py::test_batch_figure_shows_the_running_up_calls_per_horizon 0.1s
+PASS tests/test_viz_training.py::test_batch_loss_figure 0.0s
+SKIP tests/test_viz_training.py::test_brier_skill_is_graded_against_the_no_information_ceiling (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_calibration_panels_show_what_a_calibrated_head_reaches_by_chance (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_chance_ranges_are_capped_or_withheld_on_a_tiny_validation_block (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_convergence_and_stability_do_not_flip_on_epoch_noise (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_default_training_visualization_is_the_dashboard (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_direction_detail_figure_draws_every_direction_metric (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_direction_tiles_are_graded_against_the_chance_band (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_epoch_table_prints_the_served_epoch_numbers (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_gradient_panel_draws_the_clip_level (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_gradient_panel_draws_the_per_group_max_with_the_clip_count_in_hover (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_health_html_shows_the_meaning_and_the_numbers_without_hover (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_health_tiles_cover_both_heads_the_base_rate_and_overfitting (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_isolated_points_keep_markers_in_long_runs_and_the_figure_stays_small (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_learning_rate_tile_counts_reductions_in_english (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_learning_rates_are_realigned_only_when_they_were_logged_late (fixtures ['viz_config'])
+PASS tests/test_viz_training.py::test_loss_contributions_follow_the_total_formula 0.0s
+SKIP tests/test_viz_training.py::test_loss_terms_figure_puts_each_term_on_its_own_axis (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_n_eff_uses_val_dir_n_when_logged_instead_of_n_val_over_steps (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_non_horizon_series_never_wear_horizon_colours (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_other_band_uses_the_logged_coherence_penalty_when_available (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_overfitting_needs_a_significant_widening_beyond_the_chance_band (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_panel_legends_fit_their_columns_and_headings_stay (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_physics_zeros_and_switched_off_terms_are_visible (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_progress_is_graded_on_trends_not_on_endpoint_signs (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_served_epoch_rules_for_bundles_old_and_new_and_live_runs (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_subtitles_fit_a_900px_cell (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_the_dashed_limit_phrase_is_never_broken_across_subtitle_lines (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_the_gap_tile_says_which_way_val_moves (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_the_served_epoch_is_ringed_and_the_horizon_tiles_describe_it (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_training_dashboard_draws_every_logged_metric (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_training_dashboard_marks_metrics_that_were_not_logged (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_training_health_flags_collapse_patience_and_nonfinite_gradients (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_training_session_passes_the_served_epoch_and_validation_size (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_two_sided_chance_bands_mark_each_horizons_own_edges (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_up_rate_panel_plots_the_bias_with_no_unexplained_style (fixtures ['viz_config', 'viz_history'])
+SKIP tests/test_viz_training.py::test_val_loss_composition_stacks_to_the_val_loss_with_weights_in_the_legend (fixtures ['viz_config'])
+SKIP tests/test_viz_training.py::test_validation_size_unknown_does_not_fire_when_val_dir_n_bands_are_drawn (fixtures ['viz_config', 'viz_history'])
+TOTAL {'PASS': 192, 'FAIL': 5, 'SKIP': 152}; tensorflow loaded: False

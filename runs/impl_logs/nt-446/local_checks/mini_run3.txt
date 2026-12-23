@@ -1,0 +1,25 @@
+PASS tests/test_interval_toolkit.py::test_moved_helpers_unit 0.0s
+PASS tests/test_interval_toolkit.py::test_reliability_table_and_the_direction_rows_call_one_function_with_identical_half_widths 0.1s
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\lib\function_base.py:2853: RuntimeWarning: invalid value encountered in divide
+  c /= stddev[:, None]
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\lib\function_base.py:2854: RuntimeWarning: invalid value encountered in divide
+  c /= stddev[None, :]
+FAIL tests/test_nt446_report.py::test_ranked_metrics_use_the_delete_a_chunk_jackknife_recomputed_independently
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_scratch_1223\nt446\mini_runner2.py", line 68, in <module>
+    fn(**{p: get(p) for p in inspect.signature(fn).parameters})
+  File "D:\Разобрать\nt\nt_446\tests\test_nt446_report.py", line 81, in test_ranked_metrics_use_the_delete_a_chunk_jackknife_recomputed_independently
+    mg = rep.baseline_margins["logreg_lags"]["delta/corr"][h]
+KeyError: 'delta/corr'
+FAIL tests/test_nt446_report.py::test_a_new_report_names_the_chunk_rule_and_a_stored_old_one_keeps_its_bootstrap
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_scratch_1223\nt446\mini_runner2.py", line 68, in <module>
+    fn(**{p: get(p) for p in inspect.signature(fn).parameters})
+  File "D:\Разобрать\nt\nt_446\tests\test_nt446_report.py", line 112, in test_a_new_report_names_the_chunk_rule_and_a_stored_old_one_keeps_its_bootstrap
+    assert "(boot z " in md and "(chunk z " not in md and "jackknife" not in md
+AssertionError
+PASS tests/test_nt446_report.py::test_ece_gets_no_jackknife_z_and_its_cells_read_not_resolved 0.0s
+PASS tests/test_viz_variance.py::test_pit_band_is_drawn_as_edges_and_its_key_matches 2.6s
+PASS tests/test_viz_variance.py::test_subtitle_names_the_interval_methods_and_that_their_size_is_not_held 2.7s
+PASS tests/test_viz_variance.py::test_subtitle_names_the_block_and_the_sample_count 1.2s
+TOTAL pass 6 fail 2; tensorflow loaded: False

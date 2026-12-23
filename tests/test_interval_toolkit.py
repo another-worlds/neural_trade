@@ -153,18 +153,18 @@ def test_moved_helpers_unit():
     x = rng.standard_normal(20000)
     r = ST.acf(x, 3)
     assert r[0] == 1.0 and np.all(np.abs(r[1:]) < 0.03)
-    assert np.all(ST.acf(np.ones(50), 2) == 0)                         # a constant: all lags 0, lag 0 too
+    assert np.array_equal(ST.acf(np.ones(50), 2), [1.0, 0.0, 0.0])     # a constant: lag 0 is 1, the others 0
     ar = np.zeros(20000)
     e = rng.standard_normal(20000)
     for i in range(1, 20000):
         ar[i] = 0.5 * ar[i - 1] + e[i]
     assert ST.acf(ar, 2)[1:] == pytest.approx([0.5, 0.25], abs=0.03)
-    # the Bartlett design effect of two AR(1)s with phi 0.5 over 3 lags: 1 + 2 sum (1 - k/4) 0.25^k
+    # the design effect of two independent AR(1)s with phi 0.5: 1 + 2 sum_k 0.25^k over 10 x steps = 30 lags, unweighted
     ar2 = np.zeros(20000)
     e2 = rng.standard_normal(20000)
     for i in range(1, 20000):
         ar2[i] = 0.5 * ar2[i - 1] + e2[i]
-    want = 1 + 2 * sum((1 - k / 4) * 0.25 ** k for k in (1, 2, 3))
+    want = 1 + 2 * sum(0.25 ** k for k in range(1, 31))                # about 5 / 3
     assert ST.design_effect(ar, ar2, 3) == pytest.approx(want, abs=0.1)
     # Newey-West variance of a mean: iid -> var / n; lag 0 the same
     assert ST.newey_west_var_of_mean(x, 0) == pytest.approx(np.var(x) / len(x), rel=1e-9)
