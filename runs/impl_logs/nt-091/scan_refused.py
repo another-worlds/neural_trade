@@ -21,6 +21,8 @@ from pathlib import Path
 
 import yaml
 
+TREE = Path(__file__).resolve().parents[3]   # this worktree
+
 ap = argparse.ArgumentParser()
 ap.add_argument("--root", required=True)
 ap.add_argument("--out", required=True)
@@ -92,7 +94,8 @@ report["n_run_configs_scanned"] = n_cfg
 for rec_path in sorted(Path("runs/screens").glob("*/spec-*.json")):
     rec = json.loads(rec_path.read_text(encoding="utf-8"))
     # every stored record names configs/default.yaml as its base (relative to its spec file's folder)
-    base = Config.from_yaml(Path("configs/default.yaml")) if rec.get("base_config") else Config()
+    # read with this tree's code, so this tree's default.yaml (the main checkout's may carry fields merged later)
+    base = Config.from_yaml(TREE / "configs" / "default.yaml") if rec.get("base_config") else Config()
     ov = dict(rec.get("overrides") or {})
     ends = set(rec.get("slices") or [])
     for res in rec_path.parent.glob("results*.jsonl"):
