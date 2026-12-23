@@ -1,8 +1,8 @@
-NT-444 light tests on 22fd945f0510e07b74e40e0d4fd6cf418bcb605a, started Wed Dec 23 10:25:16     2026
+NT-444 light tests on f58beb37884c82bcb0c961cf051f01837275f9b4, started Wed Dec 23 11:51:56     2026
 command: pytest -q -p no:cacheprovider -n 0 -m 'not slow' tests/test_screen.py tests/test_screen_clip_nt444.py tests/test_screen_masked_and_outputs.py tests/test_screen_output_checks_nt423.py tests/test_screen_resume_nt091.py tests/test_screen_preflight.py tests/test_data_end_nt091.py
-GO commit 50.6 of 82.5 GB, our runs 7.0 GB in 5 (1 big), GPU cell none, C: free 9.7 GB, waited 93 s | set NT_PREFLIGHT_WORKERS=1 for a golden run or anything that trains (its census takes 14 GB otherwise)
-........................................................................ [ 61%]
-..............................................                           [100%]
+GO commit 57.6 of 82.5 GB, our runs 0.0 GB in 0 (0 big), GPU cell running, C: free 9.6 GB, waited 208 s | set NT_PREFLIGHT_WORKERS=1 for a golden run or anything that trains (its census takes 14 GB otherwise)
+........................................................................ [ 56%]
+.......................................................                  [100%]
 ============================== warnings summary ===============================
 C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
   C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
@@ -16,6 +16,6 @@ tests/test_screen_preflight.py: 53 warnings
     return self.randrange(a, b+1)
 
 -- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
-118 passed, 19 deselected, 228 warnings in 229.09s (0:03:49)
-pytest exit 0 at Wed Dec 23 10:30:49     2026
-ruff check src tests scripts runs/impl_logs/nt-444 on 22fd945f: All checks passed! (Wed Dec 23 10:41:58     2026)
+127 passed, 19 deselected, 228 warnings in 63.54s (0:01:03)
+pytest exit 0 at Wed Dec 23 11:56:31     2026
+ruff check src tests scripts runs/impl_logs/nt-444 on f58beb37: All checks passed! (Wed Dec 23 11:58:14     2026)
