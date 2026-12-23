@@ -1,0 +1,32 @@
+HEAD 49281b3d9e0de5d6d7d0d4bffb0f2400734777a0
+start 03:41:23
+Dataset length after cleaning: 43500
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-11-10 07:29:00+00:00
+windows (512, 460, 5) target_scale 257.52 vol_scale 15.686
+2026-12-23 03:43:21.594436: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-23 03:43:21.608448: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-23 03:43:21.611224: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-23 03:43:21.613246: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+real 'off' channels in 158 s
+done in 208.1 s -> D:\Разобрать\nt\nt_392\runs\impl_logs\nt-392\warmup_reach_final.json
+[measure_branch] reach done at 214 s
+Dataset length after cleaning: 43500
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-11-10 07:29:00+00:00
+off                        rms max   281.120 median   1.600 >5: 28 | none z 0.869 r 0.872 | std z 0.002 r 0.003 | top ['cci[2].cci', 'cci[1].cci', 'cci[0].cci']
+normalize                  rms max     3.107 median   0.669 >5:  0 | none z 0.006 r 0.007 | std z 0.002 r 0.003 | top ['obv[2].obv_osc', 'cci[2].cci', 'obv[1].obv_osc']
+warmup_fill                rms max    87.201 median   1.600 >5: 28 | none z 0.849 r 0.854 | std z 0.002 r 0.003 | top ['cci[2].cci', 'cci[1].cci', 'cci[0].cci']
+warmup_fill+normalize      rms max     3.107 median   0.664 >5:  0 | none z 0.006 r 0.006 | std z 0.002 r 0.003 | top ['obv[2].obv_osc', 'obv[1].obv_osc', 'donchian[2].don_lower']
+warmup_fill+ratio_floor    rms max    87.196 median   1.600 >5: 28 | none z 0.849 r 0.854 | std z 0.002 r 0.003 | top ['cci[2].cci', 'cci[1].cci', 'cci[0].cci']
+all_on                     rms max     3.107 median   0.664 >5:  0 | none z 0.006 r 0.006 | std z 0.002 r 0.003 | top ['obv[2].obv_osc', 'obv[1].obv_osc', 'donchian[2].don_lower']
+done in 1093.3 s -> D:\Разобрать\nt\nt_392\runs\impl_logs\nt-392\scale_measure.json
+[measure_branch] scale done at 1309 s
+off {'forward_ops': 3755, 'forward_backward_ops': 9537, 'forward_op_types_sha': 'a1d49dd02aaff0d6', 'forward_backward_op_types_sha': '3067ec2491684043', 'step_ms_median': 1663.13, 'step_ms_iqr': [1611.06, 1708.56]}
+warmup_fill {'forward_ops': 4342, 'forward_backward_ops': 11394, 'forward_op_types_sha': '5378271cbe29acf4', 'forward_backward_op_types_sha': 'a983c0f4c5247e04', 'step_ms_median': 2399.87, 'step_ms_iqr': [2353.3, 2560.71]}
+volume_floor {'forward_ops': 3794, 'forward_backward_ops': 9759, 'forward_op_types_sha': 'd5facf19069f2064', 'forward_backward_op_types_sha': '6888ae3cbeedb1ac', 'step_ms_median': 3016.75, 'step_ms_iqr': [2919.27, 3136.17]}
+normalize {'forward_ops': 3875, 'forward_backward_ops': 10053, 'forward_op_types_sha': 'eb1cf5f958629bac', 'forward_backward_op_types_sha': 'aae2a50ba2317729', 'step_ms_median': 3034.6, 'step_ms_iqr': [2935.19, 3129.56]}
+ratio_floor {'forward_ops': 3755, 'forward_backward_ops': 9831, 'forward_op_types_sha': '2c6d22b9c8e4c2d9', 'forward_backward_op_types_sha': '43d22933cacef3e6', 'step_ms_median': 3046.95, 'step_ms_iqr': [2978.34, 3111.3]}
+all_on {'forward_ops': 4501, 'forward_backward_ops': 12426, 'forward_op_types_sha': '39c39d910655978b', 'forward_backward_op_types_sha': 'ef06563a513e0799', 'step_ms_median': 3386.84, 'step_ms_iqr': [3139.28, 3520.25]}
+[measure_branch] ops done at 2180 s
+exit 0
+end 04:31:04

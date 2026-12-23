@@ -1709,6 +1709,9 @@ LR_BAND_OLD_VALUES: Dict[str, Any] = {
     "WINDOW_NORMALIZER": "window_relative",  # the default normaliser; NT-107 added the window_sigma choice beside it
     "UNSIGNED_TARGETS": [],                  # NT-320: empty is off, no unsigned head (the network as it was)
     "LAMBDA_UNSIGNED": 1.0,                  # NT-320: its default; it weighs a term that exists only with the head
+    "INDICATOR_WARMUP": "off",               # NT-392: off, the zero-started states as they were
+    "INDICATOR_VOLUME_FLOOR": 0.0,           # NT-394: 0 is off, the graph without the volume floor
+    "INDICATOR_NORMALIZE": False,            # NT-136: off, the channels in their own units
 }
 
 
