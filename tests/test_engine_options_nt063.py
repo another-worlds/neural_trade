@@ -476,6 +476,7 @@ def test_a_cell_that_finds_no_frozen_file_stops_and_done_cells_without_their_fil
 def test_two_runners_measure_once_the_second_waits_for_the_first_ones_file_nt063(tmp_path, bars_csv):
     """The measurement runs under a claim: a runner that finds the claim held measures nothing; it uses the file
     the holder writes, or refuses when none comes in time."""
+    import os
     import shutil
     import threading
 
@@ -493,7 +494,12 @@ def test_two_runners_measure_once_the_second_waits_for_the_first_ones_file_nt063
     with pytest.raises(ScenarioError, match="holds the claim"):
         Runner(sc, second, trainer=LambdaTrainer(), measure=measure, loss_weights_wait_s=0.3).run()
     src, dst = first.scenario_dir("tiny") / LOSS_WEIGHTS_FILE, second.scenario_dir("tiny") / LOSS_WEIGHTS_FILE
-    timer = threading.Timer(0.5, lambda: shutil.copyfile(src, dst))
+
+    def holder_writes():                                    # as the runner writes it: whole, never half
+        shutil.copyfile(src, dst.with_suffix(".tmp"))
+        os.replace(dst.with_suffix(".tmp"), dst)
+
+    timer = threading.Timer(0.5, holder_writes)
     timer.start()
     trainer = LambdaTrainer()
     report = Runner(sc, second, trainer=trainer, measure=measure, loss_weights_wait_s=30).run()
@@ -541,7 +547,7 @@ def test_a_cell_at_its_cap_trains_once_more_at_twice_the_epochs_and_both_runs_st
     """Acceptance (3): a at its cap is extended once (same configuration, fold, seed, 2 x EPOCHS), b stopped early
     and is not; both runs of a stay, the extension says which run it extends, supersede.json says it replaces it,
     and it is the cell's result for the identity and a resume."""
-    from neural_trade.experiments.runner import CAP_EXTENSION_DECISION, SUPERSEDE_FILE
+    from neural_trade.experiments.runner import CAP_EXTENSION_DECISION, SUPERSEDE_FILE, plan_table
     from neural_trade.experiments.scenario import config_hash_of_dir
 
     sc = Scenario.from_dict(_cap_spec(bars_csv))
@@ -575,6 +581,9 @@ def test_a_cell_at_its_cap_trains_once_more_at_twice_the_epochs_and_both_runs_st
     assert b_short["cap"]["hit"] is False and b_short["cap"]["stopped_early"] is True
     again = Runner(sc, store, trainer=trainer).run()
     assert again.ran == [] and sorted(again.skipped) == ["a__f-2__s0", "b__f-2__s0"] and len(trainer.epochs) == 3
+    table = {row["cell"]: row for row in plan_table(Runner(sc, store).plan())}
+    assert table["a__f-2__s0"]["state"] == "done" and table["a__f-2__s0"]["replaced"] == {res_short["run_id"]: ext.name}
+    assert "replaced" not in table["b__f-2__s0"] and "extends" not in table["b__f-2__s0"]
     (store.scenario_dir("tiny") / SUPERSEDE_FILE).unlink()     # stopped between the extension and its record
     Runner(sc, store, trainer=trainer).run()
     assert json.loads((store.scenario_dir("tiny") / SUPERSEDE_FILE).read_text(encoding="utf-8")) == sup
@@ -644,6 +653,18 @@ def test_each_cell_records_its_gpu_free_reading_at_the_start_nt063(tmp_path, bar
     Runner(sc, store2, trainer=FakeTrainer(), gpu_check=broken).run()
     (row,) = store2.index.rows("tiny")
     assert _engine(store2.root / row["run_dir"])["gpu_at_start"]["free"] is None and row["status"] == "done"
+
+    def never():
+        raise AssertionError("a cell that trains no network read the GPU")
+
+    rules = Scenario.from_dict(spec(bars_csv, folds=[-1], seeds=[0], run={"train": False},
+                                    strategy={"name": "ta_ma_cross", "params": {"fast": 3, "slow": 10}}))
+    store3 = RunStore(tmp_path / "runs3")
+    Runner(rules, store3, trainer=FakeTrainer(), gpu_check=never).run()
+    (row,) = store3.index.rows("tiny")
+    assert row["status"] == "done"
+    assert _engine(store3.root / row["run_dir"])["gpu_at_start"] == {
+        "free": None, "detail": {"note": "run.train is false: no network, no GPU reading"}}
 
 
 @pytest.mark.slow
