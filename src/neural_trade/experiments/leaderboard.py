@@ -60,10 +60,13 @@ example when a decision excludes a suspect cell (D-057)::
 ``runs/``), or absolute; it may lie in another store. The old cell is never deleted or edited: the board leaves it
 out of every aggregate and names both cells in its notes and the row's status. A record that cannot be applied
 exactly fails loudly (:class:`SupersedeError`): an old run id the scenario does not hold, a new run that is
-missing, not scored, or of another scenario, configuration, fold, seed, role or config hash, two records for one
-cell. **Duplicate (fold, seed) pairs**: two scored cells of one configuration on the same fold and seed are never
-averaged as two seeds; both leave the aggregate and the row fails the ``duplicate_cells`` guard-rail, naming them
-(a supersede record chooses one).
+missing, not scored (not ``done``, or ``done`` with no score), or of another scenario, configuration, fold, seed,
+role or config hash, a new run on other data or another setup or judged block (the paired comparator's fingerprint:
+dataset fingerprint, bar size, horizons, lookback, ``blocks.test``; a side that recorded none of a field is not held
+to it), two records for one cell, a chain of records (a re-run that another record replaces: one record from the
+first cell to the last re-run says the same, NT-441). **Duplicate (fold, seed) pairs**: two scored cells of one
+configuration on the same fold and seed are never averaged as two seeds; both leave the aggregate and the row fails
+the ``duplicate_cells`` guard-rail, naming them (a supersede record chooses one).
 
 **Recorded rescores (NT-171).** A cell whose stored net Sharpe was computed at another cost profile than the
 board's may take its numbers from a recorded strategy-study rescore of the same cell
@@ -328,8 +331,12 @@ def _configuration_cost(profiles: Sequence[Optional[CostProfile]]) -> Tuple[Opti
 SUPERSEDE_FILE = "supersede.json"
 SUPERSEDE_SCHEMA_VERSION = 1
 _SUPERSEDE_KEYS = ("old_run_id", "new_run_dir", "reason", "decision")
-# the identity a re-run must share with the cell it replaces
-_SUPERSEDE_IDENTITY = ("scenario", "configuration", "fold", "seed", "role", "config_hash")
+# the identity a re-run must share with the cell it replaces: the cell's, then the paired comparator's fingerprint
+# (comparator.FINGERPRINT_FIELDS; the judged block is compared from meta.json, _judged_block), so that a re-run the
+# comparator would not pair is no re-run on the board either (NT-441)
+_SUPERSEDE_IDENTITY = ("scenario", "configuration", "fold", "seed", "role", "config_hash",
+                       "dataset_sha256", "bar_minutes", "horizon_steps", "lookback")
+_JUDGED_BLOCK_FIELDS = ("start", "stop", "first_timestamp", "last_timestamp")
 
 
 RESCORE_MARK = "[r]"   # NT-171: beside the ranking value and on the bar of a row a recorded rescore fed
@@ -367,6 +374,43 @@ def read_supersedes(store_root, scenario: str) -> List[Dict[str, Any]]:
 def _resolve_new_run(store_root: Path, text: str) -> Path:
     p = Path(text)
     return p if p.is_absolute() else Path(store_root).resolve().parent / p
+
+
+def _run_meta(run_dir: Path) -> Dict[str, Any]:
+    try:
+        meta = json.loads((Path(run_dir) / "meta.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        return {}
+    return meta if isinstance(meta, dict) else {}
+
+
+def _judged_block(run_dir: Path) -> Tuple[Any, ...]:
+    """(start, stop, first_timestamp, last_timestamp) of the run's judged block (``meta.json`` "blocks"."test"),
+    the bounds the paired comparator pairs on (``comparator._block_fingerprint``); None where not recorded."""
+    block = (_run_meta(run_dir).get("blocks") or {}).get("test") or {}
+    return tuple(block.get(k) for k in _JUDGED_BLOCK_FIELDS)
+
+
+def _refuse_chains(store_root: Path, records: Sequence[Mapping[str, Any]]) -> None:
+    """A record whose old cell is another record's re-run (a chain: X replaced by Y, Y by Z) raises
+    :class:`SupersedeError`, with the same message whatever the records' order in the file: one record from X to Z
+    says the same, and every reader then names the cell it replaces (NT-441). A re-run's id is its ``meta.json`` run
+    id (its directory's name when it has none, or when it is missing; a missing re-run is refused later as missing).
+    A record whose re-run is its own old cell is no chain, and two records for one cell are refused as such later."""
+    by_new: Dict[str, List[Mapping[str, Any]]] = {}
+    for rec in records:
+        new_dir = _resolve_new_run(store_root, rec["new_run_dir"])
+        by_new.setdefault(str(_run_meta(new_dir).get("run_id") or new_dir.name), []).append(rec)
+    links = [(prev, rec) for rec in records for prev in by_new.get(rec["old_run_id"], ())
+             if prev["old_run_id"] != rec["old_run_id"]]
+    if links:
+        prev, rec = min(links, key=lambda pr: (str(pr[1]["old_run_id"]), str(pr[0]["old_run_id"]),
+                                               str(pr[1]["new_run_dir"]), str(pr[0]["new_run_dir"])))
+        raise SupersedeError(
+            f"{rec['source']}: {rec['old_run_id']}: a chain of records: {prev['old_run_id']} is replaced by "
+            f"{rec['old_run_id']} ({prev['new_run_dir']}), and this record replaces {rec['old_run_id']} by "
+            f"{rec['new_run_dir']}; write one record from {prev['old_run_id']} to {rec['new_run_dir']} and remove "
+            f"the other ({len(links)} link{'s' * (len(links) != 1)} of a chain in this file)")
 
 
 def _scenario_cell(store_root: Path, scenario: str, run_id: str) -> Optional[Dict[str, Any]]:
@@ -407,6 +451,7 @@ def apply_supersedes(rows: Sequence[Mapping[str, Any]], store_root) -> Tuple[Lis
     root = Path(store_root)
     for scenario in dict.fromkeys(str(r.get("scenario")) for r in out):
         records = read_supersedes(root, scenario)
+        _refuse_chains(root, records)
         seen: Dict[str, str] = {}
         for rec in records:
             old_id, where = rec["old_run_id"], f"{rec['source']}: {rec['old_run_id']}"
@@ -428,12 +473,25 @@ def apply_supersedes(rows: Sequence[Mapping[str, Any]], store_root) -> Tuple[Lis
             if not (new_dir / "meta.json").is_file():
                 raise SupersedeError(f"{where}: the new run {rec['new_run_dir']} is missing ({new_dir} has no "
                                      "meta.json)")
-            new, _ = read_run(new_dir, new_dir.parent.parent.parent)
+            new, new_scores = read_run(new_dir, new_dir.parent.parent.parent)
             if new.get("status") != "done":
                 raise SupersedeError(f"{where}: the new run {rec['new_run_dir']} is not scored "
                                      f"(status {new.get('status')})")
-            differ = [f"{k} {old_row.get(k)!r} vs {new.get(k)!r}" for k in _SUPERSEDE_IDENTITY
-                      if old_row.get(k) is not None and new.get(k) is not None and old_row.get(k) != new.get(k)]
+            if not any(v is not None for v in new_scores.values()):
+                raise SupersedeError(f"{where}: the new run {rec['new_run_dir']} is not scored (status done, but its "
+                                     f"{RESULT_FILE} holds no score)")
+            old_dir = Path(str(old_row.get("run_dir") or ""))
+            old_dir = old_dir if old_dir.is_absolute() else root / old_dir
+            # the old cell's identity from its own files where they are (as the comparator reads them; an index row
+            # made before a column existed holds NULL there), else from its row
+            files = read_run(old_dir, root)[0] if (old_dir / "meta.json").is_file() else {}
+            was = {k: files.get(k) if files.get(k) is not None else old_row.get(k) for k in _SUPERSEDE_IDENTITY}
+            differ = [f"{k} {was[k]!r} vs {new.get(k)!r}" for k in _SUPERSEDE_IDENTITY
+                      if was[k] is not None and new.get(k) is not None and was[k] != new.get(k)]
+            old_block, new_block = _judged_block(old_dir), _judged_block(new_dir)
+            if any(a is not None and b is not None and a != b for a, b in zip(old_block, new_block)):
+                differ.append(f"judged block {old_block!r} vs {new_block!r} (meta.json blocks.test "
+                              f"{', '.join(_JUDGED_BLOCK_FIELDS)})")
             differ += [f"{k} missing on the new run" for k in ("scenario", "configuration", "fold", "seed", "role")
                        if new.get(k) is None]
             if differ:

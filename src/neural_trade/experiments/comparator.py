@@ -1031,7 +1031,10 @@ def fold_dependence_markdown(break_even: Optional[Sequence[Mapping[str, Any]]],
            "Break-even correlation: the largest common correlation between the folds' paired differences at "
            "which the verdict still holds (its interval widened by sqrt((1 + (n - 1) rho) / (1 - rho))). A "
            "sensitivity, not an estimate of the correlation; fragile when it is below the folds' mean share of "
-           "training bars.", ""]
+           "training bars. That share is a proxy for the correlation of the differences, not a measurement of it, "
+           "and seeds that more than one fold reuses correlate the folds too, which it does not count. Bars are "
+           "counted by time, from a block's first to its last timestamp at the run's bar size, so a gap in the data "
+           "counts as bars.", ""]
     if break_even:
         out += ["| verdict of | metric | verdict | threshold | bound | q | break-even | fragile |",
                 "|---|---|---|---|---|---|---|---|"]

@@ -159,32 +159,71 @@ def test_the_cli_writes_the_superseded_cells_into_result_json_and_report_md(tmp_
     assert old.name in report and new.name in report and "D-999" in report
 
 
+def _edit_json(path, edit):
+    doc = json.loads(Path(path).read_text(encoding="utf-8"))
+    edit(doc)
+    Path(path).write_text(json.dumps(doc), encoding="utf-8")
+
+
+def _rerun_of_the_rerun(store, new):
+    """A re-run of ``new`` (fold -1 seed 0 of A) in a third store, ``runs/rerun2``, and the two records of a chain:
+    (the old cell -> ``new``, ``new`` -> this one)."""
+    third = _cell(store / "rerun2", "A", seed=0, fold=-1, scores={AUC_KEY: 0.57}, created="20260401T000000Z",
+                  run_id="20260401T000000Z-rerun2-A-s0-f-1")
+    return third, {"old_run_id": new.name, "new_run_dir": f"runs/rerun2/scenarios/A/{third.name}", "reason": "r",
+                   "decision": "D"}
+
+
 def _broken(kind, store, old, new):
     rec = {"old_run_id": old.name, "new_run_dir": f"runs/rerun/scenarios/A/{new.name}", "reason": "r", "decision": "D"}
     if kind == "missing":
         _supersede(store, [{**rec, "new_run_dir": "runs/rerun/scenarios/A/nowhere"}])
     elif kind == "unscored":
-        res = json.loads((new / "result.json").read_text(encoding="utf-8"))
-        (new / "result.json").write_text(json.dumps({**res, "status": "failed"}), encoding="utf-8")
+        _edit_json(new / "result.json", lambda res: res.update(status="failed"))
+        _supersede(store, [rec])
+    elif kind == "no_score":                                       # done, but nothing scored (QA of NT-441, point 1)
+        _edit_json(new / "result.json", lambda res: res.update(scores={}))
+        _supersede(store, [rec])
+    elif kind == "null_scores":                                    # done, every score NaN or null
+        _edit_json(new / "result.json", lambda res: res.update(scores={AUC_KEY: None, "x": float("nan")}))
         _supersede(store, [rec])
     elif kind == "another_cell":
-        meta = json.loads((new / "meta.json").read_text(encoding="utf-8"))
-        meta["engine"]["fold"] = -2
-        (new / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+        _edit_json(new / "meta.json", lambda meta: meta["engine"].update(fold=-2))
+        _supersede(store, [rec])
+    elif kind == "another_dataset":                                # the comparator's fingerprint (point 2)
+        _edit_json(new / "meta.json", lambda meta: meta["dataset"].update(sha256="ds-2"))
+        _supersede(store, [rec])
+    elif kind == "another_setup":
+        _edit_json(new / "meta.json", lambda meta: meta["setup"].update(HORIZON_STEPS=[10, 15, 30]))
+        _supersede(store, [rec])
+    elif kind == "another_block":
+        _edit_json(new / "meta.json", lambda meta: meta["blocks"]["test"].update(stop=999))
         _supersede(store, [rec])
     elif kind == "not_held":
         _supersede(store, [{**rec, "old_run_id": "20250101T000000Z-not-a-cell"}])
     elif kind == "twice":
         _supersede(store, [rec, rec])
+    elif kind in ("chain", "chain_reversed"):                      # point 3
+        _third, link = _rerun_of_the_rerun(store, new)
+        _supersede(store, [rec, link] if kind == "chain" else [link, rec])
     elif kind == "malformed":
         (store / "scenarios" / "A" / "supersede.json").write_text(json.dumps({"schema_version": 2, "supersedes": []}),
                                                                   encoding="utf-8")
 
 
 @pytest.mark.parametrize("kind, words", [
-    ("missing", "is missing"), ("unscored", "is not scored"), ("another_cell", "is not a re-run of the same cell"),
-    ("not_held", "holds no cell with this run id"), ("twice", "superseded twice"), ("malformed", "schema_version")])
+    ("missing", "is missing"), ("unscored", "is not scored"), ("no_score", "is not scored"),
+    ("null_scores", "is not scored"), ("another_cell", "is not a re-run of the same cell"),
+    ("another_dataset", r"dataset_sha256 'ds-1' vs 'ds-2'"), ("another_setup", "horizon_steps"),
+    ("another_block", r"judged block \(0, 43200, "), ("not_held", "holds no cell with this run id"),
+    ("twice", "superseded twice"), ("chain", "a chain of records"), ("chain_reversed", "a chain of records"),
+    ("malformed", "schema_version")])
 def test_a_record_that_cannot_be_applied_raises_the_boards_own_error(tmp_path, kind, words):
+    """The board, the function itself, the comparator and the control panel's comparison refuse the same record with
+    the same message (the sweep and the rescore read through the same function: tests/test_sweep.py,
+    tests/test_rescore.py)."""
+    from neural_trade.notebook import panel_compare as PC
+
     store, folds, old, new = _with_a_suspect_cell(tmp_path)
     _broken(kind, store, old, new)
     rows = [read_run(d, store)[0] for d in RunStore(store).run_dirs("A")]
@@ -194,9 +233,47 @@ def test_a_record_that_cannot_be_applied_raises_the_boards_own_error(tmp_path, k
         apply_supersedes(rows, store)
     with pytest.raises(SupersedeError) as comp:
         compare(_spec(store, folds))
-    assert str(comp.value) == str(board.value) == str(direct.value)
+    st = RunStore(store)
+    st.sync("A")
+    with pytest.raises(SupersedeError) as panel:
+        PC.aggregate_selection(st, [("A", "default")])
+    assert str(comp.value) == str(board.value) == str(direct.value) == str(panel.value)
     with pytest.raises(SupersedeError):
         pair_runs(_spec(store, folds))
+
+
+def test_the_record_holds_a_rerun_to_the_comparators_whole_fingerprint():
+    """Every field the comparator pairs on is a field the record checks (QA of NT-441, point 2), the judged block's
+    bounds in the comparator's order, so a field added to one is not missed by the other."""
+    import neural_trade.experiments.leaderboard as L
+
+    assert set(C.FINGERPRINT_FIELDS) <= set(L._SUPERSEDE_IDENTITY)
+    bounds = (1, 2, "2020-01-01T00:00:00", "2020-01-02T00:00:00")
+    assert C._block_fingerprint({"_blocks": {"test": dict(zip(L._JUDGED_BLOCK_FIELDS, bounds))}}) == bounds
+
+
+def test_a_chain_of_records_is_refused_by_one_sentence_whatever_their_order(tmp_path):
+    """QA of NT-441, point 3: X -> Y and Y -> Z in one file are refused in either order, by the same sentence, which
+    names both links and the one record that says the same; that record is applied and names X and Z."""
+    store, folds, old, new = _with_a_suspect_cell(tmp_path)
+    third, link = _rerun_of_the_rerun(store, new)
+    first = {"old_run_id": old.name, "new_run_dir": f"runs/rerun/scenarios/A/{new.name}", "reason": "r",
+             "decision": "D"}
+    said = []
+    for records in ([first, link], [link, first]):
+        _supersede(store, records)
+        with pytest.raises(SupersedeError) as err:
+            compare(_spec(store, folds))
+        said.append(str(err.value))
+    assert said[0] == said[1]
+    assert f"{old.name} is replaced by {new.name}" in said[0]
+    assert f"write one record from {old.name} to runs/rerun2/scenarios/A/{third.name}" in said[0]
+    _supersede(store, [{**first, "new_run_dir": link["new_run_dir"]}])          # the one record that says the same
+    result = compare(_spec(store, folds))
+    (s,) = result.superseded
+    assert (s["old_run_id"], s["new_run_id"]) == (old.name, third.name)
+    (p,) = [p for p in result.pairs if p.fold == -1]
+    assert p.a_run_id == third.name and p.a_value == pytest.approx(0.57)
 
 
 def test_the_cli_refuses_a_record_that_cannot_be_applied_with_exit_2_and_prints_no_result(tmp_path, capsys):
@@ -232,16 +309,27 @@ def test_a_record_of_another_configuration_is_applied_but_changes_no_number(tmp_
     assert "another configuration, not compared" in recorded.to_markdown()
 
 
-def test_the_rerun_is_held_to_the_fingerprint_rule_like_any_cell(tmp_path):
+def test_a_field_one_side_did_not_record_is_not_compared_and_the_comparator_still_pairs_by_its_rule(tmp_path):
+    """QA of NT-441, point 2: the record holds a re-run to its cell's dataset, setup and judged block where both
+    recorded them; another one is refused in every reader (the kinds "another_dataset", "another_setup" and
+    "another_block" above). A field one side did not record is not compared, as before; the comparator then pairs the
+    re-run by its own fingerprint rule, which refuses it against B's recorded dataset and block."""
     store, folds, old, new = _with_a_suspect_cell(tmp_path)
-    meta = json.loads((new / "meta.json").read_text(encoding="utf-8"))
-    meta["blocks"]["test"]["stop"] = 999                           # judged on another block than B's
-    (new / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+
+    def unrecorded(meta):
+        del meta["dataset"], meta["blocks"]["test"]["stop"]
+
+    _edit_json(new / "meta.json", unrecorded)
     _supersede(store, [{"old_run_id": old.name, "new_run_dir": f"runs/rerun/scenarios/A/{new.name}", "reason": "r",
                         "decision": "D"}])
+    rows = [read_run(d, store)[0] for d in RunStore(store).run_dirs("A")]
+    applied, notes = apply_supersedes(rows, store)
+    ids = {r["run_id"] for r in applied}
+    assert new.name in ids and old.name not in ids and len(notes) == 1
     pairs, excluded = pair_runs(_spec(store, folds))
     assert -1 not in {p.fold for p in pairs}
-    assert any(e.fold == -1 and "fingerprint mismatch" in e.reason for e in excluded)
+    assert any(e.fold == -1 and "fingerprint mismatch on ['dataset_sha256', 'judged_block']" in e.reason
+               for e in excluded)
 
 
 def test_the_control_panels_comparison_uses_the_rerun_as_its_board_and_the_comparator_do(tmp_path):
@@ -266,6 +354,43 @@ def test_the_control_panels_comparison_uses_the_rerun_as_its_board_and_the_compa
     _broken("missing", store, old, new)
     with pytest.raises(SupersedeError, match="is missing"):
         PC.aggregate_selection(st, selection)
+
+
+def test_the_panel_applies_a_record_to_the_whole_scenario_before_it_takes_a_configuration(tmp_path):
+    """QA of NT-441, mutant M20 (the panel filters by configuration before it applies the record). Two
+    configurations of one scenario are compared while a record replaces a cell of a third: the compared aggregates
+    are those of before, and the third configuration's aggregate reads its re-run; a record of a compared
+    configuration changes that configuration only. (Since round 2 the part-safe function makes M20 an equivalent
+    mutant, as tests/test_leaderboard_records.py test_a_part_of_a_scenario_gets_the_cells_of_the_whole_board shows;
+    this test pins the panel's behaviour.)"""
+    from neural_trade.notebook import panel_compare as PC
+
+    store = tmp_path / "runs"
+    _design(store, {AUC_KEY: [0.03, 0.05, 0.06, 0.04, 0.05]}, scenario_b="A", configuration_a="ece0",
+            configuration_b="control")
+    other = _cell(store, "A", seed=0, fold=-1, scores={AUC_KEY: 0.1}, configuration="vol0", run_id="old-vol0")
+    new = _cell(store / "rerun", "A", seed=0, fold=-1, scores={AUC_KEY: 0.2}, configuration="vol0",
+                run_id="20260301T000000Z-new-vol0", created="20260301T000000Z")
+    st = RunStore(store)
+    st.sync("A")
+    selection = [("A", "ece0"), ("A", "control")]
+    values = lambda cs: dict(cs.aggs[AUC_KEY].fold_values)                    # noqa: E731
+    plain = [values(cs) for cs in PC.aggregate_selection(st, selection)]
+    _supersede(store, [{"old_run_id": other.name, "new_run_dir": f"runs/rerun/scenarios/A/{new.name}",
+                        "reason": "r", "decision": "D"}])
+    assert [values(cs) for cs in PC.aggregate_selection(st, selection)] == plain
+    (vol0,) = PC.aggregate_selection(st, [("A", "vol0")])
+    assert values(vol0) == {-1: pytest.approx(0.2)}
+    (ece0_old,) = [d for d in st.run_dirs("A") if json.loads((d / "meta.json").read_text(encoding="utf-8"))[
+        "engine"]["configuration"] == "ece0" and "-f-1-" in d.name]
+    ece0_new = _cell(store / "rerun", "A", seed=0, fold=-1, scores={AUC_KEY: 0.9}, configuration="ece0",
+                     run_id="20260302T000000Z-new-ece0", created="20260302T000000Z")
+    _supersede(store, [{"old_run_id": other.name, "new_run_dir": f"runs/rerun/scenarios/A/{new.name}",
+                        "reason": "r", "decision": "D"},
+                       {"old_run_id": ece0_old.name, "new_run_dir": f"runs/rerun/scenarios/A/{ece0_new.name}",
+                        "reason": "r", "decision": "D"}])
+    ece0, control = (values(cs) for cs in PC.aggregate_selection(st, selection))
+    assert ece0 == {**plain[0], -1: pytest.approx(0.9)} and control == plain[1]
 
 
 def test_the_panels_verdict_view_shows_the_superseded_cells_and_what_the_folds_share_in_report_mds_words(tmp_path):
@@ -293,7 +418,8 @@ def test_the_panels_verdict_view_shows_the_superseded_cells_and_what_the_folds_s
     report = result.to_markdown().splitlines()
     assert all(line in report for line in lines)                           # report.md's own lines
     page = PC.result_html(doc, spec)
-    text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", page)).split())
+    inline = re.sub(r"</?(?:b|code)>", "", page)                           # bold and code are inside a line
+    text = " ".join(html.unescape(re.sub(r"<[^>]+>", " ", inline)).split())
     for line in lines:
         if not line.strip() or set(line) <= set("|-"):
             continue
@@ -525,6 +651,23 @@ def test_no_verdict_depends_on_the_training_blocks_or_the_break_even(tmp_path):
     primary = _entry(r_nested, "primary")
     assert primary["rho"] < r_nested.share["A"]["mean"] and primary["fragile"] is True
     assert _entry(r_bare, "primary")["fragile"] is None                     # no blocks recorded: not known
+
+
+@pytest.mark.parametrize("nested_side", ["A", "B"])
+def test_fragile_holds_the_break_even_against_the_larger_sides_share(tmp_path, nested_side):
+    """D-090 (2): the overlap a break-even is held against is the larger of A's and B's mean shares, whichever side
+    trains on the nested blocks (QA of NT-441, mutant M13: the smaller one would call this verdict robust)."""
+    diffs = {AUC_KEY: [0.0245, 0.0265, 0.0225, 0.0255, 0.0235]}                  # q about 2.3: break-even 0.46
+    nested = lambda f: _block(0, 1000 * -f)                                      # noqa: E731
+    apart = lambda f: _block(2000 * (5 + f), 1000)                               # noqa: E731
+    train, train_b = (nested, apart) if nested_side == "A" else (apart, nested)
+    result = compare(_spec(tmp_path, _design(tmp_path, diffs, train=train, train_b=train_b)))
+    share = {s: result.share[s]["mean"] for s in ("A", "B")}
+    expected = float(np.mean([math.sqrt(k / j) for k in range(1, 6) for j in range(k + 1, 6)]))
+    assert share == {nested_side: pytest.approx(expected), ("B" if nested_side == "A" else "A"): 0.0}
+    assert result.share["same_blocks"] is False
+    primary = _entry(result, "primary")
+    assert result.verdict == "A beats B" and 0.0 < primary["rho"] < expected and primary["fragile"] is True
 
 
 # ----------------------------------------------------------------------- NT-437 (2): what the folds share

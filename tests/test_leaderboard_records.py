@@ -214,7 +214,7 @@ def test_a_part_of_a_scenario_gets_the_cells_of_the_whole_board(tmp_path):
         for part in (before, after):
             (row,) = build_leaderboard(part, store_root=st.root)
             assert row.dev.values == whole[name].dev.values and row.superseded == whole[name].superseded
-    assert [r["run_id"] for r in after] == [r["run_id"] for r in rows if r["configuration"] == "other"]
+    assert sorted(r["run_id"] for r in after) == sorted(r["run_id"] for r in rows if r["configuration"] == "other")
     cfg = scenario_rows(st, S, keep=lambda r: r["configuration"] == "cfg")
     assert sorted(r["run_id"] for r in cfg) == sorted(["20260101T000000Z-a-cfg-f3", new.name])
     applied, notes = apply_supersedes(rows, st.root)

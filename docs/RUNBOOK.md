@@ -633,21 +633,27 @@ the markdown prints them under "What the folds share (D-090)":
   correlation. `rho` is null, with a `note`, for a verdict that holds no side (inconclusive, undecided: a positive
   correlation only widens the interval), for the exact Wilcoxon interval of `estimator: hodges_lehmann` (the formula
   is derived for the t interval), and for a zero half-width. `fragile` is true when `rho` is below the folds' mean
-  share of training bars (the larger of A's and B's), null when that share is not recorded.
+  share of training bars (the larger of A's and B's), null when that share is not recorded. The share is a proxy for
+  the correlation of the differences, not a measurement of it; seeds reused across folds correlate them too, and the
+  share does not count them.
 - `folds_share`: from each compared run's `meta.json` `blocks.train` (the first and last decision bar) and its bar
   size, the share of training bars of every pair of judgement folds, `shared / sqrt(bars x bars)` (the correlation
-  of two block means of independent per-bar noise: 1 for one block, 0 for disjoint ones), its mean and maximum, per
-  side; `same_blocks`; and the seeds per fold with `seeds_reused`, the seeds more than one fold uses. A run that
-  records no training block gives `not_recorded` with the runs named, never 0. capacity_v1's nested blocks give a
-  mean of 0.686 (max 0.893); funnel_night_v1's stage 3 gives 0 with seeds 0, 1 and 2 on every fold
-  (`runs/impl_logs/nt-441/folds_share_check.txt`).
+  of two block means of independent per-bar noise: 1 for one block, 0 for disjoint ones; bars counted by time, so a
+  gap in the data counts as bars), its mean and maximum, per side; `same_blocks`; and the seeds per fold with
+  `seeds_reused`, the seeds more than one fold uses. A run that records no training block gives `not_recorded` with
+  the runs named, never 0. capacity_v1's nested blocks give a mean of 0.686 (max 0.893); funnel_night_v1's stage 3
+  gives 0 with seeds 0, 1 and 2 on every fold (`runs/impl_logs/nt-441/folds_share_check.txt`).
 
 **Superseded cells (NT-441).** A scenario's supersede record (`<root>/scenarios/<scenario>/supersede.json`, NT-168,
 the leaderboard's "Superseded cells") is applied before pairing, through `leaderboard.apply_supersedes`, the board's
 own function: the recorded cell is replaced by its re-run, which may live in another store, and the re-run is held to
 the same pairing rules (fingerprint, preflight, registration time). A record that cannot be applied exactly (the
-re-run missing or unscored, a re-run of another cell, an old cell the scenario does not hold, a cell superseded twice,
-a malformed file) raises the board's `SupersedeError` and nothing is compared: `compare` exits 2 ("compare refused").
+re-run missing, or unscored: not `done`, or `done` with no score; a re-run of another cell, or on other data, another
+setup or another judged block, the comparator's fingerprint, where both runs recorded the field; an old cell the
+scenario does not hold; a cell superseded twice; a chain of records, where one record replaces another's re-run, in
+any order in the file: write one record from the first cell to the last re-run; a malformed file) raises the board's
+`SupersedeError` and nothing is compared: `compare` exits 2 ("compare refused"). Every reader below refuses the same
+records with the same message.
 The result's `superseded` names each replaced cell, its re-run, the decision and the reason, which side it belongs to
 ("neither" for another configuration of the scenario) and whether it is behind a pair (`in_pairs`). With the record,
 `configs/compares/loss_prune_v1_ece0.yaml` read from `runs` gives D-057's numbers (`runs/impl_logs/nt-441/`). A
