@@ -33,11 +33,13 @@ from tensorflow.keras import layers, models, regularizers
 
 from neural_trade.core.config import VARIANCE_CONTEXT_FEATURES
 from neural_trade.core.horizons import horizon_keys, n_horizons
+from neural_trade.core.unsigned import head_on as _unsigned_head_on
 from neural_trade.indicators import num_learnable_logits
 from neural_trade.models.layers.direction_skip import apply_direction_skip_norm, skip_kernel_initializer
 from neural_trade.models.layers.trunk_input_norm import apply_trunk_input_norm
 from neural_trade.models.layers.vacuum_saturation_noise import vacuum_signal_energy
 from neural_trade.models.layers_registry import Layers
+from neural_trade.models.unsigned_head import build_unsigned_head
 
 
 SKIP_LAGS = (1, 5, 10, 15, 20, 30)
@@ -443,9 +445,11 @@ def build_gru_attention(config) -> tf.keras.Model:
     # original three hand-written towers, so N = 3 is the same graph, the same auto-numbered
     # layer names and the same initial weights (golden run, saved bundles).
     horizon_outputs = []
+    towers = []   # NT-320: the unsigned head reads each horizon's tower (a list, no layer)
     for h in horizon_keys(n_horizons(config)):
         tower = layers.Dense(16, activation='gelu',
                              kernel_regularizer=regularizers.L2(config.REG_MOMENTUM_L2))(shared_dense)
+        towers.append(tower)
         price = layers.Dense(1, name=f'price_{h}')(tower)
         # Clip + sanitize price outputs (in *scaled* delta units) to prevent extreme values or NaN/Inf
         # from random init, high dropout (0.8), or early unstable indicator steps from producing inf/nan
@@ -498,4 +502,9 @@ def build_gru_attention(config) -> tf.keras.Model:
     #   3i: price_h{i}    3i+1: direction_h{i}    3i+2: variance_h{i}
     #   3N: vacuum_overflow  [B, 1]  (T_⊥ overflow intensity; 0 at inference. VAC_OVERFLOW_FORM signal_energy,
     #       NT-126: the projection's energy q before the noise, the same at inference)
-    return models.Model(inputs=model_input, outputs=horizon_outputs + [vacuum_overflow])
+    outputs = horizon_outputs + [vacuum_overflow]
+    if _unsigned_head_on(config):
+        # NT-320 (Config.UNSIGNED_TARGETS): one more output, [B, N, E] logits named 'unsigned_logits', after the
+        # 3N + 1; its layers are named, zero-initialised and built last (models/unsigned_head.py)
+        outputs.append(build_unsigned_head(config, var_context, towers))
+    return models.Model(inputs=model_input, outputs=outputs)

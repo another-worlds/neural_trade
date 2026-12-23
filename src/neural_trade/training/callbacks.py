@@ -20,6 +20,7 @@ import tensorflow as tf
 from tensorflow.keras import callbacks
 from tqdm import tqdm
 
+from neural_trade.core.config import epoch_select_key
 from neural_trade.registries.callbacks import Callbacks
 from neural_trade.training.lambdas import _LAMBDA_VARIABLE_KEYS
 
@@ -340,6 +341,89 @@ class MetricThresholdStop(callbacks.Callback):
             self.model.stop_training = True
 
 
+class ProperScoresUnusable(RuntimeError):
+    """The first epoch of an ``EPOCH_SELECT_METRIC: proper_scores`` run cannot normalise the score (NT-103)."""
+
+
+#: The validation mask counters (losses.functions._finite_or_zero, logged as ``val_masked_<term>``) whose firing makes
+#: an epoch's val_dir_loss or val_crps_loss something other than the proper score of the model's own forecasts: a
+#: non-finite head replaced by a fallback (price 0, P(up) 0.5, variance 1), a non-finite per-horizon direction loss
+#: replaced by 0, a non-finite CRPS sum masked. Healthy runs log 0 for all of them (the golden records).
+PROPER_SCORE_MASKS = ("val_masked_head_price_", "val_masked_head_dir_", "val_masked_head_var_",
+                      "val_masked_dir_loss", "val_masked_crps_loss")
+
+
+def _log_value(v):
+    """A logged number as a float; None when it is absent or not a number."""
+    try:
+        return None if v is None else float(v)
+    except (TypeError, ValueError):
+        return None
+
+
+def _fired(count) -> bool:
+    """Whether a logged mask counter says its mask fired: above 0, or not finite (which should not happen, and is
+    counted as fired, as experiments.screen._masked_steps does)."""
+    c = _log_value(count)
+    return c is not None and (not np.isfinite(c) or c > 0.0)
+
+
+class ProperScores(callbacks.Callback):
+    """Writes ``val_proper_scores`` into each epoch's logs (NT-103, D-053), for ``EPOCH_SELECT_METRIC: proper_scores``:
+
+        val_proper_scores = val_dir_loss / val_dir_loss(first epoch) + val_crps_loss / val_crps_loss(first epoch)
+
+    ``val_dir_loss`` is the validation mean of the direction BCE summed over the horizons, ``val_crps_loss`` that of the
+    Gaussian CRPS, both before their loss weights (training.custom_model._update_diagnostics; Config.validate refuses
+    the settings under which either is not a proper score). The first epoch of this ``fit`` scores exactly 2.
+
+    The trainer puts it right after LearningRateInEffect, so EarlyStopping, model_checkpoint, the epoch logger, the
+    monitor and History all read the value whatever Config.CALLBACKS lists and in whatever order. It reads only the
+    epoch logs: no cost per training step (D-018).
+
+    * The normaliser is fixed at the first epoch of each ``fit`` (reset in ``on_train_begin``, like EarlyStopping's
+      ``best``) and never changes within it. A warm-started run (NT-049) normalises by its own first epoch, not by the
+      run it started from; the first metrics.jsonl row holds both values.
+    * A first epoch whose component is missing, not finite or not above 0, or whose validation pass masked a
+      non-finite head or term (:data:`PROPER_SCORE_MASKS`), raises :class:`ProperScoresUnusable`: the run fails
+      loudly instead of normalising by a wrong value.
+    * A later epoch with such a mask, or without a component, scores NaN: it is never selected (NaN never improves
+      EarlyStopping's or ModelCheckpoint's best), and its patience counts on.
+    """
+
+    KEY = "val_proper_scores"
+    COMPONENTS = ("val_dir_loss", "val_crps_loss")
+
+    def __init__(self):
+        super().__init__()
+        self.reference = None
+
+    def on_train_begin(self, logs=None):
+        self.reference = None
+
+    def on_epoch_end(self, epoch, logs=None):
+        if logs is None:
+            return
+        values = {k: _log_value(logs.get(k)) for k in self.COMPONENTS}
+        masked = {k: v for k, v in logs.items() if k.startswith(PROPER_SCORE_MASKS) and _fired(v)}
+        if self.reference is None:
+            bad = [f"{k} = {logs[k]!r}" if k in logs else f"{k} is not in the epoch logs"
+                   for k, v in values.items() if v is None or not np.isfinite(v) or v <= 0.0]
+            if bad or masked:
+                why = ("; ".join(bad) + " (it needs a finite value above 0)" if bad else
+                       "its validation pass masked non-finite values ("
+                       + ", ".join(f"{k} = {_log_value(v):g}" for k, v in sorted(masked.items()))
+                       + "), so its val_dir_loss and val_crps_loss are not the proper scores of the model's forecasts")
+                raise ProperScoresUnusable(
+                    f"EPOCH_SELECT_METRIC 'proper_scores' (NT-103): the first epoch (epoch {epoch + 1}) cannot "
+                    f"normalise val_proper_scores: {why}. Fix the run, or select on val_loss.")
+            self.reference = dict(values)
+        if masked or any(v is None for v in values.values()):
+            logs[self.KEY] = float("nan")
+        else:
+            logs[self.KEY] = sum(values[k] / self.reference[k] for k in self.COMPONENTS)
+
+
 # ---- builders registered in the Callbacks registry (imported above): f(config, context) -----
 @Callbacks.register(name="csv_logger", tags=["logging", "default"])
 def build_csv_logger(config, context):
@@ -353,23 +437,31 @@ def build_csv_logger(config, context):
     return callbacks.CSVLogger(context.path("training_log.csv"), append=True)
 
 
+def _selection(config) -> dict:
+    """What the stopper and the checkpoint monitor (NT-103): val_loss exactly as before, else the
+    ``Config.EPOCH_SELECT_METRIC`` value's epoch-log key, minimised (:class:`ProperScores` writes it)."""
+    key = epoch_select_key(config)
+    return {"monitor": "val_loss"} if key == "val_loss" else {"monitor": key, "mode": "min"}
+
+
 @Callbacks.register(name="early_stopping", tags=["regularization", "default"])
 def build_early_stopping(config, context):
-    """EarlyStopping on val_loss, patience EARLY, keeping the best weights in memory.
+    """EarlyStopping on the selection metric (val_loss by default; ``Config.EPOCH_SELECT_METRIC``, NT-103),
+    patience EARLY, keeping the best weights in memory.
 
     Keras 2.10 puts those weights back only when this callback stops training itself. When the run
     reaches EPOCHS (or is stopped from the notebook) ``train_and_evaluate`` restores them after
     ``fit`` (trainer._serve_best_weights), so the evaluated and bundled model is always the
-    best-validation epoch.
+    best epoch by that metric.
     """
-    return callbacks.EarlyStopping(monitor="val_loss", patience=config.EARLY, restore_best_weights=True)
+    return callbacks.EarlyStopping(patience=config.EARLY, restore_best_weights=True, **_selection(config))
 
 
 @Callbacks.register(name="model_checkpoint", tags=["persistence", "default"])
 def build_model_checkpoint(config, context):
-    """Best-on-validation weights to MODEL_PATH."""
-    return callbacks.ModelCheckpoint(config.MODEL_PATH, save_best_only=True, monitor="val_loss",
-                                     save_weights_only=True)
+    """Best weights by the selection metric (val_loss by default; ``Config.EPOCH_SELECT_METRIC``) to MODEL_PATH."""
+    return callbacks.ModelCheckpoint(config.MODEL_PATH, save_best_only=True, save_weights_only=True,
+                                     **_selection(config))
 
 
 @Callbacks.register(name="mcc_early_stopping", tags=["regularization", "direction"])
@@ -441,7 +533,7 @@ def build_params_logger(config, context):
 @Callbacks.register(name="jsonl_epoch_logger", tags=["logging", "telemetry"])
 def build_jsonl_epoch_logger(config, context):
     """Append-only metrics.jsonl + status.json (never raises)."""
-    from neural_trade.telemetry.epoch_logger import JsonlEpochLogger
+    from neural_trade.telemetry.epoch_callback import JsonlEpochLogger
 
     return JsonlEpochLogger(context.run_dir or ".", context.indicator_layer, context.run_id)
 

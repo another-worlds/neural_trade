@@ -66,7 +66,9 @@ Two rules apply even when a spec does not name them (a spec turns them off expli
   any one non-finite guard site of the loss may mask (``losses.functions._finite_or_zero``; its counters are the
   history's ``masked_<site>`` / ``val_masked_<site>``, counted on every step whatever ``TRAIN_METRICS_EVERY`` is).
   Without it a masked training step failed a trial only when its NaN reached a logged step mean, so the verdict
-  depended on ``TRAIN_METRICS_EVERY``. ``health.masked_steps`` / ``health.val_masked_steps`` hold the counts per site.
+  depended on ``TRAIN_METRICS_EVERY``; since NT-387 a masked CRPS or soft-ECE step leaves the step means finite (the
+  term counts 0, as it entered the total), so this rule is what fails it. ``health.masked_steps`` /
+  ``health.val_masked_steps`` hold the counts per site.
 * ``output_checks`` (NT-358; default true): at the trial's end one forward pass over the first ``probe_samples``
   validation windows measures the spread of P(up), sigma against the target's spread and the Bi-GRU saturation
   (``training.monitor.output_probe_stats``, the monitor's own probe), and judges them with the detectors
@@ -179,6 +181,7 @@ CONTINUOUS_FIELDS = (
     "LAMBDA_VOL", "LAMBDA_CRPS", "LAMBDA_SOFT_ECE", "LAMBDA_T_PERP", "LAMBDA_CASIMIR", "LAMBDA_HD",
     "LAMBDA_IFE", "LAMBDA_VAC_OVERFLOW", "LAMBDA_PNL",
     "LAMBDA_TREND_OUTER", "LAMBDA_DIR_OUTER", "LAMBDA_NLL_OUTER", "LAMBDA_COHERENCE",
+    "LAMBDA_UNSIGNED",   # NT-320: a tf.Variable too, only on a model with the unsigned head
 )
 # Fields that never affect the traced graph at all (not because they are variables, but because they
 # are consumed entirely outside train_step/test_step): the seed only picks initial weights and RNG
@@ -209,7 +212,8 @@ NAME_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,47}$")
 # read from history.history to compute each term's share of the final total loss.
 LOSS_TERM_KEYS = ("point_loss", "trend_loss", "dir_loss", "nll_loss", "crps_loss", "soft_ece_loss",
                   "reg_loss", "inter_reg", "vol_loss", "t_perp_loss", "casimir_loss", "vac_loss",
-                  "hd_loss", "ife_loss", "vac_overflow_loss", "pnl_val")  # pnl_val: pnl_utility (NT-087), logged lambda-weighted
+                  "hd_loss", "ife_loss", "vac_overflow_loss", "pnl_val",  # pnl_val: pnl_utility (NT-087), logged lambda-weighted
+                  "unsigned_loss")  # NT-320: the unsigned head's BCEs, logged raw (only with the head)
 
 
 class ScreenError(InvalidConfigurationError):
@@ -795,6 +799,8 @@ def _term_multiplier(key: str, cfg: Config, model: Any = None) -> float:
         return _live("lambda_crps", "LAMBDA_CRPS")
     if key == "soft_ece_loss":
         return _live("lambda_soft_ece", "LAMBDA_SOFT_ECE")
+    if key == "unsigned_loss":   # NT-320: logged raw, enters the total times LAMBDA_UNSIGNED
+        return _live("lambda_unsigned", "LAMBDA_UNSIGNED")
     if key == "reg_loss":
         return 0.0
     if key in ("inter_reg", "vol_loss"):
@@ -999,11 +1005,12 @@ def _direction_auc(model, val_block: Mapping[str, Any], cfg: Config, target_scal
     stretch)."""
     from neural_trade.core.postprocess import heads_to_predictions
     from neural_trade.metrics.statistics import auc_score
+    from neural_trade.training.unsigned import split_model_outputs
 
     X = np.asarray(val_block["X"], dtype="float32")
     n = int(len(val_block["y_raw"]))
     ds = tf.data.Dataset.from_tensor_slices(X).batch(int(cfg.BATCH_SIZE))
-    heads = model.predict(ds, verbose=0)
+    heads, _ = split_model_outputs(model, model.predict(ds, verbose=0))   # NT-320: the unsigned head's left out
     preds = heads_to_predictions(heads, n, float(target_scaler.scale_[0]), float(target_scaler.mean_[0]), cfg)
     y_raw = np.asarray(val_block["y_raw"], dtype=float)
     last_close = np.asarray(val_block["last_close"], dtype=float).reshape(-1)
@@ -1066,7 +1073,25 @@ def _windowed_cached(cfg: Config, cache: Dict[str, Any]) -> Tuple[Any, Any, Any,
         # NT-331: the raw variance-context features of the same sequences (None when the context is off); the
         # processor's own function builds them, and prepare_datasets_from_windows appends and standardises them
         cache["ctx:" + key] = builder._context
+        cache["anchors:" + key] = builder._anchors   # NT-320: the sequences' anchors, for the unsigned labels
     return cached
+
+
+def _unsigned_cached(cfg: Config, cache: Dict[str, Any], wkey: str):
+    """NT-320: the unsigned labels of the cached windows of ``wkey`` for ``cfg``'s events (``[N, H, E]``), computed
+    once per window key and event list from the bar frame at the windows' own anchors; None without the head (the
+    window key does not hold UNSIGNED_TARGETS, so trials with and without the head share windows, not labels)."""
+    from neural_trade.core.unsigned import events_of
+    from neural_trade.data.unsigned_targets import labels_for_anchors
+
+    events = events_of(cfg)
+    if not events:
+        return None
+    key = f"uns:{wkey}:{','.join(events)}"
+    if key not in cache:
+        df, _close = _load_cached(cfg, cache)
+        cache[key] = labels_for_anchors(cfg, df, cache["anchors:" + wkey])
+    return cache[key]
 
 
 def _window_key(cfg: Config) -> str:
@@ -1107,6 +1132,7 @@ class _PreparedTrial:
     prep_s: float
     X_train: Any = None     # the training windows (TRUNK_INPUT_NORM's statistics, NT-305)
     last_close_train: Any = None   # the training windows' last closes (DIRECTION_SKIP_INIT's labels, NT-307)
+    unsigned_train: Any = None     # the training windows' unsigned labels (the head's start, NT-320; None: no head)
 
 
 def _fit_trunk_norm(cfg: Config, base_model, prepared: _PreparedTrial) -> None:
@@ -1128,6 +1154,16 @@ def _fit_direction_skip(cfg: Config, base_model, prepared: _PreparedTrial) -> No
     if not needs_fit(cfg):
         return
     fit_direction_skip(base_model, cfg, prepared.X_train, prepared.y_train, prepared.last_close_train)
+
+
+def _fit_unsigned_head(cfg: Config, base_model, prepared: _PreparedTrial) -> None:
+    """The unsigned head's skip set to the HAR logistic of this trial's training windows (NT-320), as
+    training/trainer.py does. No-op without ``UNSIGNED_TARGETS``."""
+    if prepared.unsigned_train is None:
+        return
+    from neural_trade.training.unsigned import fit_unsigned_head
+
+    fit_unsigned_head(base_model, cfg, prepared.X_train, prepared.unsigned_train)
 
 
 def preflight_summary(record: Mapping[str, Any]) -> Dict[str, Any]:
@@ -1181,14 +1217,19 @@ def _prepare_trial_data(cfg: Config, cache: Dict[str, Any]) -> _PreparedTrial:
      X_test_seq, y_test_scaled, last_close_test, extended_trends_test,
      y_train, y_test, target_scaler) = dp.prepare_datasets_from_windows(X_seq, y_seq, last_close_seq,
                                                                         extended_trends, X_model=X_model,
-                                                                        context=cache.get("ctx:" + wkey))
+                                                                        context=cache.get("ctx:" + wkey),
+                                                                        unsigned=_unsigned_cached(cfg, cache, wkey))
     val_block = dp.val_block
+    labels = dp.unsigned_labels   # NT-320: None without the head
     train_ds, val_ds = create_datasets(cfg, X_train_seq, y_train_scaled, last_close_train,
                                        extended_trends_train, val_block["X"], val_block["y_scaled"],
-                                       val_block["last_close"], val_block["extended_trends"])
+                                       val_block["last_close"], val_block["extended_trends"],
+                                       **({"unsigned_train": labels["train"], "unsigned_test": labels["val"]}
+                                          if labels else {}))
     t_prep = time.perf_counter() - t1
     return _PreparedTrial(train_ds, val_ds, val_block, target_scaler, y_train, int(X_train_seq.shape[0]),
-                          t_load, t_prep, X_train=X_train_seq, last_close_train=last_close_train)
+                          t_load, t_prep, X_train=X_train_seq, last_close_train=last_close_train,
+                          unsigned_train=labels["train"] if labels else None)
 
 
 def _run_trial_light(cfg: Config, cache: Dict[str, Any], *, calibrate: bool,
@@ -1236,6 +1277,7 @@ def _run_trial_light(cfg: Config, cache: Dict[str, Any], *, calibrate: bool,
         base_model = Models.build(cfg.MODEL_NAME, cfg)
     _fit_trunk_norm(cfg, base_model, prepared)  # NT-305; nothing runs when the switch is off
     _fit_direction_skip(cfg, base_model, prepared)  # NT-307; nothing runs at the defaults
+    _fit_unsigned_head(cfg, base_model, prepared)  # NT-320; nothing runs without the head
     optimizer_pair = build_optimizers(cfg)
     pred_scale = np.std(y_train) if np.std(y_train) > 0 else 1.0
     pred_mean = np.mean(y_train)
@@ -1358,7 +1400,9 @@ class _TrialGroup:
             indicator.beta_2 = float(cfg.ADAM_BETA2)
         self.custom_model.grad_clip_norm = float(getattr(cfg, "GRAD_CLIP_NORM", 0.0) or 0.0)
         self.custom_model.set_lambda_values(**{f"lambda_{key}": float(getattr(cfg, name))
-                                               for key, name in CONFIG_NAME_OF_KEY.items()})
+                                               for key, name in CONFIG_NAME_OF_KEY.items()
+                                               # NT-320: the unsigned weight only on a model with the head
+                                               if key != "unsigned" or self.custom_model._unsigned is not None})
 
     def run_one(self, cfg: Config, cache: Dict[str, Any], *, calibrate: bool,
                clip_skip_epochs: int = DEFAULT_CLIP_SKIP_EPOCHS
@@ -1391,6 +1435,7 @@ class _TrialGroup:
         self.custom_model.base_model.set_weights(fresh.get_weights())
         _fit_trunk_norm(cfg, self.custom_model.base_model, prepared)  # NT-305, after the weight reset
         _fit_direction_skip(cfg, self.custom_model.base_model, prepared)  # NT-307, after the weight reset
+        _fit_unsigned_head(cfg, self.custom_model.base_model, prepared)  # NT-320, after the weight reset
         reset_stateful_rngs(self.custom_model, int(cfg.SEED))
         self._reset_optimizer(self.optimizer_pair.main)
         self._reset_optimizer(self.optimizer_pair.indicator)

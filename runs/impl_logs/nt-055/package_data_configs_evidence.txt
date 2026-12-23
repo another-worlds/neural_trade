@@ -1,0 +1,19 @@
+# NT-056: the package-data entry configs/*.yaml (pyproject.toml) - D-029 evidence; base d4eb3748effe3685b43334f542f489f7c6df25df
+$ ls src/neural_trade/configs
+ls: cannot access 'src/neural_trade/configs': No such file or directory
+$ git ls-files | grep -c "^src/neural_trade/configs/"
+0
+$ git log --oneline --all -- "src/neural_trade/configs" | head
+$ grep -rn "importlib.resources|pkgutil.get_data|pkg_resources|resource_filename|files(\"neural_trade" src scripts tests
+(exit 1 : no match)
+$ grep -rn "__file__" src | grep -i configs   # every in-code configs/ read is anchored at the repo root (parents[3] of src/neural_trade/<pkg>/<mod>.py)
+src/neural_trade/core/config.py:55:_PROJECT_ROOT = Path(__file__).resolve().parents[3]
+src/neural_trade/core/guard.py:33:DEFAULT_REGIONS_FILE = Path(__file__).resolve().parents[3] / "configs" / "stability_failing_regions.json"
+src/neural_trade/desk/config.py:15:PROJECT_ROOT = Path(__file__).resolve().parents[3]
+src/neural_trade/experiments/stability.py:68:CONFIGS_DIR = Path(__file__).resolve().parents[3] / "configs"
+src/neural_trade/training/preflight.py:1622:LR_BANDS_PATH = Path(__file__).resolve().parents[3] / "configs" / "lr_bands_v2.yaml"
+src/neural_trade/training/preflight_maths.py:69:_CONFIGS = Path(__file__).resolve().parents[3] / "configs"
+$ grep -rn "configs/\*.yaml" --include=*.toml --include=*.cfg --include=*.py --include=*.yml --include=*.in . (outside runs/ and docs/)
+./src/neural_trade/core/config.py:1402:        (``to_yaml``), so the fill never applies to them. ``Config()``, ``configs/*.yaml``, a scenario's
+# Stale: the pattern matches no file (no src/neural_trade/configs directory, never tracked).
+# No effect: setuptools package-data globs are relative to the package dir, so it never added a file to a wheel; no code reads configs from inside the installed package; no default or script re-creates the directory.

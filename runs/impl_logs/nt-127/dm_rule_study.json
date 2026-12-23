@@ -1,0 +1,1881 @@
+{
+ "draws": 400,
+ "seed": 127,
+ "rules": [
+  "NW lag 2h, N(0,1)",
+  "NW lag 10h, N(0,1)",
+  "Andrews AR(1) plug-in, N(0,1)",
+  "Andrews AR(1) plug-in, >= 2h, N(0,1)",
+  "Newey-West 1994 automatic lag, N(0,1)",
+  "block bootstrap, 80 bars, N(0,1)",
+  "block bootstrap, 0.1 n bars, N(0,1)",
+  "LLSW NW: S = 1.3 sqrt(n), fixed-b cv",
+  "EWC, B = 0.4 n^(2/3), t_B",
+  "fixed-b Bartlett b = 0.1, KV cv",
+  "fixed-b Bartlett b = 0.2, KV cv",
+  "fixed-b Bartlett b = 1, KV cv",
+  "EWC, B = 12, t_B",
+  "EWC, B = 8, t_B",
+  "batch means K = 20, t_19",
+  "batch means K = 15, t_14",
+  "batch means K = 12, t_11",
+  "batch means K = 10, t_9",
+  "batch means K = 8, t_7",
+  "batch means K = 5, t_4"
+ ],
+ "size": {
+  "main": {
+   "label": "main: n 7236, h 15, phi 0.995",
+   "n": 7236,
+   "h": 15,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.4175,
+     "nll": 0.3325
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 0.175,
+     "nll": 0.1375
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 0.2325,
+     "nll": 0.1975
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 0.2325,
+     "nll": 0.1975
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 0.29,
+     "nll": 0.2425
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 0.2525,
+     "nll": 0.2175
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.0925,
+     "nll": 0.0675
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 0.2,
+     "nll": 0.1725
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 0.3125,
+     "nll": 0.2425
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.055,
+     "nll": 0.04
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.05,
+     "nll": 0.03
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.045,
+     "nll": 0.0225
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.0525,
+     "nll": 0.0375
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.035,
+     "nll": 0.025
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.0775,
+     "nll": 0.0475
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.0675,
+     "nll": 0.0425
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.06,
+     "nll": 0.0325
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.05,
+     "nll": 0.0325
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.0425,
+     "nll": 0.03
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.0475,
+     "nll": 0.025
+    }
+   }
+  },
+  "h10": {
+   "label": "h 10",
+   "n": 7236,
+   "h": 10,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.49,
+     "nll": 0.4
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 0.275,
+     "nll": 0.2125
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 0.3325,
+     "nll": 0.245
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 0.3325,
+     "nll": 0.245
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 0.365,
+     "nll": 0.305
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 0.3125,
+     "nll": 0.245
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.1025,
+     "nll": 0.09
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 0.255,
+     "nll": 0.19
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 0.3625,
+     "nll": 0.2925
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.0675,
+     "nll": 0.0525
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.05,
+     "nll": 0.0425
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.045,
+     "nll": 0.045
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.0625,
+     "nll": 0.045
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.055,
+     "nll": 0.0375
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.095,
+     "nll": 0.0775
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.075,
+     "nll": 0.065
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.0725,
+     "nll": 0.05
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.0625,
+     "nll": 0.0575
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.0625,
+     "nll": 0.0425
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.055,
+     "nll": 0.045
+    }
+   }
+  },
+  "h20": {
+   "label": "h 20",
+   "n": 7236,
+   "h": 20,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.3775,
+     "nll": 0.3
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 0.1775,
+     "nll": 0.135
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 0.245,
+     "nll": 0.185
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 0.245,
+     "nll": 0.185
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 0.33,
+     "nll": 0.2275
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 0.2925,
+     "nll": 0.205
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.1225,
+     "nll": 0.095
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 0.245,
+     "nll": 0.1825
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 0.34,
+     "nll": 0.24
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.0525,
+     "nll": 0.0475
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.0275,
+     "nll": 0.0425
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.035,
+     "nll": 0.0325
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.04,
+     "nll": 0.0425
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.025,
+     "nll": 0.03
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.0975,
+     "nll": 0.0725
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.0625,
+     "nll": 0.0625
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.045,
+     "nll": 0.04
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.0425,
+     "nll": 0.0425
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.0375,
+     "nll": 0.045
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.035,
+     "nll": 0.04
+    }
+   }
+  },
+  "n3000": {
+   "label": "n 3000 (n_eff 200), h 15",
+   "n": 3000,
+   "h": 15,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.3925,
+     "nll": 0.3525
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 0.215,
+     "nll": 0.18
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 0.3025,
+     "nll": 0.26
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 0.3025,
+     "nll": 0.26
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 0.365,
+     "nll": 0.3325
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 0.2775,
+     "nll": 0.2425
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.1675,
+     "nll": 0.1675
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 0.26,
+     "nll": 0.2325
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 0.3625,
+     "nll": 0.3125
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.1075,
+     "nll": 0.11
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.08,
+     "nll": 0.0775
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.065,
+     "nll": 0.0625
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.1025,
+     "nll": 0.11
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.075,
+     "nll": 0.075
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.19,
+     "nll": 0.14
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.145,
+     "nll": 0.1325
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.12,
+     "nll": 0.12
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.09,
+     "nll": 0.1
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.0825,
+     "nll": 0.09
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.06,
+     "nll": 0.0575
+    }
+   }
+  },
+  "n1500": {
+   "label": "n 1500 (n_eff 100), h 15",
+   "n": 1500,
+   "h": 15,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.4225,
+     "nll": 0.355
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 0.28,
+     "nll": 0.2375
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 0.3525,
+     "nll": 0.2825
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 0.3525,
+     "nll": 0.2825
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 0.4275,
+     "nll": 0.3625
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 0.315,
+     "nll": 0.2625
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.29,
+     "nll": 0.26
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 0.3425,
+     "nll": 0.275
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 0.3975,
+     "nll": 0.315
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.2075,
+     "nll": 0.1875
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.13,
+     "nll": 0.135
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.1,
+     "nll": 0.085
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.2025,
+     "nll": 0.1825
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.1475,
+     "nll": 0.1325
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.2825,
+     "nll": 0.2325
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.25,
+     "nll": 0.21
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.215,
+     "nll": 0.1925
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.185,
+     "nll": 0.18
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.1425,
+     "nll": 0.1475
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.0775,
+     "nll": 0.085
+    }
+   }
+  },
+  "phi98": {
+   "label": "forecasts phi 0.98",
+   "n": 7236,
+   "h": 15,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.2,
+     "nll": 0.16
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 0.08,
+     "nll": 0.0525
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 0.1,
+     "nll": 0.075
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 0.1,
+     "nll": 0.075
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 0.135,
+     "nll": 0.1025
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 0.1125,
+     "nll": 0.0775
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.0775,
+     "nll": 0.0675
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 0.0825,
+     "nll": 0.06
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 0.1225,
+     "nll": 0.0925
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.0425,
+     "nll": 0.0275
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.0375,
+     "nll": 0.03
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.0375,
+     "nll": 0.04
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.035,
+     "nll": 0.0275
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.0425,
+     "nll": 0.03
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.0525,
+     "nll": 0.045
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.04,
+     "nll": 0.03
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.0425,
+     "nll": 0.03
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.0475,
+     "nll": 0.03
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.045,
+     "nll": 0.03
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.03,
+     "nll": 0.025
+    }
+   }
+  },
+  "phi999": {
+   "label": "forecasts phi 0.999",
+   "n": 7236,
+   "h": 15,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.61,
+     "nll": 0.51
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 0.3925,
+     "nll": 0.31
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 0.485,
+     "nll": 0.3675
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 0.485,
+     "nll": 0.3675
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 0.5475,
+     "nll": 0.45
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 0.4975,
+     "nll": 0.3975
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.2275,
+     "nll": 0.165
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 0.435,
+     "nll": 0.33
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 0.545,
+     "nll": 0.445
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.155,
+     "nll": 0.095
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.0875,
+     "nll": 0.0575
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.07,
+     "nll": 0.0625
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.145,
+     "nll": 0.0925
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.095,
+     "nll": 0.065
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.225,
+     "nll": 0.1625
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.1825,
+     "nll": 0.135
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.1575,
+     "nll": 0.0975
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.12,
+     "nll": 0.08
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.0875,
+     "nll": 0.0575
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.0525,
+     "nll": 0.0425
+    }
+   }
+  },
+  "onesided": {
+   "label": "A phi 0.995 vs B independent (same marginal)",
+   "n": 7236,
+   "h": 15,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.4025,
+     "nll": 0.31
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 0.225,
+     "nll": 0.175
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 0.4325,
+     "nll": 0.3525
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 0.4025,
+     "nll": 0.305
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 0.3425,
+     "nll": 0.2575
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 0.31,
+     "nll": 0.2275
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.1325,
+     "nll": 0.13
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 0.2375,
+     "nll": 0.1925
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 0.3375,
+     "nll": 0.255
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.0925,
+     "nll": 0.075
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.065,
+     "nll": 0.06
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.0475,
+     "nll": 0.0425
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.0775,
+     "nll": 0.0725
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.065,
+     "nll": 0.055
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.1025,
+     "nll": 0.1025
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.0925,
+     "nll": 0.085
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.075,
+     "nll": 0.08
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.075,
+     "nll": 0.07
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.075,
+     "nll": 0.0725
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.0625,
+     "nll": 0.045
+    }
+   }
+  },
+  "iid_fc": {
+   "label": "independent forecasts (phi 0), vol regimes on",
+   "n": 7236,
+   "h": 15,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.04,
+     "nll": 0.04
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 0.04,
+     "nll": 0.0375
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 0.04,
+     "nll": 0.0425
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 0.04,
+     "nll": 0.04
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 0.04,
+     "nll": 0.0375
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 0.0375,
+     "nll": 0.0325
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.06,
+     "nll": 0.065
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 0.035,
+     "nll": 0.035
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 0.035,
+     "nll": 0.0375
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.03,
+     "nll": 0.035
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.0325,
+     "nll": 0.02
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.0475,
+     "nll": 0.03
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.025,
+     "nll": 0.0375
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.0325,
+     "nll": 0.035
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.0375,
+     "nll": 0.035
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.03,
+     "nll": 0.03
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.0225,
+     "nll": 0.0325
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.0425,
+     "nll": 0.025
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.0525,
+     "nll": 0.035
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.06,
+     "nll": 0.03
+    }
+   }
+  },
+  "iid_all": {
+   "label": "independent forecasts, constant vol (overlap only)",
+   "n": 7236,
+   "h": 15,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.055,
+     "nll": 0.0525
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 0.0675,
+     "nll": 0.0625
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 0.055,
+     "nll": 0.0475
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 0.055,
+     "nll": 0.0525
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 0.0575,
+     "nll": 0.0525
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 0.06,
+     "nll": 0.05
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.0975,
+     "nll": 0.0825
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 0.06,
+     "nll": 0.0475
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 0.055,
+     "nll": 0.05
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.055,
+     "nll": 0.0375
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.0625,
+     "nll": 0.0275
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.0625,
+     "nll": 0.05
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.0625,
+     "nll": 0.04
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.0675,
+     "nll": 0.05
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.0525,
+     "nll": 0.0425
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.0525,
+     "nll": 0.0525
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.0575,
+     "nll": 0.0525
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.0625,
+     "nll": 0.045
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.06,
+     "nll": 0.055
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.0575,
+     "nll": 0.045
+    }
+   }
+  }
+ },
+ "power": {
+  "oracle": {
+   "label": "oracle sigma vs constant (criterion 2)",
+   "n": 7236,
+   "h": 15,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 1.0,
+     "nll": 0.995
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 1.0,
+     "nll": 0.9925
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 1.0,
+     "nll": 0.995
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 1.0,
+     "nll": 0.995
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 1.0,
+     "nll": 0.995
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 1.0,
+     "nll": 0.995
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.9975,
+     "nll": 0.985
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 1.0,
+     "nll": 0.995
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 1.0,
+     "nll": 0.995
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.995,
+     "nll": 0.9625
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.9725,
+     "nll": 0.9325
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.8225,
+     "nll": 0.765
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.9925,
+     "nll": 0.96
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.9775,
+     "nll": 0.9275
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.9975,
+     "nll": 0.9875
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.995,
+     "nll": 0.975
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.995,
+     "nll": 0.9575
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.98,
+     "nll": 0.935
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.9875,
+     "nll": 0.925
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.8775,
+     "nll": 0.805
+    }
+   },
+   "median_z": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 7.425956530607867,
+     "nll": 6.559755584421072
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 5.709158647872165,
+     "nll": 5.227096962054688
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 6.447448132917225,
+     "nll": 5.667968163124339
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 6.447448132917225,
+     "nll": 5.667968163124339
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 6.858257238588429,
+     "nll": 6.070094184349033
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 6.388216124414809,
+     "nll": 5.8195658763250675
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 4.724536774871983,
+     "nll": 4.506303616359904
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 5.923009685784849,
+     "nll": 5.345648114281864
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 6.307291513533107,
+     "nll": 5.649779328005424
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 4.057786468993953,
+     "nll": 3.801333711949968
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 3.4741538418578415,
+     "nll": 3.2991926859503273
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 2.97004938656013,
+     "nll": 2.8154057540556927
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 3.332806803518043,
+     "nll": 3.177882430790061
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 2.9625085850585613,
+     "nll": 2.852008395438175
+    },
+    "batch means K = 20, t_19": {
+     "crps": 3.8833785514084633,
+     "nll": 3.6771969782134573
+    },
+    "batch means K = 15, t_14": {
+     "crps": 3.560240066405945,
+     "nll": 3.4107249033460767
+    },
+    "batch means K = 12, t_11": {
+     "crps": 3.332035399595444,
+     "nll": 3.200976244174651
+    },
+    "batch means K = 10, t_9": {
+     "crps": 3.128757515217294,
+     "nll": 3.0256099586821046
+    },
+    "batch means K = 8, t_7": {
+     "crps": 2.8947278747306195,
+     "nll": 2.7922520599802523
+    },
+    "batch means K = 5, t_4": {
+     "crps": 2.4503506019064174,
+     "nll": 2.3556369151485597
+    }
+   }
+  },
+  "oracle_n1500": {
+   "label": "oracle vs constant, n 1500",
+   "n": 1500,
+   "h": 15,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.8625,
+     "nll": 0.8625
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 0.8225,
+     "nll": 0.8025
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 0.8475,
+     "nll": 0.825
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 0.8475,
+     "nll": 0.825
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 0.8725,
+     "nll": 0.88
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 0.825,
+     "nll": 0.815
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.84,
+     "nll": 0.81
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 0.8125,
+     "nll": 0.82
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 0.8325,
+     "nll": 0.8325
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.745,
+     "nll": 0.7
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.5925,
+     "nll": 0.54
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.425,
+     "nll": 0.4
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.7275,
+     "nll": 0.6925
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.635,
+     "nll": 0.5825
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.79,
+     "nll": 0.785
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.7575,
+     "nll": 0.7475
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.73,
+     "nll": 0.6975
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.68,
+     "nll": 0.66
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.645,
+     "nll": 0.6025
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.4075,
+     "nll": 0.3875
+    }
+   },
+   "median_z": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 3.4643281646558153,
+     "nll": 3.3795373242619213
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 2.879412643230018,
+     "nll": 2.797816142280017
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 3.3132107930425967,
+     "nll": 3.129255291553728
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 3.3132107930425967,
+     "nll": 3.129255291553728
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 3.5219833151515347,
+     "nll": 3.446798743376483
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 3.0843630975266807,
+     "nll": 2.976841193913738
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 2.944868807980968,
+     "nll": 2.852851832829325
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 3.0860206857534136,
+     "nll": 3.0025749198600646
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 3.177565315447656,
+     "nll": 3.0494523665553794
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 2.497574327796234,
+     "nll": 2.4275177018096814
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 2.121477309432631,
+     "nll": 2.05263691657177
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 1.7836279524452483,
+     "nll": 1.7089289634384262
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 2.3959751079757337,
+     "nll": 2.3216254004624473
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 2.167008999529801,
+     "nll": 2.096042404448991
+    },
+    "batch means K = 20, t_19": {
+     "crps": 2.7081001594156877,
+     "nll": 2.61123578811307
+    },
+    "batch means K = 15, t_14": {
+     "crps": 2.569518530763612,
+     "nll": 2.498676365750702
+    },
+    "batch means K = 12, t_11": {
+     "crps": 2.362446908923943,
+     "nll": 2.3450428480462238
+    },
+    "batch means K = 10, t_9": {
+     "crps": 2.296994251567506,
+     "nll": 2.2095848007429284
+    },
+    "batch means K = 8, t_7": {
+     "crps": 2.163508463705054,
+     "nll": 2.0846270258458235
+    },
+    "batch means K = 5, t_4": {
+     "crps": 1.836359106923878,
+     "nll": 1.839918446905827
+    }
+   }
+  },
+  "trailing": {
+   "label": "trailing RV60 sigma vs constant",
+   "n": 7236,
+   "h": 15,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.99,
+     "nll": 0.945
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 0.9625,
+     "nll": 0.9
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 0.98,
+     "nll": 0.92
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 0.98,
+     "nll": 0.92
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 0.9825,
+     "nll": 0.9375
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 0.975,
+     "nll": 0.925
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.9175,
+     "nll": 0.86
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 0.97,
+     "nll": 0.9
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 0.9775,
+     "nll": 0.9225
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.8625,
+     "nll": 0.7525
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.7125,
+     "nll": 0.605
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.5425,
+     "nll": 0.4575
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.845,
+     "nll": 0.7125
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.75,
+     "nll": 0.605
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.915,
+     "nll": 0.835
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.8775,
+     "nll": 0.7775
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.85,
+     "nll": 0.7225
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.8175,
+     "nll": 0.66
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.7425,
+     "nll": 0.61
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.505,
+     "nll": 0.4075
+    }
+   },
+   "median_z": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 5.215554188430468,
+     "nll": 4.199628541502625
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 3.912675149191286,
+     "nll": 3.34397189413615
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 4.424019725956358,
+     "nll": 3.6239451998128716
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 4.424019725956358,
+     "nll": 3.6239451998128716
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 4.743628367025153,
+     "nll": 3.87027349019288
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 4.431798359500458,
+     "nll": 3.7263637312858586
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 3.2124560606072787,
+     "nll": 2.819759670802987
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 4.107429474780249,
+     "nll": 3.434857662849864
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 4.473965144263299,
+     "nll": 3.7199521810126086
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 2.7617026030047054,
+     "nll": 2.386754767623243
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 2.4010726636560955,
+     "nll": 2.142031582766622
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 2.0322400888451266,
+     "nll": 1.8543588078431439
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 2.5569823845369712,
+     "nll": 2.276136745771658
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 2.324607762090395,
+     "nll": 2.1113182219959263
+    },
+    "batch means K = 20, t_19": {
+     "crps": 2.9085814294610595,
+     "nll": 2.5646551473662402
+    },
+    "batch means K = 15, t_14": {
+     "crps": 2.7474831132285447,
+     "nll": 2.4671998014425838
+    },
+    "batch means K = 12, t_11": {
+     "crps": 2.586670037129637,
+     "nll": 2.3333305527979364
+    },
+    "batch means K = 10, t_9": {
+     "crps": 2.423776079534233,
+     "nll": 2.201373734650403
+    },
+    "batch means K = 8, t_7": {
+     "crps": 2.269382213845958,
+     "nll": 2.133759983541481
+    },
+    "batch means K = 5, t_4": {
+     "crps": 1.969009650280336,
+     "nll": 1.8443307234924196
+    }
+   }
+  },
+  "noisy": {
+   "label": "noisy oracle (tau 0.55, persistent noise) vs constant",
+   "n": 7236,
+   "h": 15,
+   "rates": {
+    "NW lag 2h, N(0,1)": {
+     "crps": 0.145,
+     "nll": 0.01
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": 0.08,
+     "nll": 0.0025
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": 0.1025,
+     "nll": 0.01
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": 0.1025,
+     "nll": 0.01
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": 0.125,
+     "nll": 0.01
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": 0.1125,
+     "nll": 0.0075
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": 0.0575,
+     "nll": 0.0025
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": 0.0875,
+     "nll": 0.0025
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": 0.1225,
+     "nll": 0.01
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": 0.04,
+     "nll": 0.0025
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": 0.02,
+     "nll": 0.0025
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": 0.0175,
+     "nll": 0.0025
+    },
+    "EWC, B = 12, t_B": {
+     "crps": 0.0325,
+     "nll": 0.0025
+    },
+    "EWC, B = 8, t_B": {
+     "crps": 0.0275,
+     "nll": 0.0
+    },
+    "batch means K = 20, t_19": {
+     "crps": 0.0575,
+     "nll": 0.0025
+    },
+    "batch means K = 15, t_14": {
+     "crps": 0.0425,
+     "nll": 0.0025
+    },
+    "batch means K = 12, t_11": {
+     "crps": 0.04,
+     "nll": 0.0025
+    },
+    "batch means K = 10, t_9": {
+     "crps": 0.025,
+     "nll": 0.0
+    },
+    "batch means K = 8, t_7": {
+     "crps": 0.0275,
+     "nll": 0.0025
+    },
+    "batch means K = 5, t_4": {
+     "crps": 0.015,
+     "nll": 0.0
+    }
+   },
+   "median_z": {
+    "NW lag 2h, N(0,1)": {
+     "crps": -0.9209962128594953,
+     "nll": -3.033303686502775
+    },
+    "NW lag 10h, N(0,1)": {
+     "crps": -0.6523703588274874,
+     "nll": -2.1830612553760274
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "crps": -0.7259914119780733,
+     "nll": -2.427490965742132
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "crps": -0.7259914119780733,
+     "nll": -2.427490965742132
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "crps": -0.7807389008094133,
+     "nll": -2.6796332751496896
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "crps": -0.7322878408899696,
+     "nll": -2.4844404165268714
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "crps": -0.55825169081302,
+     "nll": -1.8850624075007452
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "crps": -0.664950681760986,
+     "nll": -2.260411188164139
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "crps": -0.7852049020126178,
+     "nll": -2.6402300468799242
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "crps": -0.5045028352576387,
+     "nll": -1.6106844585635811
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "crps": -0.4351889135003387,
+     "nll": -1.4395872077823464
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "crps": -0.34735615230871203,
+     "nll": -1.230975888761983
+    },
+    "EWC, B = 12, t_B": {
+     "crps": -0.5012196930030136,
+     "nll": -1.571737311135163
+    },
+    "EWC, B = 8, t_B": {
+     "crps": -0.5047361142794556,
+     "nll": -1.5188556162294145
+    },
+    "batch means K = 20, t_19": {
+     "crps": -0.5722758977413132,
+     "nll": -1.721117767838487
+    },
+    "batch means K = 15, t_14": {
+     "crps": -0.5544620029202092,
+     "nll": -1.6729475953458763
+    },
+    "batch means K = 12, t_11": {
+     "crps": -0.5332062301622272,
+     "nll": -1.631306194540243
+    },
+    "batch means K = 10, t_9": {
+     "crps": -0.5441588812610383,
+     "nll": -1.5831016246353056
+    },
+    "batch means K = 8, t_7": {
+     "crps": -0.5351437501805593,
+     "nll": -1.5170366640773438
+    },
+    "batch means K = 5, t_4": {
+     "crps": -0.4581845684235034,
+     "nll": -1.384000203018671
+    }
+   }
+  }
+ },
+ "other_cells": {
+  "delta_null": {
+   "label": "RMSE / MAE null: two persistent delta forecasts, vol regimes",
+   "two_sided": true,
+   "rates": {
+    "today (NW lag 2h)": {
+     "rmse": 0.08,
+     "mae": 0.08
+    },
+    "dm_z default (this code)": {
+     "rmse": 0.04,
+     "mae": 0.0425
+    },
+    "NW lag 2h, N(0,1)": {
+     "rmse": 0.08,
+     "mae": 0.08
+    },
+    "NW lag 10h, N(0,1)": {
+     "rmse": 0.065,
+     "mae": 0.0625
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "rmse": 0.0625,
+     "mae": 0.0725
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "rmse": 0.0625,
+     "mae": 0.0725
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "rmse": 0.07,
+     "mae": 0.075
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "rmse": 0.07,
+     "mae": 0.065
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "rmse": 0.075,
+     "mae": 0.095
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "rmse": 0.0575,
+     "mae": 0.05
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "rmse": 0.0625,
+     "mae": 0.0675
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "rmse": 0.035,
+     "mae": 0.0475
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "rmse": 0.0325,
+     "mae": 0.045
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "rmse": 0.035,
+     "mae": 0.05
+    },
+    "EWC, B = 12, t_B": {
+     "rmse": 0.045,
+     "mae": 0.06
+    },
+    "EWC, B = 8, t_B": {
+     "rmse": 0.0325,
+     "mae": 0.05
+    },
+    "batch means K = 20, t_19": {
+     "rmse": 0.0325,
+     "mae": 0.0525
+    },
+    "batch means K = 15, t_14": {
+     "rmse": 0.05,
+     "mae": 0.05
+    },
+    "batch means K = 12, t_11": {
+     "rmse": 0.045,
+     "mae": 0.0625
+    },
+    "batch means K = 10, t_9": {
+     "rmse": 0.04,
+     "mae": 0.0425
+    },
+    "batch means K = 8, t_7": {
+     "rmse": 0.0325,
+     "mae": 0.0375
+    },
+    "batch means K = 5, t_4": {
+     "rmse": 0.0375,
+     "mae": 0.0475
+    }
+   }
+  },
+  "delta_power_iid": {
+   "label": "RMSE / MAE power: a weak delta edge, constant vol (independent errors)",
+   "two_sided": false,
+   "rates": {
+    "today (NW lag 2h)": {
+     "rmse": 0.8025,
+     "mae": 0.5925
+    },
+    "dm_z default (this code)": {
+     "rmse": 0.685,
+     "mae": 0.485
+    },
+    "NW lag 2h, N(0,1)": {
+     "rmse": 0.8025,
+     "mae": 0.5925
+    },
+    "NW lag 10h, N(0,1)": {
+     "rmse": 0.795,
+     "mae": 0.5925
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "rmse": 0.7925,
+     "mae": 0.5875
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "rmse": 0.8025,
+     "mae": 0.5925
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "rmse": 0.8,
+     "mae": 0.595
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "rmse": 0.805,
+     "mae": 0.585
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "rmse": 0.8225,
+     "mae": 0.6425
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "rmse": 0.7875,
+     "mae": 0.5725
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "rmse": 0.8025,
+     "mae": 0.5825
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "rmse": 0.72,
+     "mae": 0.5125
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "rmse": 0.685,
+     "mae": 0.4775
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "rmse": 0.565,
+     "mae": 0.365
+    },
+    "EWC, B = 12, t_B": {
+     "rmse": 0.7175,
+     "mae": 0.5025
+    },
+    "EWC, B = 8, t_B": {
+     "rmse": 0.6775,
+     "mae": 0.495
+    },
+    "batch means K = 20, t_19": {
+     "rmse": 0.7425,
+     "mae": 0.55
+    },
+    "batch means K = 15, t_14": {
+     "rmse": 0.73,
+     "mae": 0.5225
+    },
+    "batch means K = 12, t_11": {
+     "rmse": 0.7125,
+     "mae": 0.5
+    },
+    "batch means K = 10, t_9": {
+     "rmse": 0.6875,
+     "mae": 0.4925
+    },
+    "batch means K = 8, t_7": {
+     "rmse": 0.65,
+     "mae": 0.4725
+    },
+    "batch means K = 5, t_4": {
+     "rmse": 0.53,
+     "mae": 0.3675
+    }
+   }
+  },
+  "delta_power_sv": {
+   "label": "RMSE / MAE power: the same weak delta edge, vol regimes",
+   "two_sided": false,
+   "rates": {
+    "today (NW lag 2h)": {
+     "rmse": 0.865,
+     "mae": 0.6125
+    },
+    "dm_z default (this code)": {
+     "rmse": 0.7375,
+     "mae": 0.5075
+    },
+    "NW lag 2h, N(0,1)": {
+     "rmse": 0.865,
+     "mae": 0.6125
+    },
+    "NW lag 10h, N(0,1)": {
+     "rmse": 0.86,
+     "mae": 0.6225
+    },
+    "Andrews AR(1) plug-in, N(0,1)": {
+     "rmse": 0.8725,
+     "mae": 0.6075
+    },
+    "Andrews AR(1) plug-in, >= 2h, N(0,1)": {
+     "rmse": 0.865,
+     "mae": 0.6125
+    },
+    "Newey-West 1994 automatic lag, N(0,1)": {
+     "rmse": 0.8725,
+     "mae": 0.6075
+    },
+    "block bootstrap, 80 bars, N(0,1)": {
+     "rmse": 0.8675,
+     "mae": 0.6075
+    },
+    "block bootstrap, 0.1 n bars, N(0,1)": {
+     "rmse": 0.86,
+     "mae": 0.6425
+    },
+    "LLSW NW: S = 1.3 sqrt(n), fixed-b cv": {
+     "rmse": 0.86,
+     "mae": 0.6
+    },
+    "EWC, B = 0.4 n^(2/3), t_B": {
+     "rmse": 0.8625,
+     "mae": 0.5875
+    },
+    "fixed-b Bartlett b = 0.1, KV cv": {
+     "rmse": 0.7725,
+     "mae": 0.5425
+    },
+    "fixed-b Bartlett b = 0.2, KV cv": {
+     "rmse": 0.6575,
+     "mae": 0.4775
+    },
+    "fixed-b Bartlett b = 1, KV cv": {
+     "rmse": 0.4775,
+     "mae": 0.405
+    },
+    "EWC, B = 12, t_B": {
+     "rmse": 0.7725,
+     "mae": 0.53
+    },
+    "EWC, B = 8, t_B": {
+     "rmse": 0.6925,
+     "mae": 0.4975
+    },
+    "batch means K = 20, t_19": {
+     "rmse": 0.8175,
+     "mae": 0.565
+    },
+    "batch means K = 15, t_14": {
+     "rmse": 0.795,
+     "mae": 0.5375
+    },
+    "batch means K = 12, t_11": {
+     "rmse": 0.7625,
+     "mae": 0.54
+    },
+    "batch means K = 10, t_9": {
+     "rmse": 0.74,
+     "mae": 0.51
+    },
+    "batch means K = 8, t_7": {
+     "rmse": 0.665,
+     "mae": 0.4875
+    },
+    "batch means K = 5, t_4": {
+     "rmse": 0.4375,
+     "mae": 0.3825
+    }
+   }
+  },
+  "direction_null": {
+   "label": "Brier / accuracy null: two persistent P(up), deadband NaN",
+   "two_sided": true,
+   "rates": {
+    "today (NW lag 2h)": {
+     "brier": 0.095,
+     "acc": 0.0725
+    },
+    "dm_z default (this code)": {
+     "brier": 0.0475,
+     "acc": 0.04
+    }
+   }
+  }
+ },
+ "process_check": {
+  "sd_log_rv60": 0.9465002076768733,
+  "acf_log_rv60_60": 0.7674610564092376,
+  "acf_log_rv60_200": 0.5090101878195235,
+  "acf_log_rv60_600": 0.3409166669037202
+ },
+ "seconds": 161.9
+}

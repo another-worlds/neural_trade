@@ -19,6 +19,13 @@ is ``incomplete`` (still running, or interrupted); ``done`` and ``failed`` come 
 Tables: ``runs`` (one row per run directory: identity, provenance, status, headline scores) and
 ``scores`` (run_id, name, value: every score of result.json, one row each; NULL = not a number).
 Engine runs live under ``scenarios/``, which notebook.runs.pick_run leaves out by default.
+
+**Seed ensembles (NT-315)** live apart from the cells, in ``scenarios/<scenario>/ensembles/<ensemble id>/``
+(experiments.ensemble): ``ensemble.json`` (members, k, provenance; no engine ``meta.json``), the scorer's report and
+predictions, ``calibration/`` and ``result.json``. :meth:`RunStore.run_dirs`, the index and so the leaderboard, the
+comparator, the rescore and the sweeps never see them; a reader asks for them by name with
+:meth:`RunStore.ensemble_rows` (rows shaped like the index's, ``kind`` "ensemble", ``seed`` None and the configuration
+``<configuration>@ens<k>``, so they never fall into a configuration's single-seed mean).
 """
 from __future__ import annotations
 
@@ -33,6 +40,8 @@ from typing import Any, Dict, Iterable, List, Optional, Tuple
 from neural_trade.utils.atomic import replace_with_retry
 
 ENGINE_SUBTREE = "scenarios"
+ENSEMBLE_SUBDIR = "ensembles"                # NT-315: <scenario dir>/ensembles/<ensemble id>/
+ENSEMBLE_FILE = "ensemble.json"
 INDEX_NAME = "index.sqlite"
 INDEX_SCHEMA_VERSION = 1
 RESULT_FILE = "result.json"
@@ -141,6 +150,55 @@ def read_run(run_dir, root) -> Tuple[Dict[str, Any], Dict[str, Optional[float]]]
         "finished_utc": (result or {}).get("finished_utc"), "wall_s": _number((result or {}).get("wall_s")),
         "sec_per_step": _number((result or {}).get("sec_per_step")),
         "error": (f"{error.get('type', 'Error')}: {error.get('message', '')}" if error else None),
+    }
+    for col, key in HEADLINE_SCORES.items():
+        row[col] = scores.get(key)
+    return row, scores
+
+
+def ensemble_configuration(configuration: str, k: int) -> str:
+    """The configuration label of a seed ensemble's row, ``<configuration>@ens<k>``: '@' is not allowed in a
+    configuration name (experiments.scenario.NAME_RE), so it never merges with a configuration's own cells."""
+    return f"{configuration}@ens{int(k)}"
+
+
+def read_ensemble(ens_dir, root) -> Tuple[Dict[str, Any], Dict[str, Optional[float]]]:
+    """(row, scores) of one seed-ensemble directory (NT-315), from its files only: the index's columns where they
+    apply (``run_id`` is the ensemble id, ``seed`` None, ``configuration`` ``<configuration>@ens<k>``) plus ``kind``
+    "ensemble", ``base_configuration``, ``k``, ``members`` (run ids) and ``member_seeds``."""
+    ens_dir, root = Path(ens_dir), Path(root)
+    rec = _read_json(ens_dir / ENSEMBLE_FILE) or {}
+    result = _read_json(ens_dir / RESULT_FILE)
+    ds = rec.get("dataset") or {}
+    setup = rec.get("setup") or {}
+    scores = {str(k): _number(v) for k, v in ((result or {}).get("scores") or {}).items()}
+    try:
+        rel = ens_dir.resolve().relative_to(root.resolve()).as_posix()
+    except ValueError:
+        rel = ens_dir.as_posix()
+    error = (result or {}).get("error") or {}
+    k = int(rec.get("k") or len(rec.get("members") or []))
+    members = rec.get("members") or []
+    row = {
+        "run_id": rec.get("ensemble_id") or ens_dir.name, "run_dir": rel, "scenario": rec.get("scenario"),
+        "cell_key": rec.get("cell_key"), "configuration": ensemble_configuration(str(rec.get("configuration")), k),
+        "variant": rec.get("variant"), "params": json.dumps(rec.get("params") or {}, sort_keys=True),
+        "fold": rec.get("fold"), "fold_id": rec.get("fold_id"), "role": rec.get("role"), "seed": None,
+        "status": (result or {}).get("status") or "incomplete", "commit_sha": rec.get("commit"),
+        "config_hash": rec.get("config_hash"), "settings_hash": rec.get("settings_hash"),
+        "spec_hash": rec.get("spec_hash"), "dataset_sha256": ds.get("sha256"), "dataset_path": ds.get("path"),
+        "dataset_first": ds.get("first_timestamp"), "dataset_last": ds.get("last_timestamp"),
+        "dataset_n_bars": ds.get("n_bars"), "bar_minutes": setup.get("bar_minutes"), "lookback": setup.get("LOOKBACK"),
+        "horizon_steps": json.dumps(setup.get("HORIZON_STEPS")) if setup.get("HORIZON_STEPS") is not None else None,
+        "symbol": setup.get("symbol"), "window_minutes": _number(setup.get("window_minutes")),
+        "horizon_minutes": (json.dumps(setup.get("horizon_minutes"))
+                            if setup.get("horizon_minutes") is not None else None),
+        "strategy": (rec.get("strategy") or {}).get("name"), "created_utc": rec.get("created_utc"),
+        "finished_utc": (result or {}).get("finished_utc"), "wall_s": _number((result or {}).get("wall_s")),
+        "sec_per_step": None,
+        "error": (f"{error.get('type', 'Error')}: {error.get('message', '')}" if error else None),
+        "kind": "ensemble", "base_configuration": rec.get("configuration"), "k": k,
+        "members": [m.get("run_id") for m in members], "member_seeds": [m.get("seed") for m in members],
     }
     for col, key in HEADLINE_SCORES.items():
         row[col] = scores.get(key)
@@ -294,6 +352,37 @@ class RunStore:
         """Re-read the scenario's run directories into the index; returns their rows."""
         return self.index.replace_scenario(scenario, self.run_dirs(scenario), self.root)
 
+    def ensemble_dirs(self, scenario: Optional[str] = None) -> List[Path]:
+        """The seed-ensemble directories (NT-315: ``<scenario dir>/ensembles/<id>/`` with an ensemble.json), of one
+        scenario or all. Never part of :meth:`run_dirs` or the index."""
+        base = self.root / ENGINE_SUBTREE
+        parents = [base / scenario] if scenario is not None else (sorted(p for p in base.iterdir() if p.is_dir())
+                                                                  if base.is_dir() else [])
+        out = []
+        for parent in parents:
+            d = parent / ENSEMBLE_SUBDIR
+            if d.is_dir():
+                out += [e for e in sorted(d.iterdir()) if e.is_dir() and (e / ENSEMBLE_FILE).is_file()]
+        return out
+
+    def ensemble_rows(self, scenario: Optional[str] = None, *, status: Optional[str] = None,
+                      latest: bool = True) -> List[Dict[str, Any]]:
+        """The seed ensembles' rows (:func:`read_ensemble`), read from their directories: a reader that asks for
+        ensembles by name. ``latest``: one row per ensemble id, its newest attempt (by ``created_utc``, then the
+        attempt number: ``<id>``, ``<id>-r2``, ..., ``<id>-r10``, which the name's length orders before its text);
+        ``status`` filters after that."""
+        rows = [read_ensemble(d, self.root)[0] for d in self.ensemble_dirs(scenario)]
+        if latest:
+            newest: Dict[str, Dict[str, Any]] = {}
+            for r in rows:
+                key = (r.get("scenario"), r["run_id"])
+                old = newest.get(key)
+                if old is None or (str(r.get("created_utc") or ""), len(r["run_dir"]), r["run_dir"]) > (
+                        str(old.get("created_utc") or ""), len(old["run_dir"]), old["run_dir"]):
+                    newest[key] = r
+            rows = list(newest.values())
+        return [r for r in rows if status is None or r["status"] == status]
+
     def rebuild_index(self, path=None) -> RunIndex:
         """A fresh index at ``path`` (default: this store's index, replaced atomically) from the run
         directories alone."""
@@ -312,6 +401,6 @@ class RunStore:
         return RunIndex(target)
 
 
-__all__ = ["ENGINE_SUBTREE", "HEADLINE_SCORES", "INDEX_NAME", "RESULT_FILE", "RUN_FIELDS", "RunIdCollision", "RunIndex",
-           "RunStore",
-           "STATUSES", "engine_meta", "is_engine_run_dir", "read_run"]
+__all__ = ["ENGINE_SUBTREE", "ENSEMBLE_FILE", "ENSEMBLE_SUBDIR", "HEADLINE_SCORES", "INDEX_NAME", "RESULT_FILE",
+           "RUN_FIELDS", "RunIdCollision", "RunIndex", "RunStore", "STATUSES", "engine_meta", "ensemble_configuration",
+           "is_engine_run_dir", "read_ensemble", "read_run"]

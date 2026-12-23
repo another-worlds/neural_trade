@@ -1,0 +1,37 @@
+Dataset length after cleaning: 43500
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-11-10 07:29:00+00:00
+Sequences with extended trends: (2000, 60), (2000, 3), Extended: (2000, 3)
+[OK] Limited sequence set from 43421 to 2000 (most recent window)
+   Total sequences: 2000
+   Train sequences: 1163 (batches/epoch: 19)
+   Val sequences:   132   Cal sequences: 132   (purge gap: 80 sequences, fold 5)
+   Test sequences:  333 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_scratch_1223\nt139\nt213_rebuild.py", line 42, in <module>
+    MA.variance_analytics(frame, cfg)
+  File "D:\Разобрать\nt\nt_139\src\neural_trade\visualization\model_analytics.py", line 48, in variance_analytics
+    return variance_analytics_figure(data, config, **kw)
+  File "D:\Разобрать\nt\nt_139\src\neural_trade\visualization\labels.py", line 103, in wrapper
+    return fn(*args, **kwargs)
+  File "D:\Разобрать\nt\nt_139\src\neural_trade\visualization\analytics_variance.py", line 588, in variance_analytics_figure
+    ticks = _log_ticks(lo_r, hi_r, (yd3[1] - yd3[0]) * plot_h)
+  File "D:\Разобрать\nt\nt_139\src\neural_trade\visualization\analytics_variance.py", line 303, in _log_ticks
+    per_decade = panel_px / max(float(np.log10(hi / lo)), 1e-9)
+ZeroDivisionError: float division by zero
+Traceback (most recent call last):
+  File "D:\Разобрать\nt\nt_scratch_1223\nt139\nt213_rebuild.py", line 42, in <module>
+    MA.variance_analytics(frame, cfg)
+  File "D:\Разобрать\nt\nt_139\src\neural_trade\visualization\model_analytics.py", line 48, in variance_analytics
+    return variance_analytics_figure(data, config, **kw)
+  File "D:\Разобрать\nt\nt_139\src\neural_trade\visualization\labels.py", line 103, in wrapper
+    return fn(*args, **kwargs)
+  File "D:\Разобрать\nt\nt_139\src\neural_trade\visualization\analytics_variance.py", line 588, in variance_analytics_figure
+    ticks = _log_ticks(lo_r, hi_r, (yd3[1] - yd3[0]) * plot_h)
+  File "D:\Разобрать\nt\nt_139\src\neural_trade\visualization\analytics_variance.py", line 303, in _log_ticks
+    per_decade = panel_px / max(float(np.log10(hi / lo)), 1e-9)
+ZeroDivisionError: float division by zero
+A n 333 conformal coverage {'h0': 1.0, 'h1': 0.984984984984985, 'h2': 1.0}
+B n 333 conformal coverage {'h0': 0.9819819819819819, 'h1': 0.9819819819819819, 'h2': 0.996996996996997}
+B variance_analytics OK
+C n 333 conformal coverage {'h0': 1.0, 'h1': 0.996996996996997, 'h2': 1.0}

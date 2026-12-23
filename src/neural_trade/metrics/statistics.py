@@ -1,5 +1,6 @@
 """The shared metrics and statistics module (NT-027): one AUC, one DeLong variance, one block
-bootstrap, one long-run variance, one set of effective-sample helpers.
+bootstrap, one long-run variance, one set of effective-sample helpers (and, since NT-127, the batch-means
+Diebold-Mariano test of the report's loss cells).
 
 Before this module, the same statistics were computed independently in several places (survey of
 2026-09-28): AUC in ``evaluation/report.py``, ``visualization/analytics_common.py`` (``roc_curve``)
@@ -190,8 +191,22 @@ def auc_difference(labels, scores_a, scores_b, *, steps: int = 1):
     return d, d - half, d + half
 
 
-# ----------------------------------------------------------------- long-run variance (Diebold-Mariano)
-DM_LAG_PER_STEP = 2      # Bartlett lag of the Diebold-Mariano long-run variance, in multiples of bars ahead
+# ----------------------------------------------------------------- Diebold-Mariano (the report's loss cells)
+# NT-127: the report's Diebold-Mariano z used a Bartlett (Newey-West) long-run variance with a lag of
+# DM_LAG_PER_STEP x bars ahead. That covers the overlap of the h-bar targets, not the volatility regimes:
+# variance forecasts (and the losses of any forecast) follow regimes that last hundreds of bars, so the loss
+# difference stays autocorrelated far beyond 2h, its variance was under-stated and a 5% test rejected a true null
+# in a third to a half of the draws (runs/impl_logs/nt-127/dm_rule_study.md). The default is now batch means with
+# a Student t reference; the old rule stays callable (``lag=``) so that reports scored with it can be re-scored.
+# Batch means holds its size only when each chunk is long against the memory of the loss difference: in the study,
+# 724-bar chunks rejected a true null in 3-5% of the draws, 300-bar chunks in 8-10%, 150-bar chunks in 18%. So the
+# block is cut into at most DM_CHUNKS chunks of at least DM_MIN_CHUNK scored bars each, and a block too short for
+# two such chunks gets no z. The floor was added after the pre-registered study, in which no rule held the size at
+# both 1,500 and 3,000 bars and the power at 7,236; it was checked on fresh draws (runs/impl_logs/nt-127/
+# dm_floor_check.md). It is set on 1-minute bars: another bar size needs its own check.
+DM_LAG_PER_STEP = 2      # the rule before NT-127: Bartlett lag in multiples of bars ahead (dm_z(..., lag=2 x steps))
+DM_CHUNKS = 10           # NT-127: at most this many contiguous chunks in the batch-means Diebold-Mariano test ...
+DM_MIN_CHUNK = 720       # ... each of at least this many scored bars (12 hours of 1-minute bars); t on chunks - 1 df
 
 
 def long_run_variance(x: np.ndarray, lag: int) -> float:
@@ -209,23 +224,86 @@ def long_run_variance(x: np.ndarray, lag: int) -> float:
     return lrv
 
 
-def dm_z(loss_model: np.ndarray, loss_base: np.ndarray, steps: int, *, lag: Optional[int] = None) -> Optional[float]:
-    """Diebold-Mariano z of mean(loss_base - loss_model) (> 0: the model is better).
+def t_to_normal_z(t: float, df: float) -> float:
+    """The standard normal z with the same two-sided p-value as a Student t statistic ``t`` on ``df`` degrees of
+    freedom, with the sign of t: |z| >= 1.96 exactly when the t test rejects at 5%, so every reader that compares
+    a z with 1.96 keeps its meaning. Computed in log space, so a far tail keeps its order instead of overflowing."""
+    from scipy.special import betaln, ndtri_exp
+    from scipy.stats import t as student_t
 
-    Both arrays are per bar, time-ordered (NaN = unscored). The variance of the mean difference is the
-    Bartlett (Newey-West) long-run variance with ``lag`` bars (default DM_LAG_PER_STEP x ``steps``): h-bar
-    targets overlap for h - 1 bars, so the differences are autocorrelated at least that far. None when fewer
-    than 2 non-overlapping outcomes are scored or the difference is constant.
+    t = float(t)
+    if t == 0.0 or not math.isfinite(t):
+        return t
+    logp = float(student_t.logsf(abs(t), df))           # log P(T > |t|): half the two-sided p-value
+    if not math.isfinite(logp):
+        # beyond a double: the tail's leading term, P(T > t) ~ x^(df/2) / (2 (df/2) B(df/2, 1/2)), x = df / (df + t^2)
+        log_x = math.log(df) - 2.0 * math.log(abs(t)) - math.log1p(df / (t * t))
+        logp = math.log(0.5) + 0.5 * df * log_x - math.log(0.5 * df) - float(betaln(0.5 * df, 0.5))
+    return math.copysign(-float(ndtri_exp(logp)), t)
+
+
+def batch_means_t(x: np.ndarray, chunks: int) -> Tuple[float, int]:
+    """(t, df) of the mean of a time-ordered series by batch means: the finite entries, in time order, are cut
+    into ``chunks`` contiguous chunks of equal size (+-1), and t = mean / (sd of the chunk means / sqrt(chunks)),
+    on chunks - 1 degrees of freedom. (nan, df) when the chunk means do not vary or fewer than 2 chunks fit."""
+    x = np.asarray(x, float)
+    x = x[np.isfinite(x)]
+    k = int(min(int(chunks), len(x)))
+    if k < 2:
+        return float("nan"), max(k - 1, 0)
+    means = np.array([c.mean() for c in np.array_split(x, k)])
+    sd = float(means.std(ddof=1))
+    if not sd > 0:
+        return float("nan"), k - 1
+    return float(x.mean() / (sd / math.sqrt(k))), k - 1
+
+
+def dm_chunks(n: int, steps: int, *, chunks: Optional[int] = None, min_chunk: Optional[int] = None) -> int:
+    """The number of batch-means chunks :func:`dm_z` cuts ``n`` scored bars into: at most ``chunks`` (default
+    DM_CHUNKS), each at least ``min_chunk`` (default DM_MIN_CHUNK) bars and one horizon (``steps`` bars) long.
+    Below 2 there is no test."""
+    k_max = int(DM_CHUNKS if chunks is None else chunks)
+    floor = max(1, int(steps), int(DM_MIN_CHUNK if min_chunk is None else min_chunk))
+    return int(min(k_max, int(n) // floor))
+
+
+def dm_z(loss_model: np.ndarray, loss_base: np.ndarray, steps: int, *, lag: Optional[int] = None,
+         chunks: Optional[int] = None, min_chunk: Optional[int] = None) -> Optional[float]:
+    """Diebold-Mariano z of mean(loss_base - loss_model) (> 0: the model is better), on the standard normal scale.
+
+    Both arrays are per bar, time-ordered (NaN = unscored). The rule (NT-127): batch means. The scored bars are cut
+    into contiguous chunks, at most ``chunks`` (default DM_CHUNKS) and each at least ``min_chunk`` (default
+    DM_MIN_CHUNK) bars and one horizon long (:func:`dm_chunks`), and the mean difference over the standard error of
+    the chunk means is a t statistic on chunks - 1 degrees of freedom. Overlapping h-bar targets and volatility
+    regimes make the differences autocorrelated over hundreds of bars, which chunks of this length absorb; the t
+    test stays valid when the chunks' variances differ (Ibragimov and Mueller 2010), as they do across regimes. The
+    t is returned as the normal z with the same two-sided p-value (:func:`t_to_normal_z`), so |z| >= 1.96 keeps
+    meaning p <= 0.05. None when fewer than 2 chunks fit (fewer than 2 x DM_MIN_CHUNK scored bars by default) or
+    the difference does not vary.
+
+    ``lag``: the rule before NT-127 instead: the Bartlett (Newey-West) long-run variance with ``lag`` bars and a
+    normal reference (None below 2 non-overlapping outcomes). ``lag = DM_LAG_PER_STEP x steps`` reproduces the z of
+    a report scored before NT-127; under persistent volatility it under-states the noise (runs/impl_logs/nt-127/).
     """
+    if lag is not None and (chunks is not None or min_chunk is not None):
+        raise ValueError("dm_z: give lag (the Bartlett rule) or chunks / min_chunk (batch means), not both")
     diff = np.asarray(loss_base, float) - np.asarray(loss_model, float)
     steps = max(1, int(steps))
     n = int(np.isfinite(diff).sum())
-    if n // steps < 2:
+    if lag is not None:
+        if n // steps < 2:
+            return None
+        lrv = long_run_variance(diff, int(lag))
+        if not lrv > 0:
+            return None
+        return float(np.nanmean(diff) / math.sqrt(lrv / n))
+    k = dm_chunks(n, steps, chunks=chunks, min_chunk=min_chunk)
+    if k < 2:
         return None
-    lrv = long_run_variance(diff, DM_LAG_PER_STEP * steps if lag is None else int(lag))
-    if not lrv > 0:
+    t, df = batch_means_t(diff, k)
+    if not math.isfinite(t):
         return None
-    return float(np.nanmean(diff) / math.sqrt(lrv / n))
+    return t_to_normal_z(t, df)
 
 
 # --------------------------------------------------------------------- paired block bootstrap (ranked metrics)

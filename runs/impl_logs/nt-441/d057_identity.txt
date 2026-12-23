@@ -1,0 +1,21 @@
+store D:\Разобрать\nt\nt_168\runs
+identity ('scenario', 'configuration', 'fold', 'seed', 'role', 'config_hash', 'dataset_sha256', 'bar_minutes', 'horizon_steps', 'lookback')
+comparator fingerprint ('dataset_sha256', 'bar_minutes', 'horizon_steps', 'lookback') + judged block ('start', 'stop', 'first_timestamp', 'last_timestamp')
+all fingerprint fields in the identity: True
+
+runs/scenarios/loss_prune_v1/supersede.json: 20261001T000824Z-fb840fd-d0074ed7-ece0__f-39__s0 -> runs/loss_prune_v1_ece0_f39_rerun/scenarios/loss_prune_v1/20261003T093120Z-2573116-d0074ed7-ece0__f-39__s0 (D-057)
+| field | old cell | re-run | equal |
+|---|---|---|---|
+| scenario | 'loss_prune_v1' | 'loss_prune_v1' | yes |
+| configuration | 'ece0' | 'ece0' | yes |
+| fold | -39 | -39 | yes |
+| seed | 0 | 0 | yes |
+| role | 'dev' | 'dev' | yes |
+| config_hash | 'c517952c4ea6' | 'c517952c4ea6' | yes |
+| dataset_sha256 | '67966a49634fa0a591f6fa188ec330797297d9b399b68c96b36bef06f1f50008' | '67966a49634fa0a591f6fa188ec330797297d9b399b68c96b36bef06f1f50008' | yes |
+| bar_minutes | 1 | 1 | yes |
+| horizon_steps | '[10, 15, 20]' | '[10, 15, 20]' | yes |
+| lookback | 60 | 60 | yes |
+| judged block | (48790, 73180, '2023-12-08T14:48:00', '2023-12-25T13:17:00') | (48790, 73180, '2023-12-08T14:48:00', '2023-12-25T13:17:00') | yes |
+re-run status done, scores recorded 362
+apply_supersedes on 18 cells of loss_prune_v1: applied, 1 note(s); 18 cells after

@@ -1,0 +1,421 @@
+d99b98c71d2a159c6f5826cfcea2ab98a12839e1
+417c46e79fa677f4d83f6830a0f53ba9fdafc3c5
+before: D:\Разобрать\nt\neural_trade\src HEAD 417c46e79fa677f4d83f6830a0f53ba9fdafc3c5
+after:  D:\Разобрать\nt\nt_168\src HEAD d99b98c71d2a159c6f5826cfcea2ab98a12839e1
+
+=== h4h_360d
+  default.cost_comparable: False
+      -> True
+  default.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T080855Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  default.dev.buy_and_hold_return: -0.04631092587734509 -> -0.04376782404860846
+  default.dev.max_drawdown: 0.9487341744440285 -> 0.043176309172883995
+  default.dev.random_percentile_return: 94.0 -> 100.0
+  default.dev.sharpe_net: -113.60396748479363 -> 7.591629098024955
+  default.dev.total_return: -0.9487341744440286 -> 0.14717868641933518
+  default.disqualified: True
+      -> False
+  default.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1194.0'], ['beat_buy_and_hold', False, '-94.87% vs -4.63%'], ['beat_random_null', True, '94'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1194.0'], ['beat_buy_and_hold', True, '+14.72% vs -4.38%'], ['beat_random_null', True, '100'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T080855Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  default.winner: False
+      -> True
+  markdown: 6 changed lines (full text in the dumps)
+
+=== long_360d
+  default.cost_comparable: False
+      -> True
+  default.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T080841Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  default.dev.buy_and_hold_return: -0.05103718238355126 -> -0.04850023268604309
+  default.dev.max_drawdown: 0.9901997476935005 -> 0.04475472618987503
+  default.dev.sharpe_net: -153.59501282991286 -> 8.12110214274495
+  default.dev.total_return: -0.9901997476935005 -> 0.1727202904546492
+  default.disqualified: True
+      -> False
+  default.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1838.0'], ['beat_buy_and_hold', False, '-99.02% vs -5.10%'], ['beat_random_null', True, '100'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1838.0'], ['beat_buy_and_hold', True, '+17.27% vs -4.85%'], ['beat_random_null', True, '100'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T080841Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  default.winner: False
+      -> True
+  markdown: 6 changed lines (full text in the dumps)
+
+=== long_360d_stab
+  default.cost_comparable: False
+      -> True
+  default.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 6 of 6 scored cells from a recorded rescore: zero_cost_status-20260930T104915Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  default.dev.buy_and_hold_return: 0.02948189518679928 -> 0.0321236559395206
+  default.dev.max_drawdown: 0.9862287983294235 -> 0.04718082926397771
+  default.dev.random_percentile_return: 72.83333333333333 -> 86.66666666666667
+  default.dev.sharpe_net: -148.1491062881264 -> 4.863763202015875
+  default.dev.total_return: -0.9862184465423859 -> 0.10168060934605257
+  default.dev_spread.buy_and_hold_return: 0.113871171529761 -> 0.11401939674553008
+  default.dev_spread.max_drawdown: 0.004712627091588813 -> 0.01021695066150317
+  default.dev_spread.random_percentile_return: 19.091883092036777 -> 14.142135623730951
+  default.dev_spread.sharpe_net: 4.50515006783125 -> 1.7686838597724899
+  default.dev_spread.total_return: 0.0047270099831337445 -> 0.04609015667869081
+  default.disqualified: True
+      -> False
+  default.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1738.7'], ['beat_buy_and_hold', False, '-98.62% vs +2.95%'], ['beat_random_null', True, '73'], ['fold_coverage', True, '2 of 2 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1738.7'], ['beat_buy_and_hold', True, '+10.17% vs +3.21%'], ['beat_random_null', True, '87'], ['fold_coverage', True, '2 of 2 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 6 of 6 scored cells from a recorded rescore: zero_cost_status-20260930T104915Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  default.winner: False
+      -> True
+  markdown: 6 changed lines (full text in the dumps)
+
+=== micro_horizons
+  h_15m.cost_comparable: False
+      -> True
+  h_15m.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081039Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  h_15m.dev.buy_and_hold_return: -0.06394137582850035 -> -0.06142122341894496
+  h_15m.dev.max_drawdown: 0.9964770295434715 -> 0.11293076217200068
+  h_15m.dev.random_percentile_return: 88.0 -> 65.0
+  h_15m.dev.sharpe_net: -181.50725168167915 -> -0.33958197325769596
+  h_15m.dev.total_return: -0.9964770295434715 -> -0.009311222998726554
+  h_15m.disqualified: True
+      -> False
+  h_15m.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '2166.0'], ['beat_buy_and_hold', False, '-99.65% vs -6.39%'], ['beat_random_null', True, '88'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '2166.0'], ['beat_buy_and_hold', True, '-0.93% vs -6.14%'], ['beat_random_null', True, '65'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081039Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  h_15m.rank: 3
+      -> 1
+  h_15m.winner: False
+      -> True
+  h_1h.cost_comparable: False
+      -> True
+  h_1h.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081039Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  h_1h.dev.buy_and_hold_return: -0.06744316533751316 -> -0.06492757118004722
+  h_1h.dev.max_drawdown: 0.9827783945502022 -> 0.09951555812554679
+  h_1h.dev.random_percentile_return: 14.000000000000002 -> 35.0
+  h_1h.dev.sharpe_net: -145.1078363049436 -> -1.220736681312196
+  h_1h.dev.total_return: -0.9827783945502023 -> -0.02583569997431201
+  h_1h.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1550.0'], ['beat_buy_and_hold', False, '-98.28% vs -6.74%'], ['beat_random_null', False, '14'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1550.0'], ['beat_buy_and_hold', True, '-2.58% vs -6.49%'], ['beat_random_null', False, '35'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081039Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  h_4h.cost_comparable: False
+      -> True
+  h_4h.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081039Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  h_4h.dev.buy_and_hold_return: -0.08026188629942899 -> -0.07776297817105138
+  h_4h.dev.max_drawdown: 0.9670233121802144 -> 0.09169378497696477
+  h_4h.dev.random_percentile_return: 27.0 -> 0.0
+  h_4h.dev.sharpe_net: -127.25235517794901 -> -2.899189931297236
+  h_4h.dev.total_return: -0.9670233121802144 -> -0.056949447076064086
+  h_4h.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1288.0'], ['beat_buy_and_hold', False, '-96.70% vs -8.03%'], ['beat_random_null', False, '27'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1288.0'], ['beat_buy_and_hold', True, '-5.69% vs -7.78%'], ['beat_random_null', False, '0'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081039Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  h_4h.rank: 1
+      -> 3
+  markdown: 10 changed lines (full text in the dumps)
+
+=== micro_l2
+  calib_low.cost_comparable: False
+      -> True
+  calib_low.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T081232Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  calib_low.dev.buy_and_hold_return: -0.07060824149004497 -> -0.06809676728751879
+  calib_low.dev.max_drawdown: 0.940829491263468 -> 0.07427311638852763
+  calib_low.dev.random_percentile_return: 38.333333333333336 -> 43.333333333333336
+  calib_low.dev.sharpe_net: -110.26807777223878 -> -0.6849243655224653
+  calib_low.dev.total_return: -0.9407856442240781 -> -0.014936730186973834
+  calib_low.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1131.7'], ['beat_buy_and_hold', False, '-94.08% vs -7.06%'], ['beat_random_null', False, '38'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1131.7'], ['beat_buy_and_hold', True, '-1.49% vs -6.81%'], ['beat_random_null', False, '43'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T081232Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  calib_low.rank: 1
+      -> 2
+  clip100.cost_comparable: False
+      -> True
+  clip100.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T081232Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  clip100.dev.buy_and_hold_return: -0.07060824149004497 -> -0.06809676728751879
+  clip100.dev.max_drawdown: 0.9693943471328254 -> 0.08050039873106946
+  clip100.dev.random_percentile_return: 28.666666666666668 -> 45.0
+  clip100.dev.sharpe_net: -126.11808133965599 -> -1.2330040774991815
+  clip100.dev.total_return: -0.9693870399455777 -> -0.02646279507916342
+  clip100.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1336.3'], ['beat_buy_and_hold', False, '-96.94% vs -7.06%'], ['beat_random_null', False, '29'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1336.3'], ['beat_buy_and_hold', True, '-2.65% vs -6.81%'], ['beat_random_null', False, '45'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T081232Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  control.cost_comparable: False
+      -> True
+  control.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T081232Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  control.dev.buy_and_hold_return: -0.07060824149004497 -> -0.06809676728751879
+  control.dev.max_drawdown: 0.9679400585691171 -> 0.09217860621047887
+  control.dev.random_percentile_return: 41.333333333333336 -> 30.0
+  control.dev.sharpe_net: -126.52268544745839 -> -1.753148913915173
+  control.dev.total_return: -0.9679202986718102 -> -0.036465256095016794
+  control.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1343.7'], ['beat_buy_and_hold', False, '-96.79% vs -7.06%'], ['beat_random_null', False, '41'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1343.7'], ['beat_buy_and_hold', True, '-3.65% vs -6.81%'], ['beat_random_null', False, '30'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T081232Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  control.rank: 4
+      -> 5
+  ece_low.cost_comparable: False
+      -> True
+  ece_low.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T081232Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  ece_low.dev.buy_and_hold_return: -0.07060824149004497 -> -0.06809676728751879
+  ece_low.dev.max_drawdown: 0.9434513421646038 -> 0.06531398756001629
+  ece_low.dev.random_percentile_return: 36.0 -> 40.0
+  ece_low.dev.sharpe_net: -113.03886957573519 -> -0.47086552837740064
+  ece_low.dev.total_return: -0.9434255767339779 -> -0.011722551379172589
+  ece_low.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1183.7'], ['beat_buy_and_hold', False, '-94.34% vs -7.06%'], ['beat_random_null', False, '36'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1183.7'], ['beat_buy_and_hold', True, '-1.17% vs -6.81%'], ['beat_random_null', False, '40'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T081232Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  ece_low.rank: 2
+      -> 1
+  focal.cost_comparable: False
+      -> True
+  focal.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T081232Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  focal.dev.buy_and_hold_return: -0.07060824149004497 -> -0.06809676728751879
+  focal.dev.max_drawdown: 0.9739166279441985 -> 0.0807052600024209
+  focal.dev.random_percentile_return: 31.333333333333332 -> 35.0
+  focal.dev.sharpe_net: -131.4159186293106 -> -1.3767951943853538
+  focal.dev.total_return: -0.9739166279441984 -> -0.029161522615707553
+  focal.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1409.0'], ['beat_buy_and_hold', False, '-97.39% vs -7.06%'], ['beat_random_null', False, '31'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1409.0'], ['beat_buy_and_hold', True, '-2.92% vs -6.81%'], ['beat_random_null', False, '35'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T081232Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  focal.rank: 5
+      -> 4
+  markdown: 12 changed lines (full text in the dumps)
+
+=== micro_lookback
+  h_15m_L240.cost_comparable: False
+      -> True
+  h_15m_L240.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081130Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  h_15m_L240.dev.buy_and_hold_return: -0.06394137582850035 -> -0.06142122341894496
+  h_15m_L240.dev.max_drawdown: 0.9764859576573268 -> 0.059035632529127906
+  h_15m_L240.dev.random_percentile_return: 37.0 -> 60.0
+  h_15m_L240.dev.sharpe_net: -133.25081393547953 -> -0.33665424161532337
+  h_15m_L240.dev.total_return: -0.9764859576573268 -> -0.008993873026666765
+  h_15m_L240.disqualified: True
+      -> False
+  h_15m_L240.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1437.0'], ['beat_buy_and_hold', False, '-97.65% vs -6.39%'], ['beat_random_null', False, '37'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1437.0'], ['beat_buy_and_hold', True, '-0.90% vs -6.14%'], ['beat_random_null', True, '60'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081130Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  h_15m_L240.rank: 2
+      -> 3
+  h_15m_L240.winner: False
+      -> True
+  h_1h_L240.cost_comparable: False
+      -> True
+  h_1h_L240.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081130Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  h_1h_L240.dev.buy_and_hold_return: -0.06744316533751316 -> -0.06492757118004722
+  h_1h_L240.dev.max_drawdown: 0.9794858909951221 -> 0.0617190126608976
+  h_1h_L240.dev.random_percentile_return: 70.0 -> 45.0
+  h_1h_L240.dev.sharpe_net: -135.23109456635908 -> 0.8991664943419827
+  h_1h_L240.dev.total_return: -0.9794858909951221 -> 0.015978573266150597
+  h_1h_L240.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1499.0'], ['beat_buy_and_hold', False, '-97.95% vs -6.74%'], ['beat_random_null', True, '70'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1499.0'], ['beat_buy_and_hold', True, '+1.60% vs -6.49%'], ['beat_random_null', False, '45'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081130Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  h_1h_L240.rank: 3
+      -> 1
+  h_4h_L240.cost_comparable: False
+      -> True
+  h_4h_L240.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081130Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  h_4h_L240.dev.buy_and_hold_return: -0.08026188629942899 -> -0.07776297817105138
+  h_4h_L240.dev.max_drawdown: 0.9717504635000674 -> 0.07046796327439159
+  h_4h_L240.dev.random_percentile_return: 46.0 -> 40.0
+  h_4h_L240.dev.sharpe_net: -125.96190178433393 -> 0.8680164222844654
+  h_4h_L240.dev.total_return: -0.9717504635000676 -> 0.015680769421315244
+  h_4h_L240.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1376.0'], ['beat_buy_and_hold', False, '-97.18% vs -8.03%'], ['beat_random_null', False, '46'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1376.0'], ['beat_buy_and_hold', True, '+1.57% vs -7.78%'], ['beat_random_null', False, '40'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081130Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  h_4h_L240.rank: 1
+      -> 2
+  markdown: 10 changed lines (full text in the dumps)
+
+=== micro_lookback_h4b
+  h_4h_L240b.cost_comparable: False
+      -> True
+  h_4h_L240b.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081246Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  h_4h_L240b.dev.buy_and_hold_return: -0.08026188629942899 -> -0.07776297817105138
+  h_4h_L240b.dev.max_drawdown: 0.9643346387312433 -> 0.0498050475164885
+  h_4h_L240b.dev.random_percentile_return: 77.0 -> 85.0
+  h_4h_L240b.dev.sharpe_net: -119.4147617271807 -> 2.5388876089867978
+  h_4h_L240b.dev.total_return: -0.9643346387312434 -> 0.05201886021007929
+  h_4h_L240b.disqualified: True
+      -> False
+  h_4h_L240b.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1300.0'], ['beat_buy_and_hold', False, '-96.43% vs -8.03%'], ['beat_random_null', True, '77'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1300.0'], ['beat_buy_and_hold', True, '+5.20% vs -7.78%'], ['beat_random_null', True, '85'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 1 of 1 scored cells from a recorded rescore: zero_cost_status-20260930T081246Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  h_4h_L240b.winner: False
+      -> True
+  markdown: 6 changed lines (full text in the dumps)
+
+=== micro_pnl_e1
+  db26.cost_comparable: False
+      -> True
+  db26.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T080949Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  db26.dev.buy_and_hold_return: -0.07060824149004497 -> -0.06809676728751879
+  db26.dev.max_drawdown: 0.9668326797894355 -> 0.12818254999173137
+  db26.dev.random_percentile_return: 23.0 -> 20.0
+  db26.dev.sharpe_net: -124.61357020060854 -> -3.908959829565442
+  db26.dev.total_return: -0.9668280176452626 -> -0.07817756319885423
+  db26.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1287.7'], ['beat_buy_and_hold', False, '-96.68% vs -7.06%'], ['beat_random_null', False, '23'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1287.7'], ['beat_buy_and_hold', False, '-7.82% vs -6.81%'], ['beat_random_null', False, '20'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T080949Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  db26.rank: 1
+      -> 2
+  db5.cost_comparable: False
+      -> True
+  db5.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T080949Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  db5.dev.buy_and_hold_return: -0.07060824149004497 -> -0.06809676728751879
+  db5.dev.max_drawdown: 0.9675257008857456 -> 0.09495750225602288
+  db5.dev.random_percentile_return: 40.333333333333336 -> 31.666666666666668
+  db5.dev.sharpe_net: -126.36222803850727 -> -1.9292775906580626
+  db5.dev.total_return: -0.9675056230426269 -> -0.03982598310656582
+  db5.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1339.0'], ['beat_buy_and_hold', False, '-96.75% vs -7.06%'], ['beat_random_null', False, '40'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1339.0'], ['beat_buy_and_hold', True, '-3.98% vs -6.81%'], ['beat_random_null', False, '32'], ['fold_coverage', True, '1 of 1 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 3 of 3 scored cells from a recorded rescore: zero_cost_status-20260930T080949Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  db5.rank: 2
+      -> 1
+  markdown: 6 changed lines (full text in the dumps)
+
+=== monitor_oos_v1_bt_h1
+  default.alarms_text: 'none (10 cells monitored)'
+      -> 'none (10 cells monitored; thresholds v2)'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_oos_v1_bt_h2
+  default.alarms_text: 'none (8 cells monitored)'
+      -> 'none (8 cells monitored; thresholds v2)'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_oos_v1_ref_s11
+  default.alarms_text: 'none (3 cells monitored)'
+      -> 'none (3 cells monitored; thresholds v2)'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_oos_v1_ref_s12
+  default.alarms_text: 'soft in 1 of 3 cells: gap_growth (1)'
+      -> 'soft in 1 of 3 cells: gap_growth (1); thresholds v2'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_v2
+  probe.alarms_text: 'none (1 cell monitored)'
+      -> 'none (1 cell monitored; thresholds v1)'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_v2_noprobe
+  noprobe.alarms_text: 'soft in 1 of 18 cells: gap_growth (1), val_far_below_baseline (1)'
+      -> 'soft in 1 of 18 cells: gap_growth (1), val_far_below_baseline (1); thresholds v1'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_v5_cal_a
+  probe.alarms_text: 'soft in 1 of 6 cells: gap_growth (1), val_far_below_baseline (1)'
+      -> 'soft in 1 of 6 cells: gap_growth (1), val_far_below_baseline (1); thresholds v2'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_v5_cal_b
+  probe.alarms_text: 'none (6 cells monitored)'
+      -> 'none (6 cells monitored; thresholds v2)'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_v5_ho_h1
+  probe.alarms_text: 'none (2 cells monitored)'
+      -> 'none (2 cells monitored; thresholds v2)'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_v5_ho_h2
+  probe.alarms_text: 'none (1 cell monitored)'
+      -> 'none (1 cell monitored; thresholds v2)'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_v5_inject
+  dir_x0001.alarms_text: 'soft in 1 of 2 cells: grad_share_low (1), value_share_low (1)'
+      -> 'soft in 1 of 2 cells: grad_share_low (1), value_share_low (1); thresholds v2'
+  nll_x1000.alarms_text: 'soft in 1 of 1 cells: grad_share_high (1), grad_share_low (1), value_share_high (1), value_share_low (1)'
+      -> 'soft in 1 of 1 cells: grad_share_high (1), grad_share_low (1), value_share_high (1), value_share_low (1); thresholds v2'
+  markdown: 4 changed lines (full text in the dumps)
+
+=== monitor_v5_pilot
+  det_off.alarms_text: 'none (1 cell monitored)'
+      -> 'none (1 cell monitored; thresholds v2)'
+  det_on.alarms_text: 'none (1 cell monitored)'
+      -> 'none (1 cell monitored; thresholds v2)'
+  markdown: 4 changed lines (full text in the dumps)
+
+=== monitor_v6_ho_a
+  probe.alarms_text: 'none (1 cell monitored)'
+      -> 'none (1 cell monitored; thresholds configs/monitor_thresholds_v6.yaml)'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_v6_ho_b
+  probe.alarms_text: 'soft in 1 of 3 cells: gap_growth (1), val_far_below_baseline (1)'
+      -> 'soft in 1 of 3 cells: gap_growth (1), val_far_below_baseline (1); thresholds configs/monitor_thresholds_v6.yaml'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_v6_ho_bp
+  probe.alarms_text: 'none (4 cells monitored)'
+      -> 'none (4 cells monitored; thresholds configs/monitor_thresholds_v6.yaml)'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_v6_ho_h2
+  probe.alarms_text: 'none (3 cells monitored)'
+      -> 'none (3 cells monitored; thresholds configs/monitor_thresholds_v6.yaml)'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_v6_pc
+  dir_x0001.alarms_text: 'soft in 1 of 1 cells: grad_share_low (1), value_share_low (1)'
+      -> 'soft in 1 of 1 cells: grad_share_low (1), value_share_low (1); thresholds configs/monitor_thresholds_v6.yaml'
+  markdown: 2 changed lines (full text in the dumps)
+
+=== monitor_v6_stress_a
+  lr5e4.alarms_text: 'none (2 cells monitored)'
+      -> 'none (2 cells monitored; thresholds configs/monitor_thresholds_v6.yaml)'
+  pe10.alarms_text: 'none (2 cells monitored)'
+      -> 'none (2 cells monitored; thresholds configs/monitor_thresholds_v6.yaml)'
+  markdown: 4 changed lines (full text in the dumps)
+
+=== nt107_nt395_s2
+  control.alarms_text: 'soft in 1 of 7 cells: gap_growth (1), val_far_below_baseline (1)'
+      -> 'soft in 1 of 7 cells: gap_growth (1), val_far_below_baseline (1); thresholds v2'
+  ratio_floor.alarms_text: 'soft in 2 of 7 cells: gap_growth (2), val_far_below_baseline (2)'
+      -> 'soft in 2 of 7 cells: gap_growth (2), val_far_below_baseline (2); thresholds v2'
+  window_sigma.alarms_text: 'soft in 1 of 7 cells: gap_growth (1)'
+      -> 'soft in 1 of 7 cells: gap_growth (1); thresholds v2'
+  markdown: 6 changed lines (full text in the dumps)
+
+=== nt408_arm_lr_s2
+  control_lr2p5e4.alarms_text: 'none (5 cells monitored)'
+      -> 'none (5 cells monitored; thresholds v2)'
+  control_lr5e4.alarms_text: 'none (5 cells monitored)'
+      -> 'none (5 cells monitored; thresholds v2)'
+  window_sigma_lr2p5e4.alarms_text: 'none (5 cells monitored)'
+      -> 'none (5 cells monitored; thresholds v2)'
+  window_sigma_lr5e4.alarms_text: 'none (5 cells monitored)'
+      -> 'none (5 cells monitored; thresholds v2)'
+  markdown: 8 changed lines (full text in the dumps)
+
+=== nt417_overfit_s2
+  compact.alarms_text: 'none (9 cells monitored)'
+      -> 'none (9 cells monitored; thresholds v2)'
+  control.alarms_text: 'none (2 cells monitored)'
+      -> 'none (2 cells monitored; thresholds v2)'
+  train90.alarms_text: 'none (7 cells monitored)'
+      -> 'none (7 cells monitored; thresholds v2)'
+  markdown: 6 changed lines (full text in the dumps)
+
+=== reference_default
+  default.cost_comparable: False
+      -> True
+  default.cost_text: '13 bps/side (fee 10 + half-spread 1 + slippage 2)'
+      -> "0 bps/side (D-044); 9 of 9 scored cells from a recorded rescore: zero_cost_status-20260930T080826Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"
+  default.dev.buy_and_hold_return: -0.045780333639268256 -> -0.04323654114275377
+  default.dev.max_drawdown: 0.6237334195666406 -> 0.038024092518345494
+  default.dev.random_percentile_return: 64.16666666666666 -> 63.333333333333336
+  default.dev.sharpe_net: -155.9749245032644 -> 3.942380549861956
+  default.dev.total_return: -0.623704068093317 -> 0.018317309466643134
+  default.dev_spread.buy_and_hold_return: 0.04085055050424922 -> 0.04090372534720063
+  default.dev_spread.max_drawdown: 0.06513565893944172 -> 0.00837066051678548
+  default.dev_spread.random_percentile_return: 28.519973507857415 -> 32.99831645537222
+  default.dev_spread.sharpe_net: 26.49520943534701 -> 8.348072816251545
+  default.dev_spread.total_return: 0.06517716819109175 -> 0.04051477105499801
+  default.disqualified: True
+      -> False
+  default.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '392.8'], ['beat_buy_and_hold', False, '-62.37% vs -4.58%'], ['beat_random_null', True, '64'], ['fold_coverage', True, '2 of 2 dev folds'], ['cost_profile', False, 'not comparable: 13 bps/side (fee 10 + half-spread 1 + slippage 2); the board ranks at 0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '392.8'], ['beat_buy_and_hold', True, '+1.83% vs -4.32%'], ['beat_random_null', True, '63'], ['fold_coverage', True, '2 of 2 dev folds'], ['cost_profile', True, "0 bps/side (D-044); 9 of 9 scored cells from a recorded rescore: zero_cost_status-20260930T080826Z (cq[entry_quantile=0.9]), random null of 20 seeds (the cell's: 100)"]]
+  default.test.buy_and_hold_return: 0.040966802984327755 -> 0.04362351355194538
+  default.test.max_drawdown: 0.42925757908739753 -> 0.026385662480219504
+  default.test.random_percentile_return: 62.666666666666664 -> 53.333333333333336
+  default.test.sharpe_net: -115.27424726361875 -> 5.727086504110319
+  default.test.total_return: -0.4287117327864312 -> 0.02248194696246571
+  default.winner: False
+      -> True
+  markdown: 6 changed lines (full text in the dumps)
+
+30 boards changed: ['h4h_360d', 'long_360d', 'long_360d_stab', 'micro_horizons', 'micro_l2', 'micro_lookback', 'micro_lookback_h4b', 'micro_pnl_e1', 'monitor_oos_v1_bt_h1', 'monitor_oos_v1_bt_h2', 'monitor_oos_v1_ref_s11', 'monitor_oos_v1_ref_s12', 'monitor_v2', 'monitor_v2_noprobe', 'monitor_v5_cal_a', 'monitor_v5_cal_b', 'monitor_v5_ho_h1', 'monitor_v5_ho_h2', 'monitor_v5_inject', 'monitor_v5_pilot', 'monitor_v6_ho_a', 'monitor_v6_ho_b', 'monitor_v6_ho_bp', 'monitor_v6_ho_h2', 'monitor_v6_pc', 'monitor_v6_stress_a', 'nt107_nt395_s2', 'nt408_arm_lr_s2', 'nt417_overfit_s2', 'reference_default']
+16 boards identical (every number and every text): ['acc_recheck_binance', 'acc_recheck_h1', 'acc_recheck_h2', 'acc_recheck_hgate', 'acc_recheck_repro', 'acc_recheck_seeds', 'capacity_v1', 'capacity_v1_timing', 'funnel_night_v1_attrib', 'funnel_night_v1_confirm', 'funnel_night_v1_screen', 'loss_prune_v1', 'micro_ohlcv_duel', 'micro_ohlcv_duel_logs', 'micro_ohlcv_duel_r1', 'micro_pnl_e2']

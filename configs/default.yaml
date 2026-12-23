@@ -19,7 +19,8 @@ BATCH_SIZE: 256  # a step costs about the same at 64 or 256 on the GPU (launch-b
 EPOCHS: 20
 LR: 0.001  # main optimizer learning rate
 PATIENCE: 3  # ReduceLROnPlateau patience (was EPOCHS: disabled)
-EARLY: 6  # EarlyStopping patience on val_loss (was EPOCHS: disabled)
+EARLY: 6  # EarlyStopping patience on the EPOCH_SELECT_METRIC value (was EPOCHS: disabled)
+EPOCH_SELECT_METRIC: val_loss  # what the served epoch minimises: val_loss (D-011) or proper_scores (NT-103, D-053)
 
 # ---- calibration
 DAMPING: 0.5  # legacy alias; use CALIB_DAMPING
@@ -86,6 +87,9 @@ INDICATOR_GRAD_MULT: 5.0  # straight-through gradient scale
 MOMENTUM_CLIP_MIN: 2.0  # period floor (1.0 saturated the logit)
 MOMENTUM_CLIP_MAX: null  # period ceiling; None -> LOOKBACK
 EWMA_IMPL: matrix  # 'matrix' (batched einsum) or 'scan' (reference)
+INDICATOR_WARMUP: "off"  # NT-392: 'fill' fills the pre-window mass of the zero-started states and ATR's (off = today)
+INDICATOR_VOLUME_FLOOR: 0.0  # NT-394: floor under MFI's and VWAP's volume EWMA, mean-volume units (0 = off)
+INDICATOR_NORMALIZE: false  # NT-136: channels to unit scale by their declared range or scale (off = today)
 
 # ---- architecture
 REG_MOMENTUM_L2: 0.0  # L2 on the dense towers

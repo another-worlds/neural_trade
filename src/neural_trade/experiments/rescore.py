@@ -33,7 +33,11 @@ keys at any level, unregistered strategies, unknown strategy or backtest paramet
 (``bar_minutes``, ``minutes_per_year``) and repeated ids are refused before anything runs.
 
 Outputs go into a NEW directory ``<store>/scenarios/<scenario>/rescore/<study>-<UTC stamp>/``, never
-into a cell directory: ``cells.csv`` (one row per configuration x cell), ``leaderboard.csv`` and
+into a cell directory: ``cells.csv`` (one row per configuration x cell, every backtest summary key a
+column; at a nonzero cost ``sharpe_gross`` and ``gross_return`` of a discrete strategy are the zero-cost book of the
+same decisions (NT-145), while ``gross_pnl``, ``gross_long`` and ``gross_short``, and every gross column of an
+exposure strategy, are the costs added back on the net-sized path, not the cost-0 result: NT-409,
+``performance.summarize``), ``leaderboard.csv`` and
 ``leaderboard.md`` (one row per configuration, ranked by the mean net Sharpe over the DEV cells; the
 test cells' numbers are shown in their own columns and never affect the order, D-020),
 ``study.yaml`` (the normalised spec) and ``meta.json`` (git sha, the scenario's spec hash, the cells
@@ -327,7 +331,15 @@ def select_cells(scenario: Scenario, store: RunStore) -> Tuple[List[StoredCell],
     config identity (NT-083: recomputed from that run's config.yaml, never trusted from the
     config_hash recorded in its meta.json) and calibration pass, and has both stored prediction
     files; when a cell has several such runs, the newest is used and the others are listed as
-    skipped."""
+    skipped.
+
+    The scenario's supersede record (NT-168) is applied first, by the leaderboard's one function
+    (:func:`~neural_trade.experiments.leaderboard.apply_supersedes`) with its loud errors: a replaced
+    cell's run directory is listed as skipped with the record's decision and reason, and its re-run,
+    which may sit in another store, takes its place under the same checks (NT-441)."""
+    from neural_trade.experiments.leaderboard import apply_supersedes, read_supersedes
+    from neural_trade.experiments.store import read_run
+
     expected = {cell.key: config_hash(cfg) for cell, cfg in scenario.validate()}
     candidates: Dict[str, List[Tuple[str, StoredCell]]] = {}
     skipped: List[Dict[str, str]] = []
@@ -335,7 +347,22 @@ def select_cells(scenario: Scenario, store: RunStore) -> Tuple[List[StoredCell],
     def skip(run_dir, key, reason):
         skipped.append({"run_dir": _rel(run_dir, store.root), "cell_key": key, "reason": reason})
 
-    for d in store.run_dirs(scenario.name):
+    dirs = store.run_dirs(scenario.name)
+    rows = [read_run(d, store.root)[0] for d in dirs]
+    dir_of = {str(r["run_dir"]): d for d, r in zip(dirs, rows)}
+    records = {rec["old_run_id"]: rec for rec in read_supersedes(store.root, scenario.name)}
+    walk: List[Path] = []
+    for r in apply_supersedes(rows, store.root)[0]:
+        if not r.get("superseded_run_id"):
+            walk.append(dir_of[str(r["run_dir"])])
+            continue
+        rec = records[r["superseded_run_id"]]
+        old = next(d for d, o in zip(dirs, rows) if o["run_id"] == rec["old_run_id"])
+        skip(old, str(r.get("cell_key")), f"superseded by {rec['new_run_dir']} ({rec['decision']}: {rec['reason']}; "
+             "the scenario's supersede record, NT-168)")
+        walk.append(Path(str(r["run_dir"])))
+
+    for d in walk:
         meta = _read_json(d / "meta.json") or {}
         eng = meta.get("engine") or {}
         key = str(eng.get("cell_key"))
@@ -563,6 +590,11 @@ def leaderboard_markdown(report: RescoreReport) -> str:
          "**Ranked by the mean net Sharpe over the dev cells.** sd is the sample standard deviation over "
          "the dev cells (n = n dev); the random-null percentile is the share of size-matched random seeds with a "
          "lower net Sharpe. The test cells are in the second table: shown, never used to rank or choose (D-020).",
+         "", "cells.csv has every backtest summary key per cell. At a nonzero cost, `sharpe_gross` and `gross_return` "
+         "of a discrete strategy are the same decisions at zero cost. `gross_pnl`, `gross_long` and `gross_short` "
+         "(and every gross column of an exposure strategy) are the costs added back on the net path, where every "
+         "position is sized on the equity left after costs: they are not the zero-cost result and can differ from "
+         "it in sign.",
          "", "## Ranking (dev cells)", "",
          "| rank | configuration | n dev | net Sharpe mean | sd | net return | max drawdown | trades | "
          "beats buy-and-hold | random-null pctile |", "|---|---|---|---|---|---|---|---|---|---|"]

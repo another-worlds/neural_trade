@@ -52,9 +52,13 @@ of the margin (|z| < 1.96: the win, or the loss, is inside the noise):
 
     dm_z        metrics that are means of a per-sample loss (rmse and skill_vs_zero: squared error,
                 mae, brier, acc: error rate, crps, nll): the Diebold-Mariano z of the paired loss
-                difference, its long-run variance from a Bartlett (Newey-West) kernel with
-                lag = DM_LAG_PER_STEP x bars ahead (consecutive targets overlap for bars-ahead - 1
-                bars, and volatility clusters beyond that)
+                difference by batch means (NT-127): its mean over the standard error of the means of
+                at most DM_CHUNKS contiguous chunks of at least DM_MIN_CHUNK scored bars, a t test on
+                chunks - 1 degrees of freedom, stored as the normal z with the same p-value (None on a
+                block too short for two chunks). Consecutive targets overlap for bars-ahead - 1 bars and
+                volatility regimes last hundreds of bars; a Bartlett lag of 2 x bars ahead, the rule before
+                NT-127, covered only the first, and a report scored with it names that rule in
+                meta["noise_tests"]
     boot_z      the other ranked metrics (mcc auc bal_acc ece_pos, ev corr, pit_ks
     boot_se     corr_var_err2_spearman): the margin over its standard error from a paired moving-block
                 bootstrap (BLOCK bars, BOOT_N resamples; the model and the baseline are rescored on the
@@ -78,11 +82,12 @@ from scipy.stats import spearmanr
 
 from neural_trade.core.horizons import REFERENCE_HORIZONS, keys_of, primary_index, primary_key
 from neural_trade.evaluation.frame import HORIZONS, PredictionFrame  # noqa: F401  (HORIZONS re-exported)
+from neural_trade.evaluation import unsigned as _unsigned
 from neural_trade.metrics import numpy_metrics as npm
 from neural_trade.metrics.direction_labels import direction_labels_np, gaussian_up_prob_given_move_np
-from neural_trade.metrics.statistics import BLOCK, BLOCK_PER_HORIZON, BOOT_N, DM_LAG_PER_STEP, Z95, auc_score
+from neural_trade.metrics.statistics import BLOCK, BLOCK_PER_HORIZON, BOOT_N, DM_CHUNKS, DM_MIN_CHUNK, Z95, auc_score
 from neural_trade.metrics.statistics import block_bootstrap_counts, bootstrap_block, dm_z
-from neural_trade.metrics.statistics import long_run_variance  # noqa: F401  (re-exported: callers used it here)
+from neural_trade.metrics.statistics import DM_LAG_PER_STEP, long_run_variance  # noqa: F401  (re-exported: callers used them here)
 from neural_trade.metrics.statistics import ties, w_group_midranks, w_pearson, w_spearman
 
 # precision / recall / specificity / f1 are deliberately NOT here: a constant baseline (class_prior
@@ -90,13 +95,20 @@ from neural_trade.metrics.statistics import ties, w_group_midranks, w_pearson, w
 HIGHER_IS_BETTER = {"mcc", "auc", "acc", "bal_acc", "ev", "corr", "skill_vs_zero", "corr_var_err2_spearman", "crpss"}
 LOWER_IS_BETTER = {"brier", "ece_pos", "rmse", "mae", "crps", "nll", "pit_ks"}
 DOLLAR_METRICS = {"rmse", "mae", "crps", "rmse_zero", "mae_zero", "mean_pred", "mean_true", "width90"}
-# BLOCK, Z95, DM_LAG_PER_STEP, BOOT_N: the shared statistics module (neural_trade.metrics.statistics,
+# BLOCK, Z95, DM_CHUNKS, DM_MIN_CHUNK, BOOT_N: the shared statistics module (neural_trade.metrics.statistics,
 # NT-027) is their one home now; kept as names here since NOISE_TESTS below and confidence_gap's
 # default read them under these names.
-NOISE_TESTS = {"dm_z": f"Diebold-Mariano, Bartlett (Newey-West) long-run variance, lag {DM_LAG_PER_STEP} x bars "
-                       "ahead",
+#: The noise tests a report is scored with, written into its meta["noise_tests"]: the markdown and the baseline
+#: table name a report's tests from there, so a report scored with an older rule keeps that rule's name (NT-127).
+NOISE_TESTS = {"dm_z": f"Diebold-Mariano, batch means: the mean loss difference over the standard error of the "
+                       f"means of at most {DM_CHUNKS} contiguous chunks of at least {DM_MIN_CHUNK} scored bars, a t test "
+                       "on chunks - 1 degrees of freedom, shown as the normal z with the same p-value (no z on a block "
+                       f"under {2 * DM_MIN_CHUNK} bars)",
                "boot_z": f"paired moving-block bootstrap, block max({BLOCK}, {BLOCK_PER_HORIZON} x the longest horizon) bars, {BOOT_N} resamples: margin / its "
                          "bootstrap standard error"}
+#: (meta["noise_tests"] key, the markdown's name for its z, the metrics it tests)
+NOISE_TEST_CELLS = (("dm_z", "DM z", "the per-sample loss difference of RMSE and skill, MAE, Brier, accuracy, CRPS, NLL"),
+                    ("boot_z", "boot z", "MCC, AUC, balanced accuracy, ECE, EV, corr, PIT KS, var / err^2 Spearman"))
 
 # Baseline rows that only restate the RMSE verdict for a constant prediction (its EV and corr are 0 and
 # its skill is a monotone function of its RMSE): left out of the markdown, kept in beats_baseline.
@@ -567,6 +579,9 @@ class EvalReport:
     #: Training-time gradient/stability health (D-026, NT-037), from :func:`health_block`. None
     #: for a report built without a metrics.jsonl (e.g. a baseline-only or legacy run).
     health: Optional[Dict[str, Any]] = None
+    #: NT-320: the unsigned head's scores against its baseline (``evaluation.unsigned.report_block``); None without
+    #: the head
+    unsigned: Optional[Dict[str, Any]] = None
 
     # ------------------------------------------------------------------ views
     @property
@@ -590,10 +605,14 @@ class EvalReport:
         if self.backtest:
             for k, v in (self.backtest.get("summary") or {}).items():
                 out[f"backtest/{k}"] = v
+        out.update(_unsigned.flat_scores(self.unsigned))   # NT-320: <h>/unsigned/<event>/<key>
         return out
 
     def to_dict(self) -> Dict[str, Any]:
-        return asdict(self)
+        out = asdict(self)
+        if out.get("unsigned") is None:   # NT-320: no head, no block: the report JSON is the one before the head
+            out.pop("unsigned", None)
+        return out
 
     def to_json(self, path=None) -> str:
         text = json.dumps(self.to_dict(), indent=2, default=_jsonable)
@@ -645,6 +664,8 @@ class EvalReport:
             L += [f"- {k}: {_fmt(v)}" for k, v in (self.backtest.get("summary") or {}).items()]
         if self.health:
             L += self._md_health()
+        if self.unsigned:   # NT-320
+            L += [""] + _unsigned.markdown(self.unsigned, steps)
         text = "\n".join(L) + "\n"
         if path is not None:
             Path(path).write_text(text, encoding="utf-8")
@@ -969,11 +990,10 @@ class EvalReport:
                 [n for n in self.beats_baseline if n not in BASELINE_ORDER]
         tests = self.meta.get("noise_tests")
         if tests:
-            how = (f"\"DM z\": Diebold-Mariano test of the per-sample loss difference (RMSE and skill, MAE, Brier, "
-                   f"accuracy, CRPS, NLL) with a Bartlett (Newey-West) long-run variance, lag {DM_LAG_PER_STEP} x "
-                   f"bars ahead. \"boot z\": the margin over its standard error in a paired moving-block bootstrap "
-                   f"(blocks of max({BLOCK}, {BLOCK_PER_HORIZON} x the longest horizon) bars, {BOOT_N} resamples; MCC, AUC, balanced accuracy, ECE, EV, corr, PIT KS, "
-                   f"var / err^2 Spearman). ")
+            # the tests this report was scored with, in their own words (NT-127: a report scored before the
+            # batch-means rule keeps the name of the Bartlett rule its z came from)
+            how = "".join(f"\"{label}\" ({cells}): {tests[key]}. " for key, label, cells in NOISE_TEST_CELLS
+                          if tests.get(key))
         elif any(mg.get("dm_z") is not None for per_key in self.baseline_margins.values()
                  for per_h in per_key.values() for mg in per_h.values()):
             how = ("This report predates the current noise tests: its z divides the loss difference's sd by "
@@ -1128,6 +1148,8 @@ def evaluate(frame: PredictionFrame, config, *, baselines=None, cal_frame: Optio
     if nosig:
         meta["direction_signal_none"] = nosig     # D-066: temperature fit at a bound
     report = EvalReport(run_id, frame.split, deadband, len(frame), model, backtest=backtest, meta=meta)
+    if (getattr(frame, "meta", None) or {}).get("unsigned"):   # NT-320: the unsigned head's block
+        report.unsigned = _unsigned.report_block(frame.meta["unsigned"], frame.horizon_steps)
     if baselines is not None:
         labels = direction_labels_np(frame.y, frame.last_close, deadband)
         boot_block = bootstrap_block(frame.horizon_steps)    # scales with the longest horizon (80 up to h = 20)
