@@ -4,7 +4,8 @@
 holding, over 6.5 years. The forecast is good (0.66 correlation with the realised volatility of the next day, against 0.47 for a 30-day mean) and it did lower the risk: 9% less than a constant
 share of the same average size. But the wildest days also paid best, and staying partly out of them cost 9.8% a year.
 
-Plan and script committed before any number (441b7d14, and one line of the script corrected in 6625a37f); run at 11:20, 14 seconds. **Not checked by anybody but its author.**
+Plan and script committed before any number (441b7d14, and one line of the script corrected in 6625a37f); run at 11:20, 14 seconds. **Not checked by anybody but its author**, who recomputed it
+with separate code on daily bars (`check.py`): +46.7%, +54.7% and +69.7% a year, D1 -0.11, D2 -0.09. The Sharpe ratios differ a little because that code compounds the returns inside a day.
 
 | 2019-01-01 to 2025-07-20, 10 bps per side | a year | Sharpe | volatility | largest drawdown | average share of bitcoin | turnover a year |
 |---|---|---|---|---|---|---|
@@ -56,4 +57,4 @@ Who wants smaller drawdowns gets them by holding less bitcoin, with no forecast.
 - One decision a day, long only, no leverage. An account that may borrow in calm times was not looked at.
 - Targets of 30% and 70%: 1.05 and 1.08, both below holding.
 
-Files: `run.py` -> `out/report.json`, `out/report.txt`; `extra.py` -> `out/extra.json`, `out/extra.txt`.
+Files: `run.py` -> `out/report.json`, `out/report.txt`; `extra.py` -> `out/extra.json`, `out/extra.txt`; `check.py` prints the recomputation.

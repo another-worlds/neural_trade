@@ -167,7 +167,7 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
         row("Форма разброса", "нормальная или своя", "крупные движения описаны вернее", [
             ("S1", no(sh["S1"]["passed"]), "своя форма против нормальной, Bitstamp", ci(sh["S1"])), ("S2", no(sh["S2"]["passed"]), "тяжёлые хвосты против нормальной, Bitstamp", ci(sh["S2"])),
             ("S3", no(sh["S3"]["passed"]), "своя форма вокруг прогноза нынешней сети, Binance", ci(sh["S3"])),
-            ("V1", no(cond["V1"]), "интервал 99 % с тяжёлыми хвостами в тихие и бурные минуты", f"держит {held_by('99', 1)}"), ("V2", "weak" if cond["V2"] else "no", "интервал 90 % там же", f"держит {held_by('90', 1)}, можно от 87 до 93 %")]),
+            ("V1", no(cond["V1"]), "интервал 99 % с тяжёлыми хвостами в тихие и бурные минуты", f"в среднем по блокам держит {held_by('99', 1)}"), ("V2", "weak" if cond["V2"] else "no", "интервал 90 % там же", f"в среднем по блокам держит {held_by('90', 1)}, можно от 87 до 93 %; в отдельных блоках часто мимо")]),
         row("Деньги из размера", "доля по прогнозу", "хуже, чем просто держать", [
             ("D1", no(money["D1"]["passed"]), "доля биткоина по прогнозу размера против «просто держать», по Шарпу", ci(money["D1"], 2, "diff")),
             ("D2", no(money["D2"]["passed"]), "хороший прогноз размера против простого среднего за 30 дней, по Шарпу", ci(money["D2"], 2, "diff"))]),
@@ -193,7 +193,7 @@ def main():
     if fair and fair["quarters"] < 26:
         fair = None
     pol = dict(tests=fu["tests"], first=first["tests"])
-    yard, rails, cond = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/rails.json"), load("shape_s1/out/conditional.json")
+    yard, rails, seeds, cond = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/rails.json"), load("yardstick_s1/out/seeds.json"), load("shape_s1/out/conditional.json")
     skip, own = skip_result(), planted_result()
     money = load("size_money_s1/out/report.json")
     grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"])
@@ -286,11 +286,12 @@ def main():
     assert lucky[0]["lo"] > 5 and lucky[1]["lo"] < 5 < lucky[1]["hi"] and lucky[2]["lo"] > 50
 
     # 9. question L: who would win the leaderboard, with its guard-rails, at cost 0 and at 10 bps per side
-    W0 = next(r for r in rails["B 0"]["rows"] if r["row"] == rails["B 0"]["winner"])
-    assert [rails[k]["winner"] for k in ("A 0", "A 10", "B 10")] == [None] * 3 and W0["percent_after_costs"] < -10 and np.mean(W0["ranks"]) > 90
-    assert not any(r["beats_holding"] for k in ("A 0", "A 10") for r in rails[k]["rows"]) and all(r["percent"] < 0 for r in rails["B 10"]["rows"]) and yard["A"]["Y2"] is False
-    crown = dict(hold={k: v["holding_percent"] for k, v in rails.items()}, rows={k: len(v["rows"]) for k, v in rails.items()}, name=W0["row"].split()[1], sharpe=W0["sharpe"], before=W0["percent"], after=W0["percent_after_costs"],
-                 rank=float(np.mean(W0["ranks"])))
+    # set A has one seed per block (rails.json), set B three, averaged as the leaderboard does (seeds.json)
+    W0, B = seeds["winner"], {"B 0": seeds["0"], "B 10": seeds["10"]}
+    assert rails["A 0"]["winner"] is rails["A 10"]["winner"] is None and not seeds["10"]["left"] and not seeds["earns_at_10"] and W0["after"] < -10 and W0["rank"] >= 50 and W0["seeds"] == 3
+    assert not any(r["beats_holding"] for k in ("A 0", "A 10") for r in rails[k]["rows"]) and not any(r["every"] for r in seeds["10"]["above"]) and yard["A"]["Y2"] is False
+    crown = dict(hold={k: rails[k]["holding_percent"] for k in ("A 0", "A 10")} | {k: v["holding"] for k, v in B.items()}, rows={k: len(rails[k]["rows"]) for k in ("A 0", "A 10")} | {k: v["rows"] for k, v in B.items()},
+                 name=W0["row"].split()[1], above=len(seeds["10"]["above"]), sharpe=W0["sharpe"], before=W0["total"], after=W0["after"], rank=W0["rank"])
 
     # 9. the graphics card through the night
     with open(EXP / "hyp_night_v1/queue_log.tsv", encoding="utf-8") as f:

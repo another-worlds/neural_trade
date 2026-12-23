@@ -1,24 +1,26 @@
 # yardstick_s1: how would the leaderboard's real rows be ordered under each way of counting costs?
 
 Stage 1, CPU, 2026-12-23. Plan, scripts and rules committed at 10:16 (69038064), first number at 10:18. **Checked independently at 10:36** (`qa-deep`: every number reproduced, seven rows
-through the engine with no difference); the check corrected the framing, see the last section. For the owner's question L.
+through the engine with no difference) **and at 11:28** (`qa-deep` again: the guard-rails, the winners and the random ranks); both checks found mistakes, see the last section. For the owner's
+question L.
 
 **Answer.** The costs belong in the order. Which of the two ways, the numbers do not say. With the leaderboard's own guard-rails, today's rule (Sharpe ratio at cost 0) would crown on set B a
-strategy that loses 12.1% of the account per ten-day block once it pays 10 bps per side. With the costs counted, by option (b) or by option (c), nobody wins there. On set A nobody wins under
+strategy that loses about 11% of the account per ten-day block once it pays 10 bps per side. With the costs counted, by option (b) or by option (c), nobody wins there. On set A nobody wins under
 any rule, because no strategy beats holding bitcoin, not even at cost 0. The study's own test of option (b) fails: 7.4% of the pairs of losing rows stand in the opposite order to their money,
 against 5% allowed in advance.
 
-## Who would win (`rails.py`, after the check)
+## Who would win (`rails.py` for set A, `seeds.py` for set B)
 
-The leaderboard names as winner the first row that made a trade in every block, earned more than holding, and has a mean rank of at least 50 among 100 random strategies.
+The leaderboard names as winner the first row that made a trade in every block, earned more than holding, and has a mean rank of at least 50 among 100 random strategies. It averages the seeds of a
+block first, then the blocks.
 
-| rule | set A, nine blocks of 10 days, 56 rows | set B, five blocks, 18 rows |
+| rule | set A, nine blocks of 10 days, one seed, 56 rows | set B, five blocks, three seeds each, 20 rows |
 |---|---|---|
-| (a) Sharpe ratio at cost 0, today | nobody: no row earns more than holding (+4.4% a block) | **`liberal` on `hygiene`**: Sharpe 9.30, +1.7% a block, rank 96; after 10 bps per side **-12.1%** a block |
-| (b) Sharpe ratio at 10 bps per side | nobody: no row earns more than holding (+4.2%) | nobody: two rows lose less than holding (-3.4%), but did not trade in every block |
+| (a) Sharpe ratio at cost 0, today | nobody: no row earns more than holding (+4.4% a block) | **`liberal` on `hygiene`**: Sharpe 6.2, +1.1% a block, rank 88; after 10 bps per side **-10.9%** a block |
+| (b) Sharpe ratio at 10 bps per side | nobody: no row earns more than holding (+4.2%) | nobody: four rows lose less than holding (-3.4%), but did not trade in every block |
 | (c) as (a), rows that lose at 10 bps removed | nobody | nobody: every row loses |
 
-Bitcoin rose on set A and fell on set B.
+Bitcoin rose on set A and fell on set B. The winner's three seeds differ much: Sharpe 9.3, 5.0 and 4.2, and the third made no trade in two of the five blocks.
 
 ## Who stands first in the table, before the guard-rails (`extra.py`)
 
@@ -29,10 +31,12 @@ Bitcoin rose on set A and fell on set B.
 | (c) | `vol_target` on `hyg_noTIN` | 3.92 | +1.6% | nobody is left | |
 | holding | | 3.79 | +4.0% | | -3.5% |
 
+Here set B has the first seed of each block. With all three `liberal` on `hygiene` is still the first by (a), and (b) puts first `threshold_spike` on `hygiene`, which traded twice in all.
+
 - The first row of (b) on set A is no find: `vol_target` holds bitcoin with a size that falls when the predicted volatility rises. It earned less than holding on set A and lost more on set B.
 - The first row of (b) on set B hardly traded.
 
-(These figures are per-block means of the log growth, the ones above are arithmetic means as on the leaderboard, so holding reads 4.0 here and 4.2 there.)
+(These figures are per-block means of the log growth, the ones in the first table are arithmetic means as on the leaderboard, so holding reads 4.0 here and 4.2 there.)
 
 ## The rules fixed in advance (set A, 57 rows with holding)
 
@@ -42,7 +46,7 @@ Bitcoin rose on set A and fell on set B.
 | Y2 | at most 5% of the pairs of losing rows in the opposite order by (b) and by money, the first by (b) among the three that lose least | 7.4%; the first is the second by money | **fails** on the pairs |
 | Y3 | the rank correlation between (a) and the money at 10 bps is above zero | +0.23 | passes, weakly: p = 0.09 even if the 57 rows were independent, and they are not |
 
-Set B (19 rows, five blocks, decides nothing): no row earns; 6.4% of the pairs; -0.05. One row of set A and three of set B made no trade in any block and are left out (`out/report.txt`).
+Set B (19 rows, five blocks, the first seed of each, decides nothing): no row earns; 6.4% of the pairs; -0.05. One row of set A and three of set B made no trade in any block and are left out (`out/report.txt`).
 
 ## What any measure says about losing rows (after the verdicts, exploratory)
 
@@ -59,18 +63,27 @@ Set B (19 rows, five blocks, decides nothing): no row earns; 6.4% of the pairs; 
 
 ## Limits
 
-- The 57 rows are not 57 opinions: six networks that differ in a few settings, one seed each, on the same nine blocks. There is no interval around a place in the table.
-- The difference between the rules rests on one row of set B, on five blocks.
+- The 57 rows are not 57 opinions: six networks that differ in a few settings, one seed each, on the same nine blocks. A winner's figures from one seed say little:
+  set B shows how far seeds can lie apart. There is no interval around a place in the table.
+- The difference between the rules rests on one row of set B, on five blocks, and on one strategy whose result varies strongly between seeds.
 - Strategies at default parameters; `edge_over_cost` and `net_edge_kelly` believe that costs are zero, as on the leaderboard today. A sweep at 10 bps would find rows that trade less.
 - Bitcoin rose on set A and fell on set B, which decides the sign of every row that is always long.
 - No strategy and no network is chosen from this.
 
-## Corrections after the independent check (10:36)
+## Corrections after the independent checks
+
+At 10:36:
 
 - The first version said that (b) "puts first a strategy that earns", and drew from it that the night's numbers support (b). It left out the leaderboard's guard-rails. With them the row that earns
   (+1.8%, less than holding) does not win, and (b) and (c) cannot be told apart.
 - It called the 7.4% "small". It fails the line set in advance.
 - It said that the order by (b) measures the number of trades "not skill", as a flaw of (b). Money has the same property here.
 
+At 11:28:
+
+- On set B `run.py` had taken only the first of the three seeds of each block, as the SPEC had set, while the leaderboard averages all three. The winner's figures were therefore too good: Sharpe 9.30 (now 6.2),
+  +1.7% (now +1.1%), rank 96 (now 88). `seeds.py` has all three seeds. The winners of the three rules are the same.
+- The loss after costs, 12.1%, was a compounded figure in a table that promised arithmetic means. The arithmetic mean was 11.7% on that seed and is 10.9% on all three (compounded 12.2%).
+
 Files: `run.py` (81 s, six processes) -> `out/rows.json`; `report.py` -> `out/verdicts.json`, `out/report.txt`; `extra.py` -> `out/extra.json`; `rails.py` -> `out/rails.json`,
-`out/rails.txt`.
+`out/rails.txt` (its set B has the first seeds only); `seeds.py` (50 s, five processes) -> `out/seeds.json`, `out/seeds.txt`.
