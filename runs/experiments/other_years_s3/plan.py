@@ -56,13 +56,13 @@ def main():
         spec = dict(schema_version=1, name="other_years_s3", description="Today's default network on days of 2021 to 2025 (SPEC.md). One cell.",
                     base_config=str(WT / "configs/default.yaml").replace("\\", "/"),
                     overrides=dict(CSV_PATH=str(path).replace("\\", "/"), FOLD_LAYOUT="timed", TRAIN_MINUTES=TRAIN, VAL_MINUTES=30000, CAL_MINUTES=30000, TEST_MINUTES=OOS,
-                                   FOLD_STARTS=starts, N_FOLDS=2, SHUFFLE_BUFFER=0, BATCH_SIZE=1024, EPOCHS=14, DETERMINISTIC_GRU=True),
+                                   FOLD_STARTS=starts, N_FOLDS=2, SHUFFLE_BUFFER=0, BATCH_SIZE=1024, EPOCHS=14, DETERMINISTIC_GRU=False),
                     variants={f"b{k}": {}}, folds=[-2], seeds=[seed], strategy=dict(name="calibrated_quantile", params={}), backtest={}, run=dict(calibrate=True, save_artifacts=True))
         p = HERE / f"cell_specs/b{k}.yaml"
         p.write_text(yaml.safe_dump(spec, sort_keys=False, allow_unicode=True), encoding="utf-8", newline="\n")
         F.append(dict(block=k, seed=seed, oos=s, first=a, csv=str(path).replace("\\", "/"), bars=len(d), missing=int(miss[a:b].sum()), day=str(stamp(s).date()), train_from=str(stamp(start).date()),
                       usable=float(np.load(DEEP / "ok.npy", mmap_mode="r")[s:s + OOS].mean())))
-        lines.append(json.dumps(dict(id=f"other_years_b{k}", study="other_years_s3", est_min=10.5, timeout_min=45, spec=str(p).replace("\\", "/"), max_commit=51), ensure_ascii=False))
+        lines.append(json.dumps(dict(id=f"other_years_b{k}_fast", study="other_years_s3", est_min=8.5, timeout_min=45, spec=str(p).replace("\\", "/"), max_commit=51), ensure_ascii=False))
     json.dump(F, open(HERE / "folds.json", "w", encoding="utf-8"), indent=1, ensure_ascii=False)
     (HERE / "queue_lines.jsonl").write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
     for f in F:
