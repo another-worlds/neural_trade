@@ -1,0 +1,71 @@
+  2020_dir_lin           best step  336 of  528   validation loss 0.69315 -> 0.67480
+  2020_dir_sym_s0        best step  352 of  608   validation loss 0.69315 -> 0.66347
+  2021_dir_lin           best step  312 of  504   validation loss 0.69315 -> 0.68955
+  2021_dir_sym_s0        best step  384 of  640   validation loss 0.69315 -> 0.68769
+  2022_dir_lin           best step   24 of  216   validation loss 0.69315 -> 0.69100
+  2022_dir_sym_s0        best step   32 of  288   validation loss 0.69315 -> 0.69082
+  2023_dir_lin           best step  336 of  528   validation loss 0.69315 -> 0.68934
+  2023_dir_sym_s0        best step  128 of  384   validation loss 0.69315 -> 0.68776
+  2024_dir_lin           best step   24 of  216   validation loss 0.69315 -> 0.69251
+  2024_dir_sym_s0        best step   32 of  288   validation loss 0.69315 -> 0.69209
+  2025_dir_lin           best step    0 of  192   validation loss 0.69315 -> 0.69315
+  2025_dir_sym_s0        best step   32 of  288   validation loss 0.69315 -> 0.69287
+  2020_dir_sym_s1        best step  448 of  704   validation loss 0.69315 -> 0.66405
+  2021_dir_sym_s1        best step  384 of  640   validation loss 0.69315 -> 0.68853
+  2022_dir_sym_s1        best step   32 of  288   validation loss 0.69315 -> 0.69136
+  2023_dir_sym_s1        best step  352 of  608   validation loss 0.69315 -> 0.68844
+  2024_dir_sym_s1        best step   32 of  288   validation loss 0.69315 -> 0.69224
+  2025_dir_sym_s1        best step    0 of  256   validation loss 0.69315 -> 0.69315
+  2020_dirS_lin          best step  192 of  384   validation loss 0.69315 -> 0.67229
+  2020_dirS_sym_s0       best step  352 of  608   validation loss 0.69315 -> 0.66346
+  2021_dirS_lin          best step  432 of  600   validation loss 0.69315 -> 0.68864
+  2021_dirS_sym_s0       best step  800 of  800   validation loss 0.69315 -> 0.68590
+  2022_dirS_lin          best step   24 of  216   validation loss 0.69315 -> 0.69083
+  2022_dirS_sym_s0       best step  640 of  800   validation loss 0.69315 -> 0.68976
+  2023_dirS_lin          best step  360 of  552   validation loss 0.69315 -> 0.68904
+  2023_dirS_sym_s0       best step  576 of  800   validation loss 0.69315 -> 0.68732
+  2024_dirS_lin          best step  120 of  312   validation loss 0.69315 -> 0.69143
+  2024_dirS_sym_s0       best step  800 of  800   validation loss 0.69315 -> 0.69088
+  2025_dirS_lin          best step  288 of  480   validation loss 0.69315 -> 0.69238
+  2025_dirS_sym_s0       best step  480 of  736   validation loss 0.69315 -> 0.69152
+  pre_dirS_lin           best step  192 of  384   validation loss 0.69315 -> 0.69243
+  pre_dirS_net_s0        best step  800 of  800   validation loss 0.69315 -> 0.69198
+  2020_dirS_sym_s1       best step  768 of  800   validation loss 0.69315 -> 0.66335
+  2021_dirS_sym_s1       best step  800 of  800   validation loss 0.69315 -> 0.68660
+  2022_dirS_sym_s1       best step  640 of  800   validation loss 0.69315 -> 0.69017
+  2023_dirS_sym_s1       best step  192 of  448   validation loss 0.69315 -> 0.68800
+  2024_dirS_sym_s1       best step  800 of  800   validation loss 0.69315 -> 0.69055
+  2025_dirS_sym_s1       best step  800 of  800   validation loss 0.69315 -> 0.69178
+
+AUC, mean of 10, 15, 20 minutes
+arm    lin new  lin old  sym new s0  sym new s1  sym old s0  sym old s1  sym old  sym new
+month                                                                                    
+2020    0.5776   0.5778      0.5905      0.5941      0.5909      0.5918   0.5913   0.5923
+2021    0.5391   0.5381      0.5393      0.5386      0.5374      0.5368   0.5371   0.5389
+2022    0.5465   0.5465      0.5553      0.5548      0.5475      0.5469   0.5472   0.5551
+2023    0.5459   0.5456      0.5470      0.5454      0.5445      0.5455   0.5450   0.5462
+2024    0.5329   0.5310      0.5368      0.5357      0.5292      0.5308   0.5300   0.5362
+2025    0.5212   0.5000      0.5198      0.5199      0.5194      0.5000   0.5097   0.5199
+  all months: lin new 0.5455  lin old 0.5428  sym new s0 0.5502  sym new s1 0.5502  sym old s0 0.5467  sym old s1 0.5451  sym old 0.5459  sym new 0.5502
+
+tests of the follow-up
+  S1                     sym new - lin new, m15, 2020 to 2025-07      +0.0047 [+0.0022, +0.0074]  months up 73% of 67, years up 4/6  
+  S2                     sym new - lin new, m15, 2023 to 2025-07      +0.0011 [-0.0007, +0.0030]  months up 61% of 31, years up 2/3  
+  S3                     sym new - sym old, m15, 2020 to 2025-07      +0.0043 [+0.0027, +0.0061]  months up 87% of 67, years up 6/6  PASS
+beside them
+  S3 since 2023          sym new - sym old, m15, 2023 to 2025-07      +0.0052 [+0.0027, +0.0078]  months up 90% of 31, years up 3/3  PASS
+  lin new - old          lin new - lin old, m15, 2020 to 2025-07      +0.0027 [+0.0006, +0.0055]  months up 66% of 67, years up 4/6  PASS
+  S1 without 2025        sym new - lin new, m15, 2020 to 2024-12      +0.0054 [+0.0028, +0.0082]  months up 77% of 60, years up 4/5  PASS
+  walk W1, two seeds     sym old - lin old, m15, 2020 to 2025-07      +0.0031 [+0.0007, +0.0057]  months up 55% of 67, years up 3/6  
+  W1 without 2025        sym old - lin old, m15, 2020 to 2024-12      +0.0023 [-0.0001, +0.0051]  months up 50% of 60, years up 2/5  
+  1 hour                 sym new - lin new, m60, 2020 to 2025-07      +0.0101 [+0.0062, +0.0141]  months up 84% of 67, years up 5/6  PASS
+  4 hours                sym new - lin new, m240, 2020 to 2025-07     +0.0096 [+0.0016, +0.0178]  months up 66% of 67, years up 4/6  PASS
+  4 hours since 2023     sym new - lin new, m240, 2023 to 2025-07     +0.0076 [-0.0051, +0.0192]  months up 58% of 31, years up 2/3  
+
+Binance, 14 blocks, no tuning: net 0.5307  logit 0.5316  ind19 0.5394  pre lin 0.5435  pre sym 0.5453
+  pre sym - net: +0.0145 [+0.0086, +0.0205], up in 14 of 14
+  pre sym - pre lin: +0.0018 [-0.0017, +0.0052], up in 7 of 14
+  pre sym - logit: +0.0137 [+0.0082, +0.0192], up in 14 of 14
+  pre sym - ind19: +0.0059 [-0.0013, +0.0130], up in 9 of 14
+  pre lin - net: +0.0128 [+0.0073, +0.0183], up in 13 of 14
+  pre lin - ind19: +0.0041 [-0.0028, +0.0110], up in 6 of 14

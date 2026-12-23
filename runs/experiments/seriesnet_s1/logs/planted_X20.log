@@ -1,0 +1,23 @@
+A-9 (52 s): AUC logit 0.5393 lin_frozen 0.5393 lin_frozen_ens 0.5393 prod 0.5799 prod_ens 0.5814 net 0.5498 | CRPSS h1 har_cal 0.0297 har_train 0.0304 net 0.0274
+A-7 (50 s): AUC logit 0.5198 lin_frozen 0.5213 lin_frozen_ens 0.5212 prod 0.5636 prod_ens 0.5650 net 0.5371 | CRPSS h1 har_cal 0.2629 har_train 0.2618 net 0.1498
+A-5 (76 s): AUC logit 0.5420 lin_frozen 0.5612 lin_frozen_ens 0.5617 prod 0.5849 prod_ens 0.5874 net 0.5195 | CRPSS h1 har_cal 0.0504 har_train 0.0510 net 0.0300
+A-3 (39 s): AUC logit 0.5287 lin_frozen 0.5173 lin_frozen_ens 0.5177 prod 0.5776 prod_ens 0.5783 net 0.5003 | CRPSS h1 har_cal 0.1828 har_train 0.1844 net 0.1465
+
+dir: mean over 4 folds (AUC h0..h2): logit 0.5325  lin_frozen 0.5348  lin_frozen_ens 0.5350  prod 0.5765  prod_ens 0.5780  net 0.5266
+    logit           - net      +0.0058 [-0.0308, +0.0424]  > 0 on 2/4
+    lin_frozen      - net      +0.0081 [-0.0342, +0.0505]  > 0 on 2/4
+    lin_frozen_ens  - net      +0.0083 [-0.0345, +0.0511]  > 0 on 2/4
+    prod            - net      +0.0498 [+0.0095, +0.0901]  > 0 on 4/4
+    prod_ens        - net      +0.0514 [+0.0111, +0.0916]  > 0 on 4/4
+    lin_frozen      - logit    +0.0023 [-0.0178, +0.0224]  > 0 on 2/4
+    lin_frozen_ens  - logit    +0.0025 [-0.0178, +0.0228]  > 0 on 2/4
+    prod            - logit    +0.0440 [+0.0384, +0.0496]  > 0 on 4/4
+    prod_ens        - logit    +0.0455 [+0.0406, +0.0505]  > 0 on 4/4
+    net             - logit    -0.0058 [-0.0424, +0.0308]  > 0 on 2/4
+
+var: mean over 4 folds (h1 CRPSS): har_cal 0.1314  har_train 0.1319  net 0.0884
+    har_cal         - net      +0.0430 [-0.0345, +0.1206]  > 0 on 4/4
+    har_train       - net      +0.0435 [-0.0326, +0.1196]  > 0 on 4/4
+    har_train       - har_cal  +0.0005 [-0.0013, +0.0022]  > 0 on 3/4
+    net             - har_cal  -0.0430 [-0.1206, +0.0345]  > 0 on 0/4
+total 149 s

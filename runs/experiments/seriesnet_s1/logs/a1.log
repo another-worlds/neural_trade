@@ -1,0 +1,38 @@
+A-10 (60 s): AUC logit 0.5398 lin_frozen 0.5804 lin 0.5903 prod_frozen 0.5744 prod 0.5805 net 0.5338 | CRPSS h1 har_cal 0.1631 har_train 0.1633 rv 0.1648 y 0.1652 rv_frozen 0.1649 rv_close 0.1636 rv_h16 0.1647 net 0.1344
+A-9 (62 s): AUC logit 0.5522 lin_frozen 0.5602 lin 0.5622 prod_frozen 0.5583 prod 0.5592 net 0.5498 | CRPSS h1 har_cal 0.0302 har_train 0.0308 rv 0.0321 y 0.0317 rv_frozen 0.0324 rv_close 0.0328 rv_h16 0.0333 net 0.0274
+A-8 (58 s): AUC logit 0.5265 lin_frozen 0.5401 lin 0.5492 prod_frozen 0.5418 prod 0.5531 net 0.5262 | CRPSS h1 har_cal 0.0260 har_train 0.0255 rv 0.0240 y 0.0231 rv_frozen 0.0234 rv_close 0.0224 rv_h16 0.0228 net 0.0104
+A-7 (69 s): AUC logit 0.5381 lin_frozen 0.5241 lin 0.5238 prod_frozen 0.5235 prod 0.5137 net 0.5371 | CRPSS h1 har_cal 0.1552 har_train 0.1538 rv 0.1554 y 0.1538 rv_frozen 0.1555 rv_close 0.1539 rv_h16 0.1569 net 0.1498
+A-6 (55 s): AUC logit 0.5177 lin_frozen 0.5276 lin 0.5346 prod_frozen 0.5289 prod 0.5348 net 0.5156 | CRPSS h1 har_cal 0.1187 har_train 0.1187 rv 0.1189 y 0.1192 rv_frozen 0.1188 rv_close 0.1185 rv_h16 0.1188 net 0.0855
+A-5 (59 s): AUC logit 0.5201 lin_frozen 0.5355 lin 0.5330 prod_frozen 0.5372 prod 0.5425 net 0.5195 | CRPSS h1 har_cal 0.0601 har_train 0.0597 rv 0.0565 y 0.0556 rv_frozen 0.0566 rv_close 0.0572 rv_h16 0.0576 net 0.0300
+A-4 (46 s): AUC logit 0.5293 lin_frozen 0.5398 lin 0.5447 prod_frozen 0.5382 prod 0.5481 net 0.5304 | CRPSS h1 har_cal 0.0602 har_train 0.0598 rv 0.0597 y 0.0577 rv_frozen 0.0600 rv_close 0.0575 rv_h16 0.0610 net 0.0464
+A-3 (46 s): AUC logit 0.5067 lin_frozen 0.5125 lin 0.5135 prod_frozen 0.5135 prod 0.5331 net 0.5003 | CRPSS h1 har_cal 0.1609 har_train 0.1631 rv 0.1652 y 0.1646 rv_frozen 0.1656 rv_close 0.1637 rv_h16 0.1650 net 0.1465
+A-2 (39 s): AUC logit 0.5154 lin_frozen 0.5235 lin 0.5000 prod_frozen 0.4948 prod 0.4948 net 0.5117 | CRPSS h1 har_cal 0.0395 har_train 0.0397 rv 0.0404 y 0.0394 rv_frozen 0.0404 rv_close 0.0388 rv_h16 0.0397 net 0.0312
+
+dir: mean over 9 folds (AUC h0..h2): logit 0.5273  lin_frozen 0.5382  lin 0.5390  prod_frozen 0.5345  prod 0.5400  net 0.5249
+    logit           - net      +0.0024 [+0.0004, +0.0044]  > 0 on 8/9
+    lin_frozen      - net      +0.0133 [+0.0016, +0.0249]  > 0 on 8/9
+    lin             - net      +0.0141 [-0.0015, +0.0298]  > 0 on 7/9
+    prod_frozen     - net      +0.0096 [-0.0035, +0.0227]  > 0 on 7/9
+    prod            - net      +0.0151 [-0.0023, +0.0324]  > 0 on 7/9
+    lin_frozen      - logit    +0.0109 [+0.0001, +0.0217]  > 0 on 8/9
+    lin             - logit    +0.0117 [-0.0034, +0.0269]  > 0 on 7/9
+    prod_frozen     - logit    +0.0072 [-0.0055, +0.0199]  > 0 on 7/9
+    prod            - logit    +0.0127 [-0.0041, +0.0295]  > 0 on 7/9
+    net             - logit    -0.0024 [-0.0044, -0.0004]  > 0 on 1/9
+
+var: mean over 9 folds (h1 CRPSS): har_cal 0.0904  har_train 0.0905  rv 0.0908  y 0.0900  rv_frozen 0.0908  rv_close 0.0898  rv_h16 0.0911  net 0.0735
+    har_cal         - net      +0.0170 [+0.0084, +0.0256]  > 0 on 9/9
+    har_train       - net      +0.0170 [+0.0084, +0.0256]  > 0 on 9/9
+    rv              - net      +0.0173 [+0.0091, +0.0255]  > 0 on 9/9
+    y               - net      +0.0166 [+0.0080, +0.0251]  > 0 on 9/9
+    rv_frozen       - net      +0.0173 [+0.0092, +0.0255]  > 0 on 9/9
+    rv_close        - net      +0.0163 [+0.0080, +0.0247]  > 0 on 9/9
+    rv_h16          - net      +0.0176 [+0.0096, +0.0256]  > 0 on 9/9
+    har_train       - har_cal  +0.0000 [-0.0007, +0.0008]  > 0 on 5/9
+    rv              - har_cal  +0.0003 [-0.0014, +0.0021]  > 0 on 6/9
+    y               - har_cal  -0.0004 [-0.0024, +0.0016]  > 0 on 4/9
+    rv_frozen       - har_cal  +0.0004 [-0.0015, +0.0023]  > 0 on 6/9
+    rv_close        - har_cal  -0.0006 [-0.0024, +0.0011]  > 0 on 3/9
+    rv_h16          - har_cal  +0.0006 [-0.0012, +0.0025]  > 0 on 7/9
+    net             - har_cal  -0.0170 [-0.0256, -0.0084]  > 0 on 0/9
+total 107 s

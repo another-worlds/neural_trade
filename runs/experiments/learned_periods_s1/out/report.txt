@@ -1,0 +1,35 @@
+26 quarters, 2019Q1 to 2025Q2
+
+AUC, mean of 10, 15, 20 minutes
+  level        textbook 0.5550  learned 0.5560  search 0.5571  search_train 0.5573  start 0.5561  learned_start 0.5567
+  since 2022   textbook 0.5396  learned 0.5406  search 0.5429  search_train 0.5433  start 0.5429  learned_start 0.5423
+  learned - textbook        all +0.0011 [-0.0000, +0.0021] up 17/26   2022+ +0.0010 [-0.0004, +0.0025] up 9/14   lower validation loss in 18
+  learned - search          all -0.0011 [-0.0025, +0.0003] up 10/26   2022+ -0.0023 [-0.0042, -0.0004] up 3/14   lower validation loss in 2
+  search - textbook         all +0.0021 [+0.0005, +0.0038] up 20/26   2022+ +0.0033 [+0.0010, +0.0056] up 12/14   lower validation loss in 26
+  search_train - textbook   all +0.0024 [+0.0009, +0.0038] up 20/26   2022+ +0.0036 [+0.0015, +0.0058] up 11/14   lower validation loss in 17
+  start - textbook          all +0.0011 [-0.0006, +0.0028] up 15/26   2022+ +0.0033 [+0.0010, +0.0055] up 10/14   lower validation loss in 10
+  learned_start - start     all +0.0007 [-0.0005, +0.0018] up 15/26   2022+ -0.0005 [-0.0023, +0.0012] up 5/14   lower validation loss in 17
+  learned_start - textbook  all +0.0018 [+0.0005, +0.0031] up 20/26   2022+ +0.0027 [+0.0011, +0.0044] up 12/14   lower validation loss in 16
+  learned: moved 1.47 octaves from the textbook (90% under 3.56); 0.68 from one quarter to the next; medians rsi [45.6, 119.5, 251.1, 162.4], dist [2.5, 6.5, 49.4, 125.8], boll [2.6, 9.8, 73.1], flow [22.6, 203.8, 236.9], stoch [14.3, 30.0, 116.5], va [55.5, 305.0], vb [63.5, 526.3]
+  search: moved 1.98 octaves from the textbook (90% under 4.40); 1.79 from one quarter to the next; medians rsi [16.9, 78.5, 245.1, 811.3], dist [8.7, 51.0, 179.7, 678.7], boll [9.4, 47.8, 339.6], flow [7.9, 70.2, 486.2], stoch [15.3, 63.8, 438.3], va [14.6, 284.0], vb [17.5, 316.9]
+  learned_start: moved 2.49 octaves from the textbook (90% under 5.06); 1.69 from one quarter to the next; medians rsi [45.8, 156.4, 448.2, 1737.7], dist [8.1, 75.1, 119.7, 673.3], boll [11.5, 45.0, 281.2], flow [26.2, 184.0, 1884.7], stoch [15.6, 66.4, 387.2], va [28.6, 358.6], vb [36.0, 357.1]
+  random sets with a lower validation loss than the textbook: 55%; validation gain over it: search 0.001525, learned 0.000441
+  seconds a quarter: search 335, learned 31; the learned set kept its start in 1 quarters, from a random start in 0
+
+CRPSS at 15 minutes
+  level        textbook 0.1117  learned 0.1119  search 0.1117  search_train 0.1119  start 0.1114  learned_start 0.1117
+  since 2022   textbook 0.1106  learned 0.1107  search 0.1105  search_train 0.1107  start 0.1104  learned_start 0.1104
+  learned - textbook        all +0.0002 [+0.0000, +0.0004] up 18/26   2022+ +0.0001 [-0.0001, +0.0003] up 11/14   lower validation loss in 17
+  learned - search          all +0.0002 [-0.0000, +0.0004] up 16/26   2022+ +0.0002 [-0.0000, +0.0005] up 8/14   lower validation loss in 6
+  search - textbook         all +0.0000 [-0.0003, +0.0003] up 11/26   2022+ -0.0001 [-0.0004, +0.0001] up 5/14   lower validation loss in 26
+  search_train - textbook   all +0.0002 [-0.0000, +0.0004] up 16/26   2022+ +0.0001 [-0.0002, +0.0005] up 9/14   lower validation loss in 13
+  start - textbook          all -0.0003 [-0.0006, -0.0001] up 7/26   2022+ -0.0002 [-0.0004, -0.0000] up 4/14   lower validation loss in 9
+  learned_start - start     all +0.0003 [-0.0000, +0.0007] up 20/26   2022+ +0.0001 [-0.0002, +0.0003] up 10/14   lower validation loss in 18
+  learned_start - textbook  all -0.0000 [-0.0002, +0.0002] up 12/26   2022+ -0.0002 [-0.0004, +0.0001] up 6/14   lower validation loss in 12
+  learned: moved 0.48 octaves from the textbook (90% under 1.27); 0.38 from one quarter to the next; medians rv [4.3, 14.4, 60.1, 215.6, 2695.6], pk [4.4, 13.8, 52.8, 207.7], vol [6.6, 271.3]
+  search: moved 1.26 octaves from the textbook (90% under 2.88); 1.62 from one quarter to the next; medians rv [8.5, 26.9, 77.7, 215.3, 846.7], pk [9.3, 28.2, 86.7, 635.5], vol [22.5, 376.9]
+  learned_start: moved 1.21 octaves from the textbook (90% under 3.04); 1.24 from one quarter to the next; medians rv [6.5, 29.3, 117.8, 264.4, 900.1], pk [7.5, 22.8, 51.0, 472.1], vol [7.5, 172.9]
+  random sets with a lower validation loss than the textbook: 30%; validation gain over it: search 0.031314, learned 0.000513
+  seconds a quarter: search 360, learned 13; the learned set kept its start in 1 quarters, from a random start in 1
+
+tests: L1 fail, L2 fail, L3 fail, L4 fail

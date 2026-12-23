@@ -1,0 +1,16 @@
+
+set A, 0 bps per side; holding +4.40% a block; 56 rows: a trade in every block 26, above holding 0, both 0; first by Sharpe: hyg_noTIN liberal; winner: None
+
+set A, 10 bps per side; holding +4.20% a block; 56 rows: a trade in every block 26, above holding 0, both 0; first by Sharpe: hygiene vol_target; winner: None
+
+set B, 0 bps per side; holding -3.24% a block; 18 rows: a trade in every block 14, above holding 12, both 8; first by Sharpe: hygiene liberal; winner: hygiene liberal
+   hygiene liberal                  Sharpe   9.30,  +1.65% a block, after 10 bps  -12.1% rank 96 [99.0, 100.0, 100.0, 86.0, 96.0]
+   hygiene calibrated_quantile      Sharpe   4.99,  +3.66% a block, after 10 bps  -50.7% 
+   control calibrated_quantile      Sharpe   4.62,  +3.33% a block, after 10 bps  -60.3% 
+   hygiene net_edge_kelly           Sharpe   2.46,  +2.14% a block, after 10 bps  -30.9% 
+   - ta_rsi                         Sharpe   2.44,  +1.93% a block, after 10 bps  -34.3% 
+   hygiene edge_over_cost           Sharpe   0.64,  +0.39% a block, after 10 bps  -75.1% 
+   control gated_ta                 Sharpe  -3.93,  -2.01% a block, after 10 bps  -17.1% 
+   hygiene gated_ta                 Sharpe  -4.46,  -2.44% a block, after 10 bps  -16.1% 
+
+set B, 10 bps per side; holding -3.44% a block; 18 rows: a trade in every block 14, above holding 2, both 0; first by Sharpe: control liberal; winner: None
