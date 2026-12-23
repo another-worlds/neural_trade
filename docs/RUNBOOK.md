@@ -604,6 +604,31 @@ value is in the model input's price units: target-scaler units, or the window's 
   the textbook lines alike. When it cannot find the scale, it draws the ratios without the floor and says so in the
   subtitle.
 
+### Epoch selection on proper scores (NT-103, D-053)
+
+An A/B arm sets `EPOCH_SELECT_METRIC: proper_scores` (default `val_loss`: D-011's rule, today's code path, the golden
+run bit for bit).
+
+- **The score.** Every epoch logs `val_proper_scores = val_dir_loss / val_dir_loss(first epoch) + val_crps_loss /
+  val_crps_loss(first epoch)`: the direction BCE and the Gaussian CRPS, each summed over horizons, before their loss
+  weights. The first epoch is the first of this fit, so it always scores 2.0, and a warm start normalises by its own
+  first epoch. `training/callbacks.py` `ProperScores` computes it right after `LearningRateInEffect`, before every
+  callback `CALLBACKS` lists, from the epoch's logged values: no cost per training step (D-018).
+- **What follows it.** EarlyStopping (`EARLY`) and `model_checkpoint` monitor `val_proper_scores`, and the trainer
+  serves its argmin however the run ends: the stopper fires, the run reaches `EPOCHS`, or the notebook's Stop ends it.
+  `ReduceLROnPlateau` stays on `val_loss` (`PATIENCE`).
+- **The record.** `status.json`, `artifacts/meta.json` and the TrainResult carry `weights_select_metric` and
+  `weights_select_value` (the score at the served epoch); `weights_val_loss` stays that epoch's validation loss. Runs
+  before NT-103 lack both keys and selected on `val_loss`. The training dashboard, `notebook/longrun.py` and the run
+  report mark the best epoch by the run's own metric.
+- **Refused by `Config.validate`:** `DIRECTION_LOSS` other than `bce` (focal + dice is not a proper score, D-006), and a
+  `LOSS_NAME` other than `custom_loss` or `pnl_utility`. A zero loss weight is not refused: both terms are computed on
+  every validation step whatever their weights.
+- **Fails loudly.** If the first epoch's `val_dir_loss` or `val_crps_loss` is missing, non-finite, zero or negative,
+  or its validation pass masked a non-finite head or loss term (`val_masked_*`), the run stops with
+  `ProperScoresUnusable`. A later epoch with such a mask scores NaN: it is never selected and counts towards the
+  patience.
+
 ### Paired comparator ("A beats B", NT-032, D-025, D-046)
 
 `src/neural_trade/experiments/comparator.py`: a pre-registered paired test over two engine scenarios'
