@@ -520,6 +520,7 @@ changes).
 | [NT-497](#nt-497) | P3 | test | implementer | todo | Study options of the engine: seven tests that are missing, and the messages and docs QA asked for |
 | [NT-498](#nt-498) | P3 | bug | implementer | todo | The rescore's predictions hash and the panel's fingerprint: five leftovers of NT-445 |
 | [NT-459](#nt-459) | P3 | feature | implementer-maths | todo | Seed ensembles and a served HAR do not mix: the ensemble's members get no history |
+| [NT-499](#nt-499) | P3 | bug | implementer | todo | The analytics figures: labels that say "prediction" and "delta" over raw-head numbers, and five leftovers of NT-020's QA |
 
 ## Items
 
@@ -775,7 +776,11 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Head-analytics figures polish at notebook widths (analytics_direction/delta/confidence, analytics_tables)**
 
-- **status:** in-progress (2026-12-23 08:24: implemented on nt-020 (implementer 175,166 tokens, 226 min for the two);
+- **status:** in-progress (2026-12-23 09:17, the lead: QA PASS on 709c8c15 (qa, 115,498 tokens, 50 min;
+  D:/Разобрать/nt/nt_scratch_1223/qa020/QA_REPORT.md): every criterion met, the numbers of 24 of 30 stored figures
+  identical and the other changes intended, 17 of 19 mutants killed; CI green (run 51237216419). Implementer 355,886
+  tokens, 226 min. Merged locally; done after CI and the execution of notebooks 01, 04 and 09. Leftovers in NT-499).
+  Earlier: in-progress (2026-12-23 08:24: implemented on nt-020 (implementer 175,166 tokens, 226 min for the two);
   CI on 709c8c15 runs after the repair of two tests; QA: qa next).
   Earlier: in-progress (2026-12-23 04:17, the lead, D-088: figures batch NT-020 + NT-443, `implementer`, branch
   `nt-020` from the merged head; QA: `qa`).
@@ -7001,7 +7006,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The preflight's census key includes the monitor's fields, which change no census result**
 
-- **status:** in-progress (2026-12-23 02:25, D-088: in NT-380's batch, `nt-380`). Was: todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
+- **status:** in-progress (2026-12-23 09:15, the lead: implemented on nt-380 3b15bc99 (implementer-maths; code
+  a6cb973d, CI green on a0a89db2, run 51231763758), in QA (qa-deep). NT-380 criterion 3 (the cost of a cold census on
+  a quiet machine) and the golden run are still open). Was: in-progress (2026-12-23 02:25, D-088: in NT-380's batch, `nt-380`). Was: todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
 - **priority / type / role:** P3 / bug / implementer; QA: lead-verified (D-060)
 - **area:** `src/neural_trade/training/preflight.py` (`census_key`, `_NO_KEY`), tests
 - **depends on:** NT-326 (the same file)
@@ -7585,7 +7592,10 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **GRAD_CLIP_NORM is swept but is not a census knob: a dead clip would go unreported**
 
-- **status:** in-progress (2026-12-23 02:25, D-088: `implementer-maths` on `nt-380` with NT-386, NT-363 and NT-402,
+- **status:** in-progress (2026-12-23 09:15, the lead: implemented on nt-380 3b15bc99 (implementer-maths; code
+  a6cb973d, CI green on a0a89db2, run 51231763758), in QA (qa-deep). NT-380 criterion 3 (the cost of a cold census on
+  a quiet machine) and the golden run are still open).
+  Earlier: in-progress (2026-12-23 02:25, D-088: `implementer-maths` on `nt-380` with NT-386, NT-363 and NT-402,
   the preflight batch). Was: todo (filed 2026-12-04 by the lead, from qa-deep on NT-338)
 - **priority / type / role:** P2 / bug / implementer-maths (the preflight census and the training step, D-077); QA:
   qa-deep
@@ -7759,7 +7769,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The census reads a loss weight of about 1e-6 as `no_effect`**
 
-- **status:** in-progress (2026-12-23 02:25, D-088: in NT-380's batch, `nt-380`). Was: todo (filed 2026-12-04 by the lead, from NT-338's repair and its re-QA)
+- **status:** in-progress (2026-12-23 09:15, the lead: implemented on nt-380 3b15bc99 (implementer-maths; code
+  a6cb973d, CI green on a0a89db2, run 51231763758), in QA (qa-deep). NT-380 criterion 3 (the cost of a cold census on
+  a quiet machine) and the golden run are still open). Was: in-progress (2026-12-23 02:25, D-088: in NT-380's batch, `nt-380`). Was: todo (filed 2026-12-04 by the lead, from NT-338's repair and its re-QA)
 - **priority / type / role:** P3 / bug / implementer-maths (the preflight census, D-077); QA: qa-deep
 - **area:** `src/neural_trade/training/preflight.py` (the effect tolerance), tests
 - **why:** NT-338's repair (`runs/impl_logs/nt-338/tiny_weights.log`) and its re-QA (`D:/Разобрать/nt/nt_qa/nt338r/`).
@@ -8158,7 +8170,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Preflight infrastructure follow-ups from NT-365's QA (P3)**
 
-- **status:** in-progress (2026-12-23 02:25, D-088: in NT-380's batch, `nt-380`). Was: todo (filed 2026-12-05 by the lead, from `qa` on NT-365; lead-verified when done, D-060)
+- **status:** in-progress (2026-12-23 09:15, the lead: implemented on nt-380 3b15bc99 (implementer-maths; code
+  a6cb973d, CI green on a0a89db2, run 51231763758), in QA (qa-deep). NT-380 criterion 3 (the cost of a cold census on
+  a quiet machine) and the golden run are still open). Was: in-progress (2026-12-23 02:25, D-088: in NT-380's batch, `nt-380`). Was: todo (filed 2026-12-05 by the lead, from `qa` on NT-365; lead-verified when done, D-060)
 - **priority / type / role:** P3 / bug / implementer
 - **area:** `src/neural_trade/training/preflight.py` (`_run_jobs`, the census lock, `_lookup`), RUNBOOK, tests
 - **why and acceptance, per point:**
@@ -9531,7 +9545,9 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
 
 **The preflight census takes its worker count from the CPU count and never looks at the memory: 14 GB per run**
 
-- **status:** in-progress (filed 2026-12-23 03:06 by the lead; built with NT-380's batch on `nt-380`)
+- **status:** in-progress (2026-12-23 09:15, the lead: implemented on nt-380 3b15bc99 (implementer-maths; code
+  a6cb973d, CI green on a0a89db2, run 51231763758), in QA (qa-deep). NT-380 criterion 3 (the cost of a cold census on
+  a quiet machine) and the golden run are still open). Was: in-progress (filed 2026-12-23 03:06 by the lead; built with NT-380's batch on `nt-380`)
 - **priority / type / role:** P2 / bug / implementer-maths (the batch's agent; the item itself is not maths); QA:
   qa-deep, in one call with NT-380
 - **area:** `src/neural_trade/training/preflight.py` (`_workers`, the maths checks' subprocesses), RUNBOOK "The
@@ -9645,7 +9661,11 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The variance figure with missing or extreme values: an exceedance axis of 17 decades, trailing lines that vanish, readouts that are not measurements**
 
-- **status:** in-progress (2026-12-23 08:24: implemented on nt-020 (implementer 175,166 tokens, 226 min for the two);
+- **status:** in-progress (2026-12-23 09:17, the lead: QA PASS on 709c8c15 (qa, 115,498 tokens, 50 min;
+  D:/Разобрать/nt/nt_scratch_1223/qa020/QA_REPORT.md): every criterion met, the numbers of 24 of 30 stored figures
+  identical and the other changes intended, 17 of 19 mutants killed; CI green (run 51237216419). Implementer 355,886
+  tokens, 226 min. Merged locally; done after CI and the execution of notebooks 01, 04 and 09. Leftovers in NT-499).
+  Earlier: in-progress (2026-12-23 08:24: implemented on nt-020 (implementer 175,166 tokens, 226 min for the two);
   CI on 709c8c15 runs after the repair of two tests; QA: qa next).
   Earlier: in-progress (2026-12-23 04:17, the lead, D-088: figures batch NT-020 + NT-443, `implementer`, branch
   `nt-020` from the merged head; QA: `qa`). Was: todo (filed 2026-12-23 by the lead, from QA of NT-139 and NT-213)
@@ -10812,3 +10832,26 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
      the engine's stored numbers on the same bars; or the refusal stays and RUNBOOK says so beside "Seed ensembles".
   2. RUNBOOK says what the served variance of an ensemble with `scale` members is, and a test pins it.
 - **source:** the session «Торговые сети и алгоритмы», 2026-12-23, on origin/nt-438 0a35af0a.
+
+### NT-499
+
+**The analytics figures: labels that say "prediction" and "delta" over raw-head numbers, and five leftovers of NT-020's QA**
+
+- **status:** todo (filed 2026-12-23 by the lead, from `qa` on NT-020 and NT-443)
+- **priority / type / role:** P3 / bug / implementer
+- **area:** `src/neural_trade/visualization/analytics_delta.py`, `analytics_tables.py`, `analytics_variance.py`,
+  `analytics_confidence.py`, `analytics_coherence.py`, `tests/test_viz_layout_nt020.py`
+- **depends on:** NT-020, NT-443, NT-023 (its `panel_legend`)
+- **acceptance:**
+  1. The delta table's "prediction" rows and `direction_stats_line`'s "sign(delta)" say which delta they read: the raw
+     head or the served one. On nt312 h0 the mean is +15.6 raw against +0.9 served.
+  2. A frame with `delta_scale`, without the raw heads and with one beta of 0, shows the known betas in the table
+     instead of n/a on every horizon.
+  3. The variance figure says when a conformal line is not drawn because too few bounds are finite.
+  4. At 900 px the delta figure's row-3 legend is whole (today it is cut at "bloc..."; NT-023's `panel_legend` may
+     already fix it: check first).
+  5. The confusion matrix's "real down" and "real up" labels keep clear of the panel to their left, and the coherence
+     figure's column headings stand on one level at 1100 px.
+  6. A test fails when the direction figure's row gap shrinks: QA's mutants `direction_old_gap` and
+     `direction_gap_100` survive today, and the second one overlaps visibly at 900 px.
+- **source:** `qa` on NT-020 (2026-12-23), `nt_scratch_1223/qa020/QA_REPORT.md`.
