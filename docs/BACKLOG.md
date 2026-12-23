@@ -171,7 +171,7 @@ changes).
 | [NT-136](#nt-136) | P2 | bug | implementer | in-progress | Indicator families declare their output range; channels on a 0-100 scale stop entering the GRU unscaled |
 | [NT-137](#nt-137) | P2 | bug | implementer | todo | Per-epoch indicator periods are logged before EarlyStopping restores the best weights |
 | [NT-138](#nt-138) | P2 | bug | implementer | in-progress | Notebook tooling: check.py misses a vanished figure; a TrainingSession can train twice into one run; the slow test passes unknown parameters |
-| [NT-139](#nt-139) | P2 | bug | implementer | in-progress | The variance figure crashes when a conformal interval covers every sample |
+| [NT-139](#nt-139) | P2 | bug | implementer | done | The variance figure crashes when a conformal interval covers every sample |
 | [NT-140](#nt-140) | P2 | bug | implementer | todo | A CalibrationPipeline failure is swallowed and the engine still scores the run |
 | [NT-141](#nt-141) | P2 | bug | implementer | done | Config.validate gaps: period bounds, schedules, LAYERS, coercion |
 | [NT-142](#nt-142) | P2 | bug | implementer | todo | A non-finite step still moves the weights, and a norm overflow passes the guard |
@@ -245,7 +245,7 @@ changes).
 | [NT-210](#nt-210) | P2 | feature | implementer | todo | Indicator periods in wall-clock minutes (NT-046 criterion 2 residue) |
 | [NT-211](#nt-211) | P2 | polish | implementer | in-progress | Docs tests: Config keys and CLI flags named in the guides exist; notebook 09 title says 'whole test block' while its analytics say 'dev block' |
 | [NT-212](#nt-212) | P2 | polish | implementer | todo | Tests for the N-horizon rules that only run when N is not 3 (7 of 22 QA mutants survive) |
-| [NT-213](#nt-213) | P2 | bug | implementer | in-progress | `model_analytics.variance_analytics` raises ZeroDivisionError on some configurations (also on the base commit) |
+| [NT-213](#nt-213) | P2 | bug | implementer | done | `model_analytics.variance_analytics` raises ZeroDivisionError on some configurations (also on the base commit) |
 | [NT-214](#nt-214) | P3 | polish | implementer | todo | N-horizon residues: labels, defaults and unused constants still say h0/h1/h2 |
 | [NT-215](#nt-215) | P1 | infra | implementer | done | DESK-0.2: Package skeleton and guards |
 | [NT-216](#nt-216) | P1 | infra | implementer | todo | DESK-0.3: Environment and CI (blocked until questions 0 and 4 are answered; lead installs, implementer writes the files) |
@@ -680,7 +680,9 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Backtest data: trade info columns, entry tiers, per-side summary statistics**
 
-- **status:** in-progress (2026-12-23 04:48: QA PASS on d6293aee (`qa`, Opus 5.5 medium, 237,987 tokens, 86 min; 207
+- **status:** in-progress (2026-12-23 05:13: CI green on the merged head d4ac7bf0 (run 51201415351); open: notebooks
+  02 and 05 executed).
+  Earlier: in-progress (2026-12-23 04:48: QA PASS on d6293aee (`qa`, Opus 5.5 medium, 237,987 tokens, 86 min; 207
   cases and 29,904 trades
   equal bit for bit to the base, 10 of 12 mutants caught, the two gaps in NT-129; report
   `D:/Разобрать/nt/nt_scratch_1223/qa016/QA_REPORT.md`). Implementer: `implementer`, 274,558 tokens, 104.7 min. Merged
@@ -2375,7 +2377,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The variance figure crashes when a conformal interval covers every sample**
 
-- **status:** in-progress (2026-12-23 04:17: QA PASS on 22e998da (`qa`, Opus 5.5 medium, 241,524 tokens, 80 min; 14
+- **status:** done (2026-12-23 05:13: merged as ef18b6a7, CI green on the merged head d4ac7bf0 (run 51201415351);
+  figures on ordinary data are byte-identical, so no notebook changes).
+  Earlier: in-progress (2026-12-23 04:17: QA PASS on 22e998da (`qa`, Opus 5.5 medium, 241,524 tokens, 80 min; 14
   degenerate frames, 30 ordinary figures byte-identical, 8 of 13 mutants caught, 3 of the 5 survivors equivalent or
   cosmetic; report `D:/Разобрать/nt/nt_scratch_1223/qa139/QA_REPORT.md`); merged as ef18b6a7, waiting for CI on the
   merged head. Findings: NT-443, NT-014).
@@ -3363,7 +3367,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **`model_analytics.variance_analytics` raises ZeroDivisionError on some configurations (also on the base commit)**
 
-- **status:** in-progress (2026-12-23 04:17: QA PASS on 22e998da (`qa`, Opus 5.5 medium, 241,524 tokens, 80 min; 14
+- **status:** done (2026-12-23 05:13: merged with NT-139 as ef18b6a7, CI green on the merged head d4ac7bf0 (run
+  51201415351)).
+  Earlier: in-progress (2026-12-23 04:17: QA PASS on 22e998da (`qa`, Opus 5.5 medium, 241,524 tokens, 80 min; 14
   degenerate frames, 30 ordinary figures byte-identical, 8 of 13 mutants caught, 3 of the 5 survivors equivalent or
   cosmetic; report `D:/Разобрать/nt/nt_scratch_1223/qa139/QA_REPORT.md`); merged as ef18b6a7, waiting for CI on the
   merged head. Findings: NT-443, NT-014).
@@ -8203,7 +8209,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The backtest's gross figures at a nonzero fee are not the zero-cost results: say so**
 
-- **status:** in-progress (2026-12-23 04:48: QA PASS on d6293aee (`qa`, Opus 5.5 medium, 237,987 tokens, 86 min; 207
+- **status:** in-progress (2026-12-23 05:13: CI green on the merged head d4ac7bf0 (run 51201415351); open: notebooks
+  02 and 05 executed).
+  Earlier: in-progress (2026-12-23 04:48: QA PASS on d6293aee (`qa`, Opus 5.5 medium, 237,987 tokens, 86 min; 207
   cases and 29,904 trades
   equal bit for bit to the base, 10 of 12 mutants caught, the two gaps in NT-129; report
   `D:/Разобрать/nt/nt_scratch_1223/qa016/QA_REPORT.md`). Implementer: `implementer`, 274,558 tokens, 104.7 min. Merged
