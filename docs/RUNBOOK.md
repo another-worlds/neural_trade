@@ -395,6 +395,7 @@ New experiments go here, not into the frozen set.
 | Rebuild the index from the run directories | `$PY -m neural_trade.cli scenario reindex [--store runs]` |
 | Re-score a strategy study on the scenario's stored cells (CPU, no training) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario rescore configs/scenarios/reference.yaml --study configs/strategy_studies/example.yaml [--store runs] [--random-seeds N]` |
 | Score the scenario's seed ensembles from its stored cells (CPU, no training; NT-315, "Seed ensembles" below) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario ensemble configs/scenarios/reference.yaml [--store runs] [--out-store DIR]` |
+| The paired per-fold `sec_per_step` ratio of two arms from cells that trained next to each other (CPU, reads only; NT-324, "Options for pre-registered studies" below) | `$PY -m neural_trade.cli scenario speed SPEC --arms A B [--store runs] [--markdown]` |
 
 - **Re-running one cell from a checkout whose tracked `runs/` holds that scenario's cells (trap, NT-354, 2026-12-04):**
   the engine skips done and failed cells and resumes the rest. So `--max-cells 1` runs the next unfinished cell, not the
@@ -411,7 +412,9 @@ New experiments go here, not into the frozen set.
   search keys are `strategy.<param>` (ranges declared on the strategy). The manual-search baselines
   of the yardstick are `configs/scenarios/nt033_*.yaml` (learned, frozen twin with
   `FREEZE_INDICATOR_PERIODS`, three TA rules); the TA RSI is Wilder's, the network's RSI periods
-  are EMA spans (`strategy/ta_rules.py` docstring). Unknown keys,
+  are EMA spans (`strategy/ta_rules.py` docstring). The options for pre-registered studies
+  (`seeds_by_fold`, `lambda_calibration`, `run: {cap_extension}`) and the order cells train in: "Options for
+  pre-registered studies" below. Unknown keys,
   unknown or invalid Config values, unregistered components, folds the data does not have
   and engine-owned fields (FOLD_INDEX, SEED, MODEL_PATH, SCALER_PATH, ARTIFACTS_DIR,
   bar_minutes) are refused before anything trains. Run from the repository root: a relative
