@@ -64,7 +64,7 @@ So the one-scale repair buys CRPS and pays with the tails. At 15 minutes one fix
 - The pass is thin. With each of the 23 Binance blocks counted once, some of the 42 cells being seeds of the same block, the 90% interval holds 87.1% between 12 and 17 UTC and 93.0% in the
   calmest fifth: a tenth of a point inside the lines.
 - **A single ten-day block misses often.** One group leaves the 87 to 93% band in 14 to 62% of the Binance cells and in 16 to 32% of the Bitstamp blocks, and the 98.0 to 99.5% band in
-  17 to 43%. The worst single values are 73% for the 90% interval and 93% for the 99% interval.
+  17 to 43% (up to 45% by the independent check's count). The worst single values are 73% for the 90% interval and 93% for the 99% interval.
 - What was known before the rules were written (10:37): that this t holds 98.7% over all Binance minutes together. New in this test is only the split into groups. The 4.5 degrees of freedom were set
   at 08:51, after the tails of the scored blocks had been seen; 3.9 and 4.7 pass as well (the checker's run).
 - The Gaussian with one scale holds its "99%" in 94.8 to 97.1% of the minutes, the sigma as it comes, without a scale, in 96.8 to 98.2%. At
