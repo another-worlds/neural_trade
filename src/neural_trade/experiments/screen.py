@@ -66,7 +66,9 @@ Two rules apply even when a spec does not name them (a spec turns them off expli
   any one non-finite guard site of the loss may mask (``losses.functions._finite_or_zero``; its counters are the
   history's ``masked_<site>`` / ``val_masked_<site>``, counted on every step whatever ``TRAIN_METRICS_EVERY`` is).
   Without it a masked training step failed a trial only when its NaN reached a logged step mean, so the verdict
-  depended on ``TRAIN_METRICS_EVERY``. ``health.masked_steps`` / ``health.val_masked_steps`` hold the counts per site.
+  depended on ``TRAIN_METRICS_EVERY``; since NT-387 a masked CRPS or soft-ECE step leaves the step means finite (the
+  term counts 0, as it entered the total), so this rule is what fails it. ``health.masked_steps`` /
+  ``health.val_masked_steps`` hold the counts per site.
 * ``output_checks`` (NT-358; default true): at the trial's end one forward pass over the first ``probe_samples``
   validation windows measures the spread of P(up), sigma against the target's spread and the Bi-GRU saturation
   (``training.monitor.output_probe_stats``, the monitor's own probe), and judges them with the detectors

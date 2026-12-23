@@ -1,0 +1,16 @@
+run 51203312799 branch nt-081 head ebd38ce7d7: failure
+  lint: success (0.3 min)
+  unit (shard 2): failure (11.4 min)
+    [failure] tests.test_backtest_bitwise::test_every_registered_strategy_is_bit_identical_to_the_fixture | tests.test_backtest_bitwise::test_every_registered_strategy_is_bit_identical_to_the_fixture - AssertionError: 24 of 116 cases differ, first: ['enhanced_multi_horizon|default|seed3|c0|close', 'enhanced_multi_horizon|default|seed3|c0|hl', 'enhanced_multi_horizon|default|seed3|c0|tpfirst', 'enhanced_multi_horizon|default|seed3|c13|close', 'enhanced_multi_horizon|default|seed3|c13|hl'] assert ['
+    [failure] tests.test_exposure_backtest::test_zero_cost_fills_are_the_plain_target_notional | tests.test_exposure_backtest::test_zero_cost_fills_are_the_plain_target_notional - assert 6081.969030482263 == 6063.173063590102 ± 6.1e-09 comparison failed Obtained: 6081.969030482263 Expected: 6063.173063590102 ± 6.1e-09
+    [failure]  | Process completed with exit code 1.
+  unit (shard 5): success (8.7 min)
+  unit (shard 4): success (10.4 min)
+  unit (shard 3): failure (13.6 min)
+    [failure] tests.test_viz_trading::test_window_pnl_restarts_at_the_window_and_drawdown_uses_the_window_peak | tests.test_viz_trading::test_window_pnl_restarts_at_the_window_and_drawdown_uses_the_window_peak - AssertionError: Not equal to tolerance rtol=1e-07, atol=0.01 Mismatched elements: 600 / 600 (100%) Max absolute difference: 70.74199458 Max relative difference: 0.27720407 x: array([-5.074274e+00, 5.677153e+00, 1.842139e+01, 5.273727e-01, 6.031483e-01, -5.168942e+00, -2.631114e+01, -2.298699e+01, -2
+    [failure] tests.test_viz_trading::test_window_subtitle_gives_the_window_result_and_the_whole_block_separately | tests.test_viz_trading::test_window_subtitle_gives_the_window_result_and_the_whole_block_separately - assert 'before costs +0.80%' in "<b>calibrated_quantile</b><br><span style='font-size:12px;color:#898781'>window bars 100-399, 300 bars: 39 trades ent... stop (median stop 307 USDT from entry)<br>the P(up) axis leaves out 2 of 900 horizon points (hover shows them)</span>"
+    [failure]  | Process completed with exit code 1.
+  unit (shard 1): success (10.1 min)
+  cli-smoke: success (2.7 min)
+  coverage: skipped (-0.0 min)
+

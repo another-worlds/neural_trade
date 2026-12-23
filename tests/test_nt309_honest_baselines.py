@@ -131,7 +131,8 @@ def test_references_in_the_report_beat_a_regime_blind_network_and_are_paired_wit
     assert abs(base.rv_k["h1"] - 1.0854) < 5e-4 and abs(base.har_k["h1"] - 1.1626) < 5e-4
     assert abs(report.baselines["rv_gauss"]["horizons"]["h1"]["variance"]["crpss"] - 0.0863) < 5e-4
     assert abs(report.baselines["har"]["horizons"]["h1"]["variance"]["crpss"] - 0.0969) < 5e-4
-    assert abs(report.baseline_margins["rv_gauss"]["variance/crps"]["h1"]["dm_z"] - (-5.95)) < 0.02
+    # NT-127: batch means over 5 chunks of 760 bars (t on 4 df, as a normal z); the Bartlett lag-2h rule gave -5.95
+    assert abs(report.baseline_margins["rv_gauss"]["variance/crps"]["h1"]["dm_z"] - (-3.43)) < 0.02
 
 
 def test_flat_scores_carry_the_new_keys_and_the_gaps_are_model_minus_reference():
