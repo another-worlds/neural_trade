@@ -71,10 +71,10 @@ N3 and N4 decide what this study says. N1 and N2 are reported with their false-a
   order, so a single network can end elsewhere: rounding moves the step at which it is stopped.
 - **The check before the run:** on the real market it must choose the same penalty in all seven years, and its return from the moments must be within 2 points a year of the stored
   positions' (20.7%). Otherwise N5 is not run. The real market is scored with this same code.
-- (These three lines were changed at 09:53, before any score on a market without a trend.)
+- (These three lines were changed at 09:53, before any score on a market without a trend, and committed at 09:55 together with the check's result.)
 - **What the check gave (09:55), and a deviation from the line above:** the return from the moments is 21.6%, within 2 points. The penalties differ in two of seven years (2022 and
   2023), so by the letter N5 would not be run. It is run all the same, because that half of the check asked for something the original code cannot do either: the slow form with
-  the unchanged arithmetic, repeated on the same data, also chose another penalty in 2023 and gives 19.0%. In those years two penalties are nearly tied (in 2023 their Sharpe ratios on
+  the unchanged arithmetic, repeated on the same data, also chose another penalty in 2023 and gives 19.0% (`out/net_null_slow.txt`). In those years two penalties are nearly tied (in 2023 their Sharpe ratios on
   the unseen blocks are 1.81 and 1.83, with a standard error of 0.2), and rounding decides. In six of seven years the median network lands on its stored positions to four decimals.
 - **A second group of processes (10:06, after seeing only the count and the seconds of the first 16 markets, no score):** a market takes 465 seconds, so the first group would end just
   below 200. A second group computes the markets from number 200 up, in order, with the same clock. The verdict uses every market that either group finished.

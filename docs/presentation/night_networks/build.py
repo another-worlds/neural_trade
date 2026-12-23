@@ -58,7 +58,7 @@ def trio(r, m="mean"):
     return dict(est=r[m], lo=r["lo"], hi=r["hi"])
 
 
-def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip):
+def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, luck):
     """The rows of the overview: every rule that was written before its run. s: ok, weak (held, with a caveat of the check), no, wait."""
     d4 = lambda r, m="diff": ci(r, 4, m)  # noqa: E731
     d2 = lambda r: ci(r, 2, "diff")  # noqa: E731
@@ -84,6 +84,15 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip):
                   ("N3", "wait", "весь ручной поиск на рынках без тренда", ""), ("N4", "weak" if nul["mean"]["N4"]["passed"] else "no", "сеть на прибыли, по среднему доходу", pv(nul["mean"]["N4"]["p"]) + late_rule)]
     if nul["search"]:
         null_cells[2] = ("N3", "weak" if nul["search"]["N3"]["passed"] else "no", "весь ручной поиск на рынках без тренда", pv(nul["search"]["N3"]["p"]) + late_rule)
+    null_cells.append(("N5", "wait", "сеть на прибыли, обученная заново на рынках без тренда", ""))
+    null_note = "у сети проверка не закончена"
+    if nul["net"]:
+        held5 = nul["net"]["N5"]["passed"]
+        null_cells[-1] = ("N5", "weak" if held5 else "no", null_cells[-1][2], pv(nul["net"]["N5"]["p"]) + late_rule)
+        null_note = "у сети лучше случайных" if held5 else "может быть удачей"
+    lz = {v["test"]: v for v in luck["tests"].values()}
+    false = lambda k: f"без умения в лучших 5 % оказывается {num(100 * lz[k]['share'], 1)} % [{num(100 * lz[k]['lo'], 1)}; {num(100 * lz[k]['hi'], 1)}]"  # noqa: E731
+    assert [lz[k]["verdict"] == "needs a repair" for k in ("Z1", "Z2", "Z3", "Z4")] == [True, False, False, False]
     if skip:
         skip_cells = [(k, skip[k]["s"], w, skip[k]["r"]) for k, _, w, _ in skip_cells]
     return [
@@ -97,7 +106,10 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip):
             ("P3", "weak", "произведения индикаторов против линейной сети", d2(pol["first"]["P3"])),
             *[(k, "weak" if F[k]["holds"] else "no", w, d2(F[k]) + seeds(k)) for k, w in (("F1", "повтор с другим стартом: произведения против линейной"), ("F2", "то же до издержек"),
                                                                                          ("F3", "то же с учебными периодами"), ("F4", "против ручного поиска"))]]),
-        row("Выбор момента", "против случайного", "у сети лучше случайных", null_cells),
+        row("Выбор момента", "против случайного", null_note, null_cells),
+        row("Случайные сделки", "честно ли сравнение", "по доходу ошибается вдвое чаще", [
+            ("Z1", "no", "обычная стратегия, по доходу", false("Z1")), ("Z2", "ok", "обычная стратегия, по Шарпу без издержек", false("Z2")),
+            ("Z3", "ok", "позиция по волатильности, по доходу", false("Z3")), ("Z4", "weak", "позиция по волатильности, по Шарпу без издержек", false("Z4") + "; чуть ниже порога 7,5 %")]),
         row("Глубина и годы", "восемь лет минут", "помогло только долгое обучение", [
             *[(k, no(W[k]["passes"]), w, d4(W[k])) for k, w in (("W1", "направление: глубокая сеть против линейной"), ("W2", "то же с 2023 года"), ("W3", "размер движения"), ("W4", "то же с 2023 года"))],
             *[(k, no(S[k]["passes"]), w, d4(S[k])) for k, w in (("S1", "направление после долгого обучения"), ("S2", "то же с 2023 года"), ("S3", "долгое обучение против ранней остановки"))]]),
@@ -127,12 +139,16 @@ def main():
     curves, fills, over = load("hyp_night_v1/curves.json"), load("tail_reversal_s1/out/fills.json"), load("slow_money_s1/spot_overlay.json")
     exact, shape, extra, need = load("policynet_s1/out/exact.json")["rows"], load("shape_s1/out/report.json"), load("shape_s1/out/extra.json")["Binance, network"], load("hyp_night_v1/power.json")
     sh = dict(S1=shape["bitstamp"]["tests"]["emp - gauss, 15 min"], S2=shape["bitstamp"]["tests"]["t - gauss, 15 min"], S3=shape["binance"]["net"][f"{shape['arm_for_S3']} - gauss, 23 blocks"])
-    nul = dict(first=load("timing_null_s1/out/report.json")["tests"], mean=load("timing_null_s1/out/report_mean.json"), search=load("timing_null_s1/out/search_null.json", need=False))
+    nul = dict(first=load("timing_null_s1/out/report.json")["tests"], mean=load("timing_null_s1/out/report_mean.json"), search=load("timing_null_s1/out/search_null.json", need=False),
+               net=load("timing_null_s1/out/net_null.json", need=False))
+    luck = load("null_size_s1/out/report.json")
+    if nul["net"] and nul["net"]["markets"] < 200:                                      # the rule asks for at least 200 markets
+        nul["net"] = None
     fair, stage1 = load("learned_fair_s1/out/report.json", need=False), load("ind_skip_s2/out/stage1.json")
     if fair and fair["quarters"] < 26:
         fair = None
     pol = dict(tests=fu["tests"], first=first["tests"])
-    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, None)
+    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, None, luck)
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
 
     # 1. the size of the move, block by block (CRPSS at 15 minutes: how much smaller the error is than with a constant spread)
@@ -210,6 +226,11 @@ def main():
     ret = sn["planted"]["X20"]["retention"]
     planted = [dict(label=w, v=ret[k]) for k, w in (("linear", "Линейная модель"), ("lin_frozen", "Сеть без произведений"), ("boosting", "Бустинг"), ("prod", "Сеть с произведениями"))]
 
+    lucky = [dict(label=w, short=s, v=100 * r["share"], lo=100 * r["lo"], hi=100 * r["hi"]) for w, s, r in (
+        ("По доходу", "По доходу", luck["tests"]["calibrated_quantile, return, 0 bps"]), ("По Шарпу без издержек", "Шарп без издержек", luck["tests"]["calibrated_quantile, Sharpe ratio, 0 bps"]),
+        ("По Шарпу после издержек 10 б.п.", "Шарп после издержек", luck["side"]["calibrated_quantile, Sharpe ratio, 10 bps"]))]
+    assert lucky[0]["lo"] > 5 and lucky[1]["lo"] < 5 < lucky[1]["hi"] and lucky[2]["lo"] > 50
+
     # 9. the graphics card through the night
     with open(EXP / "hyp_night_v1/queue_log.tsv", encoding="utf-8") as f:
         q = [r for r in csv.DictReader(f, delimiter="\t")]
@@ -226,7 +247,7 @@ def main():
     assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .25 and all(r["years"] > 4 for r in power["rows"][3:])
 
     data = dict(grid=grid, tails=tails, power=power, count=count, size=size, level=level, direction=direction, calls=calls, cost=cost, inputs=inputs, crash=crash, curves={k: curves["curves"][k] + [curves["stats"][k]["total"] + 1] for k in ("hold", "best5", "both", "both_worst")},
-                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, jobs=jobs, built=datetime.now().isoformat(timespec="minutes"))
+                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, luck=lucky, jobs=jobs, built=datetime.now().isoformat(timespec="minutes"))
     U1, U4 = uns["tests"]["U1"], uns["tests"]["U4"]
     m1 = tm["tests"]["sym uninformed late"]
     words = dict(
@@ -237,11 +258,18 @@ def main():
         hold_dd=f"{100 * curves['stats']['hold']['max_dd']:.0f}", trades=str(len(crash["trades"])), prodf=num(exact["prodf"]["cost 10"]["sharpe"], 2), manual=num(exact["manual search, best 5"]["cost 10"]["sharpe"], 2),
         top_year=str(top["y"]), learn_s=f"{periods['seconds']['learned']:.0f}", search_s=f"{periods['seconds']['search']:.0f}", p2=ci(fair["tests"]["multi - textbook"]["all"]) if fair else "", f1=ci(f1, 4, "diff"),
         b1_up=f"{b1[3]} из {b1[4]}", s3=ci(st["tests"]["S3"], 4, "diff"), m1=ci(m1, 1), early=sg(tm["tests"]["sym uninformed early"]["mean"], 1), prod_found=f"{100 * ret['prod']:.0f}", lin_found=f"{100 * ret['linear']:.0f}",
-        ms_luck=f"{100 * nul['search']['N3']['p']:.0f}", pf_mean=f"{100 * pf['mean']:.0f}", pf_mid=f"{100 * pf['mid']:.0f}", hours=num(hours, 1), lost=num(lost, 1), cagr2=f"{100 * worst['both']['cagr']:.0f}", dd2=f"{100 * worst['both']['max_dd']:.0f}", first=power["rows"][0]["text"],
+        pf_words="", guard=f"{100 * luck['guard']['calibrated_quantile']['50']:.0f}", guard75=f"{100 * luck['guard']['calibrated_quantile']['75']:.0f}", ms_luck=f"{100 * nul['search']['N3']['p']:.0f}", pf_mean=f"{100 * pf['mean']:.0f}", pf_mid=f"{100 * pf['mid']:.0f}", hours=num(hours, 1), lost=num(lost, 1), cagr2=f"{100 * worst['both']['cagr']:.0f}", dd2=f"{100 * worst['both']['max_dd']:.0f}", first=power["rows"][0]["text"],
         n_drop=str(len(re.findall(r"^\| T\d \|", (EXP / "deep_history_s1/SPEC.md").read_text(encoding="utf-8"), re.M))), thin=f"{100 * extra['k'] / extra['rms'] - 100:.0f}".replace("-", ""), new_n=str(U1["n"]), cells_all=str(len(list((EXP / "ind_skip_s2/cell_specs").glob("*")))), quarters=str(lp["kinds"]["dir"]["diff"]["learned - textbook"]["all"]["n"]),
         frozen=num(exact["frozen"]["cost 10"]["sharpe"], 2), learned=num(exact["learned"]["cost 10"]["sharpe"], 2), firm=str(sum(sl[k]["seeds_and_days"][0] > 0 for k in ("F1", "F2", "F3"))),
         h1_old=sg(sn["tests"]["H1"]["diff"], 4), h1_new=sg(sn["same_scale"]["H1"]["diff"], 4),
         closed=str(len(re.findall(r'\("[\d-]+", "[\d-]+"\)', re.search(r"^CLOSED = .*$", (EXP / "unseen_days_s2/plan.py").read_text(encoding="utf-8"), re.M).group(0)))))
+
+    words["pf_words"] = f"Моменты она выбирает лучше, чем те же позиции в случайные дни: {words['pf_mean']} % в год против {words['pf_mid']} %. " + (
+        "Обучаем её заново на рынках без тренда, чтобы исключить удачу." if not nul["net"] else
+        f"И обученная заново на рынках без тренда, она находит столько лишь в {num(100 * nul['net']['N5']['p'], 1)} % случаев." if nul["net"]["N5"]["passed"] else
+        f"Но это может быть удачей: обученная заново на рынках без тренда, она находит не меньше в {100 * nul['net']['N5']['p']:.0f} % случаев.")
+    words["pf_tip"] = ("Обучение сети на рынках без тренда ещё идёт." if not nul["net"] else "Сеть выбирает моменты лучше случайных. Лучше ли это, чем просто держать, не доказано." if nul["net"]["N5"]["passed"] else
+                       "Моменты и у ручного поиска, и у сети могут быть удачей.")
 
     page = (HERE / "template.html").read_text(encoding="utf-8")
     used = set(re.findall(r"\{\{(\w+)\}\}", page))

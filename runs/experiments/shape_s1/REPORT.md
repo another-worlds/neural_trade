@@ -1,4 +1,6 @@
-# shape_s1: REPORT (stage 1, CPU, 2026-12-23; not checked by anybody else yet)
+# shape_s1: REPORT (stage 1, CPU, 2026-12-23)
+
+**Checked independently at 10:03** (`qa-deep`: S1 to S3 and the t formula recomputed, PASS). The tables of the tails and of `extra.py` were not part of that check.
 
 **Answer.** The shape taken from the calibration block predicts better than a Gaussian on 260 of 261 Bitstamp blocks and on 23 of 23 Binance blocks, but the gain in CRPSS
 is below what the SPEC asked for: +0.0013 and +0.0016 against +0.002. **All three tests fail.** What the study does show is where the Gaussian is wrong: in the
@@ -10,7 +12,7 @@ tails, and in what the "one scale" repair of tonight really does.
 | S2 | `t` - `gauss`, 261 Bitstamp blocks, at least +0.002 | +0.0013 [+0.0011, +0.0014] | 256 of 261 | **no** |
 | S3 | `emp` - `gauss`, the network's sigma, 23 Binance blocks, at least +0.002 | +0.0016 [+0.0013, +0.0018] | 23 of 23 | **no** |
 
-That the gain of S3 is above zero holds up to a correlation of 0.67 between the blocks, close to the 0.68 of their training bars that they share (D-090). SPEC, code and report script: commit
+That the gain of S3 is above zero holds up to a correlation of 0.67 between the blocks. They share 0.68 of their training bars, so it is fragile by the rule of D-090. SPEC, code and report script: commit
 5801b2b3, 08:30, before any score. Runs: 08:30 to 08:32. Tables: `out/report.txt`.
 
 ## The tails
@@ -54,6 +56,6 @@ So the one-scale repair buys CRPS and pays with the tails. One fixed t shape wit
 
 ## Limits
 
-- A Gaussian CRPS is the project's metric; a t or an empirical shape needs its own formula in the scorer (`run.py` has both, checked against numerical integration to 1e-14).
+- A Gaussian CRPS is the project's metric; a t or an empirical shape needs its own formula in the scorer (`run.py` has both, checked against numerical integration to about 1e-12).
 - Blocks and calibration days as everywhere this night: no closed Binance block was scored, days of some lie in calibration blocks.
 - The shape is taken as the same at every minute. Whether it changes with the hour or with the level of sigma was not looked at.

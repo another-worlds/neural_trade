@@ -1,12 +1,12 @@
 # learned_fair_s1: periods by gradient against a random search, with the same budget (stage 1, CPU, 2026-12-23)
 
-**Not checked by anybody else yet.** Rules: [SPEC.md](SPEC.md), committed before any score. Numbers: `out/report.txt`, `out/report.json`, one file per quarter in `out/`.
+**Checked independently at 10:03** (`qa-deep`: P1 to P3, `multi_train` and the intervals recomputed, PASS; one sentence corrected). Rules: [SPEC.md](SPEC.md), committed before any score. Numbers: `out/report.txt`, `out/report.json`, one file per quarter in `out/`.
 Bitstamp BTC/USD minutes, 26 quarters from 2019 to 2025-06, a linear model of direction on indicators; AUC of moves beyond 5 bps, mean of 10, 15 and 20 minutes.
 
 ## Answer
 
-1. **With the same number of fits the gradient and the random search give the same.** `multi` - `search`: +0.0002 [-0.0009, +0.0013]. A difference larger than about 0.001 AUC is
-   excluded, at this learning rate.
+1. **With the same number of fits the gradient and the random search give the same.** `multi` - `search`: +0.0002 [-0.0009, +0.0013]. Differences outside that
+   interval are excluded, at this learning rate (with years as the unit: outside [-0.0012, +0.0017]).
 2. **Both beat the textbook periods by a little.** `multi` - `textbook`: +0.0024 [+0.0005, +0.0042], better in 18 of 26 quarters. That passes the rule (at least +0.002, lower bound
    above 0). The search has +0.0021 [+0.0005, +0.0038].
 3. **The pass is fragile.** Neighbouring quarters share three quarters of their training year. With whole years as the unit it is +0.0022 [-0.0007, +0.0052], better in 5 of 7 years, and

@@ -1,7 +1,8 @@
 # timing_null_s1: do the slow strategies choose their moments better than random moments?
 
-**Not checked by anybody else yet. N5, the test that decides about the network, is still running (started 09:56, 2026-12-23).** Stage 1 (CPU), rules in [SPEC.md](SPEC.md); each part
-was committed before its scores. Bitcoin on Bitstamp, 2019-01-01 to 2025-07-20, 10 bps per side, positions between 0 and 1.
+**N5, the test that decides about the network, is still running (started 09:56, 2026-12-23).** Stage 1 (CPU), rules in [SPEC.md](SPEC.md); the rule of every test was committed before
+that test's scores. N1 to N4, the withdrawal of N1 and N2, and the code of N5 were checked independently at 10:03 (`qa-deep`, PASS). Bitcoin on Bitstamp, 2019-01-01 to 2025-07-20, 10 bps
+per side, positions between 0 and 1.
 
 ## Answer
 
@@ -43,10 +44,16 @@ scaled to volatility 0.49, as it should be.
 A position that shrinks in wild markets fits its own calendar: moved elsewhere it no longer matches the calm and wild months, and the Sharpe ratio falls. That needs no view on the
 direction. The mean return does not have this fault. `null_size_s1` looks for the same fault in the project's own comparison with random trades and finds a worse one.
 
-## Beside: rounding moves these results
+The numbers for this table were first printed at 08:57 and quoted in the SPEC at 09:00; the files in `out/` are of the extended run that ended at 09:02, with the same draws.
 
-The network's training was repeated on the real data twice, for N5's check: once with the same arithmetic and once with numbers added in another order. The Sharpe ratio came out at 1.36
-and 1.45 against the stored 1.42, and the penalty chosen for 2023 flipped both times (two penalties are nearly tied there). So the second decimal of `policynet_s1`'s Sharpe ratios means
+## N5 runs after a failed half of its own check
+
+Before N5 its faster code had to reproduce the network on the real market: the same penalty in all seven years, and the return from the moments within 2 points of the stored 20.7%. The
+second half holds (21.6%). **The first half failed: two of seven years chose another penalty** (`out/net_null_check.txt`). The rule of this check was committed together with its result
+(d79ad4d7), so git does not show that it was written first. N5 runs all the same, because the original arithmetic does not meet that half either: repeated on the same data
+(`out/net_null_slow.txt`), it also chose another penalty in 2023 and gave 19.0%. The independent check found the two codes equal to 1.7e-7 on made-up data.
+
+**Beside: rounding moves these results.** The two repetitions have Sharpe ratios of 1.36 and 1.45 against the stored 1.42. So the second decimal of `policynet_s1`'s Sharpe ratios means
 nothing, which adds to the luck of the seeds measured there (0.12 to 0.20 for a difference).
 
 ## Limits
