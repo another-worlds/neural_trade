@@ -130,6 +130,9 @@ class ControlPanel:
         self.metric = "backtest/sharpe_net"
         self.selection: List[Tuple[str, str]] = []
         self._fingerprint: Optional[tuple] = None
+        self.board_error: Optional[str] = None         # the last refused or failed refresh (NT-168), until a good one
+        self._board_html = ""                          # the status line of the board that is drawn
+        self._board_time: Optional[str] = None         # when that board was drawn
         self._poller: Optional[threading.Thread] = None
         self._stop_poll = threading.Event()
         self._w: Dict[str, Any] = {}
@@ -428,9 +431,40 @@ class ControlPanel:
     # ------------------------------------------------------------------ the board
     def refresh_board(self, *, force: bool = False) -> bool:
         """Re-read the store and redraw the board when it changed (or ``force``); returns True when it redrew.
-        Read-only: no index sync, no write; safe to call from the polling thread while a sweep writes."""
+        Read-only: no index sync, no write; safe to call from the polling thread while a sweep writes. A board that
+        cannot be built (a supersede record that cannot be applied, a half-written file) raises here and keeps the
+        drawn board; the store is read again at the next call. The "Refresh now" button, the sweep selector and the
+        auto-refresh poll call :meth:`_refresh_shown`, which writes the failure into the status line instead."""
         with self._lock:
             return self._refresh_board(force)
+
+    def _refresh_shown(self, *, force: bool = False) -> bool:
+        """``refresh_board`` for the widget callbacks and the poll, where a raised error would be seen by nobody:
+        a failure goes into the panel's status line (and the log, once per distinct error) and returns False."""
+        try:
+            return self.refresh_board(force=force)
+        except Exception as exc:   # noqa: BLE001 - every failure is shown; a half-written file must not end polling
+            self._show_board_error(exc)
+            return False
+
+    def _show_board_error(self, exc: BaseException) -> None:
+        from neural_trade.experiments.leaderboard import SUPERSEDE_FILE, SupersedeError
+
+        if isinstance(exc, SupersedeError):
+            what = (f"Board refused: a supersede record cannot be applied: {exc}. Fix or remove that "
+                    f"{SUPERSEDE_FILE} (the file named at the start of the message)")
+        else:
+            what = f"Board refresh failed: {type(exc).__name__}: {exc}"
+        shown = (f"the board below is the one of {self._board_time}" if self._board_time
+                 else "no board has been drawn yet")
+        text = f"{what}. {shown[0].upper()}{shown[1:]}; the store is read again at the next refresh."
+        if text != self.board_error:
+            logger.warning("%s", text, exc_info=not isinstance(exc, SupersedeError))
+        self.board_error = text
+        status = self._w.get("board_status")
+        if status is not None:
+            err = f"<b style='color:#c0392b'>&#9888; {html.escape(text)}</b>"
+            status.value = err + ("<br>" + self._board_html if self._board_html else "")
 
     def _refresh_board(self, force: bool) -> bool:
         self.sweeps = PD.list_sweeps(self.store.root)
@@ -438,10 +472,13 @@ class ControlPanel:
         known = {s.sweep_id for s in self.sweeps}
         ids = [i for i in ids if i in known] if self.board_ids is not None else ids
         fp = PD.store_fingerprint(self.store, ids)
-        if not force and fp == self._fingerprint:
-            return False
-        self._fingerprint = fp
-        self.board_data = PD.build_board(self.store, self.sweeps, ids, specs_dir=self.specs_dir) if ids else None
+        if not force and fp == self._fingerprint and self.board_error is None:
+            return False     # unchanged; after a refused or failed refresh every call tries again
+        data = PD.build_board(self.store, self.sweeps, ids, specs_dir=self.specs_dir) if ids else None
+        self.board_data = data
+        self._fingerprint = fp      # only after a good build, so a refused or failed one is tried again (NT-168)
+        self.board_error = None
+        self._board_time = time.strftime("%H:%M:%S")
         self._draw_board(ids)
         return True
 
@@ -461,7 +498,7 @@ class ControlPanel:
         finally:
             self._syncing = False
         if self.board_data is None or not self.board_data.rows:
-            w["board_status"].value = self._no_sweep_html(info)
+            w["board_status"].value = self._board_html = self._no_sweep_html(info)
             w["board_fig"].outputs = ()
             w["board_fig"].layout.display = "none"
             return
@@ -471,11 +508,11 @@ class ControlPanel:
         lines = [f"<b>{html.escape(s.text)}</b>" + (f" &mdash; {html.escape(s.stop_reason)}" if s.stop_reason else "")
                  + (" (quick: a leader, not a winner)" if s.label == QUICK else "") for s in info]
         lines.append(f"{bd.n_cells} cell(s) in the index, {bd.n_failed} failed, {bd.n_incomplete} incomplete; "
-                     f"guard-rails from {html.escape(bd.guard_rail_source)}; refreshed {time.strftime('%H:%M:%S')}")
+                     f"guard-rails from {html.escape(bd.guard_rail_source)}; refreshed {self._board_time}")
         lines += [html.escape(n) for n in bd.notes]
         lines.append("Ranking column: dev-fold net Sharpe after costs. Test-fold columns are shown for reading and "
                      "never rank (D-020).")
-        w["board_status"].value = "<br>".join(lines)
+        w["board_status"].value = self._board_html = "<br>".join(lines)
         title = "Leaderboard: " + ", ".join(ids)
         w["board_fig"].layout.display = ""
         show(w["board_fig"], leaderboard_figure(bd.rows, title=title))
@@ -504,18 +541,27 @@ class ControlPanel:
                           layout=w.Layout(width="250px"))
         status = w.HTML()
         fig = w.Output(layout=w.Layout(min_height="120px"))
-        sweeps.observe(lambda ch: None if self._syncing else self.set_board_ids(list(ch["new"])), names="value")
-        refresh.on_click(lambda _: self.refresh_board(force=True))
+        sweeps.observe(lambda ch: None if self._syncing else self._choose_board_ids(list(ch["new"])), names="value")
+        refresh.on_click(lambda _: self._refresh_shown(force=True))
         auto.observe(lambda ch: self.start_polling() if ch["new"] else self.stop_polling(), names="value")
         box = w.VBox([w.HBox([sweeps, w.VBox([refresh, auto])]), status, fig])
         self._w.update(board_box=box, sweeps=sweeps, board_status=status, board_fig=fig, auto=auto)
-        self.refresh_board(force=True)
+        try:
+            self.refresh_board(force=True)
+        except Exception as exc:   # raised in the cell, and also kept on the panel's status line
+            self._show_board_error(exc)
+            raise
         return box
 
     def set_board_ids(self, ids: Sequence[str]) -> None:
         """Choose the sweeps on the board (empty: back to the default, the newest sweep)."""
         self.board_ids = list(ids) or None
         self.refresh_board(force=True)
+
+    def _choose_board_ids(self, ids: Sequence[str]) -> None:
+        """The sweep selector's callback: as :meth:`set_board_ids`, with a failure shown in the status line."""
+        self.board_ids = list(ids) or None
+        self._refresh_shown(force=True)
 
     def start_polling(self, interval: Optional[float] = None) -> None:
         """Re-read the store every ``interval`` seconds in a background thread and redraw the board when it changed."""
@@ -543,10 +589,7 @@ class ControlPanel:
 
     def _poll(self, stop: threading.Event, every: float) -> None:
         while not stop.wait(every):
-            try:
-                self.refresh_board()
-            except Exception:   # a half-written file must not end the refresh for good
-                logger.warning("board refresh failed", exc_info=True)
+            self._refresh_shown()   # never raises: a half-written file must not end the refresh for good
 
     # ------------------------------------------------------------------ the comparison
     def _sync_selection_options(self) -> None:

@@ -224,7 +224,8 @@ def test_a_recorded_rescore_supplies_the_numbers_at_the_boards_profile_and_says_
     assert "2 of 2 scored cells from a recorded rescore: zero-20260201T000000Z (cq0)" in row.cost_text
     head = cost_header([row])
     assert "from a recorded rescore" in head and "zero-20260201T000000Z" in head
-    assert "zero-20260201T000000Z" in dict(zip(TABLE_HEADER, table_cells(row)))["cost profile of the stored net Sharpe"]
+    cost_col = TABLE_HEADER.index("cost profile of the net Sharpe (stored, or a recorded rescore's [r])")
+    assert "zero-20260201T000000Z" in table_cells(row)[cost_col]
 
 
 def test_a_cell_already_at_the_boards_profile_keeps_its_stored_numbers(tmp_path):
@@ -237,18 +238,23 @@ def test_a_cell_already_at_the_boards_profile_keeps_its_stored_numbers(tmp_path)
 
 
 @pytest.mark.parametrize("case, reason", [
-    ("other_run", "other predictions"), ("before", "before the cell was scored"),
+    ("other_run", "other predictions"), ("other_dir", "other predictions"), ("before", "before the cell was scored"),
+    ("no_created", "records no created_utc"), ("no_finished", "records no finished_utc"),
     ("hash", "predictions hash differs"), ("max_hold", "backtest settings differ")])
 def test_a_rescore_of_other_predictions_or_settings_is_refused_with_its_reason(tmp_path, case, reason):
     store = tmp_path / "runs"
-    a = _run(store, "20260101T000000Z-a-cfg-f2", sharpe=-5.0, cost=(10.0, 1.0, 2.0), finished="20260101T010000Z")
+    a = _run(store, "20260101T000000Z-a-cfg-f2", sharpe=-5.0, cost=(10.0, 1.0, 2.0),
+             finished=None if case == "no_finished" else "20260101T010000Z")
     (a / "predictions_oos.npz").write_bytes(b"x")
-    d = _rescore(store, "zero-20260201T000000Z", [a],
-                 created="20251231T000000Z" if case == "before" else "20260201T000000Z",
+    created = {"before": "20251231T000000Z", "no_created": None}.get(case, "20260201T000000Z")
+    d = _rescore(store, "zero-20260201T000000Z", [a], created=created,
                  cell_extra={"predictions_sha256": {"predictions_oos.npz": "0" * 64}} if case == "hash" else None)
-    if case == "other_run":
+    if case in ("other_run", "other_dir"):   # the same run id at another directory is other predictions too
         meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
-        meta["cells"][0]["run_id"] = "20250101T000000Z-older-run"
+        if case == "other_run":
+            meta["cells"][0]["run_id"] = "20250101T000000Z-older-run"
+        else:
+            meta["cells"][0]["run_dir"] = f"scenarios/elsewhere/{a.name}"
         (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
     if case == "max_hold":
         meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
@@ -386,3 +392,124 @@ def test_the_figure_caption_carries_the_boards_notes(tmp_path):
     fig = leaderboard_figure(_board(store))
     title = json.dumps(fig.to_plotly_json()["layout"].get("title"))
     assert "different monitor thresholds files" in title
+
+
+def test_a_rescore_fed_row_is_marked_and_its_coarser_random_null_is_said_where_the_percentile_is(tmp_path):
+    from neural_trade.experiments.leaderboard import RESCORE_MARK
+    from neural_trade.visualization.leaderboard_fig import leaderboard_figure
+
+    store = tmp_path / "runs"
+    a, b = _thirteen(store)
+    _rescore(store, "zero-20260201T000000Z", [a, b], seeds=20)
+    (row,) = _board(store)
+    cells = dict(zip(TABLE_HEADER, table_cells(row)))
+    null = "random null of 20 seeds (the cells': 100) in 2 of 2 rescored cells"
+    assert RESCORE_MARK == "[r]" and cells[TABLE_HEADER[3]].endswith(" [r]")
+    assert null in cells["dev random-null percentile"]
+    assert null in next(g.detail for g in row.guard_rails if g.name == "beat_random_null")
+    assert any(n.startswith("[r] marks a row") for n in board_notes([row]))
+    fig = leaderboard_figure([row])
+    assert "[r]" in fig.layout.yaxis.ticktext[0] and "[r] marks a row" in fig.layout.title.text
+
+
+def test_a_row_with_no_rescore_carries_no_mark_and_no_note(tmp_path):
+    store = tmp_path / "runs"
+    _run(store, "20260101T000000Z-a-cfg-f2", sharpe=1.5)
+    (row,) = _board(store)
+    cells = table_cells(row)
+    assert "[r]" not in cells[3] and "random null of" not in cells[9]
+    assert not any("[r]" in n for n in board_notes([row]))
+
+
+# ------------------------------------------------------------------ NT-168: the notebook panel's refresh paths
+def _panel(tmp_path):
+    pytest.importorskip("ipywidgets")
+    from neural_trade.notebook.control_panel import ControlPanel
+
+    store = tmp_path / "runs"
+    sid = "sw1"
+    (store / "sweeps" / sid).mkdir(parents=True)
+    (store / "sweeps" / sid / "sweep.json").write_text(json.dumps(
+        {"sweep_id": sid, "scenario": sid, "mode": "quick", "state": "done", "trials": []}), encoding="utf-8")
+    _run(store, "20260101T000000Z-a-cfg-f3", fold=-3, sharpe=1.0, scenario=sid)
+    old = _run(store, "20260101T000100Z-a-cfg-f2", fold=-2, sharpe=9.0, scenario=sid)
+    RunStore(store).sync(sid)
+    p = ControlPanel(store=str(store), specs_dir=str(tmp_path / "none"), root=tmp_path)
+    p.board()
+    assert p.board_rows()[0].dev.values["sharpe_net"] == 5.0 and p.board_error is None
+    bad = _supersede(store, [{"old_run_id": old.name, "new_run_dir": "runs/gone", "reason": "r", "decision": "D-1"}],
+                     scenario=sid)
+    return p, bad
+
+
+def _status(p):
+    return p._w["board_status"].value
+
+
+def test_the_panels_poll_shows_a_refused_board_and_retries_until_it_is_fixed(tmp_path):
+    import threading
+
+    p, bad = _panel(tmp_path)
+    stop = threading.Event()
+    calls = []
+
+    def one_poll(_every):        # stop.wait: run exactly one poll iteration
+        calls.append(1)
+        return len(calls) > 1
+
+    stop.wait = one_poll
+    p._poll(stop, 0.0)                                       # never raises
+    assert "Board refused: a supersede record cannot be applied" in _status(p)
+    assert str(bad) in _status(p) and "the board below is the one of" in _status(p).lower()
+    assert "is missing" in p.board_error and p.board_rows()[0].dev.values["sharpe_net"] == 5.0
+    with pytest.raises(SupersedeError):                       # the fingerprint was not taken: a poll tries again
+        p.refresh_board()
+    bad.unlink()
+    calls.clear()
+    p._poll(stop, 0.0)
+    assert p.board_error is None and "Board refused" not in _status(p)
+    assert p.board_rows()[0].dev.values["sharpe_net"] == 5.0
+
+
+def test_the_refresh_button_shows_the_refusal_in_the_status_line(tmp_path):
+    p, bad = _panel(tmp_path)
+    assert p._refresh_shown(force=True) is False             # the button's callback
+    assert "Board refused" in _status(p) and str(bad) in _status(p)
+    with pytest.raises(SupersedeError):                       # a call in a cell still raises
+        p.refresh_board(force=True)
+    p._choose_board_ids(["sw1"])                               # the sweep selector's callback
+    assert "Board refused" in _status(p)
+
+
+def test_a_new_panels_board_raises_in_the_cell_and_keeps_the_refusal_on_screen(tmp_path):
+    from neural_trade.notebook.control_panel import ControlPanel
+
+    p, bad = _panel(tmp_path)
+    p2 = ControlPanel(store=p.store.root, specs_dir=str(tmp_path / "none"), root=tmp_path)
+    with pytest.raises(SupersedeError):
+        p2.board()
+    assert "Board refused" in _status(p2) and "no board has been drawn yet" in _status(p2).lower()
+
+
+def test_a_half_written_file_does_not_end_the_polling(tmp_path, monkeypatch):
+    import threading
+
+    from neural_trade.notebook import panel_data as PD
+
+    p, bad = _panel(tmp_path)
+    real = PD.build_board
+
+    def torn(*a, **k):
+        raise ValueError("Expecting value: line 1 column 1 (char 0)")
+
+    monkeypatch.setattr(PD, "build_board", torn)
+    stop = threading.Event()
+    n = []
+    stop.wait = lambda _e: (n.append(1), len(n) > 2)[1]       # two poll iterations
+    p._poll(stop, 0.0)
+    assert len(n) == 3 and "Board refresh failed: ValueError" in _status(p)
+    monkeypatch.setattr(PD, "build_board", real)
+    bad.unlink()          # the store is back where the drawn board was: the pending error still makes it rebuild
+    n.clear()
+    p._poll(stop, 0.0)
+    assert p.board_error is None and "Board refresh failed" not in _status(p)
