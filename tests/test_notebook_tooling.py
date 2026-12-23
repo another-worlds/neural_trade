@@ -280,6 +280,19 @@ def test_a_cell_with_all_its_figures_passes(check, tmp_path):
     assert report.ok and report.missing_figures == []
 
 
+def test_a_figure_saved_as_an_image_counts(check, tmp_path):
+    """A figure a cell saved as ``image/png`` (matplotlib, a static plotly renderer) counts like a plotly output;
+    a plain text output does not (QA of NT-462, mutation Q11)."""
+    path = _figure_cells(tmp_path, [(PRELUDE, 0, False), ("fig.show()\nother.show()", 1, False)])
+    book = nbformat.read(str(path), as_version=4)
+    book.cells[2].outputs.append(nbformat.v4.new_output("display_data", data={"image/png": "iVBORw0KGgo="}))
+    nbformat.write(book, str(path))
+    assert check.check_notebook(path).missing_figures == []
+    book.cells[2].outputs[-1] = nbformat.v4.new_output("display_data", data={"text/plain": "<Figure>"})
+    nbformat.write(book, str(path))
+    assert [m[0] for m in check.check_notebook(path).missing_figures] == [2]
+
+
 def test_a_cell_that_ended_in_an_error_is_reported_once(check, tmp_path):
     path = _figure_cells(tmp_path, [(PRELUDE, 0, False), ("fig.show()\nother.show()", 0, True)])
     report = check.check_notebook(path)

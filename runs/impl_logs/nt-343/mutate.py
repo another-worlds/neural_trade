@@ -28,7 +28,13 @@ M = [
   "                if job is not None:\n                    job.terminate()", "                if job is not None:\n                    pass",
   "tests/test_edge_screenshot.py"),
  ("edge: profile scan stops nothing", "src/neural_trade/visualization/leaderboard_fig.py",
-  "        if not pids:\n            return True", "        if True:\n            return True", "tests/test_edge_screenshot.py"),
+  "            found.setdefault(pid, _start_mark(pid))\n            _kill(pid)",
+  "            found.setdefault(pid, _start_mark(pid))", "tests/test_edge_screenshot.py"),
+ ("edge: a call with a job still lists processes", "src/neural_trade/visualization/leaderboard_fig.py",
+  "                if job is None:                     # no job", "                if True:                     # no job",
+  "tests/test_edge_screenshot.py"),
+ ("check: image outputs not counted as figures", "scripts/notebooks/check.py",
+  " or any(k.startswith(\"image/\") for k in o.get(\"data\", {})))", ")", "tests/test_notebook_tooling.py"),
 ]
 only = sys.argv[2:] 
 for i, (what, rel, a, b, test) in enumerate(M):
@@ -38,7 +44,7 @@ for i, (what, rel, a, b, test) in enumerate(M):
     assert src.count(a) == 1, (what, a)
     p.write_text(src.replace(a, b), encoding="utf-8", newline="\n") if False else open(p, "w", encoding="utf-8", newline="\n").write(src.replace(a, b))
     try:
-        r = subprocess.run([PY, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-x", "-n", "2", test, "-m", "not slow"],
+        r = subprocess.run([PY, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-x", "-n", "0", test, "-m", "not slow"],
                            cwd=W, capture_output=True, text=True, encoding="utf-8", errors="replace")
         last = [l for l in r.stdout.splitlines() if " passed" in l or " failed" in l][-1:]
         print(f"[{i}] {'CAUGHT' if r.returncode else 'MISSED'}  {what}: {last}", flush=True)
