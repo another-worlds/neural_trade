@@ -9,7 +9,7 @@ from scipy.stats import t as student
 HERE = Path(__file__).resolve().parent
 F = [f for f in sorted(glob.glob(str(HERE / "out/20*.json")))]
 R = {Path(f).stem: json.load(open(f)) for f in F}
-late = np.array([q >= "2022" for q in R])
+late, year = np.array([q >= "2022" for q in R]), np.array([q[:4] for q in R])
 A = {n: np.array([np.mean(r["sets"][n]["auc"]) for r in R.values()]) for n in next(iter(R.values()))["sets"]}
 
 
@@ -30,10 +30,10 @@ f = lambda r: f"{r['mean']:+.4f} [{r['lo']:+.4f}, {r['hi']:+.4f}] up in {r['up']
 for lab, a, b, e in (("P1", "multi", "search", 0.), ("P2", "multi", "textbook", .002), ("P3", "polish", "search", 0.), ("", "multi_train", "search_train", 0.), ("", "multi_train", "textbook", 0.), ("", "long", "textbook", 0.), ("", "multi_train", "multi", 0.),
                      ("", "search", "textbook", 0.), ("", "search_train", "textbook", 0.), ("", "polish", "textbook", 0.)):
     d = A[a] - A[b]
-    r = dict(all=ci(d, e), late=ci(d[late], e))
+    r = dict(all=ci(d, e), late=ci(d[late], e), years=ci(np.array([d[year == y].mean() for y in np.unique(year)]), e))
     r["verdict"] = {"P1": "the gradient is better" if r["all"]["lo"] > 0 else "the gradient is worse" if r["all"]["hi"] < 0 else "no difference shown", "": ""}.get(lab, "PASSES" if r["all"]["mean"] >= e and r["all"]["lo"] > 0 else "fails")
     out["tests" if lab else "side"][f"{a} - {b}"] = dict(r, test=lab)
-    print(f"  {lab:2s} {a} - {b:13s} {f(r['all'])}   since 2022 {f(r['late'])}   {r['verdict']}")
+    print(f"  {lab:2s} {a} - {b:13s} {f(r['all'])}   since 2022 {f(r['late'])}   {r['verdict']}\n       break-even correlation {r['all']['break_even']}; years as the unit {f(r['years'])}")
 n_low = [sum(x["best"]["train"] < r["sets"]["search_train"]["train"] or x["last"]["train"] < r["sets"]["search_train"]["train"] for x in r["runs"][:-1]) for r in R.values()]
 print(f"quarters where at least one of the ten runs ends with a lower training loss than the best of 200 random sets: {sum(k > 0 for k in n_low)} of {len(R)}")
 print("kept epoch, by start:", {s: float(np.median([int(np.argmin(x["val_curve"])) for r in R.values() for x in r["runs"] if x["start"].startswith(s)])) for s in ("textbook", "random", "search")})

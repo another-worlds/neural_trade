@@ -38,3 +38,14 @@ and at its last epoch. For every set the final logistic regression is solved to 
 **Shown beside:** 2022 to 2025 alone, `long` and `multi_train`, the validation and training losses reached, the loss curves of every run (`out/<quarter>.json`), seconds.
 
 The 26 quarters have been scored by the first study, so a pass here is a lead.
+
+## Note of 07:45, before any result was read
+
+An independent check of this file asked for four points.
+
+- **One learning rate** (periods 0.03, weights 0.01, from `seriesnet_s1`). A P1 without a difference cannot rule out that another rate would do better. If the time allows, a
+  second run with 0.1 for the periods follows as a labelled follow-up; otherwise the REPORT says that it was not tried.
+- **What can be seen:** in `learned_periods_s1` the half-width of `learned` - `search` over the 26 quarters was 0.0014 AUC. A smaller difference stays invisible here.
+- **Neighbouring quarters share three quarters of their training year.** `report.py` gives the break-even correlation of every difference (D-090) and, beside the tests, the
+  interval with the seven years as the unit.
+- **The run:** nine processes from 07:16, stopped at 07:21 with no quarter finished; four processes since 07:22, because the machine's memory was needed elsewhere.
