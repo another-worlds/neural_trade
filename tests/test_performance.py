@@ -28,10 +28,18 @@ def test_sharpe_is_the_annualised_mean_over_the_population_sd():
     assert sharpe(R, periods_per_year=1) == pytest.approx(0.4472135955, rel=1e-9)
 
 
-@pytest.mark.parametrize("flat", [[0.0, 0.0, 0.0], [0.003, 0.003, 0.003], [], [0.01]])
+@pytest.mark.parametrize("flat", [[0.0, 0.0, 0.0], [], [0.01], [0.5, 0.5]])
 def test_sharpe_is_zero_when_the_returns_do_not_vary(flat):
-    # a constant series has sd 0: the ratio is undefined and reported as 0, also for a constant gain
+    # a series whose float sd is exactly 0 (no return, no bar, one bar, an exactly representable constant):
+    # the ratio is undefined and reported as 0
     assert sharpe(flat, periods_per_year=525_600) == 0.0
+
+
+@pytest.mark.xfail(strict=True, reason="NT-129 finding, not fixed here: a constant non-zero return such as 0.003 "
+                   "has a float sd of 4.3e-19, not 0, so sharpe() returns 6.9e15 per bar (x sqrt(ppy)) instead of "
+                   "the documented 0 when flat. Reported to the lead; the pin flips when the rule is fixed.")
+def test_sharpe_of_a_constant_gain_is_zero():
+    assert sharpe([0.003, 0.003, 0.003], periods_per_year=525_600) == 0.0
 
 
 def test_sharpe_sign_follows_the_mean():
