@@ -49,6 +49,8 @@ among the best 5%. Intervals: 2,000 draws of the 23 blocks.
 
 ## What a guard-rail against luck would cost (`guard.py`, after the results)
 
+Written after the independent check; not checked by anybody else.
+
 The default strategy, 486 trades in a block, five blocks. "Passes" means a mean rank by return of at least the line; the columns with an edge take the random returns as normal (off by 3
 ranks on average).
 

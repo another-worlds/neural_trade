@@ -42,7 +42,7 @@ worth another test (NT-450, 451, 452, 454, 455, 457). Every result here is explo
 
 ## How much new data would confirm each lead (`power.py`)
 
-For 80% power, if the true effect is the one measured tonight. The leads were picked because they looked good, so every number is a lower bound.
+For 80% power, if the true effect is the one measured tonight. The leads were picked because they looked good, so every number is a lower bound. Not checked by anybody else.
 
 | lead | new data needed |
 |---|---|
