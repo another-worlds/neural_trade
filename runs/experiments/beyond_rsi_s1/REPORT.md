@@ -11,7 +11,7 @@ Two answers and two conclusions of the first version were wrong or too strong ("
 2. **Trees on the same inputs show the same size of gain but not the proof:** +0.0026 and, one minute later, +0.0021 with a lower bound of just under zero. B1 and B2 fail by a hair.
 3. **On Binance, where neither model has seen a minute,** the linear formula was the best single direction model until then: +0.0062 over RSI 30 and **+0.0162 [+0.0086, +0.0237] over today's network**, better on 21 of 23 blocks. No rule asked for these two numbers. These 23 blocks have been scored many times
    today, and the inputs were listed after a night of looking at such inputs.
-4. **It needs more than thirty days, not "years".** The first version said years. It had used one penalty for every length and models up to a year old. With a penalty for each length and training for every block (`length_s1`) thirty days stay below the untrained RSI, half a year is above it, and all minutes with a fading memory are best.
+4. **It needs more than thirty days, not "years".** The first version said years. It had used one penalty for every length and models up to a year old. With a penalty for each length and training for every block (`length_s1`) thirty days are no better than the untrained RSI, half a year is above it (on Bitstamp since 2021; on Binance no length under three years shows it), and all minutes with a fading memory did best.
 5. **A greedy search on 2019 and 2020 found no short formula built on RSI 30;** the gain is spread over many products.
 
 | rule (98.3% intervals) | today's move | the later move | |
@@ -63,7 +63,7 @@ The check redid 90 days with penalty 10 on 2022 and 2024: +0.0026 and +0.0015 ov
 ## What follows
 
 - **For the direction part of the network (NT-520).** Two candidates are fixed now: RSI 30 (one number, no training), and this formula with weights learned on years of minutes. Both start the direction better than a logistic on 30 days. On the last thirty days alone the second one does not reach the first (-0.0040, `length_s1`); seven days, the reference set-up, were not tried.
-- **For the length of the training block (NT-417, NT-452):** see `length_s1`: half a year and more, or all minutes with a fading memory.
+- **For the length of the training block (NT-417, NT-452):** `length_s1` measured it for a linear direction formula: more than thirty days, best all minutes with a fading memory. The network's block length was not tested.
 - **For the search for indicators:** products of indicators with the state of the market are where something is left. `seriesnet_s1` and `policynet_s1` had pointed there too.
 - **A stage 3** needs days nobody has used (question B): 23 blocks had a spread of 0.0175 between blocks for the lead over the network.
 

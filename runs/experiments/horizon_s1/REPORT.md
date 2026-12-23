@@ -1,6 +1,7 @@
 # REPORT: horizon_s1, holding a trade longer does not cover its costs: shown up to two hours, open from four hours to a day
 
-Stage 1, CPU, minutes. SPEC, `run.py` and `check.py` were committed before any number on real prices (e9b526ed, 15:47), the rules of the second look before its numbers (b499f49e, 15:55). **Not yet checked by somebody else.**
+Stage 1, CPU, minutes. SPEC, `run.py` and `check.py` were committed before any number on real prices (e9b526ed, 15:47), the rules of the second look before its numbers (b499f49e, 15:55). **Checked independently (`qa-deep`, 16:42):** the calls, Z1 at 60 and 240 minutes and the account were computed again with own code and agree; one month of the account was followed by hand.
+The second look was read, not computed again. Four sentences said more than the numbers and are corrected here (the call at two to four hours, the purchases, the trades one at a time, the years a proof would take).
 `python run.py` -> `out/report.{json,txt}`; `beside.py` -> `out/beside.{json,txt}`; `second.py` -> `out/second.{json,txt}`.
 
 ## Answer
@@ -9,10 +10,10 @@ The direction signal of 15 minutes earns 2 bps where a round trip costs 20. A mo
 
 1. **Up to two hours: no, and that is shown.** The strictest tenth of the calls earns +1.7 bps at 15 and 30 minutes, +2.2 at an hour, +4.9 at two; the upper ends of the intervals are 2.7, 3.1, 5.2 and 10.9 bps.
 2. **From four hours to a day it cannot be said.** The calls earn +9 to +11 bps at 4 to 12 hours and +3 at a day, with an interval from -43 to +46 at the day.
-3. **The algorithm that knows its costs loses.** One account, eight horizons, a trade only when the promise exceeds the round trip: -124% a year [-191, -66] at 10 bps a side. Without costs the same forecasts make +143% a year [+69, +207]; 1 bp a side already takes all of it (-11%).
+3. **The algorithm that knows its costs loses.** One account, eight horizons, a trade only when the promise exceeds the round trip: -124% a year [-191, -66] at 10 bps a side (the days added up, not compounded; 1,075 round trips a year). Without costs the same forecasts make +143% a year [+69, +207]; 1 bp a side already takes all of it (-11%).
 4. **The promises were 2 to 7 times too large.** Since 2021 the market paid 0.15 to 0.44 of what the formula promised, although it had been set to promise the right size on 2019 and 2020.
-5. **A better formula changes the size of the numbers, not the answer.** One that learns only the sign has a gain of +12 to +43 bps a call from four hours to a day since 2021, seen after the fact. On fresh days (2019 and 2020) its calls hold too (S1), but not enough to say that they pay (S2). The gains are purchases in wild hours,
-   and one trade at a time after costs makes -12 to +8 bps.
+5. **A better formula changes the size of the numbers, not the answer.** One that learns only the sign has a gain of +12 to +43 bps a call from four hours to a day since 2021, seen after the fact. On fresh days (2019 and 2020) its calls hold too (S1), but not enough to say that they pay (S2). The gains are purchases,
+   and one trade at a time after costs makes -12 to +8 bps since 2021, depending on the horizon.
 
 | Z1: the strictest tenth of the calls since 2021 | gross bps a call, 99.4% | |
 |---|---|---|
@@ -44,7 +45,8 @@ first look used a formula that calls the direction worse than it could, and a se
 | AUC since 2021 | 0.5445 | 0.5452 | 0.5463 | 0.5462 | 0.5314 | 0.5221 | 0.5070 |
 | RSI 30, reversed | 0.5412 | 0.5339 | 0.5296 | 0.5265 | 0.5220 | 0.5144 | 0.5144 |
 
-**The direction can be called as well at two to four hours as at a quarter of an hour.** That is a new fact of this study, and it is not enough for money.
+**By the mean AUC within months this formula calls two to four hours about as well as a quarter of an hour** (0.546 against 0.5445, no interval). By the correlation of the call with the move since 2021 the call at four hours is not shown to be above zero (+0.014 [-0.004, +0.030], at 15 minutes +0.025 [+0.020, +0.029]).
+In any case it is not enough for money.
 
 ## The second look: the sign, on days where these horizons had not been scored
 
@@ -57,11 +59,11 @@ first look used a formula that calls the direction worse than it could, and a se
 
 What stands beside it speaks against a strategy:
 - **Since 2021 the correlation is not shown to be above zero** at these four horizons (+0.002 to +0.014), and on the Binance blocks it is about -0.02 from eight hours on (each interval about +-0.05).
-- **The gain sits in purchases:** at a day +76 bps a call for purchases and +6 for sales since 2021, +90 and +9 in 2019 and 2020. It is not the drift of a rising market (without it +42 and +50), it is buying after sharp falls: the lead of `tail_reversal_s1` once more.
+- **The gain sits in purchases:** at a day +76 bps a call for purchases and +6 for sales since 2021, +90 and +9 in 2019 and 2020. It is not the drift of a rising market (without it +42 and +50). Whether these are the purchases after sharp falls that `tail_reversal_s1` knows was not measured here.
 - **Calls come in clusters.** Whoever holds one position at a time and pays 20 bps a round trip makes, since 2021, -12.3 bps a trade at four hours, -5.7 at eight, +7.7 [-6.6, +20.6] at twelve, -4.1 [-23.8, +14.1] at a day.
 - **The account with this formula** loses 119% a year [-160, -75] at 10 bps a side; without costs it makes +121% [+64, +178].
 
-To show +8 bps a trade with this spread would take about 14 years of one coin (an estimate from the numbers above).
+To show +8 bps a trade with this spread would take about 14 years of one coin for an even chance and about 27 for 4 cases of 5 (estimates from the numbers above), and +7.7 was the best of four horizons.
 
 ## What the study can and cannot see
 
@@ -71,7 +73,7 @@ sign of a hidden gain.
 ## What follows
 
 - **The direction of the project's horizons cannot be turned into money by holding longer,** up to two hours. What is left is a cheaper trade: without fees the forecasts are worth a lot, with 1 bp a side nothing. Resting orders instead of market orders would be the question, and minute bars cannot answer it (whether an order fills is not in the data).
-- **For the target of the network:** a longer horizon is not harder to call (AUC 0.546 at two to four hours). If the project ever moves to longer horizons, the cost weighs less there; a proof needs more than one coin.
+- **For the target of the network:** whether a longer horizon is as easy to call is open (see above). If the project ever moves to longer horizons, the cost weighs less there; a proof needs more than one coin.
 - **For any formula that promises a size:** the promise has to be corrected by what earlier promises were worth. Even then the account loses (-46 to -54% a year with penalties up to 10).
 - **Learn the sign for the direction, not the size of the move.** With the same inputs it is worth +0.012 of AUC at 15 minutes and +0.039 at four hours.
 

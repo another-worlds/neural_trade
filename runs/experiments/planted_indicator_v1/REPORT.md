@@ -1,6 +1,7 @@
-# REPORT: planted_indicator_v1, the default network does not find a product of two indicators that is really there
+# REPORT: planted_indicator_v1, the default network does not find a product of two indicators, and a stronger one only in part
 
-Stage 2, one seed per fold, 11 cells of the shipped default network. SPEC committed alone before any network ran (fa00c89a, 01:53; amendments at 02:41 and 11:11, before any score was read). **Not yet checked by somebody else.**
+Stage 2, one seed per fold, 11 cells of the shipped default network. SPEC committed alone before any network ran (fa00c89a, 01:53; amendments at 02:41 and 11:11, before any score was read). **Checked independently (`qa-deep`, 16:42):** the six X cells were scored again with own code (network, ceiling, start, linear, the score from the window; all agree to 1e-4), and the verdicts follow the rules.
+Five sentences said more than the numbers and are corrected here (points 1, 4, 5 and the two conclusions).
 `python analyse.py` -> `results.json` (the rules); `beside.py` -> `out/beside.{txt,json}` and `periods.py` -> `periods.json` were written after the rules had been read and decide nothing.
 GPU: 111.5 minutes of finished cells (cap 150), 8.1 more lost to the memory guard. No cell was left out.
 
@@ -15,13 +16,14 @@ The market is real in everything but the direction of its minutes, which follows
 | R10, RSI 45 alone (3 folds) | 0.5311 [0.5091, 0.5529] | 0.5398 | 0.78 [0.45, 1.67] | -0.0079 [-0.0274, +0.0122] | **keeps a plain indicator** |
 | N0, nothing (2 folds) | 0.4953 | | | | **invents nothing** |
 
-1. **What it keeps of the product, it had before it was trained.** The network starts its direction from a logistic on 8 trailing returns, fitted on the same thirty days. On X20 that start has 0.5333; training makes it 0.5352 (+0.0019; by fold -0.004, -0.001, +0.003, +0.009). On X35 training adds
-   +0.017 of the 0.077 that is there. The calls of the network and of its start have a rank correlation of 0.73 to 0.96 on these markets.
+1. **On X20 the network ends where its linear start began.** It starts its direction from a logistic on 8 trailing returns, fitted on the same thirty days. That start has 0.5333, training makes it 0.5352: +0.0019, within the noise (by fold -0.004, -0.001, +0.003, +0.009). So about 40% of this signal can be seen by a
+   linear formula of returns, and the network adds nothing measurable to it. On X35 training adds +0.017 (0.5733 to 0.5905), about a fifth of what is missing. The calls of the network and of its start have a rank correlation of 0.73 to 0.96 on these markets.
 2. **It can be learned from the same thirty days.** The small network of `seriesnet_s1`, with separate parts and learned products, has 0.5765 on X20 and 0.6529 on X35: +0.040 to +0.044 over the default network on every fold of X20, +0.052 and +0.073 on X35. Boosted trees on textbook indicators have 0.5669 and 0.6475,
    and a logistic on textbook indicators **with the pairwise products of four RSIs** 0.5779 and 0.6466.
 3. **The window does not hide it.** Computed from the last 59 price changes alone the planted score calls as well (0.5837 on X20, 0.6513 on X35).
-4. **The stop does not cut it off.** The validation loss of the direction is lowest at the epoch that is served or one later (epoch 3 in all six X cells), and then rises, from 0.68 to between 0.79 and 1.03 on X20. After about 85 to 130 steps the network begins to know its training days better than the rule.
-5. **It hardly moves its indicators.** At the served epoch its 54 learned periods have changed by 4% (the typical factor), its three RSIs lie between 8.1 and 21.9 in every cell; they start at 9, 14 and 21, and none goes towards 45. In the first cells of `other_years_s3`, on real prices, it is the same 4%.
+4. **The early stop did not stop it short.** The validation loss of the direction is lowest at epoch 3 in all six X cells, which is the served epoch or the one after it, and then it only rises, from 0.68 to between 0.79 and 1.03 on X20. Training this network longer does not find the rule. A direction part trained
+   apart, with its own stop, was not tried.
+5. **It hardly moves its indicators.** At the served epoch its 54 learned periods have typically changed by 4 to 5% in the X cells (3 to 5% in all eleven; the largest change by a factor of 1.1 to 1.3). Its three RSIs lie between 8.1 and 21.9 in every cell; they start at 9, 14 and 21, and none goes towards 45.
    (These are the learned values. The network may also shift each period from window to window, by a factor of at most about 1.7; that was not measured.)
 
 ## By fold (`out/beside.txt`)
@@ -39,7 +41,7 @@ The market is real in everything but the direction of its minutes, which follows
 
 ## What it says about the real market
 
-- **The network's null results on direction speak about the network as well as about the market.** It would not have found a product of indicators had there been one. So "the market holds no more" does not follow from its being level with a logistic (NT-309).
+- **The network's null results on direction do not show that the market holds nothing more.** A product as strong as X20's would not have been found beyond what a linear start on returns sees, and a much stronger one only in part. So "the market holds no more" does not follow from its being level with a logistic (NT-309).
 - **But there is little on the real market for the learners that do find products.** `seriesnet_s1` did not beat the default network's direction there, trees and the formula with products gain a few thousandths over one RSI (`beyond_rsi_s1`, `length_s1`). The planted rule is far stronger than anything measured on real
   minutes: its ceiling is 0.583, the best formula of the night has 0.548.
 
@@ -48,7 +50,7 @@ The market is real in everything but the direction of its minutes, which follows
 - **For the direction part of the network (NT-520): give it the products, do not wait for it to find them.** The cheapest way is the start: a logistic with products of indicators finds the planted rule on the same thirty days, and `length_s1` says how to train one for the real market. The other is a part of its own with learned products
   and its own stop (`seriesnet_s1`, NT-454).
 - **These markets are a cheap test for every change of the direction part.** A formula is judged on them in seconds without a GPU, a cell of the default network costs nine minutes. A change that is meant to let the network combine indicators has to find X20 before it is tried on real prices.
-- **For VISION's question whether the network discovers indicators:** in this set-up it does not. Its learned periods stay at the textbook values it was given, also where another period or a combination is what the market follows.
+- **For VISION's question whether the network discovers indicators:** here its learned periods stay within about 5% of the textbook values it was given, none moved towards the planted 45, and the inputs were combined only in part, on the stronger market. That is one seed, four and two folds, thirty days of training.
 
 ## Limits
 
