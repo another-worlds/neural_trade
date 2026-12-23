@@ -72,9 +72,13 @@ configuration of the cell's own strategy and parameters, whose costs (the cell's
 ``backtest:``, the configuration's ``backtest:``) give exactly the board's profile, and whose other backtest settings
 equal the cell's. The rescore must have read this cell (its ``meta.json`` lists the run id at the same run
 directory) after the cell was scored, and, when it recorded a predictions hash, from the same predictions; a rescore
-that fails one of these is refused with its reason, shown in the header. Among several usable rescores the newest by
-their own stamp (``created_utc``, then the directory name) wins, never a file time. A row fed by a rescore says so in
-its cost-profile cell and in the header. The board's profile stays the scenario's (D-044: 0 by default).
+that fails one of these is refused with its reason, shown in the header. "After the cell was scored" needs both stamps:
+a rescore without its own ``created_utc``, or a cell without ``finished_utc`` in its result, cannot show the order and
+is refused. Among several usable rescores the newest by their own stamp (``created_utc``, then the directory name)
+wins, never a file time. A row fed by a rescore says so in its cost-profile cell and in the header, carries the mark
+``[r]`` (:data:`RESCORE_MARK`) beside its ranking value and on its bar, explained in the board's notes, and shows next
+to its random-null percentile (and in that guard-rail) how many random entries the rescore's null drew when that
+differs from the cells' own. The board's profile stays the scenario's (D-044: 0 by default).
 
 **Thresholds (NT-364).** The training-alarms column names the monitor thresholds file that watched each cell
 (:func:`cell_thresholds`); a board whose cells were watched by different files says so in its notes.
@@ -328,6 +332,9 @@ _SUPERSEDE_KEYS = ("old_run_id", "new_run_dir", "reason", "decision")
 _SUPERSEDE_IDENTITY = ("scenario", "configuration", "fold", "seed", "role", "config_hash")
 
 
+RESCORE_MARK = "[r]"   # NT-171: beside the ranking value and on the bar of a row a recorded rescore fed
+
+
 class SupersedeError(ValueError):
     """A supersede record cannot be applied exactly; the board is not built (never a silent fallback)."""
 
@@ -562,7 +569,13 @@ class _RescoreReader:
                 refusals.append(f"{name}: it read run {c.get('run_id')} at {c.get('run_dir')}, not this cell's "
                                 f"{run_id} at {row.get('run_dir')} (other predictions)")
                 continue
-            if finished and rec["stamp"] and rec["stamp"] < finished:
+            if not rec["stamp"] or not finished:
+                # the order cannot be shown without both stamps, so the rescore is not trusted (NT-171)
+                refusals.append(f"{name}: " + ("it records no created_utc" if not rec["stamp"] else
+                                               "the cell's result records no finished_utc")
+                                + ", so it cannot be shown to come after the cell was scored")
+                continue
+            if rec["stamp"] < finished:
                 refusals.append(f"{name}: made {rec['stamp']}, before the cell was scored ({finished}): not from "
                                 "the cell's stored predictions")
                 continue
@@ -601,10 +614,12 @@ class _RescoreReader:
                     refusals.append(f"{name} ({conf.get('id')}): no net Sharpe in cells.csv")
                     continue
                 note = f"{name} ({conf.get('id')})"
+                null = None
                 if rb.get("random_seeds") != cell_bt.get("random_seeds"):
+                    null = f"{rb.get('random_seeds')} seeds (the cells': {cell_bt.get('random_seeds')})"
                     note += f", random null of {rb.get('random_seeds')} seeds (the cell's: {cell_bt.get('random_seeds')})"
                 return {**values, **{k: getattr(prof, k) for k in COST_FIELDS}, "rescore": note,
-                        "rescore_name": name}, refusals
+                        "rescore_name": name, "rescore_null": null}, refusals
         return None, refusals
 
 
@@ -751,6 +766,7 @@ class LeaderboardRow:
     n_rescored: int = 0                          # NT-171: scored cells whose numbers come from a recorded rescore
     rescores: Tuple[str, ...] = ()               # the rescores (directory and configuration) that fed them
     rescore_refusals: Tuple[str, ...] = ()       # rescores refused for a cell of this row, with the reason
+    rescore_null: Tuple[str, ...] = ()           # the fed cells' random-null size when it differs from the cells'
 
 
 def _first(rows: Sequence[Mapping[str, Any]], key: str):
@@ -881,6 +897,7 @@ def _configuration_row(scenario: str, configuration: str, rows: Sequence[Mapping
     # NT-171: a cell scored at another profile than the board's takes its numbers from a recorded rescore
     profiles = [_row_cost(r, store_root) for r in scored]
     fed: List[str] = []
+    nulls: List[str] = []
     refusals: List[str] = []
     if rescores is not None:
         for i, (r, p) in enumerate(zip(scored, profiles)):
@@ -892,10 +909,16 @@ def _configuration_row(scenario: str, configuration: str, rows: Sequence[Mapping
                 scored[i] = {**r, **{k: got[k] for k in _RESCORE_METRICS}}
                 profiles[i] = CostProfile.from_mapping(got)
                 fed.append(got["rescore"])
+                if got.get("rescore_null"):
+                    nulls.append(got["rescore_null"])
     dev_agg = _aggregate([r for r in scored if r.get("role") == "dev"])
     test_agg = _aggregate([r for r in scored if r.get("role") == "test"])
     rails = _check_guard_rails(dev_agg.values, guard_rails, dev_agg.n_rows,
                           dev_agg.fold_values.get("n_trades"))
+    if nulls:   # NT-171: the percentile of a fed row is not on the cells' own random null
+        null_text = _null_text(nulls, len(fed))
+        rails = [dataclasses.replace(g, detail=f"{g.detail} ({null_text})") if g.name == "beat_random_null" else g
+                 for g in rails]
     coverage = _fold_coverage(coverage_rows, dev_folds, board_wide=board_wide_folds)
     if coverage is not None:
         rails.append(coverage)
@@ -932,7 +955,18 @@ def _configuration_row(scenario: str, configuration: str, rows: Sequence[Mapping
         cost_profile=cost, cost_text=cost_text, board_cost=board_cost, cost_comparable=comparable or not done,
         superseded=tuple(str(r["supersede_note"]) for r in rows if r.get("supersede_note")),
         duplicates=tuple(duplicates), n_rescored=len(fed), rescores=tuple(dict.fromkeys(fed)),
-        rescore_refusals=tuple(refusals))
+        rescore_refusals=tuple(refusals), rescore_null=tuple(dict.fromkeys(nulls)))
+
+
+def _null_text(nulls: Sequence[str], n_fed: int) -> str:
+    """``random null of 20 seeds (the cells': 100) in 9 rescored cells`` (NT-171)."""
+    return (f"random null of {'; '.join(dict.fromkeys(nulls))} in {len(nulls)} of {n_fed} rescored "
+            f"cell{'s' * (n_fed != 1)}")
+
+
+def rescore_mark(r: "LeaderboardRow") -> str:
+    """`` [r]`` when a recorded rescore fed some of the row's numbers (NT-171), else empty."""
+    return f" {RESCORE_MARK}" if r.n_rescored else ""
 
 
 def build_leaderboard(rows: Sequence[Mapping[str, Any]], *,
@@ -1204,6 +1238,10 @@ def board_notes(rows: Sequence[LeaderboardRow]) -> List[str]:
         if r.duplicates:
             notes.append(f"`{r.scenario}` / `{r.configuration}`: duplicate (fold, seed) cells left out of the numbers "
                          f"(never averaged as seeds): " + "; ".join(r.duplicates))
+    if any(r.n_rescored for r in rows):
+        notes.append(f"{RESCORE_MARK} marks a row some of whose scored cells take their numbers from a recorded "
+                     "rescore of their stored predictions at the board's cost profile, not from the stored net Sharpe; "
+                     "its cost-profile column names the rescore and how many cells it fed.")
     versions = sorted({v for r in rows for v in r.alarm_thresholds})
     if len(versions) > 1:
         notes.append("Training alarms on this board come from different monitor thresholds files: "
@@ -1212,7 +1250,7 @@ def board_notes(rows: Sequence[LeaderboardRow]) -> List[str]:
 
 
 TABLE_HEADER = ("rank", "configuration", "status", "ranking: dev net Sharpe (spread, counts)",
-                "cost profile of the stored net Sharpe", "dev net return",
+                "cost profile of the net Sharpe (stored, or a recorded rescore's [r])", "dev net return",
                 "dev max drawdown", "dev trades", "dev buy & hold", "dev random-null percentile", "guard-rails",
                 "test net Sharpe (test, not used for ranking)", "test net return (test, not used for ranking)",
                 "test max drawdown (test, not used for ranking)", "test trades (test, not used for ranking)",
@@ -1239,12 +1277,13 @@ def table_cells(r: LeaderboardRow, *, with_scenario: bool = False) -> List[str]:
     reads ``scenario / configuration`` (a board of several scenarios)."""
     fp = r.dataset_fingerprint
     return [_rank_text(r), row_name(r, with_scenario), _status_text(r),
-            _fmt_metric(r.dev, "sharpe_net", "{:+.3f}"), _cost_cell(r),
+            _fmt_metric(r.dev, "sharpe_net", "{:+.3f}") + rescore_mark(r), _cost_cell(r),
             _fmt_metric(r.dev, "total_return", "{:+.2%}", counts=False),
             _fmt_metric(r.dev, "max_drawdown", "{:.2%}", counts=False),
             _fmt_metric(r.dev, "n_trades", "{:.1f}", counts=False),
             _fmt_metric(r.dev, "buy_and_hold_return", "{:+.2%}", counts=False),
-            _fmt_metric(r.dev, "random_percentile_return", "{:.0f}", counts=False), _guard_text(r),
+            _fmt_metric(r.dev, "random_percentile_return", "{:.0f}", counts=False)
+            + (f" ({_null_text(r.rescore_null, r.n_rescored)})" if r.rescore_null else ""), _guard_text(r),
             _fmt_metric(r.test, "sharpe_net", "{:+.3f}"),
             _fmt_metric(r.test, "total_return", "{:+.2%}", counts=False),
             _fmt_metric(r.test, "max_drawdown", "{:.2%}", counts=False),
@@ -1306,8 +1345,8 @@ def leaderboard_markdown(rows: Sequence[LeaderboardRow], *,
 
 
 __all__ = ["COST_FIELDS", "DEFAULT_GUARD_RAILS", "CostProfile", "GuardRail", "GuardRailSpec", "LeaderboardRow",
-           "METRICS", "RANK_METRIC", "ROLES", "RoleAggregate", "SUPERSEDE_FILE", "SupersedeError", "TABLE_HEADER",
+           "METRICS", "RANK_METRIC", "RESCORE_MARK", "ROLES", "RoleAggregate", "SUPERSEDE_FILE", "SupersedeError", "TABLE_HEADER",
            "apply_supersedes", "board_notes", "build_leaderboard", "cell_thresholds", "read_supersedes",
-           "recorded_rescores", "cell_cost_profile", "cost_header", "default_cost_profile", "describe_guard_rails",
+           "recorded_rescores", "rescore_mark", "cell_cost_profile", "cost_header", "default_cost_profile", "describe_guard_rails",
            "expected_dev_folds", "find_scenario_spec", "guard_rails_from_block", "leaderboard_for_scenario", "leaderboard_markdown",
            "row_name", "scenario_cost_profile", "scenario_guard_rails", "spec_parts", "table_cells", "winner"]

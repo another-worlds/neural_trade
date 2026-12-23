@@ -70,7 +70,7 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 | Fast suite | `PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8` (the `PYTHONPATH` prefix is needed while the editable install points at the old path) | about 8.5 min at 8 workers on 2026-12-03 (504 s, `nt_qa/night_1203/fast_suite.log`); 3 min 26 s on 2026-10-01 with a smaller suite. Never two full suites at once (D-048) |
 | Slow suite (training, CLI and predictor round trips, reproducibility, notebook execution on synthetic bars) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m slow -n 8` | ~4 min serial on an idle machine; 38 min seen when three suites ran at once (2026-10-01) |
 | Stability invariants (NT-036) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m stability` | not measured |
-| Lint | `$PY -m ruff check src tests scripts` (CI lints `src scripts` with ruff 0.6.9; locally 0.16.8) | seconds |
+| Lint | `$PY -m ruff check src tests scripts` (CI lints the same three with ruff 0.6.9, NT-056; locally 0.16.8) | seconds |
 | Coverage and per-package gates | `COVERAGE_FILE=<scratch>/.coverage CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" --cov=neural_trade --cov-report=json:<scratch>/coverage.json` then `$PY scripts/check_coverage.py <scratch>/coverage.json` | ~6 min |
 | Refactor guard: a small deterministic CPU run (D-023: every module move) | `$PY scripts/golden_run.py record OUT.npz --setup wide` on the base commit, `$PY scripts/golden_run.py verify OUT.npz` after each move (verify reads the record's setup). A refactor verifies against the **wide** setup (NT-312: the timed walk-forward fold, the purge gaps, OHLCV with all 14 families); the committed wide record for the shipped defaults is `tests/fixtures/golden_nt312.npz` (see `tests/fixtures/golden_nt312.md`). The tiny setup (`--setup tiny`, the default of `record`) stays for the older records | wide: 168-416 s on 2026-12-04 (CPU, the machine loaded by other sessions); tiny: about 4 min 17 s the same night. Older tiny records: `tests/fixtures/golden_nt323.npz` (NT-323; pre-D-073 records need `--set` of the six old values, see `tests/fixtures/golden_nt323.md`) |
 | Regenerate TESTING_DOCUMENTATION.md | `CUDA_VISIBLE_DEVICES=-1 $PY scripts/test_inventory.py` | seconds |
@@ -81,24 +81,38 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 
 | job | what it does | limit |
 |---|---|---|
-| `lint` | ruff on `src scripts` | 10 min |
-| `unit (shard 1)` to `unit (shard 5)`, in parallel | the per-push suite (`-m "not gpu and not slow"`), a fifth of the test time each, `-n auto`; each writes its coverage data and `junit.xml`; a failed test becomes an annotation of its shard's job (NT-001) | 45 min |
-| `coverage`, after all five shards pass | `coverage combine` of the shards' data; `coverage.xml`, `coverage.json` and the terminal report; then `scripts/check_coverage.py` (the per-package gates) | 15 min |
+| `lint` | ruff 0.6.9 on `src tests scripts` | 10 min |
+| `unit (shard 1)` to `unit (shard 5)`, in parallel | the per-push suite (`-m "not gpu and not slow"`), a fifth of the test time each, `-n auto`; each writes its coverage data and `junit.xml`; a failed test becomes an annotation of its shard's job and a line of its job summary (NT-001, NT-055); the slowest tests and the seconds per test file become notices (NT-348) | 45 min |
+| `coverage`, after all five shards pass | checks that exactly one data file per shard arrived (NT-375); `coverage combine`; `coverage.xml`, `coverage.json` and the terminal report; then `scripts/check_coverage.py --notice` (the per-package gates, NT-132, and a notice with the coverage per package) | 15 min |
 | `cli-smoke`, in parallel | train one epoch on a 4,000-line slice, then predict | 30 min |
 
-- **The split.** The step "Select this shard's test files" in `.github/workflows/ci.yml` gives every `.py` file
-  under `tests/` (conftest and `__init__` aside) to exactly one shard: greedy, heaviest file first, to the lightest
-  shard, on a table of measured seconds per file (`WEIGHTS`). The shards partition the suite by construction: a new
-  or renamed test file is never lost; it weighs `DEFAULT` until the table is refreshed. The step's log lists the
-  shard's files.
-- **Refreshing the table** (when one shard runs clearly longer than the others): run the per-push selection locally
-  with `--junitxml`; `$PY runs/impl_logs/nt-374/shard_plan.py weights <junit.xml ...>` prints the new `WEIGHTS`
-  lines, and `shard_plan.py plan <junit.xml ...>` prints the shards they give, using the workflow's own step. The
-  shard count is the matrix list `shard: [1, 2, 3, 4, 5]` alone.
-- **Reading a run.** Its wall time is the slowest shard plus the `coverage` job (the jobs call below gives each
-  job's `started_at` and `completed_at`). A red shard: read its annotations. A red `coverage` job with five green
-  shards: a gate failed; its log needs auth. Artifacts: `junit-<n>` and `coverage-data-<n>` per shard (7 days) and
-  `coverage-xml`; downloading them needs auth.
+- **The split.** The step "Select this shard's test files" runs `scripts/ci_shards.py select`, which gives every
+  `.py` file under `tests/` (conftest and `__init__` aside) to exactly one shard: greedy, heaviest file first, to the
+  lightest shard, on the table of measured seconds per file (`WEIGHTS` in `scripts/ci_shards.py`). The shards
+  partition the suite by construction: a new or renamed test file is never lost; it weighs `DEFAULT` until the table
+  is refreshed. The step's log lists the shard's files. The shard count is the matrix list `shard: [1, 2, 3, 4, 5]`
+  alone (`ci_shards.py count`).
+- **Refreshing the table** (when one shard runs clearly longer than the others; NT-375):
+  `$PY scripts/ci_shards.py refresh --from-run <run id> [--from-run <run id> ...]` rewrites the table in place from
+  the runs' "seconds per test file" notices, each file at its mean over the runs (one file's seconds vary by up to 3x
+  between runs, `runs/impl_logs/nt-055/shard_refresh.txt`; use two or more runs on the current code), read from the run's public web page (one page request, no API request; a saved
+  copy works with `--from-page <file.html>`), or `refresh <junit.xml ...>` from local
+  junit files of the per-push selection. `ci_shards.py plan --from-run <run id>` (or `plan <junit.xml ...>`) prints
+  the shards the current table gives with their measured seconds, and `weights ...` prints a table without writing
+  it. Commit the rewritten `scripts/ci_shards.py`; `tests/test_ci_scripts.py` checks the table's format.
+- **Reading a run without auth:** the run's web page `https://github.com/another-worlds/neural_trade/actions/runs/<run id>`
+  lists every annotation with its whole message (no API request); the annotations call below gives the same per job:
+  - a red shard: one `::error` per failed test or collection error with its module path (`file=`), at most 10 per
+    step; with more, the 10th lists the rest (proven in run 51175136683). Every failed id is also in the job summary,
+    which the page served without sign-in does not include;
+  - every shard, green or red: the notices "slowest tests (shard k/5)" (25 tests) and "seconds per test file
+    (shard k/5)" (split into parts under 4 KB);
+  - the `coverage` job: the notice "coverage per package" (the gate table and the total). A red `coverage` job
+    with five green shards: a gate failed, a package is unlisted or a gated one missing (that table says which),
+    or a shard's data file did not arrive.
+  - Its wall time is the slowest shard plus the `coverage` job (the jobs call below gives each job's `started_at`
+    and `completed_at`). Artifacts: `junit-<n>` and `coverage-data-<n>` per shard (7 days) and `coverage-xml`;
+    downloading them needs auth.
 
 CI pins the local
 env's versions of plotly, narwhals, pandas, scikit-learn, scipy and jinja2 (NT-001: CI tests what
@@ -472,7 +486,9 @@ into the frozen set.
     relative to the directory holding the store (the repository for `runs/`) and may lie in another store. The old
     cell is never deleted; the board leaves it out and names both cells in its notes. A record whose new run is
     missing, unscored, or of another configuration, fold, seed, role or config hash, or whose old run id the
-    scenario does not hold, stops the board (`leaderboard refused: ...`, exit 2). Example:
+    scenario does not hold, stops the board (`leaderboard refused: ...`, exit 2). In the control panel the "Refresh
+    now" button, the sweep selector and auto-refresh write the refusal into the board's status line (the board below
+    stays the last good one, with its time) and try again at the next refresh; `board()` in a cell raises. Example:
     `runs/scenarios/loss_prune_v1/supersede.json` (D-057's f-39 re-run).
   - **Duplicate (fold, seed) cells** of one configuration are never averaged as seeds: both leave the numbers and
     the row fails `duplicate_cells` until a supersede chooses one.
@@ -480,8 +496,11 @@ into the frozen set.
     board's (13 bps/side before NT-094) takes its numbers from the newest rescore under `rescore/` (by the rescore's
     own `created_utc`) that re-backtested this very run at the board's profile with the cell's own strategy,
     parameters and other backtest settings (a different random-null seed count is accepted and stated). The cost
-    column and the header name the rescore; a rescore of another run, made before the cell was scored, or with other
-    settings is refused and the header gives the reason. The board's profile itself does not change (D-044).
+    column and the header name the rescore, the ranking value and the bar carry `[r]` (explained in the notes), and
+    the random-null percentile says when the rescore's null drew fewer seeds than the cells'. A rescore of another run
+    or run directory, made before the cell was scored, without its own `created_utc` (or of a cell without
+    `finished_utc`), or with other settings is refused and the header gives the reason. The board's profile itself
+    does not change (D-044).
   - **Stored specs:** with no spec file in `configs/scenarios/`, the newest stored spec is the one whose hash the
     newest run recorded (`meta.json` `engine.spec_hash`), then by hash; never by file time.
   - **Thresholds (NT-364):** the "training alarms" column names the monitor thresholds file of each row's cells

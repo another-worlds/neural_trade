@@ -9,7 +9,7 @@ import math
 import pytest
 
 from neural_trade.experiments.leaderboard import (
-    DEFAULT_GUARD_RAILS, GuardRailSpec, build_leaderboard, leaderboard_markdown, winner,
+    DEFAULT_GUARD_RAILS, TABLE_HEADER, GuardRailSpec, build_leaderboard, leaderboard_markdown, winner,
 )
 from neural_trade.experiments.store import RunStore
 
@@ -689,7 +689,7 @@ def test_the_figure_shows_the_cost_profile_per_row_and_in_the_header():
     assert "13 bps/side" in fig.layout.yaxis.ticktext[0] and "not comparable" in fig.layout.yaxis.ticktext[0]
     assert "Cost profile" in fig.layout.title.text and "different cost profile" in fig.layout.title.text
     table = next(t for t in fig.data if t.type == "table")
-    col = [h.replace("<br>", " ") for h in table.header.values].index("cost profile of the stored net Sharpe")
+    col = [h.replace("<br>", " ") for h in table.header.values].index(TABLE_HEADER[4])
     assert "13 bps/side" in table.cells.values[col][0].replace("<br>", " ")
 
 
