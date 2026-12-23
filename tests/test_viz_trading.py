@@ -108,7 +108,8 @@ def test_window_subtitle_gives_the_window_result_and_the_whole_block_separately(
     n_in = sum(lo <= t.entry_bar < hi for t in res.trades)
     assert f"window bars {lo}-{hi - 1}" in text and f": {n_in} trades entered" in text
     assert f"net {100 * (E[hi] / E[lo] - 1):+.2f}%" in text
-    assert f"before costs {100 * (G[hi] - G[lo]) / E[lo]:+.2f}%" in text
+    # NT-145: a discrete strategy's before-costs book is the same decisions at zero cost, a % of its own start
+    assert f"before costs {100 * (G[hi] - G[lo]) / G[lo]:+.2f}%" in text
     assert f"whole test block: {res.summary['n_trades']} trades" in text
     whole = _fig(viz_backtest).layout.title.text
     s = res.summary
@@ -125,7 +126,8 @@ def test_window_pnl_restarts_at_the_window_and_drawdown_uses_the_window_peak(viz
                                                       "drawdown"))
     np.testing.assert_allclose(net, E[lo + 1:hi + 1] - E[lo], atol=0.01)
     np.testing.assert_allclose(pre, G[lo + 1:hi + 1] - G[lo], atol=0.01)
-    np.testing.assert_allclose(bh, E[lo] * (c[lo:hi] / c[lo - 1] - 1), atol=0.01)   # same base as the strategy
+    # the same base as the before-costs book it is drawn against (NT-145: the zero-cost book's equity)
+    np.testing.assert_allclose(bh, G[lo] * (c[lo:hi] / c[lo - 1] - 1), atol=0.01)
     peak = np.maximum.accumulate(E[lo:hi + 1])[1:]
     np.testing.assert_allclose(dd, E[lo + 1:hi + 1] / peak - 1, atol=1e-6)
     assert f"max DD {100 * -dd.min():.2f}%" in fig.layout.title.text

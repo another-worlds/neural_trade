@@ -318,7 +318,30 @@ def test_baseline_table_shows_values_margins_and_noise():
             assert row[(h, "verdict")].endswith("DM)" if mg.get("dm_z") is not None else "boot)")
     assert n_untested == 0                                     # every compared metric has a noise test here
     assert df.index[0][0] == "logreg_lags"                     # the informative comparison first
-    assert "Bartlett" in df.attrs["caption"] and "bootstrap" in df.attrs["caption"]
+    # the caption names the report's own tests (NT-127: batch means for the loss cells)
+    assert rep.meta["noise_tests"]["dm_z"] in df.attrs["caption"] and "batch means" in df.attrs["caption"]
+    assert rep.meta["noise_tests"]["boot_z"] in df.attrs["caption"] and "Bartlett" not in df.attrs["caption"]
+
+
+def test_baseline_table_and_markdown_keep_the_rule_a_saved_report_was_scored_with(tmp_path):
+    """NT-127 criterion 3: a report scored with the Bartlett lag-2h rule is re-rendered with that rule's name (its
+    meta["noise_tests"]), never with the batch-means text of the current code next to its old z."""
+    from neural_trade.evaluation.report import NOISE_TESTS, EvalReport
+
+    old_rule = "Diebold-Mariano, Bartlett (Newey-West) long-run variance, lag 2 x bars ahead"   # as those reports store it
+    rep = _report()
+    d = json.loads(rep.to_json())
+    d["meta"]["noise_tests"]["dm_z"] = old_rule
+    path = tmp_path / "eval_report_test.json"
+    path.write_text(json.dumps(d), encoding="utf-8")
+    caption = AT.baseline_table(path).attrs["caption"]
+    md = EvalReport.from_json(path).to_markdown()
+    for text in (caption, md):
+        assert old_rule in text and NOISE_TESTS["dm_z"] not in text and "batch means" not in text
+        assert NOISE_TESTS["boot_z"] in text
+    # and the current report names the current rule in both
+    assert NOISE_TESTS["dm_z"] in AT.baseline_table(rep).attrs["caption"] and NOISE_TESTS["dm_z"] in rep.to_markdown()
+    assert old_rule not in rep.to_markdown()
 
 
 def test_baseline_table_reads_older_jsons_and_says_their_z_is_not_current(tmp_path):
@@ -484,7 +507,7 @@ def test_styled_shows_the_caption_and_two_decimal_z():
     rep = _report()
     df = AT.baseline_table(rep)
     html = AT.styled(df).to_html()
-    assert "<caption>" in html and "Bartlett" in html
+    assert "<caption>" in html and "batch means" in html          # the report's own DM rule (NT-127)
     z = df[("h1", "z")].dropna().iloc[0]
     assert f">{z:.2f}<" in html
 

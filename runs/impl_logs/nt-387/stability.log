@@ -1,0 +1,48 @@
+git rev-parse HEAD: 5e38012ad833a090850213c572cd560db56c6ebf
+Wed Dec 23 02:01:41     2026
+gate: GO commit 63.4 GB + 5 just started (start below 73; limit 82.5), GPU cell running, C: free 15.7 GB, locks held: none, waited 56 s
+gate exit 0
+cmd: python -m pytest -q -p no:cacheprovider -m stability -n 2 tests/test_cpu_pins_nt354.py tests/test_indicator_ratio_floor.py tests/test_masked_steps_nt385.py tests/test_probe_neutral_nt373.py tests/test_stability.py tests/test_stability_harness.py tests/test_step_bookkeeping.py tests/test_variance_context.py tests/test_window_sigma.py
+bringing up nodes...
+bringing up nodes...
+
+.................................................                        [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_cpu_pins_nt354.py: 279 warnings
+tests/test_masked_steps_nt385.py: 96 warnings
+tests/test_stability.py: 266 warnings
+tests/test_probe_neutral_nt373.py: 126 warnings
+tests/test_stability_harness.py: 434 warnings
+tests/test_step_bookkeeping.py: 276 warnings
+tests/test_variance_context.py: 42 warnings
+tests/test_window_sigma.py: 42 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+tests/test_stability_harness.py::test_the_fuzz_cases_change_the_epoch_metrics_against_the_control_in_a_real_tiny_run
+tests/test_stability_harness.py::test_the_fuzz_cases_change_the_epoch_metrics_against_the_control_in_a_real_tiny_run
+tests/test_stability_harness.py::test_the_fuzz_cases_change_the_epoch_metrics_against_the_control_in_a_real_tiny_run
+tests/test_stability_harness.py::test_a_tiny_cpu_harness_run_passes_a_clean_case_and_stops_a_faulted_one_naming_the_loss_term
+tests/test_stability_harness.py::test_fuzz_constant_in_a_real_tiny_run_has_no_constant_baseline_artefact_and_still_shows_its_metrics
+tests/test_stability_harness.py::test_fuzz_constant_in_a_real_tiny_run_has_no_constant_baseline_artefact_and_still_shows_its_metrics
+  D:\Разобрать\nt\nt_387\src\neural_trade\evaluation\baselines.py:232: RuntimeWarning: overflow encountered in exp
+    var["har"][h] = (self.har_k[h] * np.sqrt(np.exp(X @ self.har_beta[h])) * lc / scale) ** 2
+
+tests/test_stability_harness.py: 19 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:278: RuntimeWarning: invalid value encountered in subtract
+    return um.subtract(
+
+tests/test_stability_harness.py: 13 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\numpy\core\_methods.py:233: RuntimeWarning: invalid value encountered in subtract
+    x = asanyarray(arr - arrmean)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+49 passed, 1602 warnings in 2159.90s (0:35:59)
+exit 0; wall 2164 s

@@ -214,7 +214,7 @@ def test_exposure_mode_reports_the_per_trade_figures_as_nan():
 
 
 # ------------------------------------------------------------------ NT-409: gross at a cost
-def test_gross_equals_net_at_cost_zero_and_differs_from_the_cost_zero_run_at_a_fee():
+def test_gross_equals_net_at_cost_zero_and_the_trades_gross_is_net_sized_at_a_fee():
     s, bars = _signals(12, n=900)
     strat = lambda: build_strategy("liberal")  # noqa: E731
     zero = run_backtest(s, bars, strat(), BacktestConfig())
@@ -225,14 +225,16 @@ def test_gross_equals_net_at_cost_zero_and_differs_from_the_cost_zero_run_at_a_f
     assert zero.summary["sharpe_gross"] == zero.summary["sharpe_net"]
     assert zero.summary["gross_pnl"] == zero.summary["net_pnl"]
     assert zero.summary["gross_long"] == zero.summary["net_long"]
-    # at a fee the same trades are taken, but on positions sized on the net equity: the gross figures are the
-    # fee added back on that path, not the cost-0 result
+    # at a fee the same trades are taken, but on positions sized on the net equity: the trades' gross figures are
+    # the fee added back on that path, not the cost-0 result
     assert [(t.side, t.entry_bar, t.exit_bar) for t in fee.trades] == [(t.side, t.entry_bar, t.exit_bar)
                                                                        for t in zero.trades]
     assert fee.summary["gross_pnl"] == pytest.approx(fee.summary["net_pnl"] + fee.summary["costs_paid"], rel=1e-9)
     assert fee.summary["gross_pnl"] != pytest.approx(zero.summary["gross_pnl"], rel=1e-6)
-    assert fee.summary["sharpe_gross"] != pytest.approx(zero.summary["sharpe_gross"], rel=1e-6)
-    assert not np.allclose(fee.equity_gross, zero.equity_gross, rtol=1e-9)
+    # the gross book is the same decisions at zero cost (NT-145): the cost-0 run's
+    assert fee.summary["sharpe_gross"] == pytest.approx(zero.summary["sharpe_net"], rel=1e-12)
+    assert fee.summary["gross_return"] == pytest.approx(zero.summary["total_return"], rel=1e-12)
+    np.testing.assert_allclose(fee.equity_gross, zero.equity, rtol=1e-12)
     # per-trade ratios and signs do not depend on the size
     assert fee.summary["gross_edge_per_trade_bps"] == pytest.approx(zero.summary["gross_edge_per_trade_bps"],
                                                                     rel=1e-9)
