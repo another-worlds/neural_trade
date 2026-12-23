@@ -1,0 +1,223 @@
+git rev-parse HEAD: 859080c181872b049af7d3ec1d6c96a104156b36
+git status --porcelain -- src tests scripts: 
+record: tests/fixtures/golden_scoring.npz, 7af3b62c 2026-12-23 07:35:16 +0500
+Wed Dec 23 08:54:30     2026
+GO commit 57.7 of 82.5 GB, our runs 18.3 GB in 9 (2 big), GPU cell none, C: free 9.9 GB, waited 196 s | set NT_PREFLIGHT_WORKERS=1 for a golden run or anything that trains (its census takes 14 GB otherwise)
+cmd: NT_BLOCK_TF=1 python scripts/golden_run.py verify tests/fixtures/golden_scoring.npz --strict
+Dataset length after cleaning: 43500
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-11-10 07:29:00+00:00
+CalibrationPipeline: fitting on 198 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 2.4765
+  TemperatureScaler [h1]: T = 2.5105
+  TemperatureScaler [h2]: T = 1.9729
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.177, h1 0.188, h2 0.142
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 198 samples, median score = 0.5111
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 337.25 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5693
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 436.07 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5180
+  [h2] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 696.63 raw units
+
+CalibrationPipeline: fitting complete.
+CalibrationPipeline: fitting on 198 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 2.4765
+  TemperatureScaler [h1]: T = 2.5105
+  TemperatureScaler [h2]: T = 1.9729
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.177, h1 0.188, h2 0.142
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 198 samples, median score = 0.5111
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 337.25 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5693
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 436.07 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5180
+  [h2] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 696.63 raw units
+
+CalibrationPipeline: fitting complete.
+CalibrationPipeline: fitting on 198 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 2.4765
+  TemperatureScaler [h1]: T = 2.5105
+  TemperatureScaler [h2]: T = 1.9729
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.000, h1 0.000, h2 0.000
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 198 samples, median score = 0.4720
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 340.01 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.4887
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 460.68 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5384
+  [h2] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 779.23 raw units
+
+CalibrationPipeline: fitting complete.
+CalibrationPipeline: fitting on 198 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 0.0100
+  TemperatureScaler [h0]: T = 0.01 is at the lower bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h1]: T = 1000.0000
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h2]: T = 1000.0000
+  TemperatureScaler [h2]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.177, h1 0.188, h2 0.142
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 198 samples, median score = 0.5111
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 337.25 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5693
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 436.07 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5180
+  [h2] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 696.63 raw units
+
+CalibrationPipeline: fitting complete.
+SignalFrame.build: no usable direction signal on ['h0', 'h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0', 'h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+Dataset length after cleaning: 43500
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-11-10 07:29:00+00:00
+CalibrationPipeline: fitting on 198 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1.9910
+  TemperatureScaler [h1]: T = 1.8669
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.223, h1 0.101
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 198 samples, median score = 0.5651
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 316.33 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5363
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 779.76 raw units
+
+CalibrationPipeline: fitting complete.
+[golden] tier scoring, setup tiny: compared 3090 arrays; missing=[] extra=[]
+   ok   book0/always_flat/exit_reasons                text equal
+   ok   book0/always_flat/null/percentile_sharpe_net  max|diff|=0
+   ok   book0/always_flat/null/percentile_total_return max|diff|=0
+   ok   book0/always_flat/summary/avg_loss            max|diff|=0
+   ok   book0/always_flat/summary/avg_win             max|diff|=0
+   ok   book0/always_flat/summary/breakeven_cost_bps  max|diff|=0
+   ok   book0/always_flat/summary/expectancy          max|diff|=0
+   ok   book0/always_flat/summary/gross_edge_per_trade_bps max|diff|=0
+   ok   book0/always_flat/summary/hit_rate            max|diff|=0
+   ok   book0/always_flat/summary/hit_rate_gross      max|diff|=0
+   ok   book0/always_flat/summary/profit_factor       max|diff|=0
+   ok   book0/always_flat/trades                      max|diff|=0
+   by prefix (ok, fail): book0=640/0, book10=640/0, calibrated=15/0, conformal_q90=3/0, delta_scale=3/0, edge=849/0, report=252/0, scored=515/0, signals=1/0, strategy=105/0, temperature=3/0, tie=64/0
+{"golden_equal": true, "n_fail": 0, "n_missing": 0, "n_extra": 0}
+exit 0 wall 28 s
+
+cmd (exact, for information): NT_BLOCK_TF=1 python scripts/golden_run.py verify tests/fixtures/golden_scoring.npz --strict --atol 0 --rtol 0
+Dataset length after cleaning: 43500
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-11-10 07:29:00+00:00
+CalibrationPipeline: fitting on 198 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 2.4765
+  TemperatureScaler [h1]: T = 2.5105
+  TemperatureScaler [h2]: T = 1.9729
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.177, h1 0.188, h2 0.142
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 198 samples, median score = 0.5111
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 337.25 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5693
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 436.07 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5180
+  [h2] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 696.63 raw units
+
+CalibrationPipeline: fitting complete.
+CalibrationPipeline: fitting on 198 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 2.4765
+  TemperatureScaler [h1]: T = 2.5105
+  TemperatureScaler [h2]: T = 1.9729
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.177, h1 0.188, h2 0.142
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 198 samples, median score = 0.5111
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 337.25 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5693
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 436.07 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5180
+  [h2] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 696.63 raw units
+
+CalibrationPipeline: fitting complete.
+CalibrationPipeline: fitting on 198 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 2.4765
+  TemperatureScaler [h1]: T = 2.5105
+  TemperatureScaler [h2]: T = 1.9729
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.000, h1 0.000, h2 0.000
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 198 samples, median score = 0.4720
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 340.01 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.4887
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 460.68 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5384
+  [h2] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 779.23 raw units
+
+CalibrationPipeline: fitting complete.
+CalibrationPipeline: fitting on 198 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 0.0100
+  TemperatureScaler [h0]: T = 0.01 is at the lower bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h1]: T = 1000.0000
+  TemperatureScaler [h1]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+  TemperatureScaler [h2]: T = 1000.0000
+  TemperatureScaler [h2]: T = 1000 is at the upper bound [0.01, 1000]: the NLL has no interior minimum on this block
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.177, h1 0.188, h2 0.142
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 198 samples, median score = 0.5111
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 337.25 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5693
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 436.07 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5180
+  [h2] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 696.63 raw units
+
+CalibrationPipeline: fitting complete.
+SignalFrame.build: no usable direction signal on ['h0', 'h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0', 'h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+Dataset length after cleaning: 43500
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-11-10 07:29:00+00:00
+CalibrationPipeline: fitting on 198 samples
+
+[1/2] Temperature scaling (direction heads)...
+  TemperatureScaler [h0]: T = 1.9910
+  TemperatureScaler [h1]: T = 1.8669
+Delta shrinkage (least-squares scale of the price heads on this block): h0 0.223, h1 0.101
+
+[2/2] Conformal regressors (price delta intervals, scale=realized_vol)...
+ConformalRegressor: fitted on 198 samples, median score = 0.5651
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 316.33 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5363
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 779.76 raw units
+
+CalibrationPipeline: fitting complete.
+[golden] tier scoring, setup tiny: compared 3090 arrays; missing=[] extra=[]
+   ok   book0/always_flat/exit_reasons                text equal
+   ok   book0/always_flat/null/n_seeds                max|diff|=0
+   ok   book0/always_flat/null/percentile_sharpe_net  max|diff|=0
+   ok   book0/always_flat/null/percentile_total_return max|diff|=0
+   ok   book0/always_flat/summary/avg_hold_bars       max|diff|=0
+   ok   book0/always_flat/summary/avg_loss            max|diff|=0
+   ok   book0/always_flat/summary/avg_win             max|diff|=0
+   ok   book0/always_flat/summary/breakeven_cost_bps  max|diff|=0
+   ok   book0/always_flat/summary/costs_paid          max|diff|=0
+   ok   book0/always_flat/summary/expectancy          max|diff|=0
+   ok   book0/always_flat/summary/exposure            max|diff|=0
+   ok   book0/always_flat/summary/fees_paid           max|diff|=0
+   by prefix (ok, fail): book0=640/0, book10=640/0, calibrated=15/0, conformal_q90=3/0, delta_scale=3/0, edge=849/0, report=252/0, scored=515/0, signals=1/0, strategy=105/0, temperature=3/0, tie=64/0
+{"golden_equal": true, "n_fail": 0, "n_missing": 0, "n_extra": 0}
+exit 0 wall 33 s
+Wed Dec 23 08:58:48     2026
