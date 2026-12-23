@@ -35,8 +35,10 @@ model's own indicator layer run on this window as the model receives it, and map
   scale u), from ``normalizer=``, ``target_scale=``, the applied periods (``applied_periods`` records the served
   model's normaliser) or the run's ``artifacts/meta.json`` next to ``metrics``;
 * a fresh layer of the run's config runs it at the drawn periods (meta_adjust 0, the logits set from the periods),
-  so the families, ``EWMA_IMPL``, the ratio floor ``INDICATOR_RATIO_FLOOR`` (NT-369), ``INDICATOR_BOUND_APPLIED``,
-  ``MACD_PARAM`` and the soft gates of OBV, MFI and ADX/DMI act exactly as in the model: their sharpness
+  so the families, ``EWMA_IMPL``, the ratio floor ``INDICATOR_RATIO_FLOOR`` (NT-369), the warm-up fill
+  ``INDICATOR_WARMUP`` (NT-392), the volume floor ``INDICATOR_VOLUME_FLOOR`` (NT-394), ``INDICATOR_BOUND_APPLIED``,
+  ``MACD_PARAM`` and the soft gates of OBV, MFI and ADX/DMI act exactly as in the model (``INDICATOR_NORMALIZE``'s
+  map, NT-136, is undone per channel): their sharpness
   (``SOFT_SIGN_SHARPNESS``) is per model price unit, which is why recomputing them on raw quote-currency windows
   drew other lines (NT-403);
 * each channel goes back to its panel's units: price levels (moving averages, Bollinger, Keltner, VWAP, Donchian)
@@ -180,7 +182,24 @@ def _period_name(fam: str, idx: int, role: Optional[str]) -> str:
     return next(n for n in names if n.endswith(f"_{role}"))
 
 
-def indicator_lines(close, periods, *, ratio_floor: Optional[float] = None) -> Dict[str, Dict[str, np.ndarray]]:
+def _observed_mass(period, shape, n: int) -> np.ndarray:
+    """NT-392's ``w_t = 1 - (1 - a)^t`` with bar 0 set to 1 (``indicators.base.observed_mass``), ``[..., n]`` for the
+    windows of ``shape``; ``a`` is :func:`_alpha` (the same clamp)."""
+    a = np.broadcast_to(_alpha(period), shape)[..., None]
+    w = -np.expm1(np.arange(n, dtype=float) * np.log1p(-a))
+    w[..., 0] = 1.0
+    return w
+
+
+def _warmup_fill(warmup: Optional[str]) -> bool:
+    mode = "off" if warmup is None else str(warmup).strip().lower()
+    if mode not in ("off", "fill"):
+        raise ValueError(f"warmup must be 'off' or 'fill' (Config.INDICATOR_WARMUP, NT-392), got {warmup!r}")
+    return mode == "fill"
+
+
+def indicator_lines(close, periods, *, ratio_floor: Optional[float] = None,
+                    warmup: Optional[str] = None) -> Dict[str, Dict[str, np.ndarray]]:
     """Every indicator of ``periods`` on the close window(s) ``close`` (``[..., T]``), by the layer's formulas.
 
     ``periods``: {metrics name: period in bars} (``ma_period_0``, ``macd_0_fast`` / ``_slow`` / ``_signal``,
@@ -188,11 +207,15 @@ def indicator_lines(close, periods, *, ratio_floor: Optional[float] = None) -> D
     value per window. Returns ``{"ma_0": {"ma"}, "macd_0": {"line", "signal", "hist"}, "rsi_0": {"rsi"},
     "bb_0": {"mid", "upper", "lower", "std", "pct_b"}, ...}``; a MACD copy needs all three of its periods.
     ``ratio_floor``: the RSI floor of ``Config.INDICATOR_RATIO_FLOOR`` (NT-369) in the units of ``close``; ``None``
-    (or 0) is off, the formula above. A numpy twin of the four close-only families, which are scale-free apart from
-    their 1e-8 guards; the figure draws the model's own layer since NT-403
+    (or 0) is off, the formula above. ``warmup``: ``Config.INDICATOR_WARMUP`` (NT-392; ``None`` or ``"off"`` is
+    off): ``"fill"`` fills RSI's gains and losses (their level split evenly) and Bollinger's variance (its level) by
+    the observed mass ``1 - (1 - alpha)^t``, as the families do. A numpy twin of the four close-only families, which
+    are scale-free apart from their 1e-8 guards, in their own units (the layer's ``INDICATOR_NORMALIZE`` map is not
+    applied); the figure draws the model's own layer since NT-403
     (:class:`~neural_trade.visualization.indicator_channels.WindowIndicators`)."""
     x = np.asarray(close, dtype=float)
     floor = float(ratio_floor) if ratio_floor else 0.0
+    fill = _warmup_fill(warmup)
     per = {str(k): np.asarray(v, dtype=float) for k, v in dict(periods).items() if v is not None}
     diffs = np.diff(x, axis=-1)
     zero = np.zeros(x.shape[:-1] + (1,))
@@ -213,26 +236,35 @@ def indicator_lines(close, periods, *, ratio_floor: Optional[float] = None) -> D
                 lines = {"line": line, "signal": sig, "hist": line - sig}
             elif fam == "rsi":
                 g, lo = ewma(gains, p[0]), ewma(losses, p[0])
+                if fill:   # NT-392: the pre-window mass, filled by the level split evenly (indicators.base.warmup_pair)
+                    level = (g + lo) / _observed_mass(p[0], x.shape[:-1], x.shape[-1])
+                    half = (g - lo) / 2.0
+                    g, lo = half + level / 2.0, level / 2.0 - half
                 # NT-369: the slack max(F - (G + L), 0) is exactly 0 where the movement is at least the floor
                 den = lo + _EPS + (np.maximum(floor - (g + lo), 0.0) if floor > 0.0 else 0.0)
                 lines = {"rsi": 100.0 - 100.0 / (1.0 + g / den)}
             else:
                 mid = ewma(x, p[0])
-                std = np.sqrt(ewma((x - mid) ** 2, p[0]) + _EPS)
+                var = ewma((x - mid) ** 2, p[0])
+                if fill:   # NT-392: the zero-started variance filled by its level (indicators.base.warmup_level)
+                    var = var / _observed_mass(p[0], x.shape[:-1], x.shape[-1])
+                std = np.sqrt(var + _EPS)
                 lines = {"mid": mid, "upper": mid + 2.0 * std, "lower": mid - 2.0 * std, "std": std,
                          "pct_b": (x - (mid - 2.0 * std)) / (4.0 * std + _EPS)}
             out[f"{fam}_{i}"] = lines
     return out
 
 
-def layer_channels(close, periods, *, ratio_floor: Optional[float] = None) -> np.ndarray:
+def layer_channels(close, periods, *, ratio_floor: Optional[float] = None,
+                   warmup: Optional[str] = None) -> np.ndarray:
     """The indicator layer's output channels for ``close`` (``[..., T]``, in the units the layer is given) at
     ``periods``: ``[..., T, C]`` in the layer's order - every MA copy; per MACD copy line, signal, histogram,
     ``tanh(10 * histogram)``; every RSI copy; per Bollinger copy mid, upper, lower, %B; the input itself
     (31 channels with the default 3 copies per family). ``ratio_floor``: ``Config.INDICATOR_RATIO_FLOOR``, in the
-    layer's units (NT-369)."""
+    layer's units (NT-369); ``warmup``: ``Config.INDICATOR_WARMUP`` (NT-392). The layer's output with
+    ``Config.INDICATOR_NORMALIZE`` off: on, the layer maps each channel by ``indicators.channel_affine`` (NT-136)."""
     x = np.asarray(close, dtype=float)
-    lines = indicator_lines(x, periods, ratio_floor=ratio_floor)
+    lines = indicator_lines(x, periods, ratio_floor=ratio_floor, warmup=warmup)
     inst = _instances(periods)
     chans = [lines[f"ma_{i}"]["ma"] for i in inst["ma"]]
     for i in inst["macd"]:
@@ -283,8 +315,8 @@ def _context_size(config) -> int:
     return int(size()) if callable(size) else 0
 
 
-def family_lines(window_ohlcv, periods, config, *,
-                 price_unit: Optional[float] = 1.0) -> Dict[str, Dict[str, np.ndarray]]:
+def family_lines(window_ohlcv, periods, config, *, price_unit: Optional[float] = 1.0,
+                 volume_unit: Optional[float] = 1.0) -> Dict[str, Dict[str, np.ndarray]]:
     """Channels of every configured family on one window, from that family's ``outputs``.
 
     ``window_ohlcv`` is ``[L]`` (close only) or ``[L, C]`` in ``config.INPUT_SERIES`` order.
@@ -297,7 +329,11 @@ def family_lines(window_ohlcv, periods, config, *,
     ``price_unit``: one model-input price unit in the window's price units, where the ratio floor
     ``Config.INDICATOR_RATIO_FLOOR`` (NT-369, input units) is placed: ``1`` for a window that is already the model's
     normalised input; for a raw window, the run's target scale, or with ``window_sigma`` the window's own scale u, in
-    quote currency (:func:`input_price_unit`). ``None`` draws the ratios without the floor.
+    quote currency (:func:`input_price_unit`). ``None`` draws the ratios without the floor. ``volume_unit``: the same
+    for the volume floor ``Config.INDICATOR_VOLUME_FLOOR`` (NT-394, model-input volume units): ``1`` for the model's
+    input, the run's volume scale for a raw window, ``None`` for MFI and VWAP without the floor. The warm-up fill
+    ``Config.INDICATOR_WARMUP`` (NT-392) is the config's. The channels are the families' own, in their own units: the
+    layer's ``Config.INDICATOR_NORMALIZE`` map (NT-136) is not applied.
 
     It runs the families on the window as given. On a raw window in quote currency the soft gates of OBV, MFI and
     ADX/DMI (``indicators/base.SOFT_SIGN_SHARPNESS``, per model price unit) act at the wrong scale, which is the
@@ -325,8 +361,11 @@ def family_lines(window_ohlcv, periods, config, *,
         return tf.constant(np.asarray(arr, dtype=np.float32)[None, :])
 
     floor = float(getattr(config, "INDICATOR_RATIO_FLOOR", 0.0) or 0.0)
+    vfloor = float(getattr(config, "INDICATOR_VOLUME_FLOOR", 0.0) or 0.0)
     ctx = FamilyContext(prep(cols["close"]), **{k: prep(v) for k, v in cols.items() if k != "close"},
-                        ratio_floor=floor * float(price_unit) if (floor > 0.0 and price_unit) else None)
+                        ratio_floor=floor * float(price_unit) if (floor > 0.0 and price_unit) else None,
+                        warmup=str(getattr(config, "INDICATOR_WARMUP", "off") or "off"),
+                        volume_floor=vfloor * float(volume_unit) if (vfloor > 0.0 and volume_unit) else None)
     available = set(ctx.available())
     per = {str(k): float(v) for k, v in dict(periods or {}).items() if v is not None and np.isfinite(v)}
     out: Dict[str, Dict[str, np.ndarray]] = {}

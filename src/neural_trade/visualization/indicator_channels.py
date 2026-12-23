@@ -14,8 +14,11 @@ every channel back into the units of its panel:
    MACD under ``MACD_PARAM = "ratio"``: the slow and signal periods and the ratio ``r = (fast - 1) / (slow - 1)``),
    and meta_adjust 0, so each copy runs at exactly the drawn period. Every setting the layer reads from the config acts here because the layer
    reads it: the families and their instances, ``EWMA_IMPL``, ``INDICATOR_RATIO_FLOOR`` (NT-369),
-   ``INDICATOR_BOUND_APPLIED``, ``MACD_PARAM``, and the soft gates of OBV, MFI and ADX/DMI, whose sharpness
-   (``indicators/base.SOFT_SIGN_SHARPNESS``) is per model price unit, not per unit of quote currency.
+   ``INDICATOR_WARMUP`` (NT-392), ``INDICATOR_VOLUME_FLOOR`` (NT-394), ``INDICATOR_BOUND_APPLIED``,
+   ``MACD_PARAM``, and the soft gates of OBV, MFI and ADX/DMI, whose sharpness
+   (``indicators/base.SOFT_SIGN_SHARPNESS``) is per model price unit, not per unit of quote currency. With
+   ``INDICATOR_NORMALIZE`` (NT-136) the layer gives ``(x - center) / scale`` per channel, and the view maps it
+   back by ``indicators.channel_affine`` before step 3.
 3. **Back to the panel.** One model price unit P is ``scale`` units of quote currency (``window_sigma``:
    ``scale * u``). A price level reads ``c * P + last close``, a price change ``c * P``, a volume flow (the OBV
    oscillator) ``c * vol_scale``; the bounded and unit-free channels (RSI, %B, the stochastic, Williams %R, MFI,
@@ -82,6 +85,10 @@ LAYER_SETTINGS: Dict[str, str] = {
     "ADAPTIVE_INDICATORS": "meta_adjust is 0 here; the drawn period is already the applied one",
     "INDICATOR_BOUND_APPLIED": "read by the layer: a period beyond the bound is clipped as in the model",
     "INDICATOR_RATIO_FLOOR": "read by the layer, in its input's units (NT-369)",
+    "INDICATOR_WARMUP": "read by the layer: the warm-up fill of its zero-started states (NT-392), drawn as computed",
+    "INDICATOR_VOLUME_FLOOR": "read by the layer, in its input's volume units (NT-394)",
+    "INDICATOR_NORMALIZE": "read by the layer, (x - center) / scale per channel (NT-136): lines() maps each channel "
+                           "back to its own unit by indicators.channel_affine",
     "MACD_PARAM": "read by the layer; the ratio MACD's logits are set from fast / slow / signal",
     "INDICATOR_L2": "a regulariser: training only",
     "MOMENTUM_CLIP_MIN": "the bound of INDICATOR_BOUND_APPLIED",
@@ -278,13 +285,16 @@ class WindowIndicators:
     def __init__(self, window, config, *, normalizer=None, source: str = "", last_close: Optional[float] = None):
         import tensorflow as tf
 
-        from neural_trade.indicators import num_learnable_logits
+        from neural_trade.indicators import channel_affine, num_learnable_logits
         from neural_trade.models.layers_registry import Layers
 
         self.config = config
         self.x, self.units = model_input(window, config, normalizer, source=source, last_close=last_close)
         self.copies = _copies(config)
         self.notes: List[str] = []
+        # NT-136: with INDICATOR_NORMALIZE the layer gives (x - center) / scale per channel; lines() maps it back
+        self._affines = ([[channel_affine(spec) for spec in c.family.channels] for c in self.copies]
+                         if bool(getattr(config, "INDICATOR_NORMALIZE", False)) else None)
         self.layer = Layers.for_role(config, "indicators", config)
         self._meta = tf.zeros([1, int(num_learnable_logits(config))], dtype=tf.float32)
         self._x = tf.constant(self.x[None], dtype=tf.float32)
@@ -300,17 +310,20 @@ class WindowIndicators:
     def scale_note(self, families=None) -> Optional[str]:
         """What a figure drawing ``families`` (default: every configured one) must say when the units are not the
         model's, or None. The four close-only families map back exactly whatever P is (apart from their 1e-8
-        guards); the soft gates (OBV, MFI, ADX/DMI) and the ratio floor do not."""
+        guards); the soft gates (OBV, MFI, ADX/DMI) and the ratio and volume floors (NT-369, NT-394) do not."""
         if self.units.known:
             return None
         names = {c.name for c in self.copies} if families is None else set(families)
         floor = float(getattr(self.config, "INDICATOR_RATIO_FLOOR", 0.0) or 0.0)
-        if floor <= 0.0 and names <= set(SCALE_FREE):
+        vfloor = float(getattr(self.config, "INDICATOR_VOLUME_FLOOR", 0.0) or 0.0)
+        if floor <= 0.0 and vfloor <= 0.0 and names <= set(SCALE_FREE):
             return None
         why = ("is per_lag_standard, which has no price unit per window" if self.units.kind == "per_lag_standard"
                else "is unknown (pass normalizer= or the run's metrics path)")
+        on = [name for name, value in (("ratio", floor), ("volume", vfloor)) if value > 0.0]
+        floors = f" and the {' and '.join(on)} floor{'s' if len(on) > 1 else ''}" if on else ""
         return (f"the run's window normaliser {why}: 1 model unit = 1 quote unit here, so the soft gates "
-                "(OBV, MFI, ADX/DMI) and the ratio floor are not at the model's scale")
+                f"(OBV, MFI, ADX/DMI){floors} are not at the model's scale")
 
     def _logits(self, copy: _Copy, periods: Mapping[str, float], fill: bool) -> Optional[List[float]]:
         """The copy's logit values in its params' order, or None when ``periods`` lacks one and ``fill`` is off.
@@ -374,11 +387,14 @@ class WindowIndicators:
         if out.shape[-1] != n_channels + 1:
             raise ValueError(f"the indicator layer gave {out.shape[-1]} channels, the families declare {n_channels} + 1")
         u, lines, k = self.units, {}, 0
-        for copy, ok in zip(self.copies, keep):
+        for j, (copy, ok) in enumerate(zip(self.copies, keep)):
             chans = {}
-            for spec in copy.family.channels:
+            for m, spec in enumerate(copy.family.channels):
                 c, unit = out[:, k], self._unit(copy, spec)
                 k += 1
+                if self._affines is not None:            # NT-136: the channel in its own unit again
+                    center, scale = self._affines[j][m]
+                    c = c * scale + center
                 chans[spec.name] = (c * u.price + u.last_close if unit == LEVEL else c * u.price if unit == CHANGE
                                     else c * u.volume if unit == VOLUME else c)
             if ok:

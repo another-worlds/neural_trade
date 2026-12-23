@@ -1,0 +1,145 @@
+git rev-parse HEAD: 73bd8fcf48bbc9a2a4d55f0fcf9a9aa4012487b3
+uncommitted:  M src/neural_trade/visualization/discovered_indicators.py
+uncommitted:  M src/neural_trade/visualization/indicator_channels.py
+uncommitted:  M tests/test_viz_indicators.py
+command: pytest -p no:cacheprovider -n 0 -q -rfE <the ten tests below>
+tests/test_viz_indicators.py::test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392
+tests/test_viz_indicators.py::test_the_view_and_family_lines_draw_the_layers_volume_floor_nt394
+tests/test_viz_indicators.py::test_the_view_draws_each_channel_in_its_own_unit_under_the_layers_normalisation_nt136
+tests/test_viz_indicators.py::test_every_registered_channel_has_a_unit_and_every_layer_setting_is_listed_nt403
+tests/test_viz_indicators.py::test_applied_periods_and_the_view_follow_the_layers_switches_nt403
+tests/test_viz_indicators.py::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369
+tests/test_viz_indicators.py::test_the_view_draws_the_models_own_channels_on_real_windows_nt403
+tests/test_indicator_ratio_floor.py::test_the_discovered_indicators_maths_honours_the_floor_like_the_layer
+tests/test_indicator_ratio_floor.py::test_the_view_places_the_floor_in_the_raw_windows_price_units
+tests/test_stored_config_fill.py::test_family_lines_accepts_series_and_context_widths_and_names_both_in_its_error
+Wed Dec 23 09:03:15     2026
+F......F.......                                                          [100%]
+================================== FAILURES ===================================
+_______ test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392 ________
+
+tf = <module 'tensorflow' from 'C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\site-packages\\tensorflow\\__init__.py'>
+repo_root = WindowsPath('D:/Разобрать/nt/nt_403')
+
+    @pytest.mark.data
+    def test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392(tf, repo_root):
+        """NT-392's ``INDICATOR_WARMUP: fill`` changes what the layer computes on a window's first bars (RSI, CCI and %B
+        start from filled states instead of an artificial 0). The view of a run with the fill draws the layer's channel with
+        the fill (the families' own maths with ``warmup="fill"``), not the default's; ``family_lines`` and the numpy twin
+        ``indicator_lines`` take the setting too. A copy that drops it draws the default's lines and fails here."""
+        v_on, v_off, l_on, l_off = _nt392_case(repo_root, {"INDICATOR_WARMUP": "fill"})
+        fl_on, fl_off = DI.family_lines(v_on.x, {}, v_on.config), DI.family_lines(v_on.x, {}, v_off.config)
+        close = v_on.x[:, list(v_on.config.INPUT_SERIES).index("close")].astype(float)
+        per = {k: v for k, v in configured_periods(v_on.config).items() if k in ("rsi_period_0", "bb_period_0")}
+        tw_on, tw_off = DI.indicator_lines(close, per, warmup="fill"), DI.indicator_lines(close, per)
+        early = slice(1, 12)
+        for fam, ch, twin in (("rsi", "rsi", ("rsi_0", "rsi")), ("cci", "cci", None), ("bb", "bb_percent", ("bb_0", "pct_b"))):
+            want, default = _nt392_reference(v_on, fam, warmup="fill")[ch], _nt392_reference(v_on, fam)[ch]
+            tol = _F32_REL * max(float(np.abs(want).max()), 1e-6)
+            assert np.abs(want[early] - default[early]).max() > 1e3 * tol, f"{fam}: the fill moved nothing on these bars"
+            np.testing.assert_allclose(_layer_units(v_on, ch, l_on[f"{fam}_0"][ch]), want, rtol=0, atol=tol,
+                                       err_msg=f"the view of a run with the fill, {fam} {ch}")
+            np.testing.assert_allclose(_layer_units(v_off, ch, l_off[f"{fam}_0"][ch]), default, rtol=0, atol=tol,
+                                       err_msg=f"the view of a default run, {fam} {ch}")
+            np.testing.assert_allclose(fl_on[f"{fam}_0"][ch], want, rtol=0, atol=tol, err_msg=f"family_lines, {fam} {ch}")
+            np.testing.assert_allclose(fl_off[f"{fam}_0"][ch], default, rtol=0, atol=tol)
+            if twin:   # float64 against the layer's float32
+>               np.testing.assert_allclose(tw_on[twin[0]][twin[1]], want, rtol=0, atol=50 * tol,
+                                           err_msg=f"indicator_lines, {fam} {ch}")
+E               AssertionError: 
+E               Not equal to tolerance rtol=0, atol=0.000988971
+E               indicator_lines, bb bb_percent
+E               Mismatched elements: 1 / 60 (1.67%)
+E               Max absolute difference: 0.03405677
+E               Max relative difference: 0.06377143
+E                x: array([ 0.499988,  0.75    ,  0.796121,  0.746763,  0.609629,  0.81986 ,
+E                       0.674141,  0.752039,  0.770009,  0.676542,  0.452946,  0.507306,
+E                       0.771791,  0.389728,  0.372283, -0.031817,  0.131136,  0.218221,...
+E                y: array([ 0.534044,  0.75    ,  0.796121,  0.746763,  0.609629,  0.81986 ,
+E                       0.674141,  0.752039,  0.770009,  0.676542,  0.452947,  0.507306,
+E                       0.771791,  0.389728,  0.372283, -0.031817,  0.131135,  0.218221,...
+
+tests\test_viz_indicators.py:1448: AssertionError
+---------------------------- Captured stderr call -----------------------------
+2026-12-23 09:03:53.022147: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+__ test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369 ___
+
+tf = <module 'tensorflow' from 'C:\\Users\\Step\\miniforge3\\envs\\nt\\lib\\site-packages\\tensorflow\\__init__.py'>
+
+    def test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369(tf):
+        """NT-369: a run with INDICATOR_RATIO_FLOOR on floors RSI, CCI, ADX/DMI, the Stochastic and Williams %R in the
+        model input's units. Given the run's target scale, the view runs the model's layer on the window in the model's
+        units (NT-403), so its learned lines are the layer's floored channels on that input (meta_adjust 0). Without it,
+        the layer runs in quote currency, and the subtitle says that the floor and the soft gates are then not at the
+        model's scale. The layer here reads the very input the view builds (NT-403's test holds the view's input to four
+        ulps of the model's). On the flat start the floored CCI is the sub-tick noise over the floor, (tp - mean) /
+        (0.015 F), so it moves in float32 steps of the input's level / (0.015 F) (CCIFamily): about 0.08 points at the
+        level of this window minus its last close. The view's layer reaches CCI #2's alpha from the drawn period, and
+        this one from its initial logit; those two roundings may stand an ulp apart, and then the two lines differ by a
+        step on a few flat-start bars (CI's Linux, 2026-12-23: one step on 3 of the 60 bars). CCI is held to four such
+        steps; floored in quote currency instead, as the view without the target scale draws it, it is more than 10
+        points off."""
+        from neural_trade.core.config import Config as Full
+        from neural_trade.indicators import Indicators, indicator_instances
+        from neural_trade.models.layers.learnable_indicators import LearnableIndicators
+        from neural_trade.visualization.indicator_channels import model_input, run_normalizer
+    
+        cfg = Full(INDICATOR_RATIO_FLOOR=1e-4)
+        L, s = int(cfg.LOOKBACK), 250.0                  # s: the target scale, quote currency per input unit
+        rng = np.random.default_rng(5)
+        step, up, dn = rng.normal(0, 0.15, L), np.abs(rng.normal(0, 0.1, L)), np.abs(rng.normal(0, 0.1, L))
+        step[:6] = up[:6] = dn[:6] = 0.0                  # the first six bars do not move
+        close = np.cumsum(step)
+        x = np.stack([np.r_[close[0], close[:-1]], close + up, close - dn, close, rng.lognormal(0, 0.5, L)], axis=-1)
+        x[:, :4] += rng.normal(0, 1e-6, (L, 4))          # sub-tick noise on the flat start
+        x = x.astype(np.float32)
+        raw = x.copy()
+        raw[:, :4] = (x[:, :4].astype(np.float64) * s).astype(np.float32)
+        layer = LearnableIndicators(cfg)
+        n_logits = sum(len(Indicators.get(n).params) * len(r) for n, r in indicator_instances(cfg).items())
+        x_view, units = model_input(raw, cfg, run_normalizer(cfg, target_scale=s)[0])
+        assert units.price == s and np.abs(x_view[:, :4] - (x[:, :4] - x[-1, 3])).max() < 1e-5
+        out = layer([tf.constant(x_view[None]), tf.zeros((1, n_logits))]).numpy()[0]
+        col = {name: k for k, name in enumerate(f"{n}[{i}].{c.name}" for n, r in indicator_instances(cfg).items()
+                                                for i in range(len(r)) for c in Indicators.get(n).channels)}
+        periods = configured_periods(cfg)
+        app = pd.DataFrame([periods])
+        app.attrs["base"] = dict(periods)
+        app.attrs["block"] = "test"
+        fig = DI.discovered_indicators(raw[None, :, 3], cfg, applied=app, ohlcv=raw[None], window=0, target_scale=s)
+    
+        def learned(heading, f=fig):
+            (t,) = [t for t in f.data if t.legend == _legend_of(f, heading) and str(t.name).startswith("learned")]
+            return np.asarray(t.y, float)
+    
+        np.testing.assert_allclose(learned("RSI #0"), out[:, col["rsi[0].rsi"]], rtol=1e-3, atol=5e-2)
+        cci = out[:, col["cci[2].cci"]]
+        step = float(np.spacing(np.float32(np.abs(x_view[:, :4]).max()))) / (0.015 * cfg.INDICATOR_RATIO_FLOOR)
+        np.testing.assert_allclose(learned("CCI #2"), cci, rtol=1e-2, atol=4.0 * step)
+        unfloored = DI.indicator_lines(raw[:, 3].astype(float), periods)["rsi_0"]["rsi"]
+        assert np.abs(unfloored - out[:, col["rsi[0].rsi"]]).max() > 10.0
+        bare = DI.discovered_indicators(raw[None, :, 3], cfg, applied=app, ohlcv=raw[None], window=0)
+>       assert "the soft gates (OBV, MFI, ADX/DMI) and the ratio floor are not at the model's scale" in bare.layout.title.text
+E       assert "the soft gates (OBV, MFI, ADX/DMI) and the ratio floor are not at the model's scale" in "<b>Discovered indicators: learned against the textbook periods</b><br><span style='font-size:12px;color:#898781'>test...e unit here, so the soft gates (OBV, MFI, ADX/DMI) and the ratio and volume floors are not at the model's scale</span>"
+E        +  where "<b>Discovered indicators: learned against the textbook periods</b><br><span style='font-size:12px;color:#898781'>test...e unit here, so the soft gates (OBV, MFI, ADX/DMI) and the ratio and volume floors are not at the model's scale</span>" = layout.Title({\n    'text': ('<b>Discovered indicators: lear' ... "ot at the model's scale</span>")\n}).text
+E        +    where layout.Title({\n    'text': ('<b>Discovered indicators: lear' ... "ot at the model's scale</span>")\n}) = Layout({\n    'annotations': [{'bgcolor': '#1a1a19',\n                     'borderpad': 1,\n                     'font': ...6094161374, 0.8832275050332972],\n               'range': [-3, 103],\n               'tickvals': [0, 30, 50, 70, 100]}\n}).title
+E        +      where Layout({\n    'annotations': [{'bgcolor': '#1a1a19',\n                     'borderpad': 1,\n                     'font': ...6094161374, 0.8832275050332972],\n               'range': [-3, 103],\n               'tickvals': [0, 30, 50, 70, 100]}\n}) = Figure({\n    'data': [{'dx': 1,\n              'hovertemplate': 'window %{x:,}<br>close %{y:,.2f}<extra></extra>',\n    ...0332972],\n                          'range': [-3, 103],\n                          'tickvals': [0, 30, 50, 70, 100]}}\n}).layout
+
+tests\test_viz_indicators.py:985: AssertionError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_viz_indicators.py: 168 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_viz_indicators.py::test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392
+FAILED tests/test_viz_indicators.py::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369
+2 failed, 13 passed, 169 warnings in 523.67s (0:08:43)
+exit 1
+Wed Dec 23 09:12:17     2026

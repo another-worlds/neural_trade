@@ -1384,6 +1384,130 @@ def test_applied_periods_and_the_view_follow_the_layers_switches_nt403(tf, overr
                                        err_msg=f"{overrides} window {k} {fam} #{i} {ch}")
 
 
+# ------------------------------------------------------------------ NT-392, NT-394, NT-136: the layer's numerics switches
+_NT392_START = 100              # the bundled CSV's bars the three switch tests draw (one real OHLCV window)
+
+
+def _nt392_case(repo_root, overrides, quiet_volume=False):
+    """``(view with the switch, view of the default, their lines at the textbook periods)`` on one real window of the
+    bundled CSV, the full default config (OHLCV, every family) without a normaliser: 1 model unit = 1 quote unit, so a
+    level is drawn as ``c + last close``. ``quiet_volume`` multiplies the first 20 bars' volume by 1e-4, so the volume
+    EWMA starts under NT-394's floor."""
+    from neural_trade.visualization.indicator_channels import WindowIndicators
+
+    on, off = _Config(**overrides), _Config()
+    cols = list(on.INPUT_SERIES)
+    raw = pd.read_csv(repo_root / "binance_btcusdt_1min_ccxt.csv", nrows=_NT392_START + 2 * int(on.LOOKBACK))
+    raw = raw[cols].to_numpy(float)[_NT392_START:_NT392_START + int(on.LOOKBACK)].copy()
+    if quiet_volume:
+        raw[:20, cols.index("volume")] *= 1e-4
+    v_on, v_off = WindowIndicators(raw, on), WindowIndicators(raw, off)
+    return v_on, v_off, v_on.lines({}, fill=True), v_off.lines({}, fill=True)
+
+
+def _nt392_reference(view, family, **switches):
+    """``compute_reference`` (the families' own maths, no layer) of copy 0 of ``family`` at its configured periods on
+    the view's own model input, in the layer's units: the switches are the reference's, not the view's."""
+    from neural_trade.indicators import compute_reference
+
+    copy = next(c for c in view.copies if c.name == family and c.index == 0)
+    cols = {name: view.x[:, j] for j, name in enumerate(view.config.INPUT_SERIES)}
+    out = compute_reference(copy.family, cols["close"], {p.name: float(copy.instance[p.name]) for p in copy.family.params},
+                            series={k: v for k, v in cols.items() if k != "close"}, **switches)
+    return {spec.name: np.asarray(v, float).reshape(-1) for spec, v in zip(copy.family.channels, out)}
+
+
+def _layer_units(view, ch, panel):
+    """A drawn line back in the layer's units (no normaliser: a level is ``c + last close``, the rest as drawn)."""
+    return np.asarray(panel, float) - (view.units.last_close if ch in _LEVELS else 0.0)
+
+
+@pytest.mark.data
+def test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392(tf, repo_root):
+    """NT-392's ``INDICATOR_WARMUP: fill`` changes what the layer computes on a window's first bars (RSI, CCI and %B
+    start from filled states instead of an artificial 0). The view of a run with the fill draws the layer's channel with
+    the fill (the families' own maths with ``warmup="fill"``), not the default's; ``family_lines`` and the numpy twin
+    ``indicator_lines`` take the setting too. A copy that drops it draws the default's lines and fails here."""
+    v_on, v_off, l_on, l_off = _nt392_case(repo_root, {"INDICATOR_WARMUP": "fill"})
+    fl_on, fl_off = DI.family_lines(v_on.x, {}, v_on.config), DI.family_lines(v_on.x, {}, v_off.config)
+    close = v_on.x[:, list(v_on.config.INPUT_SERIES).index("close")].astype(float)
+    per = {k: v for k, v in configured_periods(v_on.config).items() if k in ("rsi_period_0", "bb_period_0")}
+    tw_on, tw_off = DI.indicator_lines(close, per, warmup="fill"), DI.indicator_lines(close, per)
+    ulp = float(np.spacing(np.float32(np.abs(close).max())))       # one float32 rounding of the layer's prices
+    early = slice(1, 12)
+    for fam, ch, twin in (("rsi", "rsi", ("rsi_0", "rsi")), ("cci", "cci", None), ("bb", "bb_percent", ("bb_0", "pct_b"))):
+        want, default = _nt392_reference(v_on, fam, warmup="fill")[ch], _nt392_reference(v_on, fam)[ch]
+        tol = _F32_REL * max(float(np.abs(want).max()), 1e-6)
+        assert np.abs(want[early] - default[early]).max() > 1e3 * tol, f"{fam}: the fill moved nothing on these bars"
+        np.testing.assert_allclose(_layer_units(v_on, ch, l_on[f"{fam}_0"][ch]), want, rtol=0, atol=tol,
+                                   err_msg=f"the view of a run with the fill, {fam} {ch}")
+        np.testing.assert_allclose(_layer_units(v_off, ch, l_off[f"{fam}_0"][ch]), default, rtol=0, atol=tol,
+                                   err_msg=f"the view of a default run, {fam} {ch}")
+        np.testing.assert_allclose(fl_on[f"{fam}_0"][ch], want, rtol=0, atol=tol, err_msg=f"family_lines, {fam} {ch}")
+        np.testing.assert_allclose(fl_off[f"{fam}_0"][ch], default, rtol=0, atol=tol)
+        for lines, ref, how in ((tw_on, want, "with"), (tw_off, default, "without")) if twin else ():
+            atol = 50 * tol                                            # float64 against the layer's float32
+            if fam == "bb":   # %B = (x - lower) / (4 std + 1e-8): where the band is the guard alone (bar 0 has no
+                # deviation yet, std = 1e-4) one float32 rounding of x - lower moves it by ulp / (4 std); 4 of those
+                atol = atol + 4.0 * ulp / (4.0 * lines["bb_0"]["std"] + 1e-8)
+            np.testing.assert_allclose(lines[twin[0]][twin[1]], ref, rtol=0, atol=atol,
+                                       err_msg=f"indicator_lines {how} the fill, {fam} {ch}")
+
+
+@pytest.mark.data
+def test_the_view_and_family_lines_draw_the_layers_volume_floor_nt394(tf, repo_root):
+    """NT-394's ``INDICATOR_VOLUME_FLOOR`` floors the volume EWMA that MFI and VWAP divide by (model-input volume units).
+    On a window whose first 20 bars hardly trade the floor binds: the view of a run with it draws the layer's MFI and
+    VWAP with the floor, not the default's, and ``family_lines`` places it at ``volume_unit`` (1 on the model input,
+    ``None`` drops it)."""
+    floor = 0.1
+    v_on, v_off, l_on, l_off = _nt392_case(repo_root, {"INDICATOR_VOLUME_FLOOR": floor}, quiet_volume=True)
+    # no normaliser here, so the figure's note names the floor that is on (and only the soft gates by default)
+    assert v_on.scale_note().endswith("(OBV, MFI, ADX/DMI) and the volume floor are not at the model's scale")
+    assert v_off.scale_note().endswith("so the soft gates (OBV, MFI, ADX/DMI) are not at the model's scale")
+    fl_on = DI.family_lines(v_on.x, {}, v_on.config)
+    fl_none = DI.family_lines(v_on.x, {}, v_on.config, volume_unit=None)
+    for fam, ch in (("mfi", "mfi"), ("vwap", "vwap")):
+        want, default = _nt392_reference(v_on, fam, volume_floor=floor)[ch], _nt392_reference(v_on, fam)[ch]
+        close = v_on.x[:, list(v_on.config.INPUT_SERIES).index("close")]
+        tol = _F32_REL * max(float(np.abs(want).max()), float(np.ptp(close)), 1e-6)
+        assert np.abs(want[:20] - default[:20]).max() > 1e3 * tol, f"{fam}: the floor does not bind on these bars"
+        np.testing.assert_allclose(_layer_units(v_on, ch, l_on[f"{fam}_0"][ch]), want, rtol=0, atol=tol,
+                                   err_msg=f"the view of a run with the floor, {fam} {ch}")
+        np.testing.assert_allclose(_layer_units(v_off, ch, l_off[f"{fam}_0"][ch]), default, rtol=0, atol=tol,
+                                   err_msg=f"the view of a default run, {fam} {ch}")
+        np.testing.assert_allclose(fl_on[f"{fam}_0"][ch], want, rtol=0, atol=tol, err_msg=f"family_lines, {fam} {ch}")
+        np.testing.assert_allclose(fl_none[f"{fam}_0"][ch], default, rtol=0, atol=tol)
+
+
+def test_the_view_draws_each_channel_in_its_own_unit_under_the_layers_normalisation_nt136(tf, repo_root):
+    """NT-136's ``INDICATOR_NORMALIZE`` makes the layer output ``(x - center) / scale`` per channel (the read-out
+    differs from the default's for every channel declared off (0, 1)), and the view maps it back by
+    ``channel_affine``: a run with the switch is drawn in the channels' own units, equal to the default's lines at the
+    same periods. A view that drops the map draws RSI in [-1, 1] and fails here."""
+    from neural_trade.indicators import channel_affine
+
+    v_on, v_off, l_on, l_off = _nt392_case(repo_root, {"INDICATOR_NORMALIZE": True})
+    out_on = v_on.layer([v_on._x, v_on._meta]).numpy()[0]           # the layers at the textbook logits
+    out_off = v_off.layer([v_off._x, v_off._meta]).numpy()[0]
+    k, moved = 0, set()
+    for copy in v_on.copies:
+        for spec in copy.family.channels:
+            center, scale = channel_affine(spec)
+            off = out_off[:, k]
+            np.testing.assert_allclose(out_on[:, k], (off - center) / scale, rtol=0,
+                                       atol=_F32_REL * max(float(np.abs(off).max()) / scale, 1e-6),
+                                       err_msg=f"the read-out of {copy.name} #{copy.index} {spec.name}")
+            if (center, scale) != (0.0, 1.0):
+                moved.add(spec.name)
+            want = l_off[f"{copy.name}_{copy.index}"][spec.name]
+            ref = max(float(np.abs(_layer_units(v_off, spec.name, want)).max()), 1e-6)
+            np.testing.assert_allclose(l_on[f"{copy.name}_{copy.index}"][spec.name], want, rtol=0, atol=_F32_REL * ref,
+                                       err_msg=f"the view of {copy.name} #{copy.index} {spec.name}")
+            k += 1
+    assert {"rsi", "cci", "bb_percent", "mfi", "obv_osc", "adx"} <= moved, sorted(moved)
+
+
 # ------------------------------------------------------------------ NT-058: applied beyond the window; the RSI's EWMA
 def test_copies_applied_beyond_the_window_are_flagged_with_their_share_nt058():
     """NT-058 criteria 1-2. Every table and figure that shows applied periods gives each copy the share of windows
