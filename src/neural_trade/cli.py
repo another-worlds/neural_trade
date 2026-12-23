@@ -254,6 +254,8 @@ def cmd_scenario(args) -> int:
         raise SystemExit(f"usage: neural-trade scenario {args.action} SPEC (a scenario YAML, see configs/scenarios/)")
     if args.action == "rescore":
         return _scenario_rescore(args, store)
+    if args.action == "ensemble":
+        return _scenario_ensemble(args, store)
     try:
         runner = Runner.from_spec(args.spec, store=store, claim_cells=bool(args.claim_cells))
         if args.action == "plan":
@@ -267,7 +269,7 @@ def cmd_scenario(args) -> int:
         logger.error("scenario refused, nothing was run: %s", exc)
         return 2
     print(json.dumps(report.to_dict(), indent=2))  # noqa: T201 - the command's result, for scripting
-    return 1 if report.failed else 0
+    return 1 if report.failed or (report.ensembles or {}).get("failed") else 0
 
 
 def cmd_sweep(args) -> int:
@@ -292,6 +294,26 @@ def cmd_sweep(args) -> int:
                       "stop_reason": result.stop_reason, "directory": result.directory,
                       "budget": result.budget, "winner": result.winner, "ranking": result.ranking[:10]}, indent=2, default=str))
     return 0 if result.state in ("complete", "quick_complete", "dry_run") else 1
+
+
+def _scenario_ensemble(args, store) -> int:
+    """Score a scenario's seed ensembles from its stored cells (NT-315), on the CPU without training: the spec's
+    ``ensemble:`` option, or every seed of every configuration when it has none."""
+    from neural_trade.core.exceptions import InvalidConfigurationError
+    from neural_trade.experiments.ensemble import score_ensembles
+    from neural_trade.experiments.scenario import Scenario
+
+    try:
+        sc = Scenario.from_yaml(args.spec)
+        report = score_ensembles(sc, store, out_store=args.out_store, retry_failed=args.retry_failed,
+                                 option=None if sc.ensemble else True)
+    except InvalidConfigurationError as exc:
+        logger.error("ensemble refused, nothing was scored: %s", exc)
+        return 2
+    for p in report.pending:
+        logger.warning("ensemble %s waits for its cells %s", p["cell_key"], p["missing"])
+    print(json.dumps(report.to_dict(), indent=2, default=str))  # noqa: T201 - the command's result
+    return 1 if report.failed else 0
 
 
 def _scenario_rescore(args, store) -> int:
@@ -612,19 +634,26 @@ def build_parser() -> argparse.ArgumentParser:
     b.set_defaults(func=cmd_backtest)
 
     s = sub.add_parser("scenario", help="run or resume a scenario (the experiment engine), plan it, rebuild "
-                                        "the run index, or re-score its stored cells with a strategy study",
+                                        "the run index, re-score its stored cells with a strategy study, or score "
+                                        "its seed ensembles",
                        description="run: train and score every pending cell of a scenario spec (resumable: "
                                    "finished cells are skipped). plan: validate the spec and list each cell's state "
                                    "without training. reindex: rebuild the sqlite index from the run directories. "
                                    "rescore: backtest every configuration of a strategy study (--study) on the "
-                                   "scenario's stored cells, on CPU without retraining.")
-    s.add_argument("action", choices=["run", "plan", "reindex", "rescore"])
+                                   "scenario's stored cells, on CPU without retraining. ensemble: score each "
+                                   "configuration x fold's seeds as one forecaster from their stored predictions "
+                                   "(NT-315; the spec's ensemble: option, or every seed), on CPU without retraining, "
+                                   "into <store or --out-store>/scenarios/<name>/ensembles/.")
+    s.add_argument("action", choices=["run", "plan", "reindex", "rescore", "ensemble"])
     s.add_argument("spec", nargs="?", help="scenario YAML (configs/scenarios/*.yaml); not used by reindex")
     s.add_argument("--store", default="runs", help="run store root; engine runs go to <store>/scenarios/<name>/")
     s.add_argument("--index", default=None, help="sqlite index (default <store>/index.sqlite)")
     s.add_argument("--max-cells", type=int, default=None,
                    help="train at most N pending cells, then stop (the same command resumes)")
-    s.add_argument("--retry-failed", action="store_true", help="train failed cells again (into new directories)")
+    s.add_argument("--retry-failed", action="store_true",
+                   help="train failed cells again (into new directories); ensemble: score failed ensembles again")
+    s.add_argument("--out-store", default=None,
+                   help="ensemble: the store the ensemble records go to (default: --store; the cells are only read)")
     s.add_argument("--claim-cells", action="store_true",
                    help="take a lock file per cell before training it, so two processes on one scenario never train "
                         "the same cell (a sweep's parallel trials use it)")
