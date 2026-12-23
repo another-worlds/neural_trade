@@ -279,6 +279,7 @@ class DataProcessor:
                 n_folds=int(getattr(self.config, 'N_FOLDS', 5)),
                 val_fraction=float(getattr(self.config, 'VAL_FRACTION', 0.066)),
                 cal_fraction=float(getattr(self.config, 'CAL_FRACTION', 0.066)),
+                extended_trend_periods=self.config.EXTENDED_TREND_PERIODS,     # the gap is W + max(H) (NT-193)
             )
             fold = _select_fold(fold, int(getattr(self.config, 'FOLD_INDEX', -1)))
         self.fold = fold
