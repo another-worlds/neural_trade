@@ -1,5 +1,5 @@
 """NT-091/093/436: each new rule is removed in turn (a text replacement in the committed file), the tests that pin it
-run and must FAIL, then the file is restored from git (``git checkout -- <file>``). Prints one line per mutant.
+run and must FAIL, then the file is written back as it was read. Prints one line per mutant.
 
   PYTHONPATH=<tree>/src python mutate.py [--tf [--fake-tf=<plugin dir>]]     (without --tf: only the mutants whose tests need no TensorFlow)
 """
@@ -42,17 +42,47 @@ MUTANTS = [  # (name, file, old, new, tests, needs TF)
     ("launch guard trusts the recorded hash", L, "        if config_hash_of_dir(d) != expected[eng[\"cell_key\"]]:",
      "        if eng.get(\"config_hash\") != expected[eng[\"cell_key\"]]:",
      ["tests/test_longrun.py::test_a_done_cell_with_a_stale_recorded_hash_counts_as_done"], False),
+    ("M1 exactly-64-day file treated as short", P, "    if span_days >= DEFAULT_PROTECTED_DAYS:",
+     "    if span_days > DEFAULT_PROTECTED_DAYS:", [D + "::test_a_file_of_exactly_the_default_span_is_a_long_file"],
+     False),
+    ("M2 block from the run's own layout", P, "    ref = Config()\n", "    ref = config.copy()\n",
+     [D + "::test_the_block_comes_from_the_default_layout_not_the_runs_own"], False),
+    ("M8 launch guard ignores the settings hash", L, ' or eng.get("settings_hash") != sc.settings_hash:', ":",
+     ["tests/test_longrun.py::test_a_done_cell_of_other_settings_is_not_done"], False),
+    ("a new end of data keeps the stored mark", C,
+     "        if any(getattr(self, k) != before[k] for k in _DATA_END_FIELDS):",
+     "        if False:", [D + "::test_a_stored_record_moved_to_another_end_of_data_is_a_new_run"], False),
+    ("any copy drops the stored mark", C,
+     "        if any(getattr(self, k) != before[k] for k in _DATA_END_FIELDS):",
+     "        if True:", [D + "::test_a_stored_record_moved_to_another_end_of_data_is_a_new_run"], False),
     # TensorFlow (tests/test_screen*.py import it)
     ("resume reads only the same shard count", S,
      "    return paths + sorted(out_dir.glob(\"results.shard-*-of-*.jsonl\"))",
      "    return paths",
      [R + "::test_a_plain_run_after_three_shards_and_a_two_shard_run_find_every_finished_row",
       "tests/test_screen.py::test_a_resume_reads_shard_files_of_every_shard_count"], True),
-    ("identity not recomputed from the row", S, "            key = _row_identity(row, base)\n",
-     "            key = None\n", [R + "::test_a_row_under_an_older_identity_is_found_by_its_recorded_configuration"], True),
-    ("recomputed for any spec record", S, "        if same:\n            key = _row_identity",
-     "        if True:\n            key = _row_identity",
-     [R + "::test_a_row_of_another_spec_record_is_not_taken_for_this_specs_trial"], True),
+    ("identity not recomputed from the row", S, "        key = _row_identity(row, recorded)\n",
+     "        key = None\n", [R + "::test_a_row_under_an_older_identity_is_found_by_its_recorded_configuration"], True),
+    # NT-093 repair round 1: a row is done only when the base it recorded equals today's
+    ("recorded base not compared with today's", S, "    return recorded if _resolved_base(recorded) == today else None",
+     "    return recorded", [R + "::test_changed_epochs_run_again"], True),
+    ("recorded base not compared (base file content)", S,
+     "    return recorded if _resolved_base(recorded) == today else None", "    return recorded",
+     [R + "::test_a_base_file_changed_under_the_same_path_runs_again"], True),
+    ("recorded base not compared (a default changed)", S,
+     "    return recorded if _resolved_base(recorded) == today else None", "    return recorded",
+     [R + "::test_a_changed_default_runs_again"], True),
+    ("recorded base not compared (overrides)", S,
+     "    return recorded if _resolved_base(recorded) == today else None", "    return recorded",
+     [R + "::test_changed_overrides_run_again"], True),
+    ("rows do not name their base", S,
+     "        row[\"base_hash\"] = base_hash ", "        pass  # ",
+     [R + "::test_nothing_changed_every_row_stays_done_even_under_an_older_key"], True),
+    ("a row without a base recomputed with today's spec", S,
+     "                keys.add(row[\"trial_key\"])\n                legacy += 1\n",
+     "                keys.add(row[\"trial_key\"])\n                keys.add(_row_identity(row, spec.base()))\n"
+     "                legacy += 1\n",
+     [R + "::test_a_row_without_a_recorded_base_counts_under_its_recorded_key_only"], True),
     ("noted rows not counted", S, "        if row_notes:\n            self.noted += 1",
      "        if False:\n            self.noted += 1", [R + "::test_the_report_counts_rows_judged_with_notes"], True),
     ("each slice reloads the file", S, "        frame = cache.get(fkey)\n", "        frame = None\n",
@@ -90,8 +120,7 @@ for name, rel, old, new, tests, needs_tf in MUTANTS:
         r = subprocess.run([PY, "-m", "pytest", "-q", "-p", "no:cacheprovider", "-n", "0", "-x", *PLUG, *tests], cwd=ROOT,
                            env=env, capture_output=True, text=True)
     finally:
-        subprocess.run(["git", "checkout", "--", rel], cwd=ROOT, check=True)
+        path.write_bytes(text.encode("utf-8"))   # the file as it was (never git checkout: it drops uncommitted work)
     last = (r.stdout.strip().splitlines() or ["?"])[-1]
     print(f"{'KILLED' if r.returncode != 0 else 'SURVIVED'}  {name}  ({rel})  -> {last}", flush=True)
-clean = subprocess.run(["git", "status", "--porcelain", "--", "src"], cwd=ROOT, capture_output=True, text=True).stdout
-print("src restored:", "yes" if not clean.strip() else clean)
+print("src restored: yes (each file written back as read)")

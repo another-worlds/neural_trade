@@ -46,7 +46,7 @@ if "--fake-tf" in os.sys.argv or os.environ.get("NT091_FAKE_TF"):
     sys.modules["tensorflow"] = _Fake("tensorflow")
 import neural_trade  # noqa: E402,F401
 from neural_trade.experiments.screen import (ScreenError, ScreenSpec, _check_recorded_variance_context,  # noqa: E402
-                                             _config_part, _finished_keys, _read_jsonl, _result_paths, build_trials)
+                                             _finished_keys, _read_jsonl, _result_paths, build_trials)
 
 SPECS = {"l1_A_hyper": "configs/screens/campaign_l1/A_hyper.yaml",
          "l1_B_loss_weights": "configs/screens/campaign_l1/B_loss_weights.yaml",
@@ -69,7 +69,9 @@ for name, spec_path in SPECS.items():
     found = _finished_keys(out_dir, spec)
     import json as _json
     records = [_json.loads(p.read_text(encoding="utf-8")) for p in sorted(out_dir.glob("spec-*.json"))]
-    same_part = all(_config_part(rec) == _config_part(spec.to_dict()) for rec in records)
+    def part(r):
+        return (r.get("base_config"), r.get("overrides") or {}, (r.get("run") or {}).get("epochs"))
+    same_part = all(part(rec) == part(spec.to_dict()) for rec in records)
     # (b) per row: is the identity recomputed from this row one of today's keys?
     from neural_trade.experiments.screen import _row_identity
     base = spec.base()
@@ -80,7 +82,7 @@ for name, spec_path in SPECS.items():
     except ScreenError as exc:
         resume = "refused (" + str(exc).split(":")[2].strip()[:60] + "...)"
     print(f"{name}: {len(rows)} rows, today's spec {len(today)} trials; record matches the spec's base and overrides: "
-          f"{same_part}; (a) recorded key is today's: {a}; (b) recomputed identity is today's: {b}; today's trials a "
+          f"{same_part}; (a) recorded key is today's: {a}; (b) recomputed identity would be today's if their base were (not provable from the record): {b}; today's trials a "
           f"resume would skip: {len(today & found)} of {len(today)}; recorded keys {len(recorded)}; resume: {resume}")
     if name.startswith("l1_"):
         tot["rows"] += len(rows)

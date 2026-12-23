@@ -1079,7 +1079,7 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
     (`Config.from_stored_yaml` / `from_stored_dict`) is not refused: reading or rescoring it works and
     logs a warning that it would be refused today. On 2026-12-23 none was: 877 stored `config.yaml`
     (26 with a `DATA_END`), the 22 slices of `runs/screens/` and the shipped specs all pass
-    (`runs/impl_logs/nt-091/scan.log`).
+    (`runs/impl_logs/nt-091/scan_first.log`, `scan_final.log`).
 
   A screen checks every trial before ANY trial trains (`experiments.screen._preflight_data_end`: one
   violating slice refuses the whole run), and it also refuses the implicit `DATA_END: null` ("use the
@@ -1194,16 +1194,25 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   every shard file (and a plain `results.jsonl` from an unsharded run, if present) back together for
   resumability checks and for reporting total progress across shards. **A resume reads every results
   file, whatever its shard count** (NT-091): a plain run after `--shard i/3`, or `--shard i/2` after a
-  plain run, skips every finished trial, and a relaunch of a finished screen appends nothing. A finished
-  row counts under its recorded `trial_key` and under the identity recomputed from the configuration it
-  records (NT-093: the spec's base with the row's `config_diff`, `data_end` and `seed`), so a row stored
-  under an older identity rule is still found. The recomputation uses today's spec, so it applies only to
-  rows whose spec record (`spec_hash` in the row since NT-093; before, the directory's only record) has the
-  same `base_config` and `overrides`. The caveats of the scenario identity apply (below, "Scenario
-  identity"), and one more: a row records no full configuration, so a default changed after it was
-  written does not move its identity either (as with the recorded key before); the variance-context
-  check above refuses the one such change a record shows. The run's summary (the command's JSON and its log line) counts `noted` rows: trials judged
-  with notes, such as output checks skipped under `MONITOR_MODE: off` (NT-436).
+  plain run, skips every finished trial, and a relaunch of a finished screen appends nothing. **A row
+  counts as done only when its own configuration is shown to equal a trial's** (NT-093). Since NT-093
+  each run stores the resolved base configuration of its spec (every field: the base file's content, the
+  overrides, `run.epochs`, the forced fields) as `base-<hash>.json`, and each row names it (`base_hash`).
+  A resume rebuilds that base from the file, never from today's spec; when it equals today's resolved
+  base field by field, the row counts under the identity recomputed from its own `config_diff`,
+  `data_end` and `seed` (so a row stored under an older identity rule is still found); when it differs
+  (other epochs, another content under the same `base_config` path, other overrides, a default changed
+  since) the row is not done and the trial trains again, with a warning. A row written before NT-093
+  (no `base_hash`) cannot show its base: its record holds the base file's path, not its content. It
+  counts under its recorded `trial_key` only, with the caveats of the scenario identity (below, "Scenario
+  identity"): a default changed after it was written does not move that key; the variance-context
+  check above refuses the one such change a record shows. The 960 rows of the `l1_*` screens and the 16 of
+  `example_6h` are such rows: none of their recorded keys is today's (NT-083 moved every key once), and
+  `configs/default.yaml`, their base, has changed since they were written, so the record cannot show that
+  they trained on today's base and none counts as done (`runs/impl_logs/nt-091/stored_screens.txt`; their
+  resume is refused anyway, NT-360 below). They stay readable for reports (`merge_results`); to screen
+  the same grid on today's code, run it under a new `name`. The run's summary (the command's JSON and its
+  log line) counts `noted` rows: trials judged with notes, such as output checks skipped under `MONITOR_MODE: off` (NT-436).
 - **One variance-context value per screen** (NT-345). The spec record `spec-<hash>.json` carries
   `effective.VARIANCE_CONTEXT` (a record written before NT-323 has none: its trials trained without the
   context, Config's old default), and every row carries `variance_context`. A resume whose base trains

@@ -145,13 +145,13 @@ def _stamp(t):
 
 
 def make_cell(root, spec_path, *, created, epochs=0, epoch_seconds=None, partial=True, result=None, mtime=None,
-              name=None, config_hash=None, config=None):
+              name=None, config_hash=None, config=None, settings_hash=None):
     sc, key, chash = _expected(spec_path)
     d = root / "runs" / "scenarios" / sc.name / (name or f"{_stamp(created)}-abc-{key}")
     d.mkdir(parents=True)
     meta = {"run_id": d.name, "created_utc": _stamp(created),
             "engine": {"scenario": sc.name, "cell_key": key, "config_hash": config_hash or chash,
-                       "settings_hash": sc.settings_hash}, "blocks": {"val": {"n": 43200}}}
+                       "settings_hash": settings_hash or sc.settings_hash}, "blocks": {"val": {"n": 43200}}}
     (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
     (d / "config.yaml").write_text((config or _cell_config(spec_path)).to_yaml(), encoding="utf-8")
     secs = epoch_seconds or [30.0] + [10.0] * max(0, epochs - 1)
@@ -448,6 +448,16 @@ def test_a_done_cell_with_a_stale_recorded_hash_counts_as_done(tmp_path, spec, a
     r = L.launch(spec, "runs", root=tmp_path)
     assert not r["launched"] and r["reason"].startswith("already done") and not popen.calls
     assert r["run_dir"] == str(d)
+
+
+def test_a_done_cell_of_other_settings_is_not_done(tmp_path, spec, alive, popen):
+    """The launch guard compares the run settings too (``settings_hash``): a cell of this config trained under other
+    settings is not this spec's, so a launch goes ahead."""
+    now = time.time()
+    make_cell(tmp_path, spec, created=now - 5000, epochs=1, mtime=now - 4000, settings_hash="othersettings",
+              result={"status": "done"})
+    r = L.launch(spec, "runs", root=tmp_path)
+    assert r["launched"] and popen.calls
 
 
 def test_launch_refuses_a_failed_cell_unless_retry(tmp_path, spec, alive, popen):

@@ -38,6 +38,9 @@ def bundled_frame():
     return dp.preprocess(dp.load_raw())
 
 
+OTHER_LAYOUT = {"MAX_SEQUENCE_COUNT": 3000, "N_FOLDS": 2}
+
+
 # ------------------------------------------------------------------ the rule
 def test_a_long_file_refuses_a_lowered_protected_span():
     df = _frame(100)
@@ -49,6 +52,17 @@ def test_a_long_file_refuses_a_lowered_protected_span():
     apply_data_end(df, Config(DATA_END="2020-01-10", DATA_END_PROTECTED_DAYS=80.0))
     with pytest.raises(ValueError, match="protected dev/test span"):
         apply_data_end(df, Config(DATA_END="2020-02-01", DATA_END_PROTECTED_DAYS=80.0))
+
+
+def test_a_file_of_exactly_the_default_span_is_a_long_file():
+    """A file spanning exactly 64 days takes the long-file rule: its span cannot be lowered."""
+    ts = pd.date_range("2020-01-01", periods=64 * 1440 + 1, freq="1min", tz="UTC")
+    df = pd.DataFrame({"timestamp": ts, "Close": 100.0})      # 64 days from the first bar to the last
+    assert (df["timestamp"].max() - df["timestamp"].min()) == pd.Timedelta(days=64)
+    with pytest.raises(ValueError, match="is below the default"):
+        protected_start(df, Config(DATA_END_PROTECTED_DAYS=63.0))
+    shorter = _frame(64)                     # one minute short of 64 days: a short file, the span may be lowered
+    protected_start(shorter, Config(DATA_END_PROTECTED_DAYS=63.0))
 
 
 def test_a_long_file_with_data_end_unset_is_not_checked():
@@ -72,6 +86,22 @@ def test_on_a_short_file_the_default_test_block_is_protected_whatever_the_span(b
     # a span longer than the block protects its own (larger) tail
     start10, _ = protected_start(bundled_frame, Config(DATA_END_PROTECTED_DAYS=10.0))
     assert start10 == bundled_frame["timestamp"].max() - pd.Timedelta(days=10) and start10 < block
+
+
+def test_the_block_comes_from_the_default_layout_not_the_runs_own(bundled_frame):
+    """A run with another layout (a shorter tail) is protected by the DEFAULT layout's test block, the one notebooks
+    02 to 05 report, not by its own."""
+    from neural_trade.data.plan import make_plan
+    from neural_trade.data.windowing import input_reach
+
+    own = Config(DATA_END_PROTECTED_DAYS=2.0, **OTHER_LAYOUT)
+    plan = make_plan(own, bundled_frame)
+    own_first = int(plan.anchors[plan.fold(-1).test].min()) - input_reach(own.LOOKBACK, own.EXTENDED_TREND_PERIODS)
+    own_block = bundled_frame["timestamp"].iloc[own_first]
+    block = default_test_block_start(bundled_frame, Config())
+    assert own_block != block                 # the two layouts place their test blocks differently
+    assert default_test_block_start(bundled_frame, own) == block
+    assert protected_start(bundled_frame, own)[0] == block
 
 
 def test_the_block_is_the_one_the_default_layout_tests(bundled_frame):
@@ -121,6 +151,30 @@ def test_a_stored_record_is_read_with_a_warning_not_refused(monkeypatch):
     # the mark is not a field: the identity and the file do not see it
     from neural_trade.experiments.scenario import config_hash
     assert config_hash(stored) == config_hash(fresh) and stored.to_dict() == fresh.to_dict()
+
+
+def test_a_stored_record_moved_to_another_end_of_data_is_a_new_run():
+    """A copy or override that changes DATA_END or DATA_END_PROTECTED_DAYS drops the stored mark, so today's rule
+    refuses it; any other copy, and one that sets the same values, keeps it."""
+    df = _frame(100)
+    data = Config(DATA_END_PROTECTED_DAYS=1.0).to_dict()
+    data["DATA_END"] = "2020-04-05"
+    stored = Config.from_stored_dict(data)
+    assert is_stored_record(stored.copy(EPOCHS=3))
+    assert is_stored_record(stored.copy(DATA_END="2020-04-05", DATA_END_PROTECTED_DAYS=1.0))
+    moved = stored.copy(DATA_END=str(df["timestamp"].max()))
+    assert not is_stored_record(moved) and is_stored_record(stored)
+    with pytest.raises(ValueError):
+        apply_data_end(df, moved)
+    assert not is_stored_record(stored.copy(DATA_END_PROTECTED_DAYS=2.0))
+    overridden = Config.from_stored_dict(data)
+    overridden.override(DATA_END="2020-04-06")
+    assert not is_stored_record(overridden)
+    with pytest.raises(ValueError):
+        apply_data_end(df, overridden)
+    kept = Config.from_stored_dict(data)
+    kept.override(EPOCHS=2)
+    assert is_stored_record(kept)
 
 
 def test_a_stored_record_still_refuses_a_data_end_before_the_data():

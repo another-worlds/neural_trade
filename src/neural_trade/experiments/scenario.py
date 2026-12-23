@@ -194,10 +194,10 @@ def config_identity(config: Config) -> Dict[str, Any]:
       (an unknown field, a value now out of range) has no identity (:func:`config_hash_of_dir` returns None), so
       the cell counts as not done and trains again under today's rules.
 
-    A screen's rows (``experiments/screen.py``) record only their spec, grid point, slice and seed; their identity is
-    recomputed from those with the spec's base (``_finished_keys``), with the same caveats; having no stored
-    ``config.yaml``, a row is not filled by ``STORED_CONFIG_FILL`` either, so a default changed after it was written
-    does not move its identity."""
+    A screen's rows (``experiments/screen.py``) record their grid point, slice and seed, and since NT-093 the
+    resolved base they trained on (``base-<hash>.json``): a row counts as done only when that base equals the spec's
+    today field by field, a changed default included, and then under the identity recomputed from its own values
+    (``_finished_keys``). A row written before NT-093 counts under its recorded key only, with the caveats above."""
     defaults = _default_config_dict()
     missing = object()
     values = config.to_dict()
