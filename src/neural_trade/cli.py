@@ -256,13 +256,17 @@ def cmd_scenario(args) -> int:
         return _scenario_rescore(args, store)
     if args.action == "ensemble":
         return _scenario_ensemble(args, store)
+    if args.action == "speed":
+        return _scenario_speed(args, store)
     try:
         runner = Runner.from_spec(args.spec, store=store, claim_cells=bool(args.claim_cells))
         if args.action == "plan":
             cells = plan_table(runner.plan())
             counts = {s: sum(c["state"] == s for c in cells) for s in ("done", "failed", "pending")}
-            print(json.dumps({"scenario": runner.scenario.name, "spec_hash": runner.scenario.spec_hash,  # noqa: T201
-                              "index": str(store.index_path), "counts": counts, "cells": cells}, indent=2))
+            out = {"scenario": runner.scenario.name, "spec_hash": runner.scenario.spec_hash,
+                   "index": str(store.index_path), "counts": counts, "cells": cells}
+            out.update(_plan_options(runner, cells))
+            print(json.dumps(out, indent=2))  # noqa: T201 - the command's result, for scripting
             return 0
         report = runner.run(max_cells=args.max_cells, retry_failed=args.retry_failed)
     except InvalidConfigurationError as exc:
@@ -270,6 +274,50 @@ def cmd_scenario(args) -> int:
         return 2
     print(json.dumps(report.to_dict(), indent=2))  # noqa: T201 - the command's result, for scripting
     return 1 if report.failed or (report.ensembles or {}).get("failed") else 0
+
+
+def _plan_options(runner, cells) -> dict:
+    """NT-063: what the plan adds to the cells before they train: the loss-weight measurement of
+    ``lambda_calibration: once`` and the possible cap extensions (a cell at its EPOCHS cap trains once more at
+    2 x EPOCHS), so the planned cost names them."""
+    sc, out = runner.scenario, {}
+    if sc.lambda_calibration:
+        frozen = runner.loss_weights_path()
+        out["lambda_calibration"] = {**sc.lambda_calibration, "file": str(frozen),
+                                     "measured": frozen.is_file(),
+                                     "measurement": "none (the file is read)" if frozen.is_file() else
+                                     "one calibration pass on the shared configuration before the first cell"}
+    if sc.run.cap_extension:
+        to_train = [c for c in cells if c["state"] != "done"]
+        out["cap_extension"] = {
+            "cells_that_may_extend": sum(c["state"] == "pending" for c in to_train),
+            "extensions_due": sum(bool(c.get("extends")) for c in to_train),
+            "cost": "each cell that ends at its EPOCHS cap without early stopping trains once more at 2 x EPOCHS "
+                    "(up to three times its own training time in all)"}
+    return out
+
+
+def _scenario_speed(args, store) -> int:
+    """NT-324: the paired per-fold ratio of sec_per_step between two arms, from adjacent cells (experiments.speed)."""
+    from neural_trade.core.exceptions import InvalidConfigurationError
+    from neural_trade.experiments.scenario import Scenario
+    from neural_trade.experiments.speed import paired_speed, speed_markdown
+
+    if not args.arms or len(args.arms) != 2:
+        raise SystemExit("usage: neural-trade scenario speed SPEC --arms A B (two configuration names of the spec)")
+    try:
+        sc = Scenario.from_yaml(args.spec)
+        names = [c.name for c in sc.configurations()]
+    except InvalidConfigurationError as exc:
+        logger.error("speed refused: %s", exc)
+        return 2
+    unknown = [a for a in args.arms if a not in names]
+    if unknown:
+        logger.error("speed refused: %s are not configurations of %s (%s)", unknown, sc.name, names)
+        return 2
+    out = paired_speed(store, sc, args.arms[0], args.arms[1])
+    print(speed_markdown(out) if args.markdown else json.dumps(out, indent=2, default=str))  # noqa: T201
+    return 0
 
 
 def cmd_sweep(args) -> int:
@@ -645,8 +693,10 @@ def build_parser() -> argparse.ArgumentParser:
                                    "scenario's stored cells, on CPU without retraining. ensemble: score each "
                                    "configuration x fold's seeds as one forecaster from their stored predictions "
                                    "(NT-315; the spec's ensemble: option, or every seed), on CPU without retraining, "
-                                   "into <store or --out-store>/scenarios/<name>/ensembles/.")
-    s.add_argument("action", choices=["run", "plan", "reindex", "rescore", "ensemble"])
+                                   "into <store or --out-store>/scenarios/<name>/ensembles/. speed: the paired "
+                                   "per-fold ratio of sec_per_step between two arms (--arms A B) from adjacent cells "
+                                   "(NT-324).")
+    s.add_argument("action", choices=["run", "plan", "reindex", "rescore", "ensemble", "speed"])
     s.add_argument("spec", nargs="?", help="scenario YAML (configs/scenarios/*.yaml); not used by reindex")
     s.add_argument("--store", default="runs", help="run store root; engine runs go to <store>/scenarios/<name>/")
     s.add_argument("--index", default=None, help="sqlite index (default <store>/index.sqlite)")
@@ -663,6 +713,9 @@ def build_parser() -> argparse.ArgumentParser:
                    help="rescore: a strategy study YAML (configs/strategy_studies/*.yaml)")
     s.add_argument("--random-seeds", type=int, default=None,
                    help="rescore: random-null seeds per backtest (default: the scenario's backtest setting)")
+    s.add_argument("--arms", nargs=2, default=None, metavar=("A", "B"),
+                   help="speed: the two configurations to compare (the ratio is B over A)")
+    s.add_argument("--markdown", action="store_true", help="speed: print a markdown report instead of JSON")
     s.set_defaults(func=cmd_scenario)
 
     sw = sub.add_parser("sweep", help="search Config fields on the dev folds (NT-030): quick mode (about 5 minutes, "
