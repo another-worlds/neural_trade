@@ -14,7 +14,7 @@ the numbers show.
    not. With years as the unit none of the three holds. The follow-up also ran on the same years that had suggested its rules.
 2. **One year carries about half of it.** Without 2021 the three gains are +0.28 [-0.03, +0.62], +0.12 [-0.20, +0.46] and +0.27 [-0.10, +0.67].
 3. **Learned periods did not help.** In the follow-up they cost 0.36 [-0.54, -0.18] of Sharpe ratio, below zero in all seven years, with 1.8 times the
-   trading and no better signal before costs (+0.06 [-0.12, +0.25]). The first run, with other seeds, did not show a cost: -0.09 [-0.31, +0.15].
+   trading and no better signal shown before costs (+0.06 [-0.12, +0.25]). The first run, with other seeds, did not show a cost: -0.09 [-0.31, +0.15].
 4. **No network beats the manual search.** `prod` against the best 5 of 188 manual rules (F4, effect +0.2): -0.21 [-0.69, +0.30]. The arm that turned out
    best on the test years, products on textbook periods, has 1.42 against 1.37: +0.05 [-0.43, +0.60], and it was picked on those same years.
 
@@ -84,9 +84,9 @@ learned periods are not shown to beat textbook ones, worse in one run and level 
 
 ## What it means for the project
 
-- **Products, not periods, gave the lead.** They scale a trend down in volatile periods, and they are not shown to exceed a plain volatility scaling. On
-  planted markets (`seriesnet_s1`) the network found a combination of indicators that a linear model cannot use. `learned_periods_s1` tests the periods
-  where data are plentiful.
+- **Products, not periods, gave the lead.** They scale a trend down in volatile periods, and they are not shown to exceed a plain volatility scaling. In
+  `seriesnet_s1` products found a combination of indicators that was planted in a market, and on the real minutes they showed no gain: +0.0010
+  [-0.0064, +0.0083] of AUC. `learned_periods_s1` tests the periods where data are plentiful.
 - **A candidate, no more:** a head with explicit products may enter a stage-2 screen on the default network, beside a control that only scales by
   volatility.
 - **Costs inside the loss are not enough.** Every arm was trained with 10 bps per side in its loss. The arm with learned periods still traded 1.8 times as
