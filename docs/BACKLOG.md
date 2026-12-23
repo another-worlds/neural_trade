@@ -416,7 +416,7 @@ changes).
 | [NT-384](#nt-384) | P3 | research | implementer-maths | todo | The attention layers' key biases have zero gradient in exact arithmetic, and Adam drives them with rounding noise |
 | [NT-385](#nt-385) | P2 | bug | implementer-maths | done | After one masked step, an epoch's `probe_*` and `contrib_*` means are NaN |
 | [NT-386](#nt-386) | P3 | bug | implementer-maths | in-progress | The census reads a loss weight of about 1e-6 as `no_effect` |
-| [NT-387](#nt-387) | P2 | bug | implementer-maths | in-progress | The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step |
+| [NT-387](#nt-387) | P2 | bug | implementer-maths | done | The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step |
 | [NT-388](#nt-388) | P1 | research | experimenter-maths | done | A trading rule with an edge of tens of bps per trade: fewer trades, on large predicted moves (D-084) |
 | [NT-389](#nt-389) | P2 | feature | implementer | done | The hub shows each experiment as a card: one picture and its material line (D-084 reading 2) |
 | [NT-390](#nt-390) | P2 | bug | implementer | done | A screen's verdict on a masked CRPS or soft-ECE training step depends on `TRAIN_METRICS_EVERY` |
@@ -1572,7 +1572,9 @@ at W + max(H) - 1, accepted at W + max(H); the mutant `<` for `<=` survives toda
 
 **Timing null replay micro-rebalances after a capped fill; a full target leaves cash negative by the costs**
 
-- **status:** in-progress (2026-12-23 07:04: QA PASS after one repair round (qa, 365,659 tokens in two rounds, 32 and
+- **status:** in-progress (2026-12-23 07:37: CI green on the merged head 974dabb8 (run 51224548930); open only until
+  notebooks 02 to 04 are executed in tonight's notebook routine).
+  Earlier: in-progress (2026-12-23 07:04: QA PASS after one repair round (qa, 365,659 tokens in two rounds, 32 and
   14 min; implementer 295,883 tokens, 170 min) on 587b51b7: 'before costs' equals the true zero-cost result to 1e-10
   in every summary, 116 of 116 fixture cases and 270 cases of QA's own; merged c1f28628; done when CI on the merged
   head is green; notebooks 02 to 04 are executed in the notebook routine).
@@ -2239,7 +2241,9 @@ chooses a clip value.
 
 **DM cells of the report: a HAC bandwidth that holds up under persistent volatility regimes**
 
-- **status:** in-progress (2026-12-23 06:22: QA PASS (qa-deep, 295,274 tokens, 94 min) on 44575276, merged locally in
+- **status:** in-progress (2026-12-23 07:37: CI green on the merged head 974dabb8 (run 51224548930); open only until
+  notebooks 02 to 04 are executed in tonight's notebook routine).
+  Earlier: in-progress (2026-12-23 06:22: QA PASS (qa-deep, 295,274 tokens, 94 min) on 44575276, merged locally in
   ad9a376e; CI on the merged head to come. QA recomputed all 51 cells of the newest run (largest difference 1.3e-15)
   and found the new rule at 0.026-0.054 false rejections on real blocks of 1,500 to 14,851 bars where the old one had
   0.09-0.19; its findings went to NT-446).
@@ -2524,7 +2528,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The gross book of the backtest does not depend on the cost setting**
 
-- **status:** in-progress (2026-12-23 07:04: QA PASS after one repair round (qa, 365,659 tokens in two rounds, 32 and
+- **status:** in-progress (2026-12-23 07:37: CI green on the merged head 974dabb8 (run 51224548930); open only until
+  notebooks 02 to 04 are executed in tonight's notebook routine).
+  Earlier: in-progress (2026-12-23 07:04: QA PASS after one repair round (qa, 365,659 tokens in two rounds, 32 and
   14 min; implementer 295,883 tokens, 170 min) on 587b51b7: 'before costs' equals the true zero-cost result to 1e-10
   in every summary, 116 of 116 fixture cases and 270 cases of QA's own; merged c1f28628; done when CI on the merged
   head is green; notebooks 02 to 04 are executed in the notebook routine).
@@ -2556,7 +2562,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **BacktestConfig.max_hold: a real cap, or no control**
 
-- **status:** in-progress (2026-12-23 07:04: QA PASS after one repair round (qa, 365,659 tokens in two rounds, 32 and
+- **status:** in-progress (2026-12-23 07:37: CI green on the merged head 974dabb8 (run 51224548930); open only until
+  notebooks 02 to 04 are executed in tonight's notebook routine).
+  Earlier: in-progress (2026-12-23 07:04: QA PASS after one repair round (qa, 365,659 tokens in two rounds, 32 and
   14 min; implementer 295,883 tokens, 170 min) on 587b51b7: 'before costs' equals the true zero-cost result to 1e-10
   in every summary, 116 of 116 fixture cases and 270 cases of QA's own; merged c1f28628; done when CI on the merged
   head is green; notebooks 02 to 04 are executed in the notebook routine).
@@ -2630,7 +2638,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Stop and take-profit fills follow the bar's price order; close-mode exits fill at the next open**
 
-- **status:** in-progress (2026-12-23 07:04: QA PASS after one repair round (qa, 365,659 tokens in two rounds, 32 and
+- **status:** in-progress (2026-12-23 07:37: CI green on the merged head 974dabb8 (run 51224548930); open only until
+  notebooks 02 to 04 are executed in tonight's notebook routine).
+  Earlier: in-progress (2026-12-23 07:04: QA PASS after one repair round (qa, 365,659 tokens in two rounds, 32 and
   14 min; implementer 295,883 tokens, 170 min) on 587b51b7: 'before costs' equals the true zero-cost result to 1e-10
   in every summary, 116 of 116 fixture cases and 270 cases of QA's own; merged c1f28628; done when CI on the merged
   head is green; notebooks 02 to 04 are executed in the notebook routine).
@@ -7612,7 +7622,8 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The step-mean diagnostics `crps_h*` and `soft_ece_h*` are still NaN for an epoch with a masked step**
 
-- **status:** in-progress (2026-12-23 07:04: merged 08968ebd; done when CI on the merged head is green. QA PASS on
+- **status:** done (2026-12-23 07:37: CI green on the merged head 974dabb8 (run 51224548930)).
+  Earlier: in-progress (2026-12-23 07:04: merged 08968ebd; done when CI on the merged head is green. QA PASS on
   both criteria (qa-deep, 350,193 tokens, 110 min) on cf24a7fd: 14 hand-computed scenarios, a graph-mode fit with a
   weight schedule, _as_guarded against the objective's own counters in every case, the golden log read. Its 9 mutants
   and the calibration repro (NT-449) wait for the memory gate).
