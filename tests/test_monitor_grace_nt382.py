@@ -432,6 +432,26 @@ def test_served_epoch_rule_reads_the_runs_callbacks():
     assert served_epoch_rule(object()) == DEFAULT_SERVED                # no CALLBACKS attribute
 
 
+def test_served_epoch_rule_follows_the_runs_selection_metric():
+    """NT-103: the restoring stopper watches ``core.config.epoch_select_key``, so the detectors' grace epochs count from
+    the same epoch. A run stored before NT-103 has no EPOCH_SELECT_METRIC and was selected on val_loss."""
+    from types import MappingProxyType
+
+    from neural_trade.core.config import Config
+
+    want = ("val_proper_scores", "min")
+    assert served_epoch_rule(Config(EPOCH_SELECT_METRIC="proper_scores")) == want
+    assert served_epoch_rule({"EPOCH_SELECT_METRIC": "proper_scores"}) == want
+    assert served_epoch_rule(MappingProxyType({"EPOCH_SELECT_METRIC": "proper_scores"})) == want
+    assert served_epoch_rule({"EPOCH_SELECT_METRIC": "val_loss"}) == DEFAULT_SERVED
+    without = [c for c in Config().CALLBACKS if c != "early_stopping"]
+    assert served_epoch_rule(Config(EPOCH_SELECT_METRIC="proper_scores", CALLBACKS=without)) is None
+    # and the detectors judge by it: the best epoch by the scores (2), not by val_loss (4), starts the grace
+    rows = [{"epoch": e, "val_loss": v, "val_proper_scores": s}
+            for e, (v, s) in enumerate(zip([5.0, 4.0, 3.0, 2.0, 2.5, 2.6], [1.0, 0.8, 0.9, 0.9, 0.9, 0.9]), start=1)]
+    assert set(judged_epochs(rows, 2, want)) != set(judged_epochs(rows, 2, DEFAULT_SERVED))
+
+
 def test_the_live_callback_and_the_replay_put_the_rule_in_the_context(tmp_path):
     from neural_trade.core.config import Config
     from neural_trade.training.monitor import TrainingMonitor

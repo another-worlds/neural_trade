@@ -83,7 +83,7 @@ import numpy as np
 import tensorflow as tf
 import yaml
 
-from neural_trade.core.config import MONITOR_THRESHOLDS_FILES, monitor_thresholds_file
+from neural_trade.core.config import MONITOR_THRESHOLDS_FILES, epoch_select_key, monitor_thresholds_file
 from neural_trade.telemetry.alarms import HARD, SKIPPED, SOFT, Alarm, AlarmLog
 
 _log = logging.getLogger(__name__)
@@ -621,26 +621,23 @@ def served_epoch_rule(config=None) -> Optional[Tuple[str, str]]:
     """How a run picks the epoch whose weights it serves (D-011), for the detectors' ``grace_epochs`` (NT-382).
 
     ``(key, mode)`` when the run has the restoring early stopper (``"early_stopping"`` in ``CALLBACKS``: EarlyStopping
-    on ``val_loss`` with ``restore_best_weights``): ``trainer._serve_best_weights`` then serves the stopper's best epoch,
-    the first epoch whose ``val_loss`` is strictly below every earlier finite one (Keras's ``_is_improvement``, min_delta
-    0). None when it has none: the last epoch is served. ``config``: a Config, a mapping (a stored config.yaml read as a
-    dict; a mapping without ``CALLBACKS`` has the defaults') or None (the trainer's default, :data:`DEFAULT_SERVED`).
+    with ``restore_best_weights`` on the run's selection key, ``core.config.epoch_select_key``: ``val_loss``, or
+    ``val_proper_scores`` under ``EPOCH_SELECT_METRIC: proper_scores``, NT-103): ``trainer._serve_best_weights`` then
+    serves the stopper's best epoch, the first epoch whose key is strictly below every earlier finite one (Keras's
+    ``_is_improvement``, min_delta 0). None when it has none: the last epoch is served. ``config``: a Config, a mapping
+    (a stored config.yaml read as a dict; one without ``CALLBACKS`` has the defaults', one without
+    ``EPOCH_SELECT_METRIC`` was selected on ``val_loss``) or None (the trainer's default, :data:`DEFAULT_SERVED`).
 
     This is the one place the rule lives: the trainer's monitor (:func:`build_monitor` reads it from the run's Config
     before ``fit``; a :class:`TrainingMonitor` built otherwise reads the model's Config when training begins) and the
     replay of a stored run (``scripts/calibrate_monitor.run_context``) all put its value into the detectors' context as
-    ``served``.
-
-    NT-103 (``EPOCH_SELECT_METRIC``) builds the restoring stopper on the run's selection key, minimised, and serves the
-    last epoch without one, so only the key changes: at its merge the last line here becomes ``return
-    (epoch_select_key(config), "min")``, with ``epoch_select_key`` imported from ``neural_trade.core.config`` (it takes a
-    Config, a stored config dict or None, and gives ``val_loss`` for a run before NT-103)."""
+    ``served``."""
     if config is None:
         return DEFAULT_SERVED
     names = config.get("CALLBACKS") if isinstance(config, Mapping) else getattr(config, "CALLBACKS", None)
     if names is not None and "early_stopping" not in [str(n) for n in names]:
         return None
-    return DEFAULT_SERVED                  # NT-103's merge: return (epoch_select_key(config), "min")
+    return (epoch_select_key(dict(config) if isinstance(config, Mapping) else config), "min")
 
 
 def _grace_epochs(p) -> Optional[int]:
