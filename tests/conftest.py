@@ -72,7 +72,7 @@ def pytest_ignore_collect(collection_path, config):
     if _TF_AVAILABLE:
         return None
     p = Path(str(collection_path))
-    if p.suffix == ".py" and (_module_imports_tensorflow(str(p)) or _tf_free.module_file_needs_tf(str(p))):
+    if p.suffix == ".py" and _tf_free.module_file_needs_tf(str(p)):
         return True
     return None
 
@@ -80,7 +80,7 @@ def pytest_ignore_collect(collection_path, config):
 def pytest_collection_modifyitems(config, items):
     """Auto-mark ``tf`` tests and skip ``data`` tests when the CSV is missing."""
     for item in items:
-        if "tf" not in item.keywords and (_module_imports_tensorflow(str(item.fspath)) or _tf_free.item_needs_tf(item)):
+        if "tf" not in item.keywords and _tf_free.item_needs_tf(item):
             item.add_marker(pytest.mark.tf)
         if "data" in item.keywords and not BUNDLED_CSV.exists():
             item.add_marker(pytest.mark.skip(reason=f"{BUNDLED_CSV.name} is not present"))

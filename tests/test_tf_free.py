@@ -151,3 +151,62 @@ def test_items_are_marked_by_the_rule(request):
 def test_tensorflow_is_really_absent_in_this_tier():
     with pytest.raises(ImportError):
         import tensorflow  # noqa: F401
+
+
+def test_every_listed_test_exists():
+    """tests/tf_tests.txt names only tests that exist: a renamed or deleted test fails here, so the list cannot rot."""
+    import ast
+
+    listed = tf_free.listed_tests()
+    assert len(listed) > 0
+    stale = []
+    for nodeid in sorted(listed):
+        rel, *names = nodeid.split("::")
+        path = tf_free.REPO_ROOT / rel
+        if not path.exists():
+            stale.append(nodeid)
+            continue
+        defs = {n.name for n in ast.walk(ast.parse(path.read_text(encoding="utf-8")))
+                if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef))}
+        if not set(names) <= defs:
+            stale.append(nodeid)
+    assert stale == [], f"tests/tf_tests.txt names tests that do not exist: {stale}"
+
+
+def test_a_listed_test_is_marked_and_its_parameters_too():
+    class Item:
+        def __init__(self, nodeid):
+            self.nodeid = nodeid
+            self.path = tf_free.REPO_ROOT / nodeid.split("::")[0]
+            self.fixturenames = ()
+
+    listed = sorted(tf_free.listed_tests())[0]
+    assert tf_free._item_node_id(Item(listed + "[a-b]")) == listed
+    assert tf_free.item_needs_tf(Item(listed + "[a-b]"))
+    assert tf_free.base_node_id("tests\\x.py::T::test_a[1 2]") == "tests/x.py::T::test_a"
+
+
+def test_the_list_is_refreshed_from_a_blocked_log(tmp_path):
+    log = textwrap.dedent("""\
+        ________________ test_lazy[p1] ________________
+        E   ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+        _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+        _ ERROR at setup of test_fixture_lazy _
+        E   ModuleNotFoundError: No module named 'tensorflow'
+        ________________ test_timeout ________________
+        E   subprocess.TimeoutExpired: timed out after 30 seconds
+        =========================== short test summary info ============================
+        FAILED tests/test_a.py::test_lazy[p1]
+        FAILED tests/test_a.py::test_lazy[p2] - ModuleNotFoundError: import of tensorflow halted; None in sys.modules
+        ERROR tests/test_a.py::test_fixture_lazy
+        FAILED tests/test_a.py::test_timeout
+        """)
+    assert tf_free.failing_ids_with_tf_evidence(log) == ["tests/test_a.py::test_lazy", "tests/test_a.py::test_fixture_lazy"]
+    f = tmp_path / "log.txt"
+    f.write_text(log, encoding="utf-8")
+    manifest = tmp_path / "tf_tests.txt"
+    manifest.write_text("# header\ntests/test_a.py::test_fixture_lazy\n", encoding="utf-8")
+    assert tf_free.add_from_log(str(f), manifest) == ["tests/test_a.py::test_lazy"]
+    assert tf_free.add_from_log(str(f), manifest) == []
+    assert manifest.read_text(encoding="utf-8").splitlines() == [
+        "# header", "tests/test_a.py::test_fixture_lazy", "tests/test_a.py::test_lazy"]

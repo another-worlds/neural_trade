@@ -18,6 +18,11 @@ The tier ``pytest -m "not gpu and not slow and not tf"`` must run where TensorFl
    the imports *it* runs at import time, transitively; a lazy import inside one of its functions does not count,
    because importing the module does not run it.
 
+   - a listed test: ``tests/tf_tests.txt`` names, one node id per line (without a parameter bracket), the tests
+     that reach TensorFlow only at run time, through a library function that imports it lazily (training, the
+     preflight's census, the engine's runner). An import graph cannot see those calls; the list is refreshed from a
+     blocked run's log with ``python tests/tf_free.py add-from-log <log>`` (see part 2).
+
 2. **A check that fails when the rule is wrong.** With ``NT_BLOCK_TF=1`` (or TensorFlow absent),
    :func:`block_tensorflow` puts ``None`` into ``sys.modules`` for the blocked names, which is how Python spells "not
    installed": ``import tensorflow`` raises ``ModuleNotFoundError`` and ``importlib.util.find_spec`` returns None. A
@@ -34,6 +39,7 @@ import ast
 import functools
 import inspect
 import os
+import re
 import sys
 import textwrap
 from pathlib import Path
@@ -221,7 +227,8 @@ def _edges(name: str) -> tuple:
 @functools.lru_cache(maxsize=None)
 def module_needs_tf(name: str) -> bool:
     """Whether importing the module ``name`` imports a blocked module (statically, transitively)."""
-    seen, todo = set(), [name]
+    parts = name.split(".")
+    seen, todo = set(), [".".join(parts[: i + 1]) for i in range(len(parts))]   # importing a.b.c runs a and a.b first
     while todo:
         n = todo.pop()
         if is_blocked_name(n):
@@ -349,9 +356,44 @@ def _function_needs_tf(func) -> bool:
     return any(_def_needs_tf(path, x.id) for x in ast.walk(node) if isinstance(x, ast.Name) and x.id in helpers)
 
 
+MANIFEST = REPO_ROOT / "tests" / "tf_tests.txt"
+
+
+def base_node_id(nodeid: str) -> str:
+    """``tests/x.py::test_a[p1]`` -> ``tests/x.py::test_a``; backslashes become slashes."""
+    nodeid = nodeid.strip().replace("\\", "/")
+    return nodeid.split("[", 1)[0]
+
+
+@functools.lru_cache(maxsize=None)
+def listed_tests(path: str = str(MANIFEST)) -> frozenset:
+    """The node ids of ``tests/tf_tests.txt`` (comments and blank lines skipped)."""
+    p = Path(path)
+    if not p.exists():
+        return frozenset()
+    out = set()
+    for line in p.read_text(encoding="utf-8").splitlines():
+        line = line.split("#", 1)[0].strip()
+        if line:
+            out.add(base_node_id(line))
+    return frozenset(out)
+
+
+def _item_node_id(item) -> str:
+    path = Path(str(getattr(item, "path", None) or item.fspath)).resolve()
+    try:
+        rel = path.relative_to(REPO_ROOT).as_posix()
+    except ValueError:
+        rel = path.as_posix()
+    parts = item.nodeid.replace("\\", "/").split("::")[1:]
+    return base_node_id("::".join([rel] + parts))
+
+
 def item_needs_tf(item) -> bool:
     """The static rule for one collected pytest item (see the module docstring)."""
     if "tf" in getattr(item, "fixturenames", ()):
+        return True
+    if _item_node_id(item) in listed_tests():
         return True
     path = str(getattr(item, "path", None) or item.fspath)
     if module_file_needs_tf(path):
@@ -366,3 +408,70 @@ def item_needs_tf(item) -> bool:
             if f is not None and _function_needs_tf(f):
                 return True
     return False
+
+
+# --------------------------------------------------------------------------- refreshing the list
+
+_SUMMARY = ("FAILED ", "ERROR ")
+_EVIDENCE = ("None in sys.modules", "NT-131 tf marker", "No module named 'tensorflow'", "No module named 'keras'")
+
+
+def failing_ids_with_tf_evidence(log_text: str) -> list:
+    """Base node ids from a pytest log's short summary whose failure shows a blocked TensorFlow import.
+
+    Run the tier with ``-rfE`` (the default ``-q`` summary) so every failure has a summary line; a summary line with a
+    blocked-import message (``-rfE`` prints the message after `` - ``), or a failure section that shows one, counts."""
+    lines = log_text.splitlines()
+    ids = []
+    for line in lines:
+        if line.startswith(_SUMMARY):
+            rest = line.split(" ", 1)[1]
+            nodeid, _, msg = rest.partition(" - ")
+            ids.append((base_node_id(nodeid), msg))
+    # failure sections: the text between headers "____ name ____"
+    hdr = re.compile(r"^_+ (?:ERROR at (?:setup|teardown) of )?([A-Za-z][^\s\[]*(?:\[.*\])?) _+$")
+    evidence = set()
+    cur = None
+    for line in lines:
+        m = hdr.match(line)
+        if m:
+            cur = m.group(1).split("[", 1)[0].split(".")[-1]
+            continue
+        if line.startswith("=") and "short test summary" in line:
+            cur = None
+        if cur and any(e in line for e in _EVIDENCE):
+            evidence.add(cur)
+    out = []
+    for nodeid, msg in ids:
+        name = nodeid.split("::")[-1]
+        if any(e in msg for e in _EVIDENCE) or name in evidence:
+            if nodeid not in out:
+                out.append(nodeid)
+    return out
+
+
+def add_from_log(log_path: str, manifest: Path = MANIFEST) -> list:
+    """Add the log's failing ids that show a blocked TensorFlow import to ``tests/tf_tests.txt``; return the new ones."""
+    found = failing_ids_with_tf_evidence(Path(log_path).read_text(encoding="utf-8", errors="replace"))
+    have = set(listed_tests(str(manifest)))
+    new = [x for x in found if x not in have]
+    if new:
+        text = manifest.read_text(encoding="utf-8") if manifest.exists() else ""
+        if text and not text.endswith("\n"):
+            text += "\n"
+        manifest.write_text(text + "".join(x + "\n" for x in sorted(new)), encoding="utf-8")
+        listed_tests.cache_clear()
+    return new
+
+
+if __name__ == "__main__":  # python tests/tf_free.py add-from-log <log>
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    a = sub.add_parser("add-from-log", help="add the blocked-TF failures of a tier log to tests/tf_tests.txt")
+    a.add_argument("log")
+    args = ap.parse_args()
+    added = add_from_log(args.log)
+    sys.stdout.write(f"added {len(added)} test ids to {MANIFEST.relative_to(REPO_ROOT).as_posix()}\n")
+    for x in added:
+        sys.stdout.write(f"  {x}\n")
