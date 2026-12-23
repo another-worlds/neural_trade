@@ -8,7 +8,8 @@ did.** Four sentences were corrected after an independent check (07:30), which r
 - **Size: confirmed as a lead for these three networks.** Trained on eight years of Bitstamp and never tuned on Binance, they predict the size of the
   next 15 minutes better than the default network on 9 of 9 unseen blocks: CRPSS +0.0077 [+0.0051, +0.0104]. With the seen blocks it is 23 of 23.
   Against the required +0.005 the pass holds only up to a correlation of 0.01 between the blocks, and every block uses the same networks: under D-090
-  (rule 2) it is **fragile**. That the gain is above zero holds up to 0.46.
+  (rule 2) it is **fragile**. That the gain is above zero holds up to 0.46. A simple regression on past variance (HAR) does nearly as well: the
+  networks are +0.0013 [-0.0001, +0.0027] above it.
 - **Money:** the most confident 1% to 5% of the direction calls earn 0.4 to 1.6 bps a trade before costs, and none of the six numbers is distinguishable
   from zero (t 0.3 to 1.9). They would pay for costs of at most 0.8 bps per side; the exchange takes 10.
 
@@ -57,8 +58,11 @@ after them.
 
 - One number per horizon, fitted on the calibration days, adds +0.0078 [-0.0007, +0.0163] to the default network here (7 of 9 blocks, not
   distinguishable from zero on its own) and +0.0079 [+0.0031, +0.0126] on the seen blocks. The networks trained on the years add +0.0077 on top of it.
-- The size network is **not** shown to beat a HAR regression: on the seen blocks they are level (+0.0002 [-0.0011, +0.0016], `deep_history_s1`). The
-  practical reading is that the default variance head loses to simple means, and that it need not.
+- **Most of it is what a simple formula already gives** (`har.py`, written after the results, exploratory). HAR, a linear regression on the variance of the
+  past 15 minutes to 24 hours, fitted on the block's 30,000 calibration minutes, reaches 0.0963 on the same nine blocks:
+  - the size networks are not shown to beat it: +0.0013 [-0.0001, +0.0027], 7 of 9; over all 23 blocks +0.0007 [-0.0003, +0.0016], 16 of 23;
+  - it beats the default network with its scale by +0.0064 [+0.0041, +0.0088], 9 of 9; over all 23 blocks +0.0073 [+0.0054, +0.0092], 23 of 23.
+  The default variance head loses to simple means of past volatility, and it need not.
 - The same three networks serve every block, so U4 is a statement about these networks. The effect of +0.005 holds only up to a correlation of 0.01
   between the blocks; that it is above zero holds up to 0.46.
 
@@ -76,5 +80,5 @@ One of the three direction networks (seed 1) kept an early step, 64 of 800, by i
 
 ## Files
 
-`plan.py` and `plan.json` (the days, asserted against the closed blocks to the minute), `report.py`, `pool.py`, `out/`. GPU: 6.5 minutes. Predictions stay
+`plan.py` and `plan.json` (the days, asserted against the closed blocks to the minute), `report.py`, `pool.py`, `har.py`, `out/`. GPU: 6.5 minutes. Predictions stay
 in `D:/Разобрать/nt/nt_hyp_data/deep/runs/unseen`.
