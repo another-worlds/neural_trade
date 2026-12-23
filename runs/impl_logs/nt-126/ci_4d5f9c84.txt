@@ -1,0 +1,13 @@
+run 51188047712 branch nt-126 head 4d5f9c8442: failure
+  lint: success (0.3 min)
+  unit (shard 2): success (8.9 min)
+  cli-smoke: success (2.4 min)
+  unit (shard 4): success (16.9 min)
+  unit (shard 1): failure (13.3 min)
+    [failure] tests.test_config_metadata::test_the_committed_config_reference_is_generated_from_the_metadata | tests.test_config_metadata::test_the_committed_config_reference_is_generated_from_the_metadata - AssertionError: stale: run python scripts/gen_config_reference.py assert '# Config ref..._evaluate |\n' == '# Config ref..._evaluate |\n' Skipping 246 identical leading characters in diff, use -v to show - onfig`: 169 fields, 38 tunable, 8 deprecated. Keys are flat (`configs/default.yaml`, `--set KE
+    [failure]  | Process completed with exit code 1.
+  unit (shard 3): success (21.5 min)
+  unit (shard 5): success (11.8 min)
+  coverage: skipped (0.0 min)
+
+ci exit 1

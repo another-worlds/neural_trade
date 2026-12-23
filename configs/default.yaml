@@ -70,10 +70,12 @@ LAMBDA_T_PERP: 0.1  # batch variance tracks batch residual energy
 LAMBDA_CASIMIR: 0.1  # disagreeing horizons need variance
 LAMBDA_VAC: 0.0  # vacuum bandwidth threshold (0 = off)
 LAMBDA_HD: 0.1  # variance ordered like realised volatility
+HD_LOCAL_VOL: level_std  # HD's volatility statistic: level_std (today) or step_std, the std of one-bar changes (NT-135)
 LAMBDA_IFE: 0.1  # cross-horizon correlation hinge
 RHO_MAX: 0.95  # max allowed cross-horizon correlation
 VACUUM_E_MAX: 1.0  # per-dimension energy ceiling of the vacuum layer
 LAMBDA_VAC_OVERFLOW: 0.1  # overflow tracks residual magnitude
+VAC_OVERFLOW_FORM: overflow  # overflow (today) or signal_energy, the reachable, exact-gradient form (NT-126)
 
 # ---- indicators
 MA_SPANS: [5, 10, 30]

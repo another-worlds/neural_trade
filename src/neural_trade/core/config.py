@@ -668,6 +668,25 @@ class Config:
                                            "activated state of the hinges, where it must show (NT-338)", False)])
     LAMBDA_HD: float = _f(0.1, "physics", "variance ordered like realised volatility", unit="weight", ge=0.0,
                           tunable=True)
+    HD_LOCAL_VOL: str = _f("level_std", "physics",
+                           "the per-window volatility statistic LAMBDA_HD's term orders the mean variance head by "
+                           "(NT-135). 'level_std' (default, today's graph bit for bit) is the std of the window's "
+                           "LOOKBACK close values: a price-level spread, which a steady trend inflates without any "
+                           "noise. 'step_std' is the std of the window's LOOKBACK - 1 one-bar close changes x[t] - "
+                           "x[t-1], t = 1 .. LOOKBACK - 1, all inside the window (realised volatility, demeaned: a "
+                           "steady trend has none, a choppy flat window has much; on the bundled data it ranks the "
+                           "future squared move better, Spearman 0.364/0.348/0.342 against 0.318/0.308/0.298 at h = "
+                           "10/15/20, docs/research/2026-09-28-cpu-review-sweep/findings/losses-training.md LOSS-3). "
+                           "Both read the close channel custom_loss receives: target-scaler units under "
+                           "window_relative and window_sigma (the model's division by u is inside the graph, after "
+                           "the input), a per-lag z-score of levels under per_lag_standard (its one-bar changes are "
+                           "the dollar changes over a scale nearly equal at every lag). Under WINDOW_NORMALIZER "
+                           "window_sigma the variance heads already carry u^2 (u: the window's rms one-bar change times "
+                           "sqrt(mean HORIZON_STEPS), floored), "
+                           "so 'step_std' is close to its minimum by construction while the unit-free variance is "
+                           "nearly constant, and acts only on the unit-free variance (tests/test_hd_local_vol.py). "
+                           "Chosen at trace time (a Python if), not a tf.cond", unit="name",
+                           choices=("level_std", "step_std"))
     LAMBDA_IFE: float = _f(0.1, "physics", "cross-horizon correlation hinge", unit="weight", ge=0.0, tunable=True,
                            inactive_when=[({}, "a hinge on the price heads' cross-horizon correlation above RHO_MAX: "
                                            "the heads are not correlated that strongly at initialisation, so the "
@@ -686,6 +705,22 @@ class Config:
                              unit="dimensionless", gt=0.0, tunable=True)
     LAMBDA_VAC_OVERFLOW: float = _f(0.1, "physics", "overflow tracks residual magnitude", unit="weight", ge=0.0,
                                     tunable=True)
+    VAC_OVERFLOW_FORM: str = _f("overflow", "physics",
+                                "what the vacuum_overflow head carries and what LAMBDA_VAC_OVERFLOW's term pulls it "
+                                "towards (NT-126). 'overflow' (default, today's graph bit for bit): the window's mean "
+                                "energy of the noise-filled T-perp projection above VACUUM_E_MAX, relu(mean_d h_sat^2 - "
+                                "E_max), against the mean absolute residual r over the horizons. The noise that fills "
+                                "the projection up to E_max is under stop_gradient, so autodiff misses that more signal "
+                                "means less noise: for h = tanh(a z) its gradient sign disagrees with a finite "
+                                "difference from a = 1 up, and descent saturates the projection; and the batch mean of "
+                                "the overflow stays below about 0.14 against r of about 0.5, so the term cannot fall "
+                                "below about 0.5 (runs/impl_logs/nt-126/vac_overflow_sign.txt). 'signal_energy': the "
+                                "window's energy of the projection BEFORE the noise, q = mean_d h^2 in [0, 1), against "
+                                "t = c (1 - exp(-r / c)), c = min(VACUUM_E_MAX, 1): about r for a small r and always "
+                                "below c, so the term "
+                                "reaches 0; q is smooth and noise-free, so its gradient is exact; and it is live at "
+                                "inference (training=False), where the overflow is 0. Chosen at trace time (a Python "
+                                "if), not a tf.cond", unit="name", choices=("overflow", "signal_energy"))
 
     # ------------------------------------------------------------------ learnable indicators
     MA_SPANS: List[int] = _f([5, 10, 30], "indicators", "initial EWMA periods (bars) of the learnable moving "
@@ -1302,6 +1337,14 @@ class Config:
             bad("PNL_COST_BPS must be >= 0")
         if self.PNL_SIGMA_SOURCE not in ("realized_vol", "model"):
             bad(f"PNL_SIGMA_SOURCE must be 'realized_vol' or 'model', got {self.PNL_SIGMA_SOURCE!r}")
+        elif (self.LOSS_NAME == "pnl_utility" and self.PNL_SIGMA_SOURCE == "realized_vol"
+              and self.WINDOW_NORMALIZER == "per_lag_standard"):
+            # NT-090: realized_vol rebuilds the raw closes as x * pred_scale + last close, which only a window-relative
+            # close channel allows; a per-lag z-score of price levels cannot be inverted from the window alone
+            bad("LOSS_NAME 'pnl_utility' with PNL_SIGMA_SOURCE 'realized_vol' rebuilds the raw closes from the window "
+                "(x * pred_scale + last close), which WINDOW_NORMALIZER 'per_lag_standard' (a per-lag z-score of price "
+                "levels) does not allow: its sigma would be on another scale (NT-090). Use 'window_relative' or "
+                "'window_sigma', or PNL_SIGMA_SOURCE 'model'")
         if str(self.EWMA_IMPL).lower() not in ("matrix", "scan"):
             bad(f"EWMA_IMPL must be 'matrix' or 'scan', got {self.EWMA_IMPL!r}")
         if str(self.MACD_PARAM).lower() not in ("independent", "ratio"):
