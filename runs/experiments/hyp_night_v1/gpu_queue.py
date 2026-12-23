@@ -8,8 +8,9 @@ in GB below which the job may start: 55 for a project cell, which takes about 20
 Jobs run in file order, but a light job passes a heavy one that waits for memory; a job with a finished row in
 queue_log.tsv is skipped. A machine failure is re-run once.
 
-Before every job: the GPU free by dmon, commit charge under the job's limit, C: at least 10 GB free, no full pytest suite, and no
-`suite_window.lock` or `GPU_TIMING.lock` in D:/Разобрать/nt (the other session's windows, D-089).
+Before every job: the GPU free by dmon, commit charge under the job's limit, room on C: (at least 7 GB free, and 12 GB together with
+what the page file has grown above 16 GB: from 06:41 on it kept 3 GB, and free space alone would have said "busy" for good), no full pytest
+suite, and no `suite_window.lock` or `GPU_TIMING.lock` in D:/Разобрать/nt (the other session's windows, D-089).
 While a job waits for memory, `gpu_cell.wait` there keeps the other session's agents from starting anything new.
 While a job runs, `gpu_cell.lock` there holds this driver's pid, the job and its start; it is removed afterwards, also on
 failure. Below 5 GB free on C: the job is killed; the driver waits until the start limits hold again (at most 8 kills).
@@ -21,6 +22,7 @@ Run: PYTHONIOENCODING=utf-8 python gpu_queue.py
 import csv
 import json
 import os
+import shutil
 import sys
 import time
 from datetime import datetime
@@ -105,10 +107,17 @@ def full_suite_running():
     return out
 
 
+def room():
+    """(enough room on C: for the page file?, its free space, what the page file has grown above 16 GB), in GB."""
+    free, grown = shutil.disk_usage("C:/").free / 2 ** 30, max(0.0, psutil.swap_memory().total / 2 ** 30 - 16.0)
+    return free >= 7.0 and free + grown >= 12.0, round(free, 1), round(grown, 1)
+
+
 def look():
-    """(record, may a GPU job start at all?): the GPU free, no full suite, no foreign lock, C: at least 10 GB."""
+    """(record, may a GPU job start at all?): the GPU free, no full suite, no foreign lock, room on C:."""
     try:
-        ok, rec = _check(1e9)
+        rec = _check(1e9)[1]
+        ok, _, rec["page_file_grown_gb"] = room()
         g_ok, sm, fb = gpu_free()
         suites, locks = full_suite_running(), [p.name for p in FOREIGN if p.exists()]
         rec.update(sm=sm, fb=fb, suites=suites, locks=locks)
