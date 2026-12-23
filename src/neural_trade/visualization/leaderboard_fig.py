@@ -361,25 +361,81 @@ def _kill(pid: int) -> None:
         logger.debug("could not stop process %s", pid, exc_info=True)
 
 
+def _start_mark(pid: int):
+    """When process ``pid`` started (an opaque value), to tell it from a later process that reuses its id; None when
+    it is gone or the system gives no cheap answer (then a reused id counts as the same process)."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            from ctypes import wintypes
+
+            k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            k32.OpenProcess.restype = wintypes.HANDLE
+            handle = k32.OpenProcess(0x1000, False, int(pid))          # PROCESS_QUERY_LIMITED_INFORMATION
+            if not handle:
+                return None
+            try:
+                created, t1, t2, t3 = (wintypes.FILETIME() for _ in range(4))
+                code = wintypes.DWORD()
+                if not k32.GetExitCodeProcess(wintypes.HANDLE(handle), ctypes.byref(code)) or code.value != 259:
+                    return None                                         # 259 = STILL_ACTIVE
+                k32.GetProcessTimes(wintypes.HANDLE(handle), ctypes.byref(created), ctypes.byref(t1),
+                                    ctypes.byref(t2), ctypes.byref(t3))
+                return (created.dwHighDateTime << 32) | created.dwLowDateTime
+            finally:
+                k32.CloseHandle(wintypes.HANDLE(handle))
+        stat = Path(f"/proc/{int(pid)}/stat")
+        if stat.is_file():
+            fields = stat.read_text().rsplit(")", 1)[1].split()
+            return None if fields[0] == "Z" else int(fields[19])     # state, then field 22: the start time
+        os.kill(int(pid), 0)
+        return 0                                                       # alive; no start time without /proc
+    except Exception:
+        return None
+
+
+def _still_running(pid: int, mark) -> bool:
+    """Is the process that had ``mark`` (from :func:`_start_mark`) still running under ``pid``? A cheap check by id:
+    no listing of every process."""
+    now = _start_mark(pid)
+    return now is not None and (mark is None or now == mark)
+
+
 def stop_profile_processes(profile, *, wait_s: float = CLEANUP_WAIT_S, poll_s: float = 0.1) -> bool:
     """Stop every process whose command line carries the browser profile folder ``profile`` (NT-462): the headless
     browser and its children, which outlive the launcher. Nothing else is touched: the folder is unique to one call,
-    and processes are matched by it, never by the program's name. Retries for up to ``wait_s`` (a child may start
-    while its parent is stopped). True when none is left; never raises."""
+    and processes are matched by it, never by the program's name. True when none of them is left; never raises.
+
+    Every process a listing finds is stopped at least once, however long the listing took: ``wait_s`` bounds the
+    retries, not the first attempt (on a loaded Windows machine one listing has taken over 10 s). After a stop the
+    found ids are checked one by one, which is cheap; the listing is repeated only while time is left (a child may
+    have started while its parent was being stopped). An id is told from a later process that reuses it by the
+    process's start time (Windows, Linux); on other systems a reused id would count as still running."""
     t0 = time.monotonic()
+    found: dict = {}                                    # pid -> start mark, every process stopped so far
     while True:
         try:
             pids = processes_holding(str(Path(profile)))
         except Exception:  # a listing that fails must not turn a picture into an error
             logger.debug("could not list the processes of %s", profile, exc_info=True)
-            return False
-        if not pids:
-            return True
-        if time.monotonic() - t0 >= wait_s:
-            logger.warning("%d browser process(es) of %s still alive after %.0f s", len(pids), profile, wait_s)
-            return False
-        for pid in pids:
+            if not found:
+                return False                            # nothing known: cannot say none is left
+            pids = []
+        new = [pid for pid in pids if pid not in found or _still_running(pid, found[pid])]
+        for pid in new:
+            found.setdefault(pid, _start_mark(pid))
             _kill(pid)
+        while any(_still_running(pid, mark) for pid, mark in found.items()) and time.monotonic() - t0 < wait_s:
+            time.sleep(poll_s)
+        alive = [pid for pid, mark in found.items() if _still_running(pid, mark)]
+        if alive:
+            if time.monotonic() - t0 < wait_s:
+                continue
+            logger.warning("%d browser process(es) of %s still alive after %.0f s: %s", len(alive), profile,
+                           time.monotonic() - t0, alive)
+            return False
+        if not new or time.monotonic() - t0 >= wait_s:
+            return True                                 # everything found is stopped (no time left to list again)
         time.sleep(poll_s)
 
 

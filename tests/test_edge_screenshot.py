@@ -155,9 +155,11 @@ def test_render_shot_uses_the_same_wait(tmp_path, monkeypatch, is_html):
 
 # --------------------------------------------------------------------------- NT-462: no browser outlives the call
 LINGER = r'''
-import subprocess, sys, time
+import os, subprocess, sys, time
 from pathlib import Path
 args, delay, beat = sys.argv[1:-2], float(sys.argv[-2]), Path(sys.argv[-1])
+with open(str(beat) + ".pids", "a") as f:   # so that the test can stop it even when the code under test did not
+    f.write(f"{os.getpid()}\n")
 png = next((a.split("=", 1)[1] for a in args if a.startswith("--screenshot=")), None)
 if png and delay >= 0:                  # the browser: start a renderer-like child with the same profile, write the PNG
     profile = next(a for a in args if a.startswith("--user-data-dir="))
@@ -181,6 +183,15 @@ def _lingering_edge(tmp_path, delay: float, name="b"):
     launcher.write_text(LAUNCHER, encoding="utf-8")
     beat = tmp_path / f"beat_{name}"
     return [sys.executable, str(launcher), str(child), str(delay), str(beat)], beat
+
+
+@pytest.fixture(autouse=True)
+def _no_stub_left_behind(tmp_path):
+    """Whatever happens in a test, every lingering stub it started is stopped afterwards (by the ids they wrote)."""
+    yield
+    for record in tmp_path.glob("*.pids"):
+        for line in record.read_text().split():
+            lf._kill(int(line))
 
 
 def _alive(beat: Path, wait: float = 0.6) -> bool:
@@ -287,3 +298,44 @@ def test_processes_are_found_without_psutil(tmp_path, monkeypatch, other_browser
     monkeypatch.setitem(sys.modules, "psutil", None)            # import psutil now raises ImportError
     assert lf.processes_holding("edge_profile_other"), "the fallback did not see the stub browser"
     assert lf.processes_holding("edge_profile_no_such_folder_0f3a") == []
+
+
+def test_a_listing_slower_than_the_wait_still_stops_what_it_found(tmp_path, monkeypatch):
+    """NT-462 repair: one listing took over 10 s on the loaded machine, and the old loop gave up before its first stop.
+    Every process a listing finds is stopped at least once; the deadline only limits the retries."""
+    profile = tmp_path / "edge_profile_slow"
+    script = tmp_path / "linger_slow.py"
+    script.write_text(LINGER, encoding="utf-8")
+    beat = tmp_path / "beat_slow"
+    proc = subprocess.Popen([sys.executable, str(script), f"--user-data-dir={profile}", "-1", str(beat)],
+                            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    _wait_for(beat)
+    real = lf.processes_holding
+
+    def slow(token):
+        time.sleep(1.0)                                  # longer than the whole wait below
+        return real(token)
+
+    monkeypatch.setattr(lf, "processes_holding", slow)
+    t0 = time.monotonic()
+    assert lf.stop_profile_processes(profile, wait_s=0.5) is True
+    assert proc.wait(timeout=10) is not None and not _alive(beat)
+    assert time.monotonic() - t0 < 300                   # no endless listing (one listing took up to a minute here)
+
+
+def test_a_process_that_will_not_stop_is_reported_by_its_id(tmp_path, monkeypatch):
+    """After the stops, the found ids are judged one by one: a process that survives makes the call False."""
+    monkeypatch.setattr(lf, "processes_holding", lambda token: [4242])
+    monkeypatch.setattr(lf, "_kill", lambda pid: None)
+    monkeypatch.setattr(lf, "_start_mark", lambda pid: 7)
+    assert lf.stop_profile_processes(tmp_path / "edge_profile_x", wait_s=0.3, poll_s=0.05) is False
+
+
+def test_a_reused_id_is_not_taken_for_the_stopped_process(tmp_path, monkeypatch):
+    marks = iter([1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2])  # the id now belongs to a process that started later
+    calls = []
+    monkeypatch.setattr(lf, "processes_holding", lambda token: [] if calls else [4242])
+    monkeypatch.setattr(lf, "_kill", calls.append)
+    monkeypatch.setattr(lf, "_start_mark", lambda pid: next(marks))
+    assert lf.stop_profile_processes(tmp_path / "edge_profile_y", wait_s=0.3, poll_s=0.05) is True
+    assert calls == [4242]
