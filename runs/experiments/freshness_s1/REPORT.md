@@ -6,7 +6,8 @@ helps in every year too, but by too little: CRPSS +0.0020 [+0.0012, +0.0029] aga
 
 This is a lead, not a result for the project's network: the models here are a logistic and a linear regression. On the Binance year the gain
 is not visible: +0.0020 [-0.0034, +0.0074] on the 14 seen blocks, 5 of them up, and +0.0009 [-0.0066, +0.0085] on the 9 of `unseen_days_s2`, 4 up. Both
-intervals contain +0.0055. Four sentences were corrected after an independent check (07:30), which reproduced every number.
+intervals contain +0.0055. The gain is not the jump of the last price to the next trade either: counted from one minute later it is +0.0054 [+0.0042, +0.0068]
+([bounce_audit_s1](../bounce_audit_s1/REPORT.md)). Four sentences were corrected after an independent check (07:30), which reproduced every number.
 
 | test | difference | result | blocks up | years up | passes |
 |---|---|---|---|---|---|

@@ -6,13 +6,16 @@ read. With today's start the script gives back the stored scores (SPEC, "Result 
 ## Answer
 
 1. **On Binance the direction numbers are honest.** From the next open the default network keeps 100% of its skill, one minute later 95% [93%, 98%], five minutes later 77% [67%, 86%]. K1 and K2
-   hold. The next open lies 0.003 bps from the last price there, so there is no bounce to count, and a strategy has minutes, not milliseconds, to act.
-2. **On old Bitstamp minutes more than a third of the skill was never there to take.** In 2018 to 2020 only 62% [54%, 68%] is left from the next open: the last price jumps between bid and ask,
-   the indicators see the jump coming, and the AUC counts it. The first minute of waiting costs 35% [28%, 43%] of the skill more than the second. K3 holds. Since 2021 the first minute costs no
-   more than the second.
+   hold. K1 could not have failed: the next open there is the last price to a tick (0.003 bps apart on average). K2 is the test, and it says that a strategy has minutes, not milliseconds, to act.
+2. **On old Bitstamp minutes more than a third of the skill was never there to take.** In 2018 to 2020 only 62% [54%, 68%] is left from the next open. The rest is the jump from the last
+   trade of a minute to the first trade of the next one: the indicators see it coming, and the AUC counts it, though a signal that reads the last price cannot also be filled at it. **What the jump
+   is, is inferred, not shown:** it goes against the last minute and stops growing at about 3 bps, half the spread that the lag-1 correlation implies, so it is most likely the bounce between bid
+   and ask. The file has no quotes, and a true reversal within seconds is not excluded. The first minute of waiting costs 35% [28%, 43%] of the skill more than the second. K3 holds. Since 2021 the
+   first minute costs no more than the second.
 3. **So the market did not become as much harder as it looked.** Today's metric falls from 0.59 (2019) to 0.52 (2025); from the next open it falls from 0.55 to 0.52.
-4. **A model that never sees the bounce travels better.** Trained on eight Bitstamp years with the move counted from one minute later, the same linear model scores +0.0023 AUC
-   [+0.0011, +0.0035] more on 23 Binance blocks (16 of 23). K4 holds, just over the +0.002 it asked for.
+4. **Trained without that jump, the linear model does a little better on Binance.** With the move counted from one minute later on eight Bitstamp years it scores +0.0023 AUC [+0.0011, +0.0035]
+   more on 23 Binance blocks (16 of 23) than the same model on today's move. K4 holds, just over the +0.002 it asked for. Each side is one fit, so this is about these two models, and only up to a
+   common correlation of about 0.1 between the blocks.
 
 ## Tests
 
@@ -44,8 +47,12 @@ read. With today's start the script gives back the stored scores (SPEC, "Result 
 | jump from the last price to the next open, mean, bps (Binance: 0.003) | 3.5 | 3.7 | 3.6 | 3.2 | 2.7 | 1.5 | 1.8 | 1.2 |
 | lag-1 correlation of one-minute returns | -0.09 | -0.11 | -0.11 | -0.01 | -0.02 | +0.01 | -0.01 | 0.00 |
 
-- **The bounce in basis points:** of what the most confident 5% of calls "earned" in 2018 to 2020 in half an hour (5.2 bps), 1.9 came in the jump to the next open. The spread that the lag-1
+- **The jump in basis points:** of what the most confident 5% of calls "earned" in 2018 to 2020 in half an hour (5.2 bps), 1.9 came in the jump to the next open. The spread that the lag-1
   correlation implies was 6.5 to 8 bps in those years and is 0 to 2.4 since, which this estimate cannot tell from zero.
+- **The jump goes against the last minute, up to a cap** (the independent check, 1.5 million minutes of 2018 to 2020 with trades on both sides): +0.4, +1.2, +2.1, +2.7 and +3.2 bps after a last
+  minute of -1 to -4, -4 to -8, -8 to -15, -15 to -30 and below -30 bps, and the mirror image after rises. After that first
+  trade the loss stops: one minute later the skill is what it is from the next open (0.5548 and 0.5540).
+- **Missing minutes do not make the loss** (the same check): in the 2 to 4% of the minutes without a next trade the next open is the last price, and the skill is the same from both starts.
 - **The filter does not make the loss** (`same_minutes.py`, written after the results). Every start keeps its own moves beyond 5 bps, so the minutes differ a little. Without any filter, on the same
   minutes, 62% is left as well (0.5727 and 0.5448). On the minutes whose move is beyond 5 bps from both starts 95% is left. The loss therefore sits in moves so small that a jump of 3 to 4 bps
   decides their sign, or whether they count at all. That last choice drops, by the outcome, the very minutes in which the jump mattered, so it is no estimate of the skill.
@@ -71,12 +78,20 @@ not shown, as in `unseen_days_s2`.
 - **Direction numbers on the long Bitstamp file need one.** Until 2020 they are too high by 0.03 to 0.04 of AUC. This concerns every run on that file whose scored days lie there (NT-308).
 - **Training on old minutes should use the move from one minute later.** For the deep networks of the night, which read the raw last minute, `later_move_s2` measures it.
 - **A candidate for the direction part:** the linear model of eight years, as the start of the default network's direction skip (NT-450).
-- `long_linear_s1` asked whether the AUC of 2018 to 2020 is partly the bounce: it is, by a little more than a third.
+- `long_linear_s1` asked whether the AUC of 2018 to 2020 is partly the bounce: a little more than a third of its skill is the jump to the next trade, most likely that bounce.
 
 ## Limits
 
 - K4: both models are one fit each, shared by the 23 blocks, so the interval covers these two models only; it holds up to a common correlation of about 0.1 between the blocks. The blocks have been
   scored many times tonight.
-- The next open stands for a fill. On Bitstamp it is the first trade of the next minute, at the bid or at the ask itself, and 2 to 4% of the minutes have no trade at all and carry the old price.
+- The next open stands for a fill. On Bitstamp it is the first trade of the next minute, itself on one side of a spread that the file does not show, and 2 to 4% of the minutes have no trade at all
+  and carry the old price.
 - The deep networks in `out/report.txt` are, on the 14 older blocks, the first ones of `deep_history_s1`, with its old stop rule. `later_move_s2` has the right ones.
 - "Honest" is about where the move starts. It does not make the skill larger, and costs are not in an AUC.
+
+## Independent check
+
+`qa-deep`, sixth round of the night, 12:41 to 12:46, on commit 1fb7c5cb. The starts, the training days and K1 to K4 were checked in the code, the tests were not fitted again. A signal without any
+model, the reversal of the last minute, scored with the checker's own AUC on raw closes and opens, shows the same picture: from the next open it keeps 36, 29 and 23% of its skill in 2018, 2019
+and 2020, 46% in 2022, 70% in 2024 and 100% on Binance. The check found the words too strong, and they are corrected above: the jump had been called a bounce between bid and ask as a fact, the
+model without it was said to "travel better", and K1 was not marked as a test that could not fail.

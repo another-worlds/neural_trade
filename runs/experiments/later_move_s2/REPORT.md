@@ -1,11 +1,11 @@
-# later_move_s2: the deep direction networks trained without the bounce (2026-12-23)
+# later_move_s2: the deep direction networks trained without the jump to the next trade (2026-12-23)
 
 Stage 2, GPU, 11.6 minutes of the 30 allowed (12:27 to 12:39). SPEC, plan (f44c5407) and report script (8fa6d0cb) were committed before the first training. `python report.py` prints everything
 below (`out/report.txt`, `out/report.json`).
 
 ## Answer
 
-**Neither test passes. The deep networks gain a little when they never see the bounce, less than the SPEC asked for, and they stay level with a linear model of 19 indicators.**
+**Neither test passes. The deep networks gain a little when they never see the jump of the last price, less than the SPEC asked for, and they stay level with a linear model of 19 indicators.**
 
 | | difference | result on 23 Binance blocks | asked for | |
 |---|---|---|---|---|
@@ -54,4 +54,11 @@ A round trip costs 20 bps. The two rows in italics average several models; the r
 - Ten networks, one design (`sym`), one training file. All blocks share the ten networks and the two linear models.
 - The networks were stopped on Bitstamp's last two months, each arm on its own move, so the arms differ in the stop as well. Of the later arm, seed 1 kept its weights of step 64, seed 4 those of
   step 128, the other three the last ones (step 800).
+- The networks of today's move with seeds 0 to 2 are those of `unseen_days_s2`, loaded from their weights and not trained again; seeds 3 and 4 were trained in this run. The trainer has not changed
+  in between (`deep_history_s1/deep.py`, last commit 1fcd0f70), and for one seed both arms draw the same rows in the same order.
 - An AUC of 0.54 is a small edge: nothing here pays for a trade.
+
+## Independent check
+
+`qa-deep`, sixth round of the night, 12:41 to 12:46. Recomputed from the stored forecasts with its own AUC: L1 +0.0018 [+0.0008, +0.0029], 17 of 23; the five seeds and their mean as above; the
+common correlation of 0.08; 14,851 minutes in every block, none in the protected days. L2 was not recomputed. It asked for the note on the reused networks, which is in the limits now.

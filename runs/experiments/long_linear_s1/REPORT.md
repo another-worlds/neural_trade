@@ -28,7 +28,7 @@ Corrected on 2026-12-23 after an independent check, see the end.
 | the same, gross bps of the most confident 5% | +2.9 | +4.0 | +6.3 | +5.1 | +1.4 | -0.3 | -0.9 | +1.2 |
 
 Early Bitstamp is a thin market whose last price probably bounces between bid and ask; part of the AUC of 2018-2020 may be that bounce, which
-nobody could trade. **Tested later the same day (`delay_s1`):** a little more than a third of the skill of those years is that bounce. Counted from the next open the AUC is 0.55 in 2018 to 2020 and
+nobody could trade. **Tested later the same day (`delay_s1`):** a little more than a third of the skill of those years is the jump to the next trade, most likely that bounce. Counted from the next open the AUC is 0.55 in 2018 to 2020 and
 0.52 in 2025.
 
 These are linear models on Bitstamp. What the default network's own direction skip loses by reading trailing returns is measured

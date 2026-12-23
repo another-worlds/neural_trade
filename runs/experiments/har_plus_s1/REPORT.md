@@ -12,7 +12,8 @@ tests were read and are marked so below. The served formula reproduces the store
    +0.002, though both gains are above zero.
 4. **A lead, shown without a rule:** the trees that learned on **Bitstamp's** last year, with nothing but one scale from Binance, forecast the size on **Binance** better than everything else this
    night: +0.0019 [+0.0011, +0.0027] over HAR (21 of 23 blocks), +0.0014 [+0.0009, +0.0019] over the deep size networks (22 of 23), +0.0094 [+0.0075, +0.0113] over the default network
-   with one scale (23 of 23). They train in 4 seconds on one slow processor core.
+   with one scale (23 of 23). They train in 4 seconds on one slow processor core. They are the best of nine arms, picked after all were seen: corrected for nine tries, the interval over HAR is
+   [+0.0007, +0.0031]. And one fit serves all 23 blocks.
 
 All of this is small beside the first step: HAR alone is +0.0075 over the default network.
 
@@ -77,3 +78,8 @@ So on Binance the gain is there and is about +0.001. This arm was built after se
   365 days), the same for all 23 blocks. The trees' lead over HAR holds up to a common correlation of 0.17, their lead over the default network up to 0.50; `all` without the weekend column over HAR
   up to 0.16.
 - The size says nothing about direction, and `size_money_s1` found no profit in it.
+
+## Independent check
+
+`qa-deep`, sixth round of the night, 12:41 to 12:46: in the code, the scale comes from the calibration moves only, the training year ends before every scored block, and no block touches the
+protected days. H1 to H4 were not fitted again, and `why.py` and `no_weekend.py` were not checked. The correction of the trees' interval for nine tries is the check's.
