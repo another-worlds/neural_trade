@@ -123,9 +123,9 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
     null_cells.append(("N5", "wait", "сеть на прибыли, обученная заново на рынках без тренда", ""))
     null_note = "у сети проверка не закончена"
     if nul["net"]:
-        held5 = nul["net"]["N5"]["passed"]
-        null_cells[-1] = ("N5", "weak" if held5 else "no", null_cells[-1][2], pv(nul["net"]["N5"]["p"]) + late_rule)
-        null_note = "у сети лучше случайных" if held5 else "может быть удачей"
+        held5, near = nul["net"]["N5"]["passed"], [r["p"] for r in nul["margin"]["rows"].values()]
+        null_cells[-1] = ("N5", "weak" if held5 else "no", null_cells[-1][2], f"p от {num(min(near), 3)} до {num(max(near), 3)}, смотря как округлять" + late_rule)
+        null_note = "у сети лучше, но запас мал" if held5 else "может быть удачей"
     lz = {v["test"]: v for v in luck["tests"].values()}
     false = lambda k: f"без умения в лучших 5 % оказывается {num(100 * lz[k]['share'], 1)} % [{num(100 * lz[k]['lo'], 1)}; {num(100 * lz[k]['hi'], 1)}]"  # noqa: E731
     assert [lz[k]["verdict"] == "needs a repair" for k in ("Z1", "Z2", "Z3", "Z4")] == [True, False, False, False]
@@ -185,7 +185,7 @@ def main():
     exact, shape, extra, need = load("policynet_s1/out/exact.json")["rows"], load("shape_s1/out/report.json"), load("shape_s1/out/extra.json")["Binance, network"], load("hyp_night_v1/power.json")
     sh = dict(S1=shape["bitstamp"]["tests"]["emp - gauss, 15 min"], S2=shape["bitstamp"]["tests"]["t - gauss, 15 min"], S3=shape["binance"]["net"][f"{shape['arm_for_S3']} - gauss, 23 blocks"])
     nul = dict(first=load("timing_null_s1/out/report.json")["tests"], mean=load("timing_null_s1/out/report_mean.json"), search=load("timing_null_s1/out/search_null.json", need=False),
-               net=load("timing_null_s1/out/net_null.json", need=False))
+               net=load("timing_null_s1/out/net_null.json", need=False), margin=load("timing_null_s1/out/net_null_margin.json", need=False))
     luck = load("null_size_s1/out/report.json")
     if nul["net"] and nul["net"]["markets"] < 200:                                      # the rule asks for at least 200 markets
         nul["net"] = None
@@ -195,7 +195,7 @@ def main():
     pol = dict(tests=fu["tests"], first=first["tests"])
     yard, rails, seeds, cond = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/rails.json"), load("yardstick_s1/out/seeds.json"), load("shape_s1/out/conditional.json")
     skip, own = skip_result(), planted_result()
-    money = load("size_money_s1/out/report.json")
+    money, noise = load("size_money_s1/out/report.json"), load("size_money_s1/out/noise.json")["wildest"]
     grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"])
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
 
@@ -263,6 +263,7 @@ def main():
     # 1, below: is the size worth money by itself? bitcoin's return on the days after each fifth of the forecast
     fifths, mh, mb = money["fifths"], money["rows"]["har"]["cost 10"], money["rows"]["hold"]["cost 10"]
     assert not money["tests"]["D1"]["passed"] and not money["tests"]["D2"]["passed"] and mh["sharpe"] < mb["sharpe"] and mh["vol"] < mb["vol"] and max(fifths, key=lambda r: r["ret_bps"]) is fifths[-1]
+    assert noise["interval_bps"][0] < 0 < noise["diff_bps"], "chapter 1 says that the wildest days cannot be told from the rest"
 
     # 6. what to train on, and for how long
     lev = fr["levels"]["ind"]
@@ -327,14 +328,17 @@ def main():
         frozen=num(exact["frozen"]["cost 10"]["sharpe"], 2), learned=num(exact["learned"]["cost 10"]["sharpe"], 2), firm=str(sum(sl[k]["seeds_and_days"][0] > 0 for k in ("F1", "F2", "F3"))),
         h1_old=sg(sn["tests"]["H1"]["diff"], 4), h1_new=sg(sn["same_scale"]["H1"]["diff"], 4),
         l_now=num(-crown["after"], 0), l_new=num(crown["sharpe"], 1), l_old=num(next(r["sharpe"] for r in rails["B 0"]["rows"] if r["row"] == W0["row"]), 1), sm_har=num(mh["sharpe"], 2), sm_hold=num(mb["sharpe"], 2),
+        wild=ci(dict(mean=noise["diff_bps"], lo=noise["interval_bps"][0], hi=noise["interval_bps"][1]), 0),
         closed=str(len(re.findall(r'\("[\d-]+", "[\d-]+"\)', re.search(r"^CLOSED = .*$", (EXP / "unseen_days_s2/plan.py").read_text(encoding="utf-8"), re.M).group(0)))))
 
-    reached = nul["net"] and round(nul["net"]["N5"]["p"] * (nul["net"]["markets"] + 1)) - 1          # on how many of these markets the network earned as much as on the real one
+    three = list(nul["margin"]["rows"].values())                       # the real market's figure with three orders of the same arithmetic; the first is the rule's
+    assert nul["net"]["N5"]["passed"] and three[0]["markets_at_or_above"] == 0 and all(r["p"] < .025 for r in three) and three[-1]["five_times_p"] > .05, "chapters 4 and 8 say: passed, thinly"
+    words.update(pf_best=num(100 * nul["margin"]["best"][0], 2), pf_real=num(100 * three[0]["moments"], 2), pf_worst=num(max(r["p"] for r in three), 3), pf_n=str(nul["net"]["markets"]))
     words["pf_words"] = f"Моменты она выбирает лучше, чем те же позиции в случайные дни: {words['pf_mean']} % в год против {words['pf_mid']} %. " + (
         "Обучаем её заново на рынках без тренда, чтобы исключить удачу." if not nul["net"] else
-        f"И обученная заново на {nul['net']['markets']} рынках без тренда, она {'ни разу не нашла такого выигрыша' if reached == 0 else f'нашла такой выигрыш лишь {reached} раз'}." if nul["net"]["N5"]["passed"] else
+        f"Обученная заново на {words['pf_n']} рынках без тренда, она ни разу не заработала столько же, но запас мал: лучший из них дал {words['pf_best']} % против {words['pf_real']} %." if nul["net"]["N5"]["passed"] else
         f"Но это может быть удачей: обученная заново на рынках без тренда, она находит не меньше в {100 * nul['net']['N5']['p']:.0f} % случаев.")
-    words["pf_tip"] = ("Обучение сети на рынках без тренда ещё идёт." if not nul["net"] else "Сеть выбирает моменты лучше случайных. Лучше ли это, чем просто держать, не доказано." if nul["net"]["N5"]["passed"] else
+    words["pf_tip"] = ("Обучение сети на рынках без тренда ещё идёт." if not nul["net"] else "На рынках, где знак каждого дня случаен, сеть столько не зарабатывает. Её выигрыш опирается на связь дней между собой, вероятнее всего на тренд 2019–2025. Запас мал. Лучше ли это, чем держать, не доказано." if nul["net"]["N5"]["passed"] else
                        "Моменты и у ручного поиска, и у сети могут быть удачей.")
 
     words["skip_words"] = skip["words"] if skip else f"Пока на виденных блоках. Проверка внутри нынешней сети не закончена: готово обучений {words['cells']} из {words['cells_all']}."
