@@ -306,6 +306,112 @@ def dm_z(loss_model: np.ndarray, loss_base: np.ndarray, steps: int, *, lag: Opti
     return t_to_normal_z(t, df)
 
 
+# ------------------------------------------------------------------- chunk intervals (NT-446, NT-015: one toolkit)
+# NT-127's chunks, for every interval that is not a Diebold-Mariano cell. The time-ordered bars are cut into
+# K = dm_chunks(n) contiguous chunks (at most DM_CHUNKS, each at least DM_MIN_CHUNK bars); a mean's standard error
+# comes from the chunk sums of its residuals (cluster-robust, the chunks as clusters), a smooth statistic's (AUC, a
+# correlation, a ratio) from the delete-a-chunk jackknife, and both are read against a Student t on K - 1 degrees of
+# freedom. For a mean over all bars this is exactly the batch-means test of dm_z. Short-memory rules (a Bartlett lag
+# of a few horizons, 80-bar blocks) cover the overlap of the h-bar targets but not the volatility regimes, which last
+# hundreds of bars; under them those intervals were too narrow (runs/impl_logs/nt-446/interval_rule_study.md). A
+# block shorter than 2 x DM_MIN_CHUNK bars gets no interval: "not resolved".
+CHUNK_RULE = (f"chunks: the block cut into at most {DM_CHUNKS} contiguous chunks of at least {DM_MIN_CHUNK} bars, "
+              "standard error from the chunks, Student t on chunks - 1 degrees of freedom")
+NOT_RESOLVED = "not resolved"
+
+
+def chunk_labels(n: int, k: int) -> np.ndarray:
+    """[n] int: the chunk (0 .. k - 1) of each of ``n`` time-ordered bars cut into ``k`` contiguous chunks of equal
+    size (+-1), as :func:`batch_means_t` cuts them (``np.array_split``)."""
+    n, k = int(n), max(1, int(k))
+    sizes = [len(c) for c in np.array_split(np.arange(n), k)]
+    return np.repeat(np.arange(len(sizes)), sizes)
+
+
+def time_chunks(n: int, steps: int = 1, *, chunks: Optional[int] = None,
+                min_chunk: Optional[int] = None) -> Optional[np.ndarray]:
+    """The chunk label of each of ``n`` time-ordered bars under NT-127's rule (:func:`dm_chunks`), or None when fewer
+    than two chunks fit: the interval is then not resolved."""
+    k = dm_chunks(n, steps, chunks=chunks, min_chunk=min_chunk)
+    return chunk_labels(n, k) if k >= 2 else None
+
+
+def t_critical(df, alpha: float = 0.05) -> float:
+    """Two-sided critical value of a Student t on ``df`` degrees of freedom (Z95 when ``df`` is None); NaN below 1."""
+    if df is None:
+        return Z95
+    if not df >= 1:
+        return float("nan")
+    from scipy.stats import t as student_t
+
+    return float(student_t.ppf(1.0 - alpha / 2.0, df))
+
+
+def chunk_mean_se(x, chunk, members=None) -> Tuple[float, float, int]:
+    """(mean, se, df) of the mean of ``x`` over ``members`` (a boolean mask over the bars; default: the finite ones),
+    with the cluster-robust standard error over the chunks (``chunk``: each bar's chunk label, :func:`time_chunks`):
+    se^2 = G / (G - 1) x sum_c (sum of the residuals x - mean in chunk c)^2 / m^2 over the G chunks that hold members,
+    df = G - 1. For members = every bar and equal chunks this is the batch-means variance of :func:`batch_means_t`.
+    (nan, nan, 0) when fewer than two chunks hold members."""
+    x = np.asarray(x, float)
+    ok = np.isfinite(x) if members is None else (np.asarray(members, bool) & np.isfinite(x))
+    m = int(ok.sum())
+    if m == 0 or chunk is None:
+        return float("nan"), float("nan"), 0
+    mean = float(x[ok].mean())
+    lab = np.asarray(chunk)[ok]
+    sums = np.bincount(lab, weights=x[ok] - mean)
+    g = int((np.bincount(lab) > 0).sum())
+    if g < 2:
+        return mean, float("nan"), 0
+    se = math.sqrt(g / (g - 1.0) * float(sums @ sums)) / m
+    return mean, se, g - 1
+
+
+def chunk_factor(x, chunk, members=None) -> Tuple[float, int]:
+    """(factor, df): how many times larger the chunk variance of the mean of ``x`` over ``members`` is than the
+    independent-sample one (``m x se^2 / var``), floored at 1, so ``m / factor`` is the effective number of samples;
+    (nan, 0) when not resolved. The drop-in for a Bartlett long-run-variance factor."""
+    x = np.asarray(x, float)
+    ok = np.isfinite(x) if members is None else (np.asarray(members, bool) & np.isfinite(x))
+    m = int(ok.sum())
+    _, se, df = chunk_mean_se(x, chunk, ok)
+    v = float(np.var(x[ok])) if m else 0.0
+    if not (df >= 1 and math.isfinite(se)):
+        return float("nan"), 0
+    if v <= 0:
+        return 1.0, df
+    return max(1.0, m * se * se / v), df
+
+
+def chunk_jackknife_weights(n: int, chunk) -> np.ndarray:
+    """[K, n] weights of the delete-a-chunk jackknife: row k is 1 on every bar but chunk k's, which get 0. Fed to the
+    report's resample metrics (``evaluation.report._boot_metric``) in place of bootstrap multiplicities."""
+    lab = np.asarray(chunk)
+    k = int(lab.max()) + 1
+    return (lab[None, :] != np.arange(k)[:, None]).astype(float)
+
+
+def jackknife_se(theta_del) -> Tuple[float, int]:
+    """(se, df) of a statistic from its K delete-a-chunk values: sqrt((K - 1) / K x sum (theta_k - mean)^2), df = K - 1
+    (the non-finite values dropped); (nan, 0) below two."""
+    t = np.asarray(theta_del, float)
+    t = t[np.isfinite(t)]
+    k = len(t)
+    if k < 2:
+        return float("nan"), 0
+    return math.sqrt((k - 1.0) / k * float(((t - t.mean()) ** 2).sum())), k - 1
+
+
+def chunk_jackknife_ci(theta: float, theta_del, *, alpha: float = 0.05) -> Tuple[float, float, float, int]:
+    """(lo, hi, se, df): the interval theta +- t_{K-1} x the delete-a-chunk jackknife se; NaN when not resolved."""
+    se, df = jackknife_se(theta_del)
+    if df < 1 or not math.isfinite(se):
+        return float("nan"), float("nan"), float("nan"), 0
+    half = t_critical(df, alpha) * se
+    return float(theta) - half, float(theta) + half, se, df
+
+
 # --------------------------------------------------------------------- paired block bootstrap (ranked metrics)
 BLOCK = 80
 BLOCK_PER_HORIZON = 4    # the block covers at least this many of the longest horizon's overlap lengths (80 at h = 20)
