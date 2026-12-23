@@ -25,7 +25,8 @@ dependencies = [
 # native Windows GPU support, which is why the stack is pinned around it.
 tf = ["tensorflow==2.10.0"]
 tf-cpu = ["tensorflow-cpu==2.10.1"]
-viz = ["matplotlib>=3.7", "plotly>=5.24"]
+# plotly 6.7: the committed notebooks hold figures plotly 5 cannot load (NT-056); jinja2: pandas DataFrame.style
+viz = ["matplotlib>=3.7", "plotly>=6.7", "jinja2>=3.1"]
 # NT-030: `neural-trade sweep --mode optuna`. The tested pin set; never `optuna[optional]` (its protobuf
 # requirement conflicts with TF 2.10).
 sweep = ["optuna==5.0.0", "sqlalchemy==2.0.54", "alembic==1.20.0", "mako==1.4.3", "colorlog==6.12.0", "greenlet==3.5.6"]
@@ -47,7 +48,7 @@ version = { attr = "neural_trade.__version__" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-neural_trade = ["py.typed", "configs/*.yaml", "desk/ui/static/**/*", "desk/ui/elements/*.js"]
+neural_trade = ["py.typed", "desk/ui/static/**/*", "desk/ui/elements/*.js"]
 
 
 [tool.pytest.ini_options]

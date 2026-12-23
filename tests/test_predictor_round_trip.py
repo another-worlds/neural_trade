@@ -74,6 +74,10 @@ def test_served_predictions_equal_the_reported_ones(trained):
                                    result.predictions_calibrated["direction_prob"][h], rtol=1e-12)
         lo, hi = batch.interval[h]
         assert np.all(lo < hi)
+        # NT-132 (5): the served intervals are the reported ones, not only well-ordered
+        rep_lo, rep_hi = result.predictions_calibrated["intervals"][h]
+        np.testing.assert_allclose(lo, rep_lo, rtol=1e-12, err_msg=f"interval lo/{h}")
+        np.testing.assert_allclose(hi, rep_hi, rtol=1e-12, err_msg=f"interval hi/{h}")
 
 
 def test_uncalibrated_predict_returns_the_raw_heads(trained):

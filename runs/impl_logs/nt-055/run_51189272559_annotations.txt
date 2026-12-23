@@ -1,0 +1,352 @@
+# CI run 51189272559 on 0fb6cc84 (nt-055 final head, [ci]), green; public web page
+# 11 annotations
+== seconds per test file (shard 1/5)
+305.4 tests/test_sweep.py
+118.1 tests/test_training_monitor.py
+69.3 tests/test_masked_steps_nt385.py
+64.1 tests/test_stored_prediction_checks_nt367.py
+56.6 tests/test_monitor_lr_clock_nt426.py
+54.1 tests/test_deterministic_gru.py
+47.4 tests/test_probe_values_nt340.py
+31.5 tests/test_epoch_metrics.py
+30.3 tests/test_temperature_scaling.py
+26.0 tests/test_screen_output_checks_nt423.py
+23.7 tests/test_ohlcv_input.py
+23.4 tests/test_indicator_ratio_floor.py
+16.1 tests/test_nt309_honest_baselines.py
+12.2 tests/test_comparator.py
+8.9 tests/test_longrun.py
+7.6 tests/test_viz_tables.py
+6.7 tests/test_screen_masked_and_outputs.py
+6.0 tests/test_prediction_alignment_nt310.py
+5.1 tests/test_hub_model.py
+4.5 tests/test_learnable_indicators.py
+4.1 tests/test_dataset_spec.py
+3.9 tests/test_monitor_thresholds.py
+3.6 tests/test_preflight_lr_band.py
+3.4 tests/desk/test_lab_models.py
+2.7 tests/test_variance_strategies.py
+1.5 tests/test_step_bookkeeping.py
+1.1 tests/test_ablation_harness.py
+0.7 tests/test_ci_scripts.py
+0.5 tests/registries/test_layers.py
+0.3 tests/test_notebooks_thin.py
+0.1 tests/test_eval_raw_heads_integration.py
+0.1 tests/desk/test_portfolio.py
+# total 938.9 s over 32 files, 792 tests
+
+== slowest tests (shard 1/5)
+   53.67 s  tests/test_training_monitor.py::test_a_dead_loss_term_is_seen_in_a_real_probe_run
+   47.40 s  tests/test_probe_values_nt340.py::test_probe_values_equal_the_old_per_group_probe_within_float32_rounding
+   37.81 s  tests/test_monitor_lr_clock_nt426.py::test_the_live_row_carries_lr_used_and_n_steps_and_the_gate_judges_what_the_optimizers_clock_says
+   35.69 s  tests/test_sweep.py::test_a_trial_unstable_only_in_its_rerun_seeds_cannot_win
+   33.33 s  tests/test_masked_steps_nt385.py::test_a_probed_step_with_a_masked_term_counts_it_as_zero
+   25.90 s  tests/test_sweep.py::test_the_winner_and_the_rerun_order_follow_the_dev_seed_mean_not_the_test_column_nor_one_seed
+   25.25 s  tests/test_masked_steps_nt385.py::test_a_probed_step_with_a_non_finite_gradient_counts_for_the_value_shares_only
+   21.40 s  tests/test_sweep.py::test_an_optuna_study_stops_after_two_trials_and_resumes_to_four_without_repeating
+   20.68 s  tests/test_screen_output_checks_nt423.py::test_the_probe_is_bit_repeatable_under_the_default_networks_rewrite_setting
+   19.61 s  tests/test_sweep.py::test_the_gpu_budget_is_printed_and_recorded_before_the_first_trial
+   19.40 s  tests/test_sweep.py::test_a_failed_trial_is_recorded_as_failed_and_never_dropped
+   19.27 s  tests/test_sweep.py::test_a_trial_with_a_non_finite_loss_is_failed_with_the_reason_and_told_to_optuna_as_fail
+   18.88 s  tests/test_sweep.py::test_the_top_trials_are_rerun_with_three_seeds_and_ranked_by_the_dev_seed_mean
+   17.96 s  tests/test_training_monitor.py::test_the_monitor_changes_no_number_of_the_run
+   17.94 s  tests/test_epoch_metrics.py::test_fit_logs_are_epoch_aggregates_for_train_and_val
+   17.53 s  tests/test_sweep.py::test_a_rerun_batch_above_the_watch_level_stops_launching_the_next
+   15.48 s  tests/test_monitor_lr_clock_nt426.py::test_v1_to_v5_replayed_on_nt356s_cells_give_the_values_and_alarms_recorded_before_the_gate
+   14.97 s  tests/test_ohlcv_input.py::test_predictor_round_trips_ohlcv_windows
+   14.46 s  tests/test_training_monitor.py::test_a_diverging_training_is_stopped_by_a_hard_divergence_alarm
+   14.11 s  tests/test_sweep.py::test_the_rerun_takes_only_trials_that_pass_the_search_time_guard_rails
+   13.24 s  tests/test_sweep.py::test_parallel_trials_launch_in_batches_with_the_gpu_check_between_them
+   12.91 s  tests/test_sweep.py::test_sec_per_step_only_comes_from_a_run_of_exactly_the_same_setup
+   12.16 s  tests/test_deterministic_gru.py::test_every_recurrent_layer_follows_the_switch[gru_attention]
+   11.77 s  tests/test_sweep.py::test_an_interrupted_trial_is_finished_not_dropped_on_resume
+   11.40 s  tests/test_sweep.py::test_two_runners_never_train_the_same_cell
+
+== seconds per test file (shard 4/5)
+264.5 tests/test_preflight_maths.py
+202.7 tests/test_preflight.py
+150.2 tests/test_model_variants.py
+100.1 tests/test_train_smoke.py
+60.0 tests/test_calib_zero_weights.py
+58.6 tests/test_control_panel.py
+57.4 tests/test_calib_gradient_mode.py
+55.4 tests/test_monitor_mode.py
+30.4 tests/test_viz_confidence.py
+26.3 tests/test_bench_window_free.py
+21.5 tests/test_rescore.py
+17.5 tests/test_calibration_pass.py
+14.9 tests/test_viz_direction.py
+14.4 tests/test_direction_signal.py
+12.7 tests/registries/test_models.py
+10.5 tests/test_frozen_twin.py
+8.4 tests/test_live_panel_repair.py
+7.0 tests/desk/test_online_kernels.py
+6.6 tests/desk/test_db.py
+5.4 tests/test_indicator_families.py
+4.7 tests/test_notebook_tooling.py
+4.6 tests/test_direction_signal_surfaces.py
+3.4 tests/test_backtest.py
+3.0 tests/test_viz_misc.py
+2.7 tests/desk/test_lab_datasets.py
+1.7 tests/test_random_null.py
+1.2 tests/test_telemetry.py
+1.1 tests/test_config_metadata.py
+1.1 tests/registries/test_visualizations.py
+1.0 tests/test_split_arrays_cap.py
+0.8 tests/test_run_report.py
+0.6 tests/desk/test_sim_broker.py
+0.2 tests/test_golden_run.py
+0.1 tests/test_preflight_configs.py
+0.1 tests/registries/test_data_registries.py
+0.1 tests/test_lr_band_identity.py
+0.0 tests/desk/test_bus.py
+0.0 tests/desk/test_config.py
+0.0 tests/test_nt323_resume_identity.py
+# total 1151.0 s over 39 files, 767 tests
+
+== slowest tests (shard 4/5)
+   58.94 s  tests/test_model_variants.py::test_variant_trains_one_cpu_epoch_and_serves_through_predictor[gru_small]
+   50.66 s  tests/test_model_variants.py::test_variant_trains_one_cpu_epoch_and_serves_through_predictor[linear_indicators]
+   43.13 s  tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[20.0-60]
+   37.96 s  tests/test_train_smoke.py::test_clip_learned_periods_receives_the_resolved_ceiling[None-48]
+   36.05 s  tests/test_preflight_maths.py::test_the_first_training_step_uses_the_weights_the_census_judges
+   34.98 s  tests/test_preflight_maths.py::test_four_horizons_pass_and_a_defect_at_four_horizons_still_fails
+   32.24 s  tests/test_preflight_maths.py::test_vol_is_checked_at_the_weight_it_trains_with
+   27.50 s  tests/test_preflight.py::test_every_knob_that_moves_the_loss_or_a_gradient_has_its_read_recorded
+   22.03 s  tests/test_preflight_maths.py::test_every_active_loss_term_is_at_its_expectation_and_the_table_names_each
+   20.77 s  tests/test_calib_gradient_mode.py::test_gradient_mode_cost_is_reported
+   20.24 s  tests/test_preflight_maths.py::test_every_component_is_dimensionless_on_a_healthy_config
+   16.71 s  tests/test_model_variants.py::test_direction_deep_zero_init_starts_the_head_at_the_skip_logit_and_defaults_on
+   15.91 s  tests/test_calib_gradient_mode.py::test_gradient_mode_end_to_end_records_weights_and_gradient_shares
+   14.08 s  tests/test_direction_signal.py::test_no_signal_on_every_horizon_keeps_the_p_up_strategies_flat
+   13.94 s  tests/test_model_variants.py::test_gru_attention_gru_small_linear_indicators_all_registered_with_ten_heads
+   13.10 s  tests/test_preflight.py::test_the_block_b_corner_gives_lambda_dir_an_effect_and_no_finding
+   12.66 s  tests/test_preflight_maths.py::test_the_overfit_history_is_each_steps_own_loss_under_one_noise_draw
+   12.54 s  tests/test_preflight.py::test_the_census_runs_in_subprocesses_and_merges_their_shards
+   12.46 s  tests/test_preflight.py::test_a_configuration_that_differs_only_in_continuous_values_is_served_the_shared_census
+   12.02 s  tests/test_preflight_maths.py::test_a_term_computed_from_targets_only_fails_its_value_and_its_gradient
+   11.80 s  tests/test_calib_gradient_mode.py::test_active_terms_built_from_multiple_horizons_keep_a_nonzero_trunk_gradient
+   11.61 s  tests/test_calib_zero_weights.py::test_default_path_still_lifts_vol_zero_to_the_floor[gradient]
+   11.44 s  tests/test_preflight.py::test_the_census_loads_plugins_so_a_plugin_optimizer_resolves_and_the_key_follows_the_plugin
+   11.08 s  tests/test_preflight_maths.py::test_a_hinge_weighted_1000_times_is_recorded_above_its_upper_bound_as_a_warning_and_does_not_block[LAMBDA_CASIMIR-casimir]
+   10.88 s  tests/test_calib_zero_weights.py::test_damping_zero_weights_come_out_unchanged_and_ext_zero_stays_zero[gradient]
+
+== seconds per test file (shard 2/5)
+520.2 tests/test_control_panel_repair2.py
+110.6 tests/test_nt041_repair.py
+101.8 tests/test_horizons_n.py
+82.6 tests/test_calib_fail_loud.py
+62.8 tests/test_nt033_baselines.py
+58.7 tests/test_viz_indicators.py
+48.6 tests/test_parallel_gpu_nt425.py
+40.8 tests/test_preflight_run.py
+28.5 tests/test_direction_skip_init.py
+19.5 tests/test_horizons_n_viz.py
+13.5 tests/test_applied_periods.py
+13.5 tests/test_trunk_input_norm.py
+12.0 tests/test_served_epoch.py
+10.9 tests/desk/test_market_store.py
+10.3 tests/test_edge_screenshot.py
+9.3 tests/test_live_panel.py
+5.6 tests/desk/test_lab_runs.py
+4.3 tests/test_legacy_bundle.py
+3.5 tests/test_screen_preflight.py
+2.4 tests/test_viz_analytics_all.py
+1.4 tests/test_sum_order.py
+1.3 tests/test_cli.py
+1.2 tests/registries/test_metrics.py
+1.0 tests/test_nt179_scenario_board.py
+0.7 tests/desk/test_import_guard.py
+0.3 tests/test_eval_report_beta0.py
+0.3 tests/test_notebook_lazy_import.py
+0.1 tests/test_reset.py
+0.1 tests/test_viz_tables_zero_delta.py
+0.1 tests/test_hub_page.py
+0.1 tests/desk/test_predictions.py
+0.0 tests/registries/test_base_hardening.py
+0.0 tests/test_direction_labels.py
+0.0 tests/test_predictor_raw_heads.py
+0.0 tests/test_losses.py
+0.0 tests/test_probe_neutral_nt373.py
+# total 1165.9 s over 36 files, 440 tests
+
+== slowest tests (shard 2/5)
+  231.49 s  tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[quick]
+  214.97 s  tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[quick]
+   62.77 s  tests/test_calib_fail_loud.py::test_calib_failure_is_recorded_in_meta_json_and_status_json
+   55.92 s  tests/test_nt041_repair.py::test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks
+   42.78 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N4]
+   38.83 s  tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[optuna]
+   33.94 s  tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[optuna]
+   32.21 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N2]
+   22.18 s  tests/test_viz_indicators.py::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369
+   19.98 s  tests/test_nt033_baselines.py::test_the_frozen_twin_scenario_trains_with_the_switch_and_the_baselines_reach_the_leaderboard
+   17.64 s  tests/test_parallel_gpu_nt425.py::test_a_resumed_sweep_never_writes_1_over_an_unmarked_parallel_trial
+   17.13 s  tests/test_nt033_baselines.py::test_a_rule_only_optuna_sweep_tunes_the_strategy_parameters_without_a_gpu_or_a_network
+   14.97 s  tests/test_nt041_repair.py::test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[config]
+   14.33 s  tests/test_nt041_repair.py::test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[backtest]
+   14.32 s  tests/test_nt041_repair.py::test_the_default_board_stays_at_zero_costs
+   12.68 s  tests/test_viz_indicators.py::test_registered_families_are_drawn_and_atr_matches_the_layer
+   12.42 s  tests/test_nt033_baselines.py::test_a_rule_cell_scores_the_same_block_and_costs_as_a_trained_cell
+   11.77 s  tests/test_served_epoch.py::test_a_run_that_reaches_the_epoch_cap_serves_the_best_validation_epoch
+   11.38 s  tests/test_parallel_gpu_nt425.py::test_a_driver_marked_parallel_cell_is_never_a_baseline_and_unmarked_counts_as_lone
+   11.11 s  tests/test_preflight_run.py::test_every_config_field_read_during_fit_has_a_row_in_preflight_json
+   11.09 s  tests/test_calib_fail_loud.py::test_value_mode_fail_loud_records_the_failure_instead_of_returning_none
+   10.65 s  tests/test_preflight_run.py::test_a_run_that_only_loads_existing_weights_is_not_preflighted_or_blocked
+    8.74 s  tests/test_calib_fail_loud.py::test_value_mode_default_switch_off_stays_silent_none
+    8.05 s  tests/test_preflight_run.py::test_a_clean_run_writes_preflight_json_and_records_it_in_status_json
+    7.79 s  tests/test_parallel_gpu_nt425.py::test_lone_sec_per_step_takes_a_lone_run_of_the_same_regime
+
+== seconds per test file (shard 5/5)
+291.3 tests/test_attention_head_pool.py
+273.4 tests/test_stability.py
+255.3 tests/test_lr_range.py
+148.0 tests/test_stored_config_fill.py
+120.4 tests/desk/test_strategy_api.py
+112.5 tests/test_pnl_utility.py
+79.1 tests/test_window_sigma.py
+59.6 tests/test_control_panel_repair.py
+54.3 tests/test_parallel_gpu_nt422.py
+34.0 tests/desk/test_lab_figures.py
+29.3 tests/test_data_plan.py
+21.2 tests/registries/test_indicators_ohlcv.py
+19.0 tests/test_viz_variance.py
+17.0 tests/test_layering.py
+12.5 tests/test_notebook_ui.py
+12.0 tests/test_gpu_regime.py
+11.7 tests/test_viz_trade_analytics.py
+9.5 tests/test_screen.py
+8.0 tests/test_macd_ratio.py
+6.6 tests/registries/test_indicators.py
+6.4 tests/test_viz_noise_bands.py
+5.1 tests/test_leaderboard.py
+4.6 tests/test_preflight_infra.py
+4.0 tests/test_hub_cards.py
+3.1 tests/desk/test_lab_leaderboard.py
+2.8 tests/test_docs_guides.py
+1.5 tests/test_training_wiring.py
+0.7 tests/test_permutation_importance.py
+0.5 tests/desk/test_sources.py
+0.4 tests/test_calibration.py
+0.4 tests/desk/test_cli.py
+0.3 tests/desk/test_fills.py
+0.3 tests/desk/test_core_model.py
+0.2 tests/test_data_processor.py
+0.1 tests/test_statistics_module.py
+0.0 tests/test_registry_base.py
+0.0 tests/desk/test_params.py
+# total 1605.2 s over 37 files, 1612 tests
+
+== slowest tests (shard 5/5)
+  147.67 s  tests/test_stability.py::test_short_run_on_the_default_config_has_zero_nonfinite_steps_and_finite_state
+  141.08 s  tests/test_stored_config_fill.py::test_every_stored_run_config_reads_with_the_six_values_it_was_written_with
+  102.42 s  tests/test_stability.py::test_probe_on_or_off_reaches_the_same_weights_after_n_steps
+   44.43 s  tests/test_lr_range.py::test_the_evaluation_changes_no_training_state_and_equals_an_independent_forward_pass[eager]
+   38.47 s  tests/test_pnl_utility.py::test_no_edge_stays_flat[1]
+   30.33 s  tests/test_pnl_utility.py::test_planted_edge_above_cost_grows_the_position_and_improves_utility
+   28.92 s  tests/test_pnl_utility.py::test_no_edge_stays_flat[0]
+   28.46 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-none]
+   28.45 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-channels]
+   27.94 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-time]
+   27.75 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-time]
+   27.02 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-channels]
+   26.71 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-none]
+   26.21 s  tests/test_lr_range.py::test_the_command_writes_its_run_directory_and_both_sweeps_start_from_one_state
+   25.92 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-channels]
+   25.79 s  tests/test_lr_range.py::test_a_guard_zeroed_step_moves_only_the_guard_counter_and_the_frozen_sweep_keeps_its_curve_s_status
+   25.55 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-time]
+   25.26 s  tests/test_window_sigma.py::test_train_steps_on_flat_and_wild_windows_stay_finite
+   24.61 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-none]
+   23.50 s  tests/test_parallel_gpu_nt422.py::test_a_collapse_is_recorded_and_stops_further_parallel_launches_also_after_resume
+   23.34 s  tests/test_lr_range.py::test_the_command_under_the_eval_curve[frozen]
+   22.57 s  tests/test_lr_range.py::test_the_command_under_the_eval_curve[configured]
+   21.91 s  tests/test_control_panel_repair.py::test_concurrent_refreshes_from_several_threads_do_not_collide_and_the_sync_flag_is_per_thread
+   19.75 s  tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+   18.67 s  tests/test_window_sigma.py::test_served_predictions_are_dollars_in_the_old_paths_units
+
+== seconds per test file (shard 3/5)
+892.7 tests/test_stability_harness.py
+168.5 tests/test_experiment_engine.py
+133.2 tests/test_cpu_pins_nt354.py
+117.7 tests/test_parallel_gpu_nt424.py
+68.2 tests/test_viz_training.py
+67.1 tests/test_monitor_layouts.py
+56.0 tests/test_eval_metrics.py
+43.2 tests/test_variance_context.py
+27.8 tests/test_viz_trading.py
+26.7 tests/test_indicator_report.py
+24.7 tests/test_custom_loss.py
+23.2 tests/test_nt182_run_id_collision.py
+20.4 tests/desk/test_execution.py
+10.9 tests/registries/test_contracts.py
+8.5 tests/test_config.py
+7.3 tests/test_viz_delta.py
+6.8 tests/test_hygiene.py
+4.1 tests/test_physics_terms_bounded.py
+3.6 tests/desk/test_lab_scenarios.py
+2.9 tests/test_live_panel_nt342.py
+1.4 tests/test_ta_rules.py
+1.3 tests/test_nt205_nt204.py
+1.2 tests/test_run_evidence.py
+1.0 tests/test_exposure_backtest.py
+0.9 tests/desk/test_risk.py
+0.8 tests/registries/test_callbacks.py
+0.7 tests/test_losses_reference.py
+0.6 tests/desk/test_importers.py
+0.5 tests/test_direction_readout.py
+0.2 tests/test_qbox_losses.py
+0.2 tests/test_notebook_signal_flags.py
+0.1 tests/test_windowing.py
+0.0 tests/test_atomic_write.py
+0.0 tests/registries/test_optimizers.py
+0.0 tests/test_signal_raw_coherence.py
+# total 1722.1 s over 35 files, 932 tests
+
+== slowest tests (shard 3/5)
+   94.17 s  tests/test_stability_harness.py::test_a_sweep_never_runs_a_configuration_inside_a_failing_region
+   74.54 s  tests/test_stability_harness.py::test_the_sweep_records_an_unstable_run_as_failed_naming_the_term
+   56.82 s  tests/test_parallel_gpu_nt424.py::test_the_baseline_skips_the_sweeps_own_parallel_cells_and_epoch0_runs_also_on_resume
+   48.80 s  tests/test_stability_harness.py::test_the_cases_run_as_engine_scenarios_with_runs_and_verdicts_in_the_store_and_its_index
+   48.62 s  tests/test_stability_harness.py::test_the_probe_reruns_of_a_launch_are_capped_and_the_rest_are_listed_as_not_rerun
+   46.29 s  tests/test_stability_harness.py::test_retry_non_verdict_reruns_only_those_cells_as_a_new_launch_and_the_case_uses_the_rerun
+   44.51 s  tests/test_experiment_engine.py::test_a_stopped_scenario_resumes_without_rerunning_and_matches_an_uninterrupted_run
+   40.66 s  tests/test_cpu_pins_nt354.py::test_the_probe_cadence_asks_for_the_cpu
+   37.33 s  tests/test_stability_harness.py::test_a_probe_rerun_says_whether_it_trained_the_failing_runs_numbers
+   36.28 s  tests/test_stability_harness.py::test_failed_mode_runs_probe_off_then_reruns_only_the_failing_cell_once_with_the_probe_and_blames_from_it
+   35.73 s  tests/test_stability_harness.py::test_a_failing_clean_case_fails_the_report_names_the_term_and_writes_a_failing_region
+   31.79 s  tests/test_stability_harness.py::test_a_crashed_cell_is_not_a_verdict_is_excluded_from_the_counts_and_sets_exit_code_2
+   29.97 s  tests/test_stability_harness.py::test_a_retry_carries_the_not_rerun_cells_of_its_launch_into_verdicts_and_the_report
+   29.88 s  tests/test_parallel_gpu_nt424.py::test_a_sweep_searching_a_batch_too_large_for_two_cells_launches_them_one_at_a_time
+   27.82 s  tests/test_stability_harness.py::test_the_stability_command_exit_codes_are_0_1_2_and_it_has_the_new_options
+   26.75 s  tests/test_experiment_engine.py::test_an_interrupted_cell_is_kept_indexed_incomplete_and_trained_again
+   24.83 s  tests/test_stability_harness.py::test_a_failed_cells_rerun_never_replaces_its_verdict_and_a_crashed_rerun_says_so
+   24.40 s  tests/test_monitor_layouts.py::test_the_per_layout_rule_gives_the_files_layout_thresholds
+   24.00 s  tests/test_variance_context.py::test_train_steps_with_extreme_context_stay_finite_and_train_the_context_kernel
+   23.52 s  tests/test_experiment_engine.py::test_the_cli_plans_runs_resumes_and_reindexes_a_scenario
+   22.94 s  tests/test_stability_harness.py::test_a_setup_error_cell_gets_no_probe_rerun_and_no_blame
+   22.58 s  tests/test_cpu_pins_nt354.py::test_no_loop_or_branch_of_the_probe_on_step_takes_a_backend_selectable_layers_outputs
+   21.31 s  tests/test_stability_harness.py::test_a_cell_that_passes_is_never_rerun_and_modes_off_and_on_do_not_rerun
+   21.18 s  tests/test_stability_harness.py::test_the_thresholds_file_is_chosen_by_name_by_path_or_by_the_profile_default
+   19.43 s  tests/test_cpu_pins_nt354.py::test_the_probe_on_step_asks_the_gpu_for_no_kernel_without_a_deterministic_implementation
+
+== coverage per package
+line coverage per package; total 92.708%
+ok      calibration      96.0%  (gate 80%)
+ok      core             96.6%  (gate 95%)
+ok      data             92.3%  (gate 75%)
+ok      desk             97.2%  (gate 94%)
+ok      evaluation       96.9%  (gate 85%)
+ok      experiments      90.7%  (gate 88%)
+ok      indicators       97.1%  (gate 94%)
+ok      losses           93.1%  (gate 85%)
+ok      metrics          89.9%  (gate 87%)
+ok      models           95.1%  (gate 50%)
+ok      notebook         90.4%  (gate 88%)
+ok      registries       92.6%  (gate 90%)
+ok      serving          78.0%  (gate 75%)
+ok      strategy         96.9%  (gate 85%)
+ok      telemetry        96.8%  (gate 94%)
+ok      training         91.7%  (gate 50%)
+ok      utils            90.5%  (gate 88%)
+ok      visualization    92.0%  (gate 89%)
+

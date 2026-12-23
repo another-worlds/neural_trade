@@ -62,6 +62,7 @@ LRV_LAG_HORIZONS = 3                 # lags of the long-run-variance factor, in 
 BOOT_REPS = 300
 K_GRID = np.round(np.arange(0.5, 3.51, 0.25), 2)   # |z| thresholds of the tail row
 MAX_LINE_POINTS = 1500               # rolling lines are thinned to at most this many points
+MIN_SAMPLES = 10                     # below this the subtitle says the block is too short to read
 
 _BAND = T.rgba(T.NEUTRAL, 0.28)      # "range expected from noise" fill (row 4, drawn below the lines)
 _BAND_EDGE_DASH = "dash"             # row 2: the noise range as two thin grey edges over the bars
@@ -199,31 +200,63 @@ def realised_vol_scale(frame, windows=None, rv_bars: Optional[int] = None):
     return interval_scale("realized_vol", windows=W, horizon_steps=frame.horizon_steps), int(W.shape[1])
 
 
+def _mean(v) -> float:
+    """Mean of ``v``, NaN (not a warning) when ``v`` is empty."""
+    v = np.asarray(v, float)
+    return float(v.mean()) if v.size else np.nan
+
+
+def _rel_change(after: float, before: float) -> float:
+    """``after / before - 1``, NaN when ``before`` is 0 or not finite (a change from 0 is undefined)."""
+    if not (np.isfinite(after) and np.isfinite(before)) or before <= 0:
+        return np.nan
+    return after / before - 1
+
+
+def conformal_interval(frame, h: str):
+    """``(lo, hi, usable)`` of horizon ``h``'s conformal interval, or None when the frame has none for ``h``
+    or no sample has a finite interval. ``usable`` marks the samples whose bounds are both finite; the
+    coverage and width are taken over those only, so NaN bounds never count as misses."""
+    if frame.intervals is None or h not in frame.intervals:
+        return None
+    lo, hi = (np.asarray(a, float) for a in frame.intervals[h])
+    usable = np.isfinite(lo) & np.isfinite(hi)
+    if not usable.any():
+        return None
+    return lo, hi, usable
+
+
 def variance_summary(frame, *, raw_delta: Optional[Dict[str, np.ndarray]] = None, windows=None,
                      rv_bars: Optional[int] = None, seed: int = 0) -> Dict[str, dict]:
     """The numbers the variance figure prints, per horizon.
 
     ``z = (y - served delta) / sigma``. Coverage and width are over the whole block and its two
     halves (first, second). ``spearman_*`` are rank correlations with the squared error, as in
-    ``eval_report`` (``corr_var_err2_spearman``).
+    ``eval_report`` (``corr_var_err2_spearman``). A number that cannot be computed (a constant input,
+    an empty half, a half whose mean width is 0, intervals with no finite bound) is NaN or absent,
+    never filled in. ``n_conf``: samples with a finite conformal interval (``cov_conf`` is over them).
     """
     from scipy.stats import kurtosis, norm, spearmanr
 
     n = len(frame)
     u, rv_len = realised_vol_scale(frame, windows, rv_bars)
     half = n // 2
+    first = np.arange(n) < half
     out = {}
     for i, h in enumerate(T.horizons_of(frame)):
         steps = S.horizon_steps(frame, h)
         sig, mu, y = frame.sigma(h), np.asarray(frame.delta[h], float), frame.y[:, i]
         e = y - mu
         z = e / np.maximum(sig, 1e-12)
-        std_z = float(z.std())
-        r = dict(steps=steps, n=n, std_z=std_z, mean_abs_z=float(np.abs(z).mean()),
+        std_z = float(z.std()) if n else np.nan
+        with np.errstate(invalid="ignore", divide="ignore"):
+            # the kurtosis of a constant is undefined: NaN, printed as n/a
+            kurt = float(kurtosis(z)) if std_z > 0 else np.nan
+        r = dict(steps=steps, n=n, std_z=std_z, mean_abs_z=_mean(np.abs(z)),
                  # shape alone (scale removed): sqrt(2 / pi) = 0.798 for any Gaussian
-                 mean_abs_z_over_std=float(np.abs(z).mean() / std_z) if std_z > 0 else np.nan,
-                 excess_kurtosis=float(kurtosis(z)), p_z3=float(np.mean(np.abs(z) > 3)),
-                 p_z258=float(np.mean(np.abs(z) > 2.5758293)),
+                 mean_abs_z_over_std=_mean(np.abs(z)) / std_z if std_z > 0 else np.nan,
+                 excess_kurtosis=kurt, p_z3=_mean(np.abs(z) > 3),
+                 p_z258=_mean(np.abs(z) > 2.5758293),
                  gauss_p_z3=float(2 * norm.sf(3)), gauss_p_z258=0.01)
         r["spearman_head"] = float(spearmanr(sig, e ** 2).correlation) if np.ptp(sig) > 0 else np.nan
         if raw_delta is not None:
@@ -237,14 +270,16 @@ def variance_summary(frame, *, raw_delta: Optional[Dict[str, np.ndarray]] = None
                                                          block=max(RANK_BOOT_BLOCK, BOOT_BLOCK_HORIZONS * steps))
         g_in = np.abs(e) <= Z90 * sig
         g_w = 2 * Z90 * sig
-        r.update(cov_gauss=float(g_in.mean()), cov_gauss_halves=(float(g_in[:half].mean()), float(g_in[half:].mean())),
-                 width_gauss=float(g_w.mean()), width_gauss_halves=(float(g_w[:half].mean()), float(g_w[half:].mean())))
-        if frame.intervals is not None and h in frame.intervals:
-            lo, hi = (np.asarray(a, float) for a in frame.intervals[h])
+        r.update(cov_gauss=_mean(g_in), cov_gauss_halves=(_mean(g_in[:half]), _mean(g_in[half:])),
+                 width_gauss=_mean(g_w), width_gauss_halves=(_mean(g_w[:half]), _mean(g_w[half:])))
+        iv = conformal_interval(frame, h)
+        if iv is not None:
+            lo, hi, ok = iv
             c_in, c_w = (y >= lo) & (y <= hi), hi - lo
-            r.update(cov_conf=float(c_in.mean()), cov_conf_halves=(float(c_in[:half].mean()), float(c_in[half:].mean())),
-                     width_conf=float(c_w.mean()),
-                     width_conf_halves=(float(c_w[:half].mean()), float(c_w[half:].mean())))
+            r.update(n_conf=int(ok.sum()), cov_conf=_mean(c_in[ok]),
+                     cov_conf_halves=(_mean(c_in[ok & first]), _mean(c_in[ok & ~first])),
+                     width_conf=_mean(c_w[ok]),
+                     width_conf_halves=(_mean(c_w[ok & first]), _mean(c_w[ok & ~first])))
         out[h] = r
     return out
 
@@ -297,9 +332,19 @@ def _pct(v):
     return "n/a" if not np.isfinite(v) else f"{100 * v:.2f}%"
 
 
+def _num(v, fmt=".3f"):
+    """``format(v, fmt)``, or "n/a" for a value that could not be computed."""
+    return "n/a" if v is None or not np.isfinite(v) else format(v, fmt)
+
+
 def _log_ticks(lo: float, hi: float, panel_px: float, min_px: float = 14.0) -> list:
     """Tick values of :data:`_LOG_TICKS` inside [lo, hi] on a log axis ``panel_px`` tall, at least
-    ``min_px`` apart (so the labels never overprint on a short panel); 1 is always kept."""
+    ``min_px`` apart (so the labels never overprint on a short panel); 1 is always kept.
+
+    A log axis needs ``0 < lo < hi``: anything else raises ValueError (the caller keeps 0 and NaN
+    out of the range)."""
+    if not (np.isfinite(lo) and np.isfinite(hi) and 0 < lo < hi):
+        raise ValueError(f"a log axis needs 0 < lo < hi, got lo={lo!r}, hi={hi!r}")
     per_decade = panel_px / max(float(np.log10(hi / lo)), 1e-9)
     cand = [v for v in _LOG_TICKS if lo <= v <= hi]
     keep = [1.0] if lo <= 1 <= hi else []
@@ -335,7 +380,8 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
     u, rv_len = realised_vol_scale(frame, windows, rv_bars)
     hs = T.horizons_of(frame)           # one column per horizon (NT-042)
     n_h = len(hs)
-    has_iv = frame.intervals is not None and all(h in frame.intervals for h in hs)
+    ivs = {h: conformal_interval(frame, h) for h in hs}   # None: no usable conformal interval for h
+    has_iv = any(v is not None for v in ivs.values())
     w = int(min(window, max(2, n // 2)))
     bar_min = int(getattr(config, "RESAMPLE_MINUTES", 1) or 1) if config is not None else 1
     hours = w * bar_min / 60.0
@@ -362,35 +408,38 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
                                "no raw input windows: no realised-vol baseline"))
     for h in hs:
         r = summ[h]
-        titles.append(head(h, f"std z {r['std_z']:.2f} · excess kurtosis {_signed(r['excess_kurtosis'], '+.2f')}",
-                           f"shape: mean |z| ÷ std z {r['mean_abs_z_over_std']:.2f} (Gaussian 0.80)"))
+        titles.append(head(h, f"std z {_num(r['std_z'], '.2f')} · excess kurtosis {_signed(r['excess_kurtosis'], '+.2f')}",
+                           f"shape: mean |z| ÷ std z {_num(r['mean_abs_z_over_std'], '.2f')} (Gaussian 0.80)"))
     for h in hs:
         r = summ[h]
         ratio = r["p_z3"] / r["gauss_p_z3"]
-        titles.append(head(h, f"|z| > 3: {_pct(r['p_z3'])} vs {_pct(r['gauss_p_z3'])} Gaussian ({ratio:.1f}×)",
-                           f"|z| > 2.58: {_pct(r['p_z258'])} vs 1.00%"))
+        # a conformal interval that never misses has ratio 0, which a log axis cannot show: say so
+        no_miss = " · conformal: no miss (ratio 0, off the log axis)" if r.get("cov_conf") == 1.0 else ""
+        titles.append(head(h, f"|z| > 3: {_pct(r['p_z3'])} vs {_pct(r['gauss_p_z3'])} Gaussian ({_num(ratio, '.1f')}×)",
+                           f"|z| > 2.58: {_pct(r['p_z258'])} vs 1.00%{no_miss}"))
     for h in hs:
         r = summ[h]
         g0, g1 = r["cov_gauss_halves"]
         if "cov_conf" in r:
             c0, c1 = r["cov_conf_halves"]
-            titles.append(head(h, f"coverage: conformal {r['cov_conf']:.3f} · Gaussian {r['cov_gauss']:.3f}",
-                               f"halves: conformal {c0:.3f}→{c1:.3f} · Gaussian {g0:.3f}→{g1:.3f}"))
+            part = "" if r["n_conf"] == n else f" ({r['n_conf']:,} of {n:,} finite)"
+            titles.append(head(h, f"coverage: conformal {_num(r['cov_conf'])}{part} · Gaussian {_num(r['cov_gauss'])}",
+                               f"halves: conformal {_num(c0)}→{_num(c1)} · Gaussian {_num(g0)}→{_num(g1)}"))
         else:
-            titles.append(head(h, f"coverage: Gaussian {r['cov_gauss']:.3f}",
-                               f"halves: {g0:.3f}→{g1:.3f} (no conformal intervals)"))
+            titles.append(head(h, f"coverage: Gaussian {_num(r['cov_gauss'])}",
+                               f"halves: {_num(g0)}→{_num(g1)} (no conformal intervals)"))
     for h in hs:
         r = summ[h]
         g0, g1 = r["width_gauss_halves"]
         if "width_conf" in r:
             c0, c1 = r["width_conf_halves"]
-            titles.append(head(h, f"mean width: conformal {r['width_conf']:,.0f} · Gaussian "
-                                  f"{r['width_gauss']:,.0f} {L.quote()}",
-                               f"2nd half vs 1st: conformal {_signed(c1 / c0 - 1, '+.0%')} · Gaussian "
-                               f"{_signed(g1 / g0 - 1, '+.0%')}"))
+            titles.append(head(h, f"mean width: conformal {_num(r['width_conf'], ',.0f')} · Gaussian "
+                                  f"{_num(r['width_gauss'], ',.0f')} {L.quote()}",
+                               f"2nd half vs 1st: conformal {_signed(_rel_change(c1, c0), '+.0%')} · Gaussian "
+                               f"{_signed(_rel_change(g1, g0), '+.0%')}"))
         else:
-            titles.append(head(h, f"mean width: Gaussian {r['width_gauss']:,.0f} {L.quote()}",
-                               f"2nd half vs 1st: {_signed(g1 / g0 - 1, '+.0%')}"))
+            titles.append(head(h, f"mean width: Gaussian {_num(r['width_gauss'], ',.0f')} {L.quote()}",
+                               f"2nd half vs 1st: {_signed(_rel_change(g1, g0), '+.0%')}"))
 
     # ---- figure subtitle: short lines (each fits a 1000 px output area)
     sub_lines = [
@@ -402,6 +451,9 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
     if frame.split == "cal":
         sub_lines.insert(1, "conformal coverage is 90% by construction on this block (the conformal scale "
                             "was fitted on it)")
+    if n < MIN_SAMPLES:
+        sub_lines.insert(1, f"too few samples ({n}) for these statistics: every number and band below is "
+                            "noise; n/a where it cannot be computed")
     zero = _zero_beta_horizons(frame, raw_delta)
     if zero:
         where = "every horizon" if len(zero) == len(hs) else ", ".join(zero)
@@ -508,15 +560,17 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
             hovertemplate="|z| > %{x:.2f}: %{customdata[0]:.2f}% of samples vs %{customdata[1]:.2f}% Gaussian"
                           "<br>ratio %{y:.2f} (95% CI %{customdata[2]:.2f} to %{customdata[3]:.2f})"
                           "<extra></extra>"), 3, j)
-        tail_lo += [float(v) for v in (wlo / p0) if v > 0]
-        tail_hi += [float(v) for v in (whi / p0) if v > 0]
+        # the log range takes only positive, finite values: a zero rate is a gap, never the axis' end
+        tail_lo += [float(v) for v in (wlo / p0) if v > 0 and np.isfinite(v)]
+        tail_hi += [float(v) for v in (whi / p0) if v > 0 and np.isfinite(v)]
         fig.add_trace(go.Scatter(x=[float(K_GRID[0]), float(K_GRID[-1])], y=[1, 1], mode="lines",
                                  name="Gaussian rate (ratio 1)", legendgroup="gauss1", showlegend=False,
                                  line=dict(color=T.NEUTRAL, dash=REF_DASH, width=1), hoverinfo="skip"), 3, j)
         if "cov_conf" in r:
             miss = 1 - r["cov_conf"]
-            tail_lo.append(miss / 0.10)
-            tail_hi.append(miss / 0.10)
+            if miss > 0:      # no miss: ratio 0 has no place on a log axis; the panel title says so
+                tail_lo.append(miss / 0.10)
+                tail_hi.append(miss / 0.10)
             fig.add_trace(go.Scatter(
                 x=[Z90], y=T.positive([miss / 0.10]), mode="markers", name="conformal 90% interval", legendgroup="conf",
                 showlegend=False, marker=dict(size=10, symbol="diamond", color=c, line=dict(color=T.PAPER, width=1)),
@@ -525,10 +579,12 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
 
         # 4: trailing coverage with the range expected from noise around 0.90
         g_in = (np.abs(e) <= Z90 * sig).astype(float)
-        c_in = None
-        if has_iv:
-            lo, hi = (np.asarray(a, float) for a in frame.intervals[h])
-            c_in = ((y >= lo) & (y <= hi)).astype(float)
+        c_in = c_w = None
+        if ivs[h] is not None:
+            # samples without a finite interval are gaps (NaN), never misses
+            lo, hi, ok = ivs[h]
+            c_in = np.where(ok, ((y >= lo) & (y <= hi)).astype(float), np.nan)
+            c_w = np.where(ok, hi - lo, np.nan)
         # one band for both lines: the wider of the two indicators' overlap factors
         vif_c = max(lrv_factor(v, lags) for v in ((g_in,) if c_in is None else (c_in, g_in)))
         hw_c = 1.96 * np.sqrt(0.09 * vif_c / w)
@@ -551,8 +607,8 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
                                  hovertemplate="sample %{x}<br>Gaussian coverage %{y:.3f}<extra></extra>"), 4, j)
 
         # 5: trailing mean interval width
-        if has_iv:
-            x, wc = _rolling_mean(hi - lo, w)
+        if c_w is not None:
+            x, wc = _rolling_mean(c_w, w)
             fig.add_trace(go.Scatter(**_thin_line(x, wc), mode="lines", name="conformal width", legendgroup="conf-cov",
                                      showlegend=False, line=dict(color=c, width=1.5),
                                      hovertemplate="sample %{x}<br>conformal width %{y:,.0f}" + L.amount_suffix() + "<extra></extra>"), 5, j)
