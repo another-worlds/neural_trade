@@ -70,7 +70,7 @@ def skip_result():
     many, nine = days["W - R8, since 2021"][0], days["W - R8, nine Binance"][0]                 # the network's own features and the formula it starts from
     assert r["verdict"] == "a lead" and b["mean"] >= -.005 and all(q["lo"] < 0 < q["hi"] for q in (many, nine)), "the words below say: passed where it was chosen, no gain shown on other days"
     return dict(S1=dict(s="weak", r=f"{ci(a)} на 14 блоках, по которым вход и выбирали; на других днях не видно: Bitstamp с 2021 года {ci(many)}"), S2=dict(s="ok", r=ci(b)), note="на других днях прибавки нет",
-                words=f"Внутри нынешней сети этот вход дал {ci(a)} на 14 блоках, по которым вход и выбирали. На других днях прибавки не видно: Bitstamp с 2021 года {ci(many)}, девять блоков Binance {ci(nine)}.",
+                words="Внутри нынешней сети 19 индикаторов помогли только на тех 14 блоках, по которым их выбрали. На других днях прибавки нет.",
                 tip="В нынешней сети помогли на тех же днях, по которым их выбрали. На других днях прибавки не видно.")
 
 
@@ -94,22 +94,65 @@ def chance():
     see = [q["2"][0] for q in r["years to see"].values()]
     like = {k: sum(map(sum, (v[s] for s in "AGB"))) / sum(len(v[s]) for s in "AGB") for k, v in r["cross"]["textbook"].items()}      # today's network and a textbook rule, 23 blocks
     assert like["RSI 14, 30 and 70"] > .5 and like["Bollinger bands 20, 2"] < -.5
+    nets, wins = [q["mean"] for q in r["arms"]["nets"].values()], r["cross"]["rules_win"]
+    fair = {k: [q["mean"] - x for x in nets] for k, q in r["best of random settings"].items()}      # without the luck of the search itself, which only the rules' numbers contain
+    single = sorted(100 * v for k, v in wins.items() if k != "any")
+    assert min(fair["ta_rsi"]) > 3 and max(max(v) for k, v in fair.items() if k != "ta_rsi") < 2 and .75 < wins["any"], "the words say: clearly luckier is only the RSI"
     cells = [("L1", "no", "проверка на удачу честна и для перебора, который учится на своих результатах", f"у RSI она ошибается в {num(100 * r['L1']['ta_rsi'][0], 0)} % случаев вместо 5; у случайного перебора в {num(100 * r['L1 random settings']['ta_rsi'][0], 0)} %"),
              ("L2", "ok", "за 10 дней перебор не отличит умение от удачи", f"раз в двадцать переборов удача даёт Шарп выше {num(min(r['L2']['lines'].values()), 1)}, а рекорд таблицы {num(top['sharpe'], 1)}"),
-             ("L3", "ok", "равное число попыток не даёт равной удачи", f"у лучшего варианта правила она больше, чем у сети, на {num(min(q['diff'] for q in diff), 1)}–{num(max(q['diff'] for q in diff), 1)} Шарпа"),
+             ("L3", "weak", "равное число попыток не даёт равной удачи", f"при равных условиях лучшему варианту RSI везёт больше, чем сети, на {num(min(fair['ta_rsi']), 1)}–{num(max(fair['ta_rsi']), 1)} Шарпа; у двух других правил разница мала"),
              ("L4", "weak", "три обучения оставляют не меньше половины удачи", f"остаётся {num(100 * again['kept_with_first'], 0)} %, а с тремя совсем новыми обучениями {num(100 * again['kept'], 0)} %"),
              ("L5", "no", "десять дней не выбирают ничего", f"выбирают, но мало: на других днях победитель лучше среднего варианта на {ci(bit, 2)} Шарпа, хотя показывал {num(bit['best'], 1)}"),
              ("L6", "ok", "точность прогноза различает сети там, где Шарп не различает", "да, но только прежнюю сеть от нынешней; варианты нынешней не различает ничто")]
-    return dict(rows=rows, cells=cells, words=dict(blind_range=f"{num(min(q['v'] for q in rows), 1)}–{num(max(q['v'] for q in rows), 1)}", record=num(top["sharpe"], 1), record_p=num(top["p"], 2), luck_line=num(int(min(r["L2"]["lines"].values())), 0), rules_win=num(100 * r["cross"]["rules_win"]["any"], 0), rsi_like=num(like["RSI 14, 30 and 70"], 1), boll_like=sg(like["Bollinger bands 20, 2"], 1), see_years=f"{num(min(see), 1)}–{num(max(see), 1)}"))
+    return dict(rows=rows, cells=cells, words=dict(blind_rules=f"{num(min(q['v'] for q in rows if q['rule']), 1)}–{num(max(q['v'] for q in rows if q['rule']), 1)}", blind_net=f"{min(nets):.0f}–{max(nets):.0f}", rule_one=f"{single[0]:.0f}–{single[-1]:.0f}", record=num(top["sharpe"], 1), record_p=num(top["p"], 2), luck_line=num(int(min(r["L2"]["lines"].values())), 0), rules_win=num(100 * wins["any"], 0), rsi_like=num(like["RSI 14, 30 and 70"], 1), see_years=f"{num(min(see), 1)}–{num(max(see), 1)}"))
 
 
-def later_words(r):
-    """The sentence on later_move_s2: the deep direction networks trained on the move from one minute later."""
-    if not r:
-        return " Глубокие сети заново учим без этого скачка."
-    a, b = r["tests"]["L1"], r["tests"]["L2"]
-    assert not a["passed"] and not b["passed"] and a["lo"] > 0 > b["lo"], "the sentence below says: a little better, below the rule, and no better than the simple model"
-    return f" Сети, обученные без него, на Binance точнее лишь на {ci(a)} AUC, меньше записанного порога. Простую модель они не обгоняют."
+def formulas():
+    """Direction without a network: one indicator, a formula with a long memory, longer holding times (one_indicator_s1, prior_s1, beyond_rsi_s1, length_s1, horizon_s1)."""
+    one, prior, more, hist, side = (load(k) for k in ("one_indicator_s1/out/report.json", "prior_s1/out/report.json", "beyond_rsi_s1/out/report.json", "length_s1/out/report.json", "length_s1/out/beside.json"))
+    hor, sec = load("horizon_s1/out/report.json"), load("horizon_s1/out/second.json")
+    Q, R, B, L, vs = one["rules"], prior["rules"], more["rules"], hist["rules"], side["against the network"]
+    best, blend = (vs[f"state | half-life 365 - {k}"][0] for k in ("today's network", "five deep and a linear one"))
+    assert [L[k]["holds"] for k in ("L1", "L2", "L3")] == [False, True, True] and L["L1"]["today"]["hi"] < 0 and [R[k]["holds"] for k in ("P1", "P2", "P3")] == [True] * 3 and prior["chosen"] == "rsi 30"
+    assert not any(q["holds"] for q in Q.values()) and max(q["today"]["hi"] for q in Q.values()) < 0 and [B[k]["holds"] for k in ("B1", "B2", "B3")] == [False, False, True] and B["B3"]["below"]
+    lev, top, rsi = one["levels"], *(side["levels"]["23 Binance"][k][0] for k in ("half-life 365", "rsi"))
+    assert abs(top - best["mean"] - lev["network"]["23 Binance"][0]) < 1e-4, "the levels of the two studies are of the same blocks"
+    level = [dict(label=w, short=c, v=v, color=k, tip=t) for w, c, v, k, t in (
+        ("Нынешняя сеть", "Сеть сейчас", lev["network"]["23 Binance"][0], "now", "модель проекта, 54 обучаемых индикатора"),
+        ("Её старт: формула из 8 доходностей", "Её старт", lev["start"]["23 Binance"][0], "now", "с неё сеть начинает обучение"),
+        ("RSI 14 из учебника", "RSI 14", lev["RSI"]["23 Binance"][0], "rule", "без обучения: купить после падения, продать после роста"),
+        ("RSI 30, период выбран на 2018–2020", "RSI 30", rsi, "rule", "без обучения: купить после падения, продать после роста"),
+        ("Лучшая смесь сетей этой ночи", "Смесь сетей", top - blend["mean"], "net", "пять глубоких сетей и линейная модель, восемь лет Bitstamp"),
+        ("Формула с долгой памятью", "Формула", top, "rule", "29 индикаторов и их произведения с состоянием рынка; вес дня за год падает вдвое"))]
+    assert [r["v"] for r in level] == sorted(r["v"] for r in level) or level[0]["v"] - level[1]["v"] < 1e-3
+    rows = lambda where: [dict(up=q["up"], n=q["n"], **trio(q)) for q in (hist["curve"][f"state, {k}, {where}"]["today"] for k in (  # noqa: E731
+        "last 30", "last 90", "last 180", "last 365", "last 730", "last 1095", "all", "half-life 90", "half-life 365", "half-life 1095"))]
+    history = dict(series=dict(bitstamp=rows("since 2021"), binance=rows("23 Binance")), net=-R["P2"]["today"]["mean"])
+    since = history["series"]["bitstamp"]
+    assert since[0]["hi"] < 0 < min(r["lo"] for r in since[2:]) and since[1]["lo"] < 0 and max(since, key=lambda r: r["est"]) in since[7:], "chapter 7: thirty days are worse than RSI 30, half a year is better, a fading memory is best"
+    money = [dict(label=w, bitstamp=dict(est=q["since 2021"]["gross"]["mean"], lo=q["since 2021"]["gross"]["ci"][0], hi=q["since 2021"]["gross"]["ci"][1]), binance=dict(est=q["binance"]["gross"]["mean"], lo=q["binance"]["gross"]["ci"][0], hi=q["binance"]["gross"]["ci"][1]),
+                  net=q["trades"]["since 2021"]["net"]["mean"]) for w, q in ((w, sec[k]) for k, w in (("15", "15 минут"), ("30", "30 минут"), ("60", "час"), ("120", "2 часа"), ("240", "4 часа"), ("480", "8 часов"), ("720", "12 часов"), ("1440", "сутки")))]
+    assert all(r[m]["hi"] < 20 for r in money[:4] for m in ("bitstamp", "binance")) and all(r["bitstamp"]["lo"] < 20 < r["bitstamp"]["hi"] for r in money[4:]) and not hor["rules"]["Z2"] and not hor["rules"]["Z3"] and not hor["rules"]["Z1"]
+    acc, held = hor["account"], [sec[k] for k in ("240", "480", "720", "1440")]
+    assert all(q["S1"] for q in held) and all(q["since 2021"]["corr"]["ci"][0] < 0 for q in held) and [q["S2"] for q in held] == ["cannot be said"] * 4
+    earns = [side[f"earns, formula, {k}"][0]["mean"] for k in ("since 2021", "23 Binance")]
+    d = lambda q: ci(q["today"])  # noqa: E731
+    cells = dict(
+        one=[("O1", "no", "нынешняя сеть точнее одного RSI 14, Binance", d(Q["O1"])), ("O2", "no", "её стартовая формула точнее RSI 14, Bitstamp с 2021 года", d(Q["O2"])),
+             ("P1", "weak", "выбранное на 2018–2020 годах точнее RSI 14, с 2021 года", d(R["P1"]) + "; выбран RSI 30 без обучения; меньше +0,005, с которых эффект заметен"),
+             ("P2", "weak", "RSI 30 точнее нынешней сети, Binance", d(R["P2"]) + "; на этих блоках уже видели, что RSI 14 её обгоняет"), ("P3", "ok", "RSI 30 точнее стартовой формулы сети, Bitstamp с 2021 года", d(R["P3"]))],
+        more=[("B1", "no", "деревья точнее RSI 30, Bitstamp с 2021 года", d(B["B1"]) + "; минутой позже ноль внутри интервала"), ("B2", "no", "то же, Binance", d(B["B2"]) + "; минутой позже ноль внутри интервала"),
+              ("B3", "weak", "формула с состоянием рынка точнее RSI 30, Bitstamp с 2021 года", d(B["B3"]) + "; меньше +0,005, с которых эффект заметен")],
+        long=[("L1", "no", "тридцати дней достаточно, чтобы обогнать RSI 30", d(L["L1"])), ("L2", "ok", "все годы лучше тридцати дней", d(L["L2"])), ("L3", "ok", "год лучше тридцати дней", d(L["L3"]))],
+        hold=[("Z1", "no", "уверенный прогноз окупает 20 б.п. хотя бы на одном сроке", "до двух часов точно нет, дальше сказать нельзя"),
+              ("Z2", "no", "счёт, который знает издержки и сам выбирает срок сделки", f"{sg(100 * acc['with short sales, 10.0']['year'], 0)} % капитала в год; без издержек {sg(100 * acc['with short sales, 0.0']['year'], 0)} %, при 1 б.п. на сторону {sg(100 * acc['with short sales, 1.0']['year'], 0)} %"),
+              ("Z3", "no", "то же без продаж в долг против «просто держать», по Шарпу", ci(dict(mean=acc["coins or cash, 10.0"]["more"], lo=acc["coins or cash, 10.0"]["more_ci"][0], hi=acc["coins or cash, 10.0"]["more_ci"][1]), 2)),
+              ("S1", "weak", "направление на 4–24 часа угадывается, 2019–2020 годы", "да, на всех четырёх сроках; с 2021 года уже не доказано"), ("S2", "no", "и окупает 20 б.п.", "сказать нельзя: ноль и прибыль внутри интервала")])
+    words = dict(form_up=f"{best['up']} из {best['n']}", form_net=ci(best), rsi_up=f"{R['P2']['today']['up']} из {R['P2']['today']['n']}", form_bps=f"{num(min(earns), 1)}–{num(max(earns), 1)}", fade_bit=ci(hist["curve"]["state, half-life 365, since 2021"]["today"]),
+                 hor_max=num(max(r[m]["est"] for r in money[:4] for m in ("bitstamp", "binance")), 0))
+    assert min(earns) > 0 and side["by year"]["2021"][0] > 0 and min(v[0] for v in side["by year"].values()) > 0
+    words["form_tip"] = f"Точнее сети на {words['form_up']} блоков Binance ({words['form_net']} AUC) и точнее RSI 30 в каждом году с 2021. Но эти блоки видели много моделей, а сделку она не окупает. Нужны новые дни."
+    return dict(level=level, history=history, money=money, cells=cells, words=words)
 
 
 def planted_result():
@@ -118,9 +161,20 @@ def planted_result():
     if not all(len(r.get(m, {}).get("folds", [])) >= n for m, n in (("X20", 3), ("X35", 1), ("R10", 3), ("N0", 2))):
         return None
     s = {"finds the combination": "ok", "partly": "weak", "does not find it": "no", "keeps a plain indicator": "ok", "loses a plain indicator": "no", "invents nothing": "ok", "invents a signal": "no"}
-    keep = {m: max(0.0, r[m]["retention"]) for m in ("X20", "X35", "R10")}
+    keep, B = {m: max(0.0, r[m]["retention"]) for m in ("X20", "X35", "R10")}, load("planted_indicator_v1/out/beside.json")
+    mean = lambda m, k: float(np.mean([q[k] for name, q in B.items() if name.split()[0] == m]))  # noqa: E731
+    bars = {m: [dict(label=w, short=c, tip=t, color=col, auc=mean(m, k), top=mean(m, "oracle"), v=(mean(m, k) - .5) / (mean(m, "oracle") - .5)) for w, c, k, col, t in (
+        ("Сеть с произведениями", "Малая сеть", "small network", "net", "раздельные части, произведения заданы явно, среднее трёх обучений"), ("Деревья решений", "Деревья", "boosting", "rule", "на учебных индикаторах"),
+        ("Нынешняя сеть", "Сеть сейчас", "net", "now", "модель проекта"), ("Её стартовая формула", "Её старт", "start", "now", "восемь доходностей, до обучения сети"),
+        ("Линейная модель", "Линейная", "linear", "rule", "учебные индикаторы без произведений"))] for m in ("X20", "X35")}
+    assert all(abs(bars[m][2]["v"] - r[m]["retention"]) < 1e-9 for m in bars) and bars["X20"][0]["v"] > .85 and bars["X20"][2]["v"] - bars["X20"][3]["v"] < .05, "chapter 3 says: the network keeps what its start has, the small one finds almost all"
     kept = lambda m: f"нашла {num(100 * keep[m], 0)} % сигнала"  # noqa: E731
-    return dict(keep=keep, folds={m: len(r[m]["folds"]) for m in r}, verdict={m: r[m]["verdict"] for m in r},
+    assert [s[r[m]["verdict"]] for m in ("X20", "R10", "N0")] == ["no", "ok", "ok"], "chapter 3 says: a plain indicator is kept, nothing is invented"
+    moved = [q["typical"] for q in load("planted_indicator_v1/periods.json").values()] + [load("hyp_night_v1/period_travel.json")["summary"]["med_served"]["mean_factor"] - 1]      # how far the learned periods are from where they start, typical, at the served epoch
+    days = {float(re.search(r"^TRAIN_MINUTES: ([\d.]+)", p.read_text(encoding="utf-8"), re.M).group(1)) / 1440 for p in (REPO / "runs/scenarios/planted_indicator_v1").glob("*/config.yaml")}
+    assert days == {30.0}
+    return dict(bars=bars, words=dict(own_found=num(100 * bars["X20"][2]["v"], 0), start_found=num(100 * bars["X20"][3]["v"], 0), prod_found=num(100 * bars["X20"][0]["v"], 0), per_n=str(next(iter(load("planted_indicator_v1/periods.json").values()))["periods"]),
+                                      per_move=f"{100 * min(moved):.0f}–{100 * max(moved):.0f}", net_days=f"{days.pop():.0f}"),
                 note={"ok": "связь двух индикаторов видит", "weak": "связь двух индикаторов видит частично", "no": "связи двух индикаторов не видит"}[s[r["X20"]["verdict"]]],
                 cells=[(m, s[r[m]["verdict"]], w, kept(m) if m != "N0" else f"AUC {num(r[m]['auc']['net'], 3)}, монета 0,5") for m, w in (
                     ("X20", "слабая связь двух индикаторов"), ("X35", "та же связь, сильнее"), ("R10", "один простой индикатор"), ("N0", "где сигнала нет, ничего не выдумывает"))])
@@ -160,7 +214,7 @@ def years_result():
                 words=f"{one} {two}", direction=" " + three)
 
 
-def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg, pairs, years, blind):
+def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg, pairs, years, blind, form):
     """The rows of the overview: every rule that was written before its run. s: ok, weak (held, with a caveat of the check), no, wait."""
     d4 = lambda r, m="diff": ci(r, 4, m)  # noqa: E731
     d2 = lambda r: ci(r, 2, "diff")  # noqa: E731
@@ -175,7 +229,7 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
     if fair:
         by = {v["test"]: v for v in fair["tests"].values()}
         held = {k: by[k]["all"]["lo"] > 0 and (k != "P2" or by[k]["all"]["mean"] >= .002) for k in by}
-        assert held == dict(P1=False, P2=True, P3=False) and by["P2"]["years"]["lo"] < 0, "the words of chapter 5 say otherwise"
+        assert held == dict(P1=False, P2=True, P3=False) and by["P2"]["years"]["lo"] < 0, "the words of chapter 6 say otherwise"
         fair_cells = [(k, "weak" if held[k] else "no", w, ci(by[k]["all"]) + (f"; если считать целыми годами, {ci(by[k]['years'])}; без скачка последней цены не устояла" if held[k] else "")) for (k, _, w, _) in fair_cells]
         fair_note = "обучение догнало перебор"
     pc = lambda r: f"{100 * r['value']:.0f} % [{100 * r['lo']:.0f}; {100 * r['hi']:.0f}]"  # noqa: E731
@@ -226,7 +280,7 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
         row("Без скачка цены", "выводы этой ночи", "два устояли, третий не доказан", [(k, {"stands": "ok", "shrinks": "weak", "falls": "no"}[audit[k]["verdict"]], w, f"{ci(audit[k])}, было {was}" + ("; больше не доказано" if audit[k]["verdict"] == "falls" else "")) for k, w, was in (
             ("A1", "свежие дни обучения, направление, Bitstamp", ci(fr["ind: refit - layout"], 4, "diff")), ("A2", "обученные периоды против учебных", ci(by["P2"]["all"]) if fair else ""),
             ("A3", "долгое обучение против ранней остановки", d4(S["S3"])))]),
-        row("Без скачка цены", "старые выводы проекта", "все три устояли, два хрупки", [(k, s, w, f"{ci(stored[f]['15']['l'])}, было {ci(stored[f]['15']['t'])}" + more) for k, s, f, w, more in (
+        row("Старые выводы", "без скачка цены", "все три устояли, два хрупки", [(k, s, w, f"{ci(stored[f]['15']['l'])}, было {ci(stored[f]['15']['t'])}" + more) for k, s, f, w, more in (
             ("C1", "weak", "three seeds averaged - the mean seed", "среднее трёх обучений тогдашней сети против одного, Bitstamp, начало 2023", "; хрупко: пять блоков с общими днями обучения"),
             ("C2", "weak", "logistic - network", "простая модель против тогдашней сети, Bitstamp, начало 2023 и зима 2023/24", "; хрупко: у блоков общие дни обучения"),
             ("C3", "ok", "network - 0.5", "тогдашняя сеть (среднее трёх обучений) против монеты, те же дни", ""))]),
@@ -270,8 +324,11 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
         row("Покупка после обвала", "четыре условия сразу", "прибыль была, теперь около нуля", [("✕4", "weak", "все четыре условия выполнены, последнее только по знаку", "прибыль зависит от цены исполнения")]),
         row("Индикаторы на вход", "в нынешней сети", skip_note, skip_cells),
         row("Память дольше часа", "направление", "помогает мало", memory_cells()),
-        row("Подложенный сигнал", "нынешняя сеть", own["note"], own["cells"]) if own else row("Подложенный сигнал", "нынешняя сеть", "обучения идут", [
-            ("X20", "wait", "слабая связь двух индикаторов", ""), ("X35", "wait", "та же связь, сильнее", ""), ("R10", "wait", "один простой индикатор", ""), ("N0", "wait", "где сигнала нет, ничего не выдумывает", "")])]
+        row("Один индикатор", "против сети", "RSI без обучения точнее сети", form["cells"]["one"]),
+        row("Сверх одного RSI", "состояние рынка", "есть, но немного", form["cells"]["more"]),
+        row("Длина истории", "формула направления", "30 дней мало", form["cells"]["long"]),
+        row("Сделки длиннее", "от 15 минут до суток", "не окупаются", form["cells"]["hold"]),
+        row("Подложенный сигнал", "нынешняя сеть", own["note"], own["cells"])]
 
 
 def main():
@@ -294,11 +351,12 @@ def main():
     pol = dict(tests=fu["tests"], first=first["tests"])
     yard, rails, seeds, cond = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/rails.json"), load("yardstick_s1/out/seeds.json"), load("shape_s1/out/conditional.json")
     skip, own, years, blind = skip_result(), planted_result(), years_result(), chance()
+    form = formulas()
     near, wide = load("fold_corr_s1/out/report.json"), load("fold_corr_s1/out/extra.json")      # how far an interval over neighbouring blocks can be trusted
     held, sign = wide["coverage by distance, without the skill itself"], sorted(v[1] for v in wide["a clear result over five folds has the sign of all the other blocks"]["neighbours"]["by_pair"].values())
     cover = [dict(label=w, short=s, v=100 * held[k]["coverage"], far=far) for k, w, s, far in (("5 folds, 1 apart", "5 соседних блоков", "5 соседних", 0), ("9 folds, 1 apart", "9 соседних блоков", "9 соседних", 0),
                                                                                               ("14 folds, 1 apart", "14 соседних блоков", "14 соседних", 0), ("5 folds, 36 apart", "5 блоков, между ними год", "5 через год", 1))]
-    assert near["rules"] == dict(R1=True, R2=False, R3=False) and 85 > cover[0]["v"] > cover[1]["v"] > cover[2]["v"] > 70 and cover[3]["v"] > 92 and len(sign) == 11 and sign[0] < .8 and sign[1] > .9, "chapter 8: neighbours below 85 %, a year apart almost as promised, the sign right for ten of eleven comparisons"
+    assert near["rules"] == dict(R1=True, R2=False, R3=False) and 85 > cover[0]["v"] > cover[1]["v"] > cover[2]["v"] > 70 and cover[3]["v"] > 92 and len(sign) == 11 and sign[0] < .8 and sign[1] > .9, "chapter 9: neighbours below 85 %, a year apart almost as promised, the sign right for ten of eleven comparisons"
     delay, jumps, plus, later = load("delay_s1/out/report.json"), load("delay_s1/out/extra.json"), load("har_plus_s1/out/report.json"), load("later_move_s2/out/report.json", need=False)
     edge, edge2 = load("edge_size_s1/out/report.json"), load("edge_size_s1/out/extra.json")
     acc = edge2["account"]                                                               # what the account does in a year, every trade with all of it
@@ -310,19 +368,19 @@ def main():
     live, lead = [r for r in even if not r["few"]], [next(r for r in be[t]["rows"] if r["kind"] == "trades") for t in "AB"]
     assert len(live) == be["A"]["trading"] + be["B"]["trading"] and max(r["v"] for r in live) < 1 and sum(r["hi"] > 2.5 for r in live) == 1 and max(r["hi"] for r in live) < 10, "the text says: none is estimated to pay one basis point, one interval reaches far"
     gone = load("bounce_audit_s1/out/losses.json")
-    assert gone["A2 learned periods over the textbook"]["to 2020"]["lo"] > 0 > gone["A2 learned periods over the textbook"]["since 2021"]["lo"] and min(gone["A1 by year, later move"].values()) > 0 and len(gone["A1 by year, later move"]) == 8, "chapters 5 and 6"
-    assert .6 < gone["S1 depth over linear, new stop rule"]["all"]["loss"] / gone["S1 depth over linear, new stop rule"]["all"]["today"] < .67, "chapter 6: almost two thirds"
+    assert gone["A2 learned periods over the textbook"]["to 2020"]["lo"] > 0 > gone["A2 learned periods over the textbook"]["since 2021"]["lo"] and min(gone["A1 by year, later move"].values()) > 0 and len(gone["A1 by year, later move"]) == 8, "chapters 6 and 7"
+    assert .6 < gone["S1 depth over linear, new stop rule"]["all"]["loss"] / gone["S1 depth over linear, new stop rule"]["all"]["today"] < .67, "chapter 7: almost two thirds"
     assert all(edge2["binance"][f"{k}, top 1%"]["difference"]["lo"] < 0 < edge2["binance"][f"{k}, top 1%"]["difference"]["hi"] for k in ("this study's model", "the default network")), "the overview says: not seen on Binance"
     old = {c: (sum(v for y, v in r.items() if int(y) < 2022), sum(r.values())) for c, r in edge2["by_year"].items()}
     assert all(a > .8 * b > 0 for c, (a, b) in old.items() if float(c) >= 2), "the text says: the gains on the right were mostly made before 2022"
     audit = load("bounce_audit_s1/out/report.json")
     redo, aside = {k[:2]: v for k, v in audit["tests"].items()}, audit["beside"]              # the night's findings with the move counted from one minute later
-    assert [redo[k]["verdict"] for k in ("A1", "A2", "A3")] == ["stands", "falls", "stands"] and aside["S1 sym new - lin new, tl"]["lo"] < 0, "chapters 5, 6 and 9 say: two of three stand, depth does not"
+    assert [redo[k]["verdict"] for k in ("A1", "A2", "A3")] == ["stands", "falls", "stands"] and aside["S1 sym new - lin new, tl"]["lo"] < 0, "chapters 6, 7 and 10 say: two of three stand, depth does not"
     stored = load("stored_audit_s1/out/report.json")                                     # the project's older findings on the same file, the move counted from one minute later
     assert set(stored["rules"].values()) == {"stands"} and stored["break_even_correlation"]["C3"] > stored["shared_training_bars"]["C3"] and all(
         stored["break_even_correlation"][k] < stored["shared_training_bars"][k] for k in ("C1", "C2")), "the overview says: all three stand, two are fragile"
     money, noise = load("size_money_s1/out/report.json"), load("size_money_s1/out/noise.json")["wildest"]
-    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"], load("ensemble_s1/out/report.json"), near, years, blind)
+    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"], load("ensemble_s1/out/report.json"), near, years, blind, form)
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
 
     # 1. the size of the move, block by block (CRPSS at 15 minutes: how much smaller the error is than with a constant spread)
@@ -358,7 +416,7 @@ def main():
     assert all(delay["tests"][k]["holds"] for k in ("K1", "K2", "K3", "K4")) and late["bitstamp"]["hi"][1] < 70 and late["binance"]["lo"][1] > 99 and late["binance"]["lo"][2] > 90
     assert max(r["mean"] for r in jumps["jump_bps"]["binance"].values()) < .01 and late["years"][0]["open"] > late["years"][-1]["open"] > .5
 
-    # 3. buying after a crash
+    # 4. buying after a crash
     ladder = [("open in, open out", "сразу, по открытию минуты"), ("open, one minute late", "на минуту позже"), ("open, three minutes late", "на три минуты позже"),
               ("worst price in, open out", "худшая цена покупки"), ("worst price in and out", "худшие цены обеих минут"), ("worst price in and out, one minute late", "худшие цены, минутой позже")]
     crash = dict(fills=[dict(label=v, **{q: fills[k]["longs"][q] for q in ("n", "net_bps", "t")}) for k, v in ladder], trades=[[d, b] for d, b, _ in curves["trades"]["both"]],
@@ -367,7 +425,7 @@ def main():
     assert worst["gain"][1] < 0 < worst["gain"][2] and abs(worst["both"]["cagr"] - curves["stats"]["both_worst"]["cagr"]) < 1e-3
     assert all(f["net_bps"] > 0 for f in crash["fills"]) and abs(crash["binance"]["net_bps"]) < 5
 
-    # 4. the network trained on profit
+    # 5. the network trained on profit
     arm = {"prodf": ("произведения, учебные периоды", 1), "prod": ("произведения, обучаемые периоды", 1), "frozen": ("линейная, учебные периоды", 1), "tanh": ("скрытый слой", 1), "learned": ("линейная, обучаемые периоды", 1),
            "manual search, best 5": ("ручной поиск", 2), "buy and hold": ("купить и держать", 0)}
     policy = dict(arms=[dict(name=v[0], kind=v[1], **{q: exact[k]["cost 10"][q] for q in ("sharpe", "max_dd", "cagr", "turnover")}) for k, v in arm.items()],
@@ -383,7 +441,7 @@ def main():
     pf = next(r for r in policy["moments"] if r["name"] == arm["prodf"][0])
     assert nul["mean"]["N4"]["passed"] and not nul["search"]["N3"]["passed"] and all(r["mean"] > r["mid"] for r in policy["moments"])
 
-    # 5. indicator periods
+    # 6. indicator periods
     per = lp["kinds"]["dir"]["periods"]
     fam = {"rsi": "RSI", "dist": "отклонение от средней", "boll": "полосы Боллинджера", "stoch": "стохастик", "flow": "поток объёма"}
     periods = dict(families=[dict(name=v, textbook=TEXTBOOK[k], learned=per["learned"]["median"][k], search=per["search"]["median"][k]) for k, v in fam.items()],
@@ -407,7 +465,7 @@ def main():
     assert not money["tests"]["D1"]["passed"] and not money["tests"]["D2"]["passed"] and mh["sharpe"] < mb["sharpe"] and mh["vol"] < mb["vol"] and max(fifths, key=lambda r: r["ret_bps"]) is fifths[-1]
     assert noise["interval_bps"][0] < 0 < noise["diff_bps"], "chapter 1 says that the wildest days cannot be told from the rest"
 
-    # 6. what to train on, and for how long
+    # 7. what to train on, and for how long
     lev = fr["levels"]["ind"]
     ages = [(80 / 1440, "fresh"), (10, "gap_10"), (21, "gap_21"), (41.8, "layout"), (90, "gap_90"), (180, "gap_180"), (365, "gap_365")]
     st = dh["stop"]
@@ -415,23 +473,19 @@ def main():
                  deep=[dict(label=w, min=r["effect"], later=q and trio(q), **trio(r, "diff")) for w, r, q in (("Направление, 2020–2025", st["tests"]["S1"], aside["S1 sym new - lin new, tl"]),
                                                                                                         ("Направление с 2023 года", st["tests"]["S2"], aside["S2 the same since 2023, tl"]), ("Размер движения", dh["walk"]["tests"]["W3"], None))])
     lost = 1 - train["deep"][0]["later"]["est"] / train["deep"][0]["est"]
-    assert .6 < lost < .72, "chapter 6 says: about two thirds"
+    assert .6 < lost < .72, "chapter 7 says: about two thirds"
     f1, b1 = fr["tests"]["ind: refit - layout"], fr["binance"]["ind: refit - layout"]
     assert f1["passes"] and min(f1["by_year"].values()) > 0 and b1[1] < 0 < b1[2] and st["tests"]["S3"]["passes"] and not any(r["est"] >= r["min"] for r in train["deep"])
 
-    # 7. the minute of a trade; 8. planted markets
+    # 8. the minute of a trade
     timing = [dict(y=int(y), v=v[0]) for y, v in tm["years"]["sym"].items()]
-    ret = sn["planted"]["X20"]["retention"]
-    planted = [dict(label=w, v=ret[k]) for k, w in (("linear", "Линейная модель"), ("lin_frozen", "Сеть без произведений"), ("boosting", "Бустинг"), ("prod", "Сеть с произведениями"))]
-    if own:
-        planted.insert(1, dict(label="Нынешняя сеть", v=own["keep"]["X20"]))
 
     lucky = [dict(label=w, short=s, v=100 * r["share"], lo=100 * r["lo"], hi=100 * r["hi"]) for w, s, r in (
         ("По доходу", "По доходу", luck["tests"]["calibrated_quantile, return, 0 bps"]), ("По Шарпу без издержек", "Шарп без издержек", luck["tests"]["calibrated_quantile, Sharpe ratio, 0 bps"]),
         ("По Шарпу после издержек 10 б.п.", "Шарп после издержек", luck["side"]["calibrated_quantile, Sharpe ratio, 10 bps"]))]
     assert lucky[0]["lo"] > 5 and lucky[1]["lo"] < 5 < lucky[1]["hi"] and lucky[2]["lo"] > 50
 
-    # 9. question L: who would win the leaderboard, with its guard-rails, at cost 0 and at 10 bps per side
+    # 10. question L: who would win the leaderboard, with its guard-rails, at cost 0 and at 10 bps per side
     # set A has one seed per block (rails.json), set B three, averaged as the leaderboard does (seeds.json)
     W0, B = seeds["winner"], {"B 0": seeds["0"], "B 10": seeds["10"]}
     assert rails["A 0"]["winner"] is rails["A 10"]["winner"] is None and not seeds["10"]["left"] and not seeds["earns_at_10"] and W0["after"] < -10 and W0["rank"] >= 50 and W0["seeds"] == 3
@@ -439,38 +493,36 @@ def main():
     crown = dict(hold={k: rails[k]["holding_percent"] for k in ("A 0", "A 10")} | {k: v["holding"] for k, v in B.items()}, rows={k: len(rails[k]["rows"]) for k in ("A 0", "A 10")} | {k: v["rows"] for k, v in B.items()},
                  name=W0["row"].split()[1], above=len(seeds["10"]["above"]), sharpe=W0["sharpe"], before=W0["total"], after=W0["after"], rank=W0["rank"])
 
-    # 9. the graphics card through the night
+    # 10. the graphics card through the night
     with open(EXP / "hyp_night_v1/queue_log.tsv", encoding="utf-8") as f:
         q = [r for r in csv.DictReader(f, delimiter="\t")]
     jobs = [dict(study=r["study"], a=r["start_local"], b=r["end_local"], ok=r["status"] == "done", id=r["id"]) for r in q]
     hours, lost = (sum((datetime.fromisoformat(r["b"]) - datetime.fromisoformat(r["a"])).total_seconds() for r in jobs if not (only and r["ok"])) / 3600 for only in (False, True))
-    cells = len({r["id"].removesuffix("_r") for r in jobs if r["study"] == "ind_skip_s2" and r["ok"]})
 
     # how much new data each lead needs (80% power, the effect as measured tonight)
     leads = {"HAR - default network, size at 15 min": ("Формула HAR вместо прогноза сети", "Формула HAR", "rule"), "size networks - HAR": ("Сети на восьми годах против HAR", "Сети против HAR", "net"),
+             "fading formula - default network, direction": ("Формула направления против сети", "Формула направления", "rule"),
              "best blend - default network, direction": ("Лучшая смесь для направления", "Смесь, направление", "net"), "learned products in the network trained on profit": ("Произведения в сети на прибыли", "Произведения", "net"),
              "buying after a crash": ("Покупка после обвала", "После обвала", "rule"), "five slow rules - buy and hold": ("Пять правил против «держать»", "Правила и «держать»", "rule")}
     more = {"best blend - default network, direction": "чтобы отличить от нуля; порог, записанный заранее, такой эффект не пройдёт никогда",
             "learned products in the network trained on profit": f"со случайностью старта сети; без неё {span(need['need']['learned products in the network trained on profit']['years_days_only'])}"}
     power = dict(observed=need["years_observed"], observed_text=num(need["years_observed"], 1),
                  rows=sorted((dict(label=a, short=b, color=c, years=need["need"][k]["years"], text=span(need["need"][k]["years"]), more=more.get(k, "")) for k, (a, b, c) in leads.items()), key=lambda r: r["years"]))
-    assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .25 and all(r["years"] > 4 for r in power["rows"][3:]) and unseen_effect_missed(uns)
+    assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .25 and all(r["years"] > 4 for r in power["rows"][4:]) and unseen_effect_missed(uns)
 
-    data = dict(grid=grid, tails=tails, power=power, count=count, size=size, level=level, direction=direction, calls=calls, cost=cost, inputs=inputs, crash=crash, curves={k: curves["curves"][k] + [curves["stats"][k]["total"] + 1] for k in ("hold", "best5", "both", "both_worst")},
-                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, blind=blind["rows"], fifths=fifths, other=years["rows"], luck=lucky, cover=cover, crown=crown, jobs=jobs, late=late, better=better, pays=pays, even=even, built=datetime.now().isoformat(timespec="minutes"))
-    U1, U4 = uns["tests"]["U1"], uns["tests"]["U4"]
+    data = dict(grid=grid, tails=tails, power=power, count=count, size=size, level=level, direction=direction, cost=cost, inputs=inputs, crash=crash, curves={k: curves["curves"][k] + [curves["stats"][k]["total"] + 1] for k in ("hold", "best5", "both", "both_worst")},
+                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=own["bars"], dirlevel=form["level"], horizons=form["money"], history=form["history"], blind=blind["rows"], fifths=fifths, other=years["rows"], luck=lucky, cover=cover, crown=crown, jobs=jobs, late=late, better=better, pays=pays, even=even, built=datetime.now().isoformat(timespec="minutes"))
     m1 = tm["tests"]["sym uninformed late"]
     words = dict(
         bounce=f"{100 - late['bitstamp']['v'][1]:.0f}", wait=f"{100 - late['binance']['v'][2]:.0f}", trees=ci({k: 100 * v for k, v in plus["binance"]["trees_year"]["against_har"].items() if k in ("mean", "lo", "hi")}, 2),
         n_tests=str(count["ok"] + count["weak"] + count["no"]), n_no=str(count["no"]), n_weak=str(count["weak"]), n_ok=str(count["ok"]), n_wait=str(count["wait"]), har_up=f"{hn['up']} из {hn['n']}", har_n=str(hn["n"]),
-        dir_up=f"{U1['up']} из {U1['n']}", calls=f"{num(min(c['gross_bps'] for c in calls), 1)}–{num(max(c['gross_bps'] for c in calls), 1)}", cost=str(cost), bin_n=str(crash["binance"]["n"]),
-        bin_bps=sg(crash["binance"]["net_bps"], 1), share=f"{100 * share:.0f}", years_har=ci({k: 100 * har["tests"]["size - har"][k] for k in ("mean", "lo", "hi")}, 2) + " п.п.", served=num(100 * level["served"], 1), har_level=num(100 * level["har"], 1),
-        u1=ci(U1), u4=ci(U4), cells=str(cells), cagr0=f"{100 * best['core']['cagr']:.0f}", cagr1=f"{100 * best['both']['cagr']:.0f}", dd0=f"{100 * best['core']['max_dd']:.0f}", dd1=f"{100 * best['both']['max_dd']:.0f}",
-        hold_dd=f"{100 * curves['stats']['hold']['max_dd']:.0f}", trades=str(len(crash["trades"])), prodf=num(exact["prodf"]["cost 10"]["sharpe"], 2), manual=num(exact["manual search, best 5"]["cost 10"]["sharpe"], 2),
-        top_year=str(top["y"]), learn_s=f"{periods['seconds']['learned']:.0f}", search_s=f"{periods['seconds']['search']:.0f}", p2=ci(fair["tests"]["multi - textbook"]["all"]) if fair else "", f1=ci(f1, 4, "diff"),
-        e0=f"{pays[0]['v']:.0f}", e0_sum=f"{pays[0]['sum']:.0f}", e1=num(-pays[1]["v"], 0), be_n=str(len(live)), be_hi=num(max(r["hi"] for r in lead), 1), be_far=num(max(r["hi"] for r in live), 0), be_best=" и ".join(num(r["even"], 2) for r in lead), e_n=str(edge["tests"]["15 min"]["n"]), b1_up=f"{b1[3]} из {b1[4]}", s3=ci(st["tests"]["S3"], 4, "diff"), s3_later=ci(redo["A3"]), p2_later=ci(redo["A2"]), m1=ci(m1, 1), early=sg(tm["tests"]["sym uninformed early"]["mean"], 1), prod_found=f"{100 * ret['prod']:.0f}", lin_found=f"{100 * ret['linear']:.0f}",
-        pf_words="", guard=f"{100 * luck['guard']['calibrated_quantile']['50']:.0f}", guard75=f"{100 * luck['guard']['calibrated_quantile']['75']:.0f}", ms_luck=f"{100 * nul['search']['N3']['p']:.0f}", pf_mean=f"{100 * pf['mean']:.0f}", pf_mid=f"{100 * pf['mid']:.0f}", hours=num(hours, 1), lost=num(lost, 1), cagr2=f"{100 * worst['both']['cagr']:.0f}", dd2=f"{100 * worst['both']['max_dd']:.0f}", first=power["rows"][0]["text"],
-        n_drop=str(len(re.findall(r"^\| T\d \|", (EXP / "deep_history_s1/SPEC.md").read_text(encoding="utf-8"), re.M))), thin=f"{100 * extra['k'] / extra['rms'] - 100:.0f}".replace("-", ""), new_n=str(U1["n"]), cells_all=str(len(list((EXP / "ind_skip_s2/cell_specs").glob("*")))), quarters=str(lp["kinds"]["dir"]["diff"]["learned - textbook"]["all"]["n"]),
+        cost=str(cost), bin_n=str(crash["binance"]["n"]),
+        bin_bps=sg(crash["binance"]["net_bps"], 1), share=f"{100 * share:.0f}", years_har=ci({k: 100 * har["tests"]["size - har"][k] for k in ("mean", "lo", "hi")}, 2) + " п.п.", cagr0=f"{100 * best['core']['cagr']:.0f}", cagr1=f"{100 * best['both']['cagr']:.0f}", dd0=f"{100 * best['core']['max_dd']:.0f}", dd1=f"{100 * best['both']['max_dd']:.0f}",
+        hold_dd=f"{100 * curves['stats']['hold']['max_dd']:.0f}", prodf=num(exact["prodf"]["cost 10"]["sharpe"], 2), manual=num(exact["manual search, best 5"]["cost 10"]["sharpe"], 2),
+        top_year=str(top["y"]), p2=ci(fair["tests"]["multi - textbook"]["all"]) if fair else "", f1=ci(f1, 4, "diff"),
+        e0=f"{pays[0]['v']:.0f}", e0_sum=f"{pays[0]['sum']:.0f}", e1=num(-pays[1]["v"], 0), be_n=str(len(live)), be_hi=num(max(r["hi"] for r in lead), 1), be_far=num(max(r["hi"] for r in live), 0), be_best=" и ".join(num(r["even"], 2) for r in lead), e_n=str(edge["tests"]["15 min"]["n"]), b1_up=f"{b1[3]} из {b1[4]}", s3=ci(st["tests"]["S3"], 4, "diff"), s3_later=ci(redo["A3"]), p2_later=ci(redo["A2"]), m1=ci(m1, 1), early=sg(tm["tests"]["sym uninformed early"]["mean"], 1),
+        pf_words="", guard=f"{100 * luck['guard']['calibrated_quantile']['50']:.0f}", guard75=f"{100 * luck['guard']['calibrated_quantile']['75']:.0f}", ms_luck=f"{100 * nul['search']['N3']['p']:.0f}", pf_mean=f"{100 * pf['mean']:.0f}", pf_mid=f"{100 * pf['mid']:.0f}", hours=num(hours, 1), lost=num(lost, 1), cagr2=f"{100 * worst['both']['cagr']:.0f}", dd2=f"{100 * worst['both']['max_dd']:.0f}",
+        n_drop=str(len(re.findall(r"^\| T\d \|", (EXP / "deep_history_s1/SPEC.md").read_text(encoding="utf-8"), re.M))), quarters=str(lp["kinds"]["dir"]["diff"]["learned - textbook"]["all"]["n"]),
         frozen=num(exact["frozen"]["cost 10"]["sharpe"], 2), learned=num(exact["learned"]["cost 10"]["sharpe"], 2), firm=str(sum(sl[k]["seeds_and_days"][0] > 0 for k in ("F1", "F2", "F3"))),
         h1_old=sg(sn["tests"]["H1"]["diff"], 4), h1_new=sg(sn["same_scale"]["H1"]["diff"], 4),
         l_now=num(-crown["after"], 0), l_new=num(crown["sharpe"], 1), l_old=num(next(r["sharpe"] for r in rails["B 0"]["rows"] if r["row"] == W0["row"]), 1), sm_har=num(mh["sharpe"], 2), sm_hold=num(mb["sharpe"], 2),
@@ -478,7 +530,7 @@ def main():
         closed=str(len(re.findall(r'\("[\d-]+", "[\d-]+"\)', re.search(r"^CLOSED = .*$", (EXP / "unseen_days_s2/plan.py").read_text(encoding="utf-8"), re.M).group(0)))))
 
     three = list(nul["margin"]["rows"].values())                       # the real market's figure with three orders of the same arithmetic; the first is the rule's
-    assert nul["net"]["N5"]["passed"] and three[0]["markets_at_or_above"] == 0 and all(r["p"] < .025 for r in three) and three[-1]["five_times_p"] > .05, "chapters 4 and 8 say: passed, thinly"
+    assert nul["net"]["N5"]["passed"] and three[0]["markets_at_or_above"] == 0 and all(r["p"] < .025 for r in three) and three[-1]["five_times_p"] > .05, "chapters 5 and 9 say: passed, thinly"
     words.update(pf_best=num(100 * nul["margin"]["best"][0], 2), pf_real=num(100 * three[0]["moments"], 2), pf_worst=num(max(r["p"] for r in three), 3), pf_n=str(nul["net"]["markets"]))
     words["pf_words"] = f"Моменты она выбирает лучше, чем те же позиции в случайные дни: {words['pf_mean']} % в год против {words['pf_mid']} %. " + (
         "Обучаем её заново на рынках без тренда, чтобы исключить удачу." if not nul["net"] else
@@ -490,12 +542,13 @@ def main():
     words["skip_words"], words["skip_tip"] = skip["words"], skip["tip"]
     words["size_head"], words["years_lead"], words["years_words"], words["years_dir"] = years["head"], years["lead"], years["words"], years["direction"]
     words.update(blind["words"])
-    words["late_words"], words["sign_right"], words["sign_weak"], words["years_tip"] = later_words(later), f"{100 * sign[1]:.0f}", f"{100 * sign[0]:.0f}", years["tip"]
-    simple = next(r for r in direction if r["label"] == "Простая модель, восемь лет")
-    words["simple_tip"] = f"19 индикаторов в одной формуле, восемь лет Bitstamp. На виденных блоках точнее нынешней сети на {sg(simple['seen']['est'], 4)}, на новых {sg(simple['new']['est'], 4)}: не доказано. Кандидат на вход нынешней сети."
+    words["sign_right"], words["sign_weak"], words["years_tip"] = f"{100 * sign[1]:.0f}", f"{100 * sign[0]:.0f}", years["tip"]
+    words.update(form["words"])
+    words.update(own["words"])
+    end = datetime(2026, 10, 12)                                                          # the last day of the project's Binance file (nt_fwd_data, D-069)
+    words.update(bin_end="12 октября", since_end=str((datetime.now() - end).days - 1), form_days=f"{round(need['need']['fading formula - default network, direction']['blocks'] * need['block_days'], -1):.0f}")
     gone_old = [100 * (1 - stored["findings"][k][h]["l"]["mean"] / stored["findings"][k][h]["t"]["mean"]) for k in ("network - 0.5", "logistic - 0.5") for h in ("15", "all")]
     words["old_jump"] = f"{int(min(gone_old))}–{int(max(gone_old)) + 1}"                      # what one minute of waiting costs in the project's own cells of early 2023 and the winter of 2023/24: the jump is at most that
-    words["own_words"] = f" Нынешняя сеть проекта нашла {num(100 * own['keep']['X20'], 0)} %." if own else ""
 
     page = (HERE / "template.html").read_text(encoding="utf-8")
     used = set(re.findall(r"\{\{(\w+)\}\}", page))

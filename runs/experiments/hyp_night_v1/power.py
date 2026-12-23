@@ -39,7 +39,8 @@ if __name__ == "__main__":
     assert fills["all"]["ci_months"][1] - fills["all"]["ci_months"][0] < fills["all"]["ci_trades"][1] - fills["all"]["ci_trades"][0]
     five = load("slow_money_s1/table.json")["against_hold"]["manual search, best 5"]
     out = {}
-    for name, r in (("HAR - default network, size at 15 min", har["har - net"]), ("size networks - HAR", har["size - har"]), ("best blend - default network, direction", unseen["U1"])):
+    form = load("length_s1/out/beside.json")["against the network"]["state | half-life 365 - today's network"][0]         # the formula that remembers all days, the old ones less (added 16:40)
+    for name, r in (("HAR - default network, size at 15 min", har["har - net"]), ("size networks - HAR", har["size - har"]), ("best blend - default network, direction", unseen["U1"]), ("fading formula - default network, direction", form)):
         n = blocks(r)
         out[name] = dict(blocks=n, years=n * BLOCK_DAYS / 365.25)
     luck = load("policynet_s1/out/seedluck.json")["tests"]["F1"]        # the interval with the luck of the seeds, measured in that study, and its years taken as single cases

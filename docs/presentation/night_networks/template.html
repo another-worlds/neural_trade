@@ -14,19 +14,19 @@
 <body>
 <nav class="chapters" aria-label="Главы"><div class="in" id="chapters">
   <a href="#answer"><b>0</b><span>Ответ</span></a><a href="#size"><b>1</b><span>Размер</span></a><a href="#direction"><b>2</b><span>Направление</span></a>
-  <a href="#crash"><b>3</b><span>Обвал</span></a><a href="#profit"><b>4</b><span>На прибыли</span></a><a href="#periods"><b>5</b><span>Периоды</span></a>
-  <a href="#training"><b>6</b><span>Обучение</span></a><a href="#timing"><b>7</b><span>Минута</span></a><a href="#checks"><b>8</b><span>Проверки</span></a><a href="#next"><b>9</b><span>Дальше</span></a>
+  <a href="#blindspot"><b>3</b><span>Слепое пятно</span></a><a href="#crash"><b>4</b><span>Обвал</span></a><a href="#profit"><b>5</b><span>На прибыли</span></a><a href="#periods"><b>6</b><span>Периоды</span></a>
+  <a href="#training"><b>7</b><span>Обучение</span></a><a href="#timing"><b>8</b><span>Минута</span></a><a href="#checks"><b>9</b><span>Проверки</span></a><a href="#next"><b>10</b><span>Дальше</span></a>
 </div></nav>
 <div class="wrap">
 
 <header class="chapter" id="answer">
   <span class="eyebrow">Ночь на 23 декабря 2026 · гипотезы и новые торговые сети</span>
-  <h1>Прибыльной сети пока нет. Зато видно, что чинить в нынешней</h1>
+  <h1>Прибыльной сети пока нет. Но две простые формулы точнее нынешней</h1>
   <p class="lead">Проверено гипотез с правилом, записанным до расчёта: <b>{{n_tests}}</b>. Не прошли {{n_no}}, прошли с оговорками {{n_weak}}, без оговорок {{n_ok}}. Ещё {{n_wait}} не закончены, {{n_drop}} не начаты: не хватило времени видеокарты.</p>
   <div class="tiles">
     <div class="tile"><span class="big">{{har_up}}</span><span class="what">блоков по 10 дней: простая формула точнее нынешней сети в размере движения</span></div>
-    <div class="tile"><span class="big">{{dir_up}}</span><span class="what">новых блоков: лучшая смесь моделей точнее в направлении. Не доказано</span></div>
-    <div class="tile"><span class="big">{{calls}}&nbsp;б.п.</span><span class="what">даёт уверенный прогноз направления, и это не отличить от нуля. Сделка стоит {{cost}}</span></div>
+    <div class="tile"><span class="big">{{form_up}}</span><span class="what">блоков: формула с долгой памятью точнее сети в направлении. На новых днях ещё не проверено</span></div>
+    <div class="tile"><span class="big">{{form_bps}}&nbsp;б.п.</span><span class="what">приносит её самый уверенный прогноз. Сделка стоит {{cost}}</span></div>
     <div class="tile"><span class="big">{{bin_bps}}&nbsp;б.п.</span><span class="what">на сделку: покупка после обвала за год на Binance, сделок {{bin_n}}</span></div>
   </div>
   <div class="card"><h3>Все гипотезы ночи</h3><div id="grid"></div><div id="gridleg"></div></div>
@@ -55,27 +55,39 @@
 </section>
 
 <section class="chapter" id="direction">
-  <div class="chead"><span class="cnum">2</span><span class="cq">Вверх или вниз?</span><h2>Направление: на новых днях выигрыш не подтвердился</h2></div>
-  <p class="lead">На виденных блоках модели выбирали, поэтому там они выглядят лучше. На {{new_n}} новых блоках лучшая смесь даёт {{u1}}: ноль внутри интервала.</p>
-  <div class="card"><h3>Прибавка к точности нынешней сети (AUC; 0,5 — монета)</h3><div id="dirforest"></div><div id="dirleg"></div></div>
-  <div class="grid2">
-    <div class="card"><h3>Доход уверенного сигнала до издержек, б.п.</h3><div id="calls"></div></div>
-    <div class="card"><h3>Что подать на вход направления, AUC</h3><div id="inputs"></div>
-      <p class="small">{{skip_words}}</p></div>
-  </div>
+  <div class="chead"><span class="cnum">2</span><span class="cq">Вверх или вниз?</span><h2>Направление: формула с долгой памятью точнее сети, но сделку не окупает</h2></div>
+  <p class="lead">Сеть учится на {{net_days}} днях. Формула учится на всех годах, только вес дня за год падает вдвое. Она читает индикаторы вместе с состоянием рынка: объёмом, размахом, временем суток. На Binance она точнее сети на <b>{{form_up}}</b> блоков: {{form_net}}. Даже один RSI&nbsp;30 без обучения точнее на {{rsi_up}}.</p>
+  <div class="card"><h3>Точность направления на {{har_n}} блоках Binance (AUC; 0,5 — монета)</h3><div id="dirlevel"></div>
+    <p class="small">Формулу строили на Bitstamp, но эти блоки за ночь видели много моделей. Для честной проверки нужно около {{form_days}} новых дней.</p></div>
+  <div class="card"><h3>Сколько приносит уверенный прогноз при разном сроке сделки, б.п. до издержек</h3><div id="horizons"></div><div id="horleg"></div>
+    <p class="small">До двух часов доход заведомо меньше издержек. Дольше прибыль возможна, но не доказана: таких сделок мало, а разброс огромен.</p></div>
+  <div class="card"><h3>Новые сети этой ночи против нынешней (AUC)</h3><div id="dirforest"></div><div id="dirleg"></div>
+    <p class="small">По виденным блокам модели выбирали, поэтому там они выглядят лучше. На новых блоках выигрыш не доказан.</p></div>
   <div class="grid2">
     <div class="card"><h3>Что остаётся от угадывания, если войти позже, %</h3><div id="late"></div><div id="lateleg"></div></div>
-    <div class="card"><h3>Точность по годам, Bitstamp (AUC)</h3><div id="fade"></div><div id="fadeleg"></div></div>
+    <div class="card"><h3>Точность направления по годам, Bitstamp (AUC)</h3><div id="fade"></div><div id="fadeleg"></div></div>
   </div>
-  <p class="small">Проект считает движение от последней цены минуты. Купить по ней нельзя. На Bitstamp 2018–2020 годов <b>{{bounce}}&nbsp;%</b> угадывания — скачок цены к первой сделке следующей минуты. Вероятно, это переход между ценами покупки и продажи; самих этих цен в данных нет. На Binance такого скачка нет: там минута ожидания стоит лишь {{wait}}&nbsp;% угадывания. Старые выводы проекта на Bitstamp скачок почти не задел: на их днях (начало 2023, зима 2023/24) та же минута стоит {{old_jump}}&nbsp;%.{{late_words}}</p>
-  <p class="small">Нынешняя сеть в основном торгует против последнего движения, как учебный RSI: их прибыли минута в минуту схожи на {{rsi_like}} (1 — одинаковы, 0 — не связаны). С пробоем полос Боллинджера наоборот: {{boll_like}}.{{years_dir}}</p>
+  <p class="small">Проект считает движение от последней цены минуты. Купить по ней нельзя. На Bitstamp 2018–2020 годов <b>{{bounce}}&nbsp;%</b> угадывания — скачок к первой сделке следующей минуты. На Binance такого скачка нет. Старым выводам проекта на Bitstamp он почти не помог: на их днях это {{old_jump}}&nbsp;%.</p>
   <div class="fold-here" data-t="direction"></div>
   <div class="fold-here" data-t="late"></div>
-  <p class="src">runs/experiments/unseen_days_s2 · ind_skip_s2 · delay_s1 · later_move_s2 · stored_audit_s1 · luck_line_s1</p>
+  <p class="src">runs/experiments/length_s1 · beyond_rsi_s1 · prior_s1 · one_indicator_s1 · horizon_s1 · unseen_days_s2 · delay_s1 · stored_audit_s1</p>
+</section>
+
+<section class="chapter" id="blindspot">
+  <div class="chead"><span class="cnum">3</span><span class="cq">Почему сеть проигрывает формуле?</span><h2>Сеть почти не уходит от того, с чего начинает</h2></div>
+  <p class="lead">В искусственный рынок подложили сигнал: произведение двух RSI. Нынешняя сеть нашла <b>{{own_found}}&nbsp;%</b>, но {{start_found}}&nbsp;% даёт уже её стартовая формула из восьми доходностей. Малая сеть с произведениями нашла {{prod_found}}&nbsp;% на тех же днях. Один простой индикатор нынешняя сеть сохраняет, а без сигнала ничего не выдумывает.</p>
+  <div class="grid2">
+    <div class="card"><h3>Слабый сигнал: сколько найдено, %</h3><div id="planted"></div></div>
+    <div class="card"><h3>Сильный сигнал: сколько найдено, %</h3><div id="planted2"></div></div>
+  </div>
+  <div class="card"><h3>Что подать на вход направления, AUC</h3><div id="inputs"></div>
+    <p class="small">{{skip_words}}</p></div>
+  <p class="small">Периоды своих {{per_n}} индикаторов сеть за обучение сдвигает обычно на {{per_move}}&nbsp;%. Торгует она в основном против последнего движения, как учебный RSI: их прибыли минута в минуту схожи на {{rsi_like}} (1 — одинаковы, 0 — не связаны).{{years_dir}}</p>
+  <p class="src">runs/experiments/planted_indicator_v1 · seriesnet_s1 · ind_skip_s2 · luck_line_s1 · other_years_s3</p>
 </section>
 
 <section class="chapter" id="crash">
-  <div class="chead"><span class="cnum">3</span><span class="cq">Есть ли простая прибыльная сделка?</span><h2>Покупка после обвала: в истории прибыль есть, за последний год нет</h2></div>
+  <div class="chead"><span class="cnum">4</span><span class="cq">Есть ли простая прибыльная сделка?</span><h2>Покупка после обвала: в истории прибыль есть, за последний год нет</h2></div>
   <p class="lead">Правило покупает после редкого падения за несколько часов. Вместе с медленными правилами счёт рос на <b>{{cagr1}}&nbsp;%</b> в год вместо {{cagr0}}&nbsp;%, но просадка выросла с {{dd0}} до {{dd1}}&nbsp;%. При худших ценах исполнения это {{cagr2}}&nbsp;% и просадка {{dd2}}&nbsp;%: выигрыш не доказан.</p>
   <div class="card"><h3>Во сколько раз вырос счёт, 2019–2025, издержки 10&nbsp;б.п. на сторону</h3><div id="equity"></div><div id="eqleg"></div></div>
   <div class="grid2">
@@ -90,7 +102,7 @@
 </section>
 
 <section class="chapter" id="profit">
-  <div class="chead"><span class="cnum">4</span><span class="cq">Может ли сеть учиться сразу на прибыли?</span><h2>Сеть, обученная на прибыли, не обогнала ручной поиск</h2></div>
+  <div class="chead"><span class="cnum">5</span><span class="cq">Может ли сеть учиться сразу на прибыли?</span><h2>Сеть, обученная на прибыли, не обогнала ручной поиск</h2></div>
   <p class="lead">Каждый час сеть выбирает долю капитала в биткоине. Учится она на своём доходе за вычетом издержек. Лучшая из пяти сетей получила <b>{{prodf}}</b> против {{manual}} у ручного поиска, но выбрана она по тем же годам. {{pf_words}} У ручного поиска удача не исключена: на рынке без тренда такой же поиск находит не меньше в {{ms_luck}}&nbsp;% случаев.</p>
   <div class="card"><h3>Коэффициент Шарпа: доход на единицу риска, 2019–2025</h3><div id="arms"></div><div id="armleg"></div></div>
   <div class="card"><h3>Доход в год против тех же позиций в случайные дни, %</h3><div id="moments"></div><div id="momleg"></div></div>
@@ -103,7 +115,7 @@
 </section>
 
 <section class="chapter" id="periods">
-  <div class="chead"><span class="cnum">5</span><span class="cq">Находит ли сеть лучшие периоды индикаторов?</span><h2>Периоды: при равном бюджете обучение и случайный перебор дают одно и то же</h2></div>
+  <div class="chead"><span class="cnum">6</span><span class="cq">Находит ли сеть лучшие периоды индикаторов?</span><h2>Периоды: при равном бюджете обучение и случайный перебор дают одно и то же</h2></div>
   <p class="lead">Это главная идея проекта. Один короткий запуск обучения не показал выигрыша над учебными периодами. Десять запусков дали {{p2}} AUC за {{quarters}} кварталов, двести случайных наборов столько же. От цены, по которой можно купить, остаётся {{p2_later}}: выигрыш больше не доказан. Потеря почти вся в 2019–2020 годах, когда скачок последней цены был велик. Модель здесь простая, линейная, не сеть проекта.</p>
   <div class="card"><h3>Какие периоды выбраны, минуты (медиана по кварталам)</h3><div id="lanes"></div><div id="laneleg"></div></div>
   <div class="grid2">
@@ -115,19 +127,21 @@
 </section>
 
 <section class="chapter" id="training">
-  <div class="chead"><span class="cnum">6</span><span class="cq">На чём и сколько учить?</span><h2>Лишние годы почти не помогают. Свежие дни и долгое обучение — зацепки</h2></div>
-  <p class="lead">Свежие дни дают простой модели {{f1}} на Bitstamp, во все восемь лет, и скачок последней цены тут ни при чём. На Binance этого не видно: лучше только {{b1_up}} блоков.</p>
-  <div class="card"><h3>Чем старее обучающие дни, тем слабее направление (AUC)</h3><div id="age"></div></div>
+  <div class="chead"><span class="cnum">7</span><span class="cq">На чём и сколько учить?</span><h2>Тридцати дней мало. Лучше все годы, где старые дни весят меньше</h2></div>
+  <p class="lead">Формула направления, обученная на 30 днях, хуже одного RSI&nbsp;30. С полугода она его обгоняет. Лучше всего помнить всё, но плавно забывать: {{fade_bit}} к RSI&nbsp;30 на Bitstamp с 2021 года.</p>
+  <div class="card"><h3>Сколько истории нужно формуле: разница с RSI&nbsp;30 (AUC)</h3><div id="history"></div><div id="histleg"></div></div>
+  <div class="card"><h3>Чем старее обучающие дни, тем слабее направление (AUC)</h3><div id="age"></div>
+    <p class="small">Свежие дни дают простой модели {{f1}} на Bitstamp, во все восемь лет. На Binance этого не видно: лучше только {{b1_up}} блоков.</p></div>
   <div class="grid2">
     <div class="card"><h3>Что даёт долгое обучение, тысячные AUC</h3><div id="stop"></div><p class="small">Прежнее правило останавливало сеть слишком рано. В среднем {{s3}}, без скачка цены {{s3_later}}.</p></div>
     <div class="card"><h3>Глубокая сеть против линейной модели (AUC и размер)</h3><div id="deep"></div><div id="deepleg"></div><p class="small">На Bitstamp почти две трети выигрыша сети в направлении были скачком последней цены.</p></div>
   </div>
   <div class="fold-here" data-t="training"></div>
-  <p class="src">runs/experiments/freshness_s1 · deep_history_s1 · bounce_audit_s1</p>
+  <p class="src">runs/experiments/length_s1 · freshness_s1 · deep_history_s1 · bounce_audit_s1</p>
 </section>
 
 <section class="chapter" id="timing">
-  <div class="chead"><span class="cnum">7</span><span class="cq">Может ли сеть выбрать минуту сделки?</span><h2>Выбор минуты: с 2023 года экономия не доказана</h2></div>
+  <div class="chead"><span class="cnum">8</span><span class="cq">Может ли сеть выбрать минуту сделки?</span><h2>Выбор минуты: с 2023 года экономия не доказана</h2></div>
   <p class="lead">Сделка всё равно будет, сеть лишь ждёт лучшей цены. В 2020–2022 годах это экономило {{early}}&nbsp;б.п., с 2023 года {{m1}}.</p>
   <div class="card"><h3>Экономия на одной сделке по годам, б.п.</h3><div id="saving"></div></div>
   <div class="fold-here" data-t="timing"></div>
@@ -135,30 +149,27 @@
 </section>
 
 <section class="chapter" id="checks">
-  <div class="chead"><span class="cnum">8</span><span class="cq">Можно ли верить этим проверкам?</span><h2>Подложенный сигнал найден. Но три способа проверки слишком доверчивы</h2></div>
-  <p class="lead">В искусственный рынок подложили сигнал: произведение двух RSI. Малая сеть нашла <b>{{prod_found}}&nbsp;%</b>, линейная модель {{lin_found}}&nbsp;%. Значит, такие связи новая сеть видит.{{own_words}}</p>
+  <div class="chead"><span class="cnum">9</span><span class="cq">Можно ли верить этим проверкам?</span><h2>Три способа проверки слишком доверчивы</h2></div>
   <div class="card"><h3>Как часто стратегия без умения попадает в лучшие 5&nbsp;% среди случайных, %</h3><div id="luck"></div>
     <p class="small">После издержек теряют все, и Шарп хвалит того, кто теряет с большим размахом. Место среди случайных надо считать по Шарпу до издержек. Таблица лидеров просит лишь обогнать половину случайных стратегий: без умения её проходят {{guard}}&nbsp;%. Планка 75 вместо 50 оставит {{guard75}}&nbsp;%, но отсеет и часть слабых настоящих сигналов.</p></div>
   <div class="card"><h3>Лучший из 17 вариантов без всякого умения: какой Шарп он покажет за 10 дней</h3><div id="blind"></div>
-    <p class="small">Так устроен намеченный большой перебор. Раз в двадцать переборов удача даёт больше {{luck_line}}. Варианты правил меньше похожи друг на друга, поэтому лучшему из них везёт сильнее. Если никто ничего не умеет, правило обгонит сеть в {{rules_win}}&nbsp;% переборов. Сравнивать их надо на других днях. Рекорд таблицы лидеров, {{record}}, тоже не отличить от удачи: p&nbsp;=&nbsp;{{record_p}}.</p></div>
+    <p class="small">Так устроен намеченный большой перебор. Раз в двадцать переборов удача даёт больше {{luck_line}}. Сильнее всего везёт RSI. Если никто ничего не умеет, лучшее из трёх правил обгонит сеть в {{rules_win}}&nbsp;% переборов; при равной удаче было бы 75. Сравнивать их надо на других днях. Рекорд таблицы лидеров, {{record}}, тоже не отличить от удачи: p&nbsp;=&nbsp;{{record_p}}.</p></div>
   <div class="card"><h3>Как часто интервал «95&nbsp;%» накрывает среднее за 7,4&nbsp;года, %</h3><div id="cover"></div>
     <p class="small">Выигрыши моделей меняются месяцами и годами, а соседние блоки похожи. Знак чёткого результата верен не реже чем в {{sign_right}}&nbsp;% случаев, но у самого слабого эффекта лишь в {{sign_weak}}&nbsp;%. Проверочные блоки надо разносить по годам. Модели здесь простые, на Bitstamp.</p></div>
-  <div class="grid2">
-    <div class="stack"><div class="card"><h3>Какую долю сигнала нашла модель, %</h3><div id="planted"></div></div>
-      <div class="card"><h3>Наша ошибка</h3><p class="small">В 02:42 самопроверка кода посчитала доход случайной позиции и на закрытых днях Binance. По нему ничего не выбирали, код исправлен.</p></div></div>
-    <div class="card"><h3>Что исправила независимая проверка</h3><div id="fixes"></div></div>
-  </div>
-  <p class="src">runs/experiments/seriesnet_s1, подложенный рынок · null_size_s1 · luck_line_s1 · fold_corr_s1 · разделы Corrections в отчётах</p>
+  <div class="card"><h3>Что исправила независимая проверка</h3><div id="fixes"></div>
+    <p class="small"><b>Наша ошибка:</b> в 02:42 самопроверка кода посчитала доход случайной позиции и на закрытых днях Binance. По нему ничего не выбирали, код исправлен.</p></div>
+  <p class="src">runs/experiments/null_size_s1 · luck_line_s1 · fold_corr_s1 · разделы Corrections в отчётах</p>
 </section>
 
 <section class="chapter" id="next">
-  <div class="chead"><span class="cnum">9</span><span class="cq">Что делать дальше?</span><h2>Сначала починить размер движения, затем подтверждать зацепки на новых данных</h2></div>
+  <div class="chead"><span class="cnum">10</span><span class="cq">Что делать дальше?</span><h2>Сначала починить размер движения, затем проверить формулу направления на новых днях</h2></div>
   <div class="card"><h3>Где теперь каждая идея</h3><div id="funnel"></div></div>
   <div class="grid2 g21">
     <div class="card"><h3>Сколько новых данных нужно, чтобы проверить зацепку</h3><div id="power"></div>
       <p class="small">Если эффект такой же, как этой ночью. Скорее всего он меньше, и ждать дольше.</p></div>
     <div class="card ask"><h3>Решение за вами</h3><p class="small"><b>Вопрос B:</b> скачать минуты Binance с 2017 года. Рекомендую «да»: на них можно проверить изменения в сети. Блоков, по которым ещё не выбирали ни одну модель, осталось {{closed}}: на одну проверку.</p>
-      <p class="small">Торговым зацепкам это не поможет: те же дни уже были в опытах. Им нужны годы новых данных или другие монеты, а это шире нынешнего плана.</p></div>
+      <p class="small">Заодно взять дни после {{bin_end}}: их прошло уже {{since_end}}, а формуле направления для проверки нужно около {{form_days}}.</p>
+      <p class="small">Торговым зацепкам это не поможет: им нужны годы новых данных или другие монеты.</p></div>
   </div>
   <div class="grid2 g21">
     <div class="card"><h3>Кто занял бы первое место в таблице лидеров</h3><div id="costs"></div></div>
@@ -168,7 +179,7 @@
   <div class="card"><h3>При каких издержках строки таблицы (от 30 сделок) выходят в ноль, б.п. на сторону</h3><div id="even"></div><div id="evenleg"></div></div>
   <div class="card"><h3>Видеокарта: {{hours}}&nbsp;ч работы, из них {{lost}}&nbsp;ч прервано</h3><div id="gpu"></div><div id="gpuleg"></div></div>
   <div class="fold-here" data-t="next"></div>
-  <p class="src">независимых проверок девять, последняя в 14:12 · усреднение и соседние блоки пересчитала ещё и вторая сессия · hyp_night_v1 · yardstick_s1 · docs/STATUS.md · собрано <span id="built"></span></p>
+  <p class="src">независимых проверок одиннадцать, последняя в 15:52; длина истории, сроки сделок и подложенный сигнал ещё проверяются · усреднение и соседние блоки пересчитала ещё и вторая сессия · hyp_night_v1 · yardstick_s1 · docs/STATUS.md · собрано <span id="built"></span></p>
 </section>
 </div>
 <div class="tip" id="tip"></div>
@@ -234,12 +245,14 @@ function intervals(el, rows, o){ const rh = o.rowH || 50, top = 8, bot = 26, v =
   return v; }
 
 // ---- lines over a few steps, each with its interval as a band
-function steps(el, cats, S, o){ const h = o.h || 250, top = 20, bot = 28, v = V.svg(el, h, o.aria), W = v.W, l = 46, r = 12, X = i => l + (W - l - r) * (i + .5) / cats.length, Y = z => top + (o.max - z) / (o.max - o.min) * (h - top - bot);
-  const path = q => q.map((z, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(z).toFixed(1)}`).join(""); yAxis(v, ticks(o.min, o.max, 4), Y, l, W - r, o.fmt); cats.forEach((c, i) => V.T(v, X(i), h - 8, c, {a: "middle", fs: 11.5, c: K.mute}));
-  S.forEach(q => { if (q.lo) V.s("path", {d: path(q.hi) + q.lo.map((_, i) => q.lo.length - 1 - i).map(i => `L${X(i).toFixed(1)},${Y(q.lo[i]).toFixed(1)}`).join("") + "Z", fill: q.color, "fill-opacity": .17}, v);
-    V.s("path", {d: path(q.v), fill: "none", stroke: q.color, "stroke-width": 2, "stroke-dasharray": q.dash || "none", "stroke-linejoin": "round"}, v); });
-  S.forEach(q => q.v.forEach((z, i) => { const g = V.s("g", null, v), t = q.text(z, i); V.s("circle", {cx: X(i), cy: Y(z), r: 13, fill: "transparent"}, g); V.s("circle", {cx: X(i), cy: Y(z), r: 4.5, fill: q.color, stroke: K.surf, "stroke-width": 2}, g);
-    if (t) { const e = V.T(g, X(i), Y(z) + (q.below ? 20 : -10), t, {a: "middle", fs: 12, fw: 600, c: K.ink}); e.setAttribute("paint-order", "stroke"); e.setAttribute("stroke", K.surf); e.setAttribute("stroke-width", 4); } V.tip(g, q.tip(z, i)); })); return v; }
+function steps(el, cats, S, o){ const h = o.h || 250, top = 20, bot = o.groups ? 50 : 28, v = V.svg(el, h, o.aria), W = v.W, l = 46, r = 12, X = i => l + (W - l - r) * (i + .5) / cats.length, Y = z => top + (o.max - z) / (o.max - o.min) * (h - top - bot);
+  const path = (q, a) => q.map((z, i) => `${i ? "L" : "M"}${X(i + a).toFixed(1)},${Y(z).toFixed(1)}`).join(""); yAxis(v, ticks(o.min, o.max, 4), Y, l, W - r, o.fmt); cats.forEach((c, i) => V.T(v, X(i), h - bot + 20, c, {a: "middle", fs: 11.5, c: K.mute}));
+  (o.groups || []).forEach(([i, j, text]) => { const x0 = X(i) - 14, x1 = X(j - 1) + 14; V.s("line", {x1: x0, x2: x1, y1: h - bot + 28, y2: h - bot + 28, stroke: K.mute}, v); V.T(v, (x0 + x1) / 2, h - 6, V.cut(text, x1 - x0 + 24, 12), {a: "middle", fs: 12, c: K.ink2}); });
+  S.forEach(q => { const a = q.from || 0; if (q.lo) V.s("path", {d: path(q.hi, a) + q.lo.map((_, i) => q.lo.length - 1 - i).map(i => `L${X(i + a).toFixed(1)},${Y(q.lo[i]).toFixed(1)}`).join("") + "Z", fill: q.color, "fill-opacity": .17}, v);
+    V.s("path", {d: path(q.v, a), fill: "none", stroke: q.color, "stroke-width": 2, "stroke-dasharray": q.dash || "none", "stroke-linejoin": "round"}, v); });
+  (o.refs || []).forEach(([z, text]) => { V.s("line", {x1: l, x2: W - r, y1: Y(z), y2: Y(z), stroke: K.ink2, "stroke-width": 1.5, "stroke-dasharray": "6 4"}, v); V.T(v, W - r, Y(z) - 7, text, {a: "end", fs: 12, c: K.ink2}); });
+  S.forEach(q => q.v.forEach((z, k) => { const i = k + (q.from || 0), g = V.s("g", null, v), t = q.text(z, k); V.s("circle", {cx: X(i), cy: Y(z), r: 13, fill: "transparent"}, g); V.s("circle", {cx: X(i), cy: Y(z), r: 4.5, fill: q.color, stroke: K.surf, "stroke-width": 2}, g);
+    if (t) { const e = V.T(g, X(i), Y(z) + ((typeof q.below === "function" ? q.below(k) : q.below) ? 20 : -10), t, {a: "middle", fs: 12, fw: 600, c: K.ink}); e.setAttribute("paint-order", "stroke"); e.setAttribute("stroke", K.surf); e.setAttribute("stroke-width", 4); } V.tip(g, q.tip(z, k)); })); return v; }
 
 // ---- 1. the size of the move
 draw(() => { const n = D.size.filter(r => r.seen).length;
@@ -266,13 +279,19 @@ draw(() => V.bars($("#tails"), D.tails.map(r => ({label: tight("#tails", r.label
   {d: 1, max: 4.4, target: 1, targetText: "обещано 1", labelW: 260, valW: 40, rowH: 42, aria: "Доля движений за пределами интервала на 99 процентов"}));
 
 // ---- 2. direction
+draw(() => V.bars($("#dirlevel"), D.dirlevel.map(r => ({label: tight("#dirlevel", r.label, r.short), value: 1000 * (r.v - .5), text: V.num(r.v, 3), color: C[r.color], tip: `<b>${r.label}</b><br>${r.tip}<br>AUC ${V.num(r.v, 4)}`})),
+  {labelW: 330, valW: 58, rowH: 36, aria: "Точность направления на 23 блоках Binance, длина от монеты"}));
+draw(() => intervals($("#horizons"), D.horizons.map(r => ({label: r.label, min: D.cost, iv: [Object.assign({color: C.rule}, r.bitstamp), Object.assign({color: C.now}, r.binance)],
+  tip: `<b>Сделка на ${r.label}</b><br>самая уверенная десятая часть прогнозов<br>Bitstamp с 2021 года: ${iv(r.bitstamp, 1)}<br>Binance: ${iv(r.binance, 1)}<br>если сделки не перекрывать, после издержек: ${sg(r.net, 1)} б.п.`})), {labelW: 110, rowH: small() ? 48 : 38, aria: "Доход уверенного прогноза по сроку сделки против издержек"}));
+V.legend($("#horleg"), [["Bitstamp с 2021 года", C.rule, "●"], ["Binance, 23 блока", C.now, "●"], [`издержки сделки: ${D.cost}`, K.ink2, "┆"]]);
 draw(() => intervals($("#dirforest"), D.direction.map(r => ({label: r.label, sub: `новые блоки: лучше на ${r.new.up} из ${r.new.n}`, iv: [Object.assign({color: C.now}, r.seen), Object.assign({color: C.net}, r.new)],
   tip: `<b>${r.label} − нынешняя сеть</b><br>виденные ${r.seen.n}: ${iv(r.seen, 4)}, лучше на ${r.seen.up}<br>новые ${r.new.n}: ${iv(r.new, 4)}, лучше на ${r.new.up}`})), {labelW: 230, rowH: 54, aria: "Прибавка к точности направления на виденных и новых блоках"}));
 V.legend($("#dirleg"), [["виденные блоки", C.now, "●"], ["новые блоки", C.net, "●"], ["линия — интервал 95 %", K.mute, "—"]]);
-draw(() => V.bars($("#calls"), D.calls.map(c => ({label: c.name, value: c.gross_bps, color: C.net, tip: `<b>${c.name} уверенности</b><br>${sg(c.gross_bps, 2)} ± ${V.num(c.se, 2)} б.п. до издержек<br>сделок ${c.n}, верных ${V.num(100 * c.right, 0)} %`})),
-  {d: 1, max: D.cost * 1.08, target: D.cost, targetText: `издержки ${D.cost}`, labelW: 150, valW: 44, aria: "Доход уверенных сигналов против издержек"}));
 draw(() => { const q = D.inputs, R = [["Нынешняя сеть", "default network", C.now], [tight("#inputs", "8 доходностей, как сейчас", "8 доходностей"), "trailing 8 (today)", C.now], [pick("Те же ÷ волатильность", "Без масштаба цены"), "trailing 8, scale-free", C.rule], ["19 индикаторов", "indicators 19", C.net]];
   V.bars($("#inputs"), R.map(([label, k, color]) => ({label, value: 1000 * (q[k] - .5), text: V.num(q[k], 3), color, tip: `<b>${label}</b><br>AUC ${V.num(q[k], 4)} на ${D.size.filter(r => r.seen).length} виденных блоках`})), {labelW: 240, valW: 58, rowH: 34, aria: "Точность направления при разных входах, длина от монеты"}); });
+
+[["#planted", "X20"], ["#planted2", "X35"]].forEach(([box, k]) => draw(() => V.bars($(box), D.planted[k].map(r => ({label: tight(box, r.label, r.short), value: Math.min(100, 100 * r.v), text: V.num(100 * r.v, 0), color: C[r.color],
+  tip: `<b>${r.label}</b><br>${r.tip}<br>AUC ${V.num(r.auc, 3)}, у самого сигнала ${V.num(r.top, 3)}<br>найдено ${V.num(100 * r.v, 0)} % сигнала${r.v > 1 ? "; больше ста — случайность" : ""}`})), {d: 0, max: 100, labelW: 215, valW: 40, rowH: 38, aria: "Доля найденного подложенного сигнала"})));
 
 draw(() => { const L = D.late, cats = [pick("последняя цена", "цена"), pick("сразу после", "сразу"), "+1 мин", "+2 мин", "+5 мин"], at = ["от последней цены минуты", "со следующей минуты", "ещё минутой позже", "ещё двумя минутами позже", "ещё пятью минутами позже"];
   const T = (name, q) => (z, i) => `<b>${name}</b><br>${at[i]}: ${V.num(z, 0)} %${i ? ` [${V.num(q.lo[i], 0)}; ${V.num(q.hi[i], 0)}]` : ""}`;
@@ -284,12 +303,12 @@ draw(() => { const Y = D.late.years, n = Y.length, lab = below => (z, i) => !sma
     tip: (z, i) => `<b>${Y[i].y}, ${w}</b><br>AUC ${V.num(z, 3)}<br>скачок между минутами в среднем ${V.num(Y[i].jump, 1)} б.п.`})), {min: .5, max: .61, h: 270, fmt: t => V.num(t, 2), aria: "Точность направления по годам от последней цены и от следующей минуты"}); });
 V.legend($("#fadeleg"), [["как считали: от последней цены", C.now, "┅"], ["как можно купить: со следующей минуты", C.rule, "━"], ["0,5 — монета", K.mute, "—"]]);
 
-// ---- 3. trades by expected move at every cost
+// ---- 4. trades by expected move at every cost
 draw(() => signed($("#pays"), D.pays.map(p => ({v: p.v, dot: p.late, color: C.rule, tick: V.num(p.c, p.c % 1 ? 1 : 0), tip: `<b>Издержки ${V.num(p.c, p.c % 1 ? 1 : 0)} б.п. на сторону</b><br>с 2019 года: счёт ${sg(p.v, 0)} % в год, сделок в год ${V.num(p.n, 0)}, ${sg(p.net, 1)} б.п. на сделку<br>простая сумма сделок: ${sg(p.sum, 0)} % в год<br>с 2022 года: счёт ${sg(p.late, 0)} % в год${p.bin === null ? "<br>Binance: таких минут не было" : `<br>Binance: счёт ${sg(p.bin, 0)} % в год`}`})),
   {h: 270, d: 0, low: 28, labels: true, dotColor: K.ink, aria: "Итог сделок по ожидаемому движению при издержках от 0 до 10 базисных пунктов на сторону", groups: [[0, D.pays.length, "издержки на сторону, б.п."]]}));
 V.legend($("#paysleg"), [["с 2019 года, Bitstamp", C.rule, "■"], ["с 2022 года", K.ink, "●"]]);
 
-// ---- 3. buying after a crash
+// ---- 4. buying after a crash
 draw(() => { const S = [["hold", "купить и держать", C.now, "держать"], ["both", "правила и покупка после обвала", C.net, "правила и обвал"], ["both_worst", "то же при худших ценах", C.net, "худшие цены"], ["best5", "пять медленных правил", C.rule, "только правила"]], h = 300, top = 12, bot = 26, v = V.svg($("#equity"), h, "Рост счёта с 2019 по 2025 год"), W = v.W, l = 44, r = W < 700 ? 10 : 170;
   const t = D.week.map(d => +new Date(d)), T0 = t[0], T1 = t[t.length - 1], X = q => l + (W - l - r) * (q - T0) / (T1 - T0), vals = S.flatMap(q => D.curves[q[0]]), lo = Math.log(Math.min(...vals) * .94), hi = Math.log(Math.max(...vals) * 1.08), Y = q => top + (hi - Math.log(q)) / (hi - lo) * (h - top - bot);
   [.5, 1, 2, 5, 10, 20, 50].filter(q => Math.log(q) > lo && Math.log(q) < hi).forEach(q => { V.s("line", {x1: l, x2: W - r, y1: Y(q), y2: Y(q), stroke: q === 1 ? K.mute : K.grid}, v); V.T(v, l - 7, Y(q) + 4, "×" + String(q).replace(".", ","), {a: "end", fs: 11, c: K.mute}); });
@@ -309,7 +328,7 @@ draw(() => { const P = D.crash.trades, h = 230, top = 12, bot = 26, v = V.svg($(
   P.forEach(([d, q]) => { const g = V.s("g", null, v); V.s("circle", {cx: X(+new Date(d)), cy: Y(q), r: 10, fill: "transparent"}, g); V.s("circle", {cx: X(+new Date(d)), cy: Y(q), r: 4.5, fill: C.net, "fill-opacity": .85, stroke: K.surf, "stroke-width": 1.5}, g); V.tip(g, `<b>${day(d)}</b><br>${sg(q, 0)} б.п. после издержек`); }); });
 draw(() => V.bars($("#fills"), D.crash.fills.map((f, i) => ({label: tight("#fills", f.label, ["сразу", "на минуту позже", "на три минуты", "худшая покупка", "худшие цены", "то же, +1 минута"][i]), value: f.net_bps, color: C.net, tip: `<b>Покупки: ${f.label}</b><br>${sg(f.net_bps, 0)} б.п. после издержек<br>сделок ${f.n}, t ${V.num(f.t, 1)}${f.t < 2 ? ": от нуля не отличить" : ""}`})), {d: 0, labelW: 235, valW: 46, rowH: 34, aria: "Доход покупки после обвала при разных ценах исполнения"}));
 
-// ---- 4. a network trained on its own profit
+// ---- 5. a network trained on its own profit
 draw(() => V.bars($("#arms"), D.policy.arms.slice().sort((a, b) => b.sharpe - a.sharpe).map(a => ({label: (q => small() ? q.replace("Произведения", "Произв.").replace(" периоды", "") : q)(a.name[0].toUpperCase() + a.name.slice(1)), value: a.sharpe, color: [C.now, C.net, C.rule][a.kind],
   tip: `<b>${a.name}</b><br>Шарп ${V.num(a.sharpe, 2)}<br>доход ${V.num(100 * a.cagr, 0)} % в год<br>просадка ${V.num(100 * a.max_dd, 0)} %<br>оборот ${V.num(a.turnover, 0)} капиталов в год`})), {d: 2, labelW: 300, valW: 52, rowH: 32, aria: "Коэффициент Шарпа семи способов торговать"}));
 draw(() => { const R = D.policy.moments, box = $("#moments"), narrow = box.clientWidth < 620, rh = narrow ? 48 : 34, top = 6, v = V.svg(box, top + R.length * rh + 26, "Доход способов торговать против случайных моментов, проценты в год"), W = v.W, lw = narrow ? 0 : 262, x0 = lw + 12, x1 = W - 58;
@@ -327,7 +346,7 @@ draw(() => intervals($("#ptests"), D.policy.tests.map(r => ({label: r.label, iv:
 V.legend($("#ptleg"), [["случайность дней", C.net, "●"], ["дни и случайный старт сети", C.now, "●"]]);
 draw(() => signed($("#pyears"), D.policy.years.map(r => ({v: r.v, tick: String(r.y), tip: `<b>${r.y}</b><br>произведения минус линейная сеть: ${sg(r.v, 2)} Шарпа`})), {h: 226, d: 1, labels: true, aria: "Выигрыш произведений по годам"}));
 
-// ---- 5. indicator periods
+// ---- 6. indicator periods
 draw(() => { const F = D.periods.families, rh = 54, top = 6, bot = 26, v = V.svg($("#lanes"), top + F.length * rh + bot, "Периоды индикаторов: учебные, обученные, из перебора"), W = v.W, lw = W < 560 ? 0 : 200, x0 = lw + 14, x1 = W - 14, X = q => x0 + Math.log(q) / Math.log(1440) * (x1 - x0), yb = top + F.length * rh;
   [[1, "1"], [5, "5"], [15, "15"], [60, "час"], [240, "4 часа"], [1440, "сутки"]].forEach(([q, t]) => { V.s("line", {x1: X(q), x2: X(q), y1: top, y2: yb, stroke: K.grid}, v); V.T(v, X(q), yb + 17, t, {a: q === 1440 ? "end" : "middle", fs: 11, c: K.mute}); });
   const L = [["textbook", "учебный", C.now], ["learned", "обученный", C.net], ["search", "из перебора", C.rule]];
@@ -342,7 +361,13 @@ draw(() => { if (D.periods.fair) intervals($("#fair"), D.periods.fair.map(ivRow)
   else { const v = V.svg($("#fair"), 150, "Повтор с равным бюджетом ещё считается"), g = V.s("g", null, v); V.rrect(g, 1, 10, v.W - 2, 120, 12, {fill: "none", stroke: K.mute, "stroke-dasharray": "5 4"}); V.T(g, v.W / 2, 64, "считается", {a: "middle", fs: 16, fw: 600, c: K.ink}); V.T(g, v.W / 2, 88, "10 запусков градиента против 200 случайных наборов", {a: "middle", fs: v.W < 380 ? 11 : 12.5, c: K.ink2});
     V.tip(g, "Первое сравнение было неравным: один короткий запуск градиента против перебора, который считал в десять раз дольше."); } });
 
-// ---- 6. what to train on
+// ---- 7. what to train on
+draw(() => { const H = D.history, q = H.series, days = ["30", "90", "180", "365", "730", "1095", "все", "90", "365", "1095"], name = i => i < 7 ? (i === 6 ? "учили на всех днях одинаково" : `учили на последних ${days[i]} днях`) : `учили на всех днях, вес вдвое меньше через ${days[i]} дней`;
+  const one = (k, title, color, other) => [[0, 7], [7, 10]].map(([a, b]) => { const p = q[k].slice(a, b); return {from: a, color, below: i => p[i].est < q[other][i + a].est, v: p.map(r => r.est), lo: p.map(r => r.lo), hi: p.map(r => r.hi), text: (z, i) => !small() && (a || i === 0 || i === 2) ? sg(1000 * z, 0) : "",
+    tip: (z, i) => `<b>${title}</b><br>${name(i + a)}<br>${iv(p[i], 4)} к RSI 30, лучше на ${p[i].up} из ${p[i].n}`}; });
+  steps($("#history"), days, [...one("binance", "Binance", C.now, "bitstamp"), ...one("bitstamp", "Bitstamp с 2021 года", C.rule, "binance")], {min: -.0125, max: .0135, h: small() ? 280 : 320, fmt: t => t === 0 ? "RSI 30" : sg(1000 * t, 0), refs: [[H.net, "нынешняя сеть, Binance"]],
+    groups: [[0, 7, pick("на скольких последних днях учили", "последних дней")], [7, 10, pick("все дни, вес вдвое меньше через", "вес вдвое через")]], aria: "Точность формулы направления относительно RSI 30 при разной длине истории, тысячные доли AUC"}); });
+V.legend($("#histleg"), [["Bitstamp с 2021 года, 160 блоков", C.rule, "●"], ["Binance, 23 блока", C.now, "●"], ["тысячные доли AUC, полоса — интервал 95 %", K.mute, "▬"]]);
 draw(() => { const P = D.train.age, h = 250, top = 24, bot = 40, v = V.svg($("#age"), h, "Точность направления и возраст обучающих дней"), W = v.W, l = 52, r = 24, q = Math.sqrt(365), X = d => l + (W - l - r) * Math.sqrt(d) / q, ys = P.map(p => p.v).concat(D.train.refit), a = Math.min(...ys), b = Math.max(...ys), pad = (b - a) * .12, Y = z => top + (b + pad - z) / (b - a + 2 * pad) * (h - top - bot);
   yAxis(v, ticks(a - pad, b + pad, 4), Y, l, W - r, t => V.num(t, 3)); V.s("line", {x1: l, x2: W - r, y1: Y(D.train.refit), y2: Y(D.train.refit), stroke: K.ink2, "stroke-width": 1.5, "stroke-dasharray": "6 4"}, v);
   V.T(v, W - r, Y(D.train.refit) - 7, `72 свежих дня: ${V.num(D.train.refit, 4)}`, {a: "end", fs: 12, c: K.ink2}); V.s("path", {d: P.map((p, i) => `${i ? "L" : "M"}${X(p.d)},${Y(p.v)}`).join(""), fill: "none", stroke: C.net, "stroke-width": 2, "stroke-linejoin": "round"}, v);
@@ -354,9 +379,8 @@ draw(() => intervals($("#deep"), D.train.deep.map(r => ({label: r.label, min: r.
 V.legend($("#deepleg"), [["как считает проект", C.net, "●"], ["минутой позже", K.ink, "●"], ["порог, записанный до расчёта: " + sg(D.train.deep[0].min, 3), K.ink2, "┆"]]);
 if (D.periods.fair) V.legend($("#fairleg"), [["как считает проект", C.net, "●"], ["минутой позже, честная цена", K.ink, "●"]]);
 
-// ---- 7, 8
+// ---- 8, 9
 draw(() => signed($("#saving"), D.timing.map(r => ({v: r.v, tick: String(r.y), color: r.y < 2023 ? C.now : C.net, tip: `<b>${r.y}</b><br>${sg(r.v, 2)} б.п. на сделку${r.y < 2023 ? "<br>на этих годах выбирали вариант" : "<br>проверочный год"}`})), {h: 260, d: 1, labels: true, aria: "Экономия на сделке по годам", groups: [[0, 3, "выбор варианта"], [3, D.timing.length, "проверка"]]}));
-draw(() => V.bars($("#planted"), D.planted.map(r => ({label: small() ? r.label.replace("Сеть без ", "Без ").replace("Сеть с ", "С ") : r.label, value: 100 * r.v, color: r.label.startsWith("Сеть") ? C.net : r.label.startsWith("Нынешняя") ? C.now : C.rule, tip: `<b>${r.label}</b><br>нашла ${V.num(100 * r.v, 0)} % подложенного сигнала<br>четыре блока искусственного рынка`})), {d: 0, max: 100, labelW: 200, valW: 40, rowH: small() ? 52 : 84, aria: "Доля найденного подложенного сигнала"}));
 draw(() => V.bars($("#luck"), D.luck.map(r => ({label: tight("#luck", r.label, r.short), value: r.v, color: r.lo > 5 ? C.net : C.now, tip: `<b>${r.label}</b><br>${V.num(r.v, 1)} % случаев [${V.num(r.lo, 1)}; ${V.num(r.hi, 1)}]<br>должно быть 5 %; 4600 рынков, где направление угадать нельзя`})),
   {d: 1, max: 100, target: 5, targetText: "должно быть 5", labelW: 330, valW: 44, rowH: 42, aria: "Как часто стратегия без умения попадает в лучшие 5 процентов"}));
 draw(() => { const v = V.bars($("#blind"), D.blind.map(r => ({label: tight("#blind", r.label, r.short), value: r.v, color: r.rule ? C.rule : C.now, tip: `<b>${r.label}</b><br>лучший из 17 вариантов на рынке, где заработать нельзя<br>в среднем Шарп ${V.num(r.v, 1)}, раз в двадцать переборов больше ${V.num(r.line, 1)}`})),
@@ -374,17 +398,19 @@ draw(() => { const R = [["no", pick("Обучение периодов улуч�
     ["no", "Бурные дни приносят больше всего", "Разница в пределах шума", "Средний доход бурных дней выше, чем у остальных, на {{wild}} б.п."],
     ["weak", pick("Скачок на Bitstamp — между ценами покупки и продажи", "Скачок — между двумя ценами"), "Вероятно: этих цен в данных нет", "Скачок идёт против последней минуты и не растёт выше 3 б.п., как при переходе между ценами покупки и продажи. Но показать это нечем."],
     ["weak", pick("Прогноз без издержек: +{{e0_sum}} % в год", "Без издержек: +{{e0_sum}} % в год"), pick("+{{e0}} %, а при 1 б.п. на сторону −{{e1}} %", "+{{e0}} %, при 1 б.п. −{{e1}} %"), "Сначала проценты сделок просто сложили. Счёт растёт и падает иначе: каждая сделка идёт на весь счёт."],
-    ["weak", pick("Ни одна строка таблицы не окупает 1 б.п.", "Ни одна строка не окупает 1 б.п."), pick("По оценке; с учётом шума до {{be_hi}}, одна до {{be_far}}", "По оценке; с шумом до {{be_hi}}"), "Лучшие строки двух наборов выходят в ноль при {{be_best}} б.п. на сторону. До 10 б.п. Binance не дотягивает ни одна."]],
-    rh = 62, v = V.svg($("#fixes"), R.length * rh, "Десять выводов до и после независимой проверки"), W = v.W;
+    ["weak", pick("Ни одна строка таблицы не окупает 1 б.п.", "Ни одна строка не окупает 1 б.п."), pick("По оценке; с учётом шума до {{be_hi}}, одна до {{be_far}}", "По оценке; с шумом до {{be_hi}}"), "Лучшие строки двух наборов выходят в ноль при {{be_best}} б.п. на сторону. До 10 б.п. Binance не дотягивает ни одна."],
+    ["weak", pick("Без умения правило обгонит сеть в {{rules_win}} % переборов", "Правило обгонит сеть: {{rules_win}} %"), pick("Это лучшее из трёх; каждое отдельно — {{rule_one}} %", "Лучшее из трёх; одно — {{rule_one}} %"), "При равной удаче лучшее из трёх обгоняло бы сеть в 75 % переборов, одно правило в 50 %. Заметно сильнее везёт только RSI."],
+    ["weak", pick("Формуле направления нужны годы истории", "Формуле нужны годы"), pick("Полугода хватает, чтобы обогнать RSI 30", "Хватает полугода"), "Первый расчёт брал одно сглаживание для любой длины истории и учил раз в год. С подобранным сглаживанием картина другая."]],
+    rh = 62, v = V.svg($("#fixes"), R.length * rh, "Выводы до и после независимой проверки"), W = v.W;
   R.forEach(([s, was, now, tip], i) => { const y = i * rh, [t, f, ink] = SYM[s], g = V.s("g", null, v); V.s("rect", {x: 0, y, width: W, height: rh, fill: "transparent"}, g); if (i) V.s("line", {x1: 0, x2: W, y1: y, y2: y, stroke: K.grid}, g);
     V.rrect(g, 0, y + rh / 2 - 13, 26, 26, 6, {fill: f}); V.T(g, 13, y + rh / 2 + 5, t, {a: "middle", fs: 14, fw: 800, c: ink}); const q = V.T(g, 40, y + 25, V.cut(was, W - 40, 13), {fs: 13, c: K.mute}); if (q) q.setAttribute("text-decoration", "line-through");
     V.T(g, 40, y + 46, V.cut(now, W - 40, 14), {fs: 14, fw: 600, c: K.ink}); V.tip(g, `<b>${esc(now)}</b><br>${esc(tip)}`); }); });
 
-// ---- 9. where every idea stands
+// ---- 10. where every idea stands
 draw(() => { const COL = [
-  {name: "Отпали", sub: "тест не прошёл", color: K.ink2, items: [["Выбор минуты сделки", "С 2023 года экономия не доказана."], ["Торговля по направлению", "До 2 б.п. до издержек при стоимости сделки {{cost}}. Отбор сделок по ожидаемому движению не спасает: прибыль съедает уже 1 б.п. на сторону."], ["Восемь лет и глубина", "Прибавка меньше порога, записанного заранее."], ["Меньше держать в бурные дни", "Шарп {{sm_har}} против {{sm_hold}} у «просто держать»."], ["Подбор периодов", "Обучение и случайный перебор равны. Без скачка последней цены выигрыш над учебными периодами не доказан."], ["19 индикаторов на вход", "{{skip_tip}}"]].map(([label, tip]) => ({label, tip, color: "#4d5888"}))},
-  {name: "Зацепки", sub: "нужна ещё проверка", color: K.ink, items: [["Покупка после обвала", "Прибыль до 2025 года есть, на Binance семь сделок около нуля."], ["Произведения индикаторов", "Выигрыш держится не во всех проверках."], ["Медленный тренд", "{{pf_tip}}"], ["Свежие дни обучения", "Видно на Bitstamp, и без скачка последней цены тоже. На Binance не видно."], ["Простая модель направления", "{{simple_tip}}"], ["Форма с тяжёлыми хвостами", "Точность выросла меньше порога, но крупные движения в среднем описаны верно, и в тихие минуты, и в бурные. В отдельных блоках прогноз часто мимо."], ["Дольше учить направление", "Помогло сети этой ночи. В нынешней сети не проверяли."]].map(([label, tip]) => ({label, tip, color: K.warn}))},
-  {name: "Чинить сейчас", sub: "в нынешней сети и проверках", color: K.ink, items: [["Сравнение со случайными", "По доходу стратегия без умения попадает в лучшие 5 % вдвое чаще, по Шарпу после издержек почти всегда."], ["Поправка масштаба", "Одно число на горизонт. Возвращает больше половины отставания. В проекте уже есть как настройка, пока выключена. Для стопов и размера позиции не годится: занижает крупные движения."], ["Формула для размера", "HAR точнее нынешней сети на всех блоках. В проекте уже есть как настройка, пока выключена. {{years_tip}}"], ["Большой перебор", "Десяти дней мало: лучший из 17 вариантов без всякого умения в среднем показывает Шарп {{blind_range}}. Искать лучше по точности прогноза, а победителей сравнивать на других днях. Чтобы в половине случаев заметить настоящий Шарп 2, нужно {{see_years}} года проверочных дней."], ["Старые данные Bitstamp", "До 2021 года точность направления там завышена скачком цены к следующей сделке. Учить и проверять надо от следующей минуты."]].map(([label, tip]) => ({label, tip, color: K.good}))},
+  {name: "Отпали", sub: "тест не прошёл", color: K.ink2, items: [["Выбор минуты сделки", "С 2023 года экономия не доказана."], ["Торговля по направлению", "До двух часов уверенный прогноз приносит до {{hor_max}} б.п. при стоимости сделки {{cost}}. На сроках от четырёх часов прибыль не доказана. Отбор сделок по ожидаемому движению не спасает."], ["Восемь лет и глубина", "Прибавка меньше порога, записанного заранее."], ["Меньше держать в бурные дни", "Шарп {{sm_har}} против {{sm_hold}} у «просто держать»."], ["Подбор периодов", "Обучение и случайный перебор равны. Без скачка последней цены выигрыш над учебными периодами не доказан."], ["19 индикаторов на вход", "{{skip_tip}}"]].map(([label, tip]) => ({label, tip, color: "#4d5888"}))},
+  {name: "Зацепки", sub: "нужна ещё проверка", color: K.ink, items: [["Покупка после обвала", "Прибыль до 2025 года есть, на Binance семь сделок около нуля."], ["Произведения индикаторов", "В сети на прибыли выигрыш держится не во всех проверках. На искусственном рынке их нашла только та сеть, где произведения заданы явно."], ["Медленный тренд", "{{pf_tip}}"], ["Свежие дни обучения", "Видно на Bitstamp, и без скачка последней цены тоже. На Binance не видно."], ["Формула направления", "{{form_tip}}"], ["Форма с тяжёлыми хвостами", "Точность выросла меньше порога, но крупные движения в среднем описаны верно, и в тихие минуты, и в бурные. В отдельных блоках прогноз часто мимо."], ["Дольше учить направление", "Помогло сети этой ночи. В нынешней сети не проверяли."]].map(([label, tip]) => ({label, tip, color: K.warn}))},
+  {name: "Чинить сейчас", sub: "в нынешней сети и проверках", color: K.ink, items: [["Сравнение со случайными", "По доходу стратегия без умения попадает в лучшие 5 % вдвое чаще, по Шарпу после издержек почти всегда."], ["Поправка масштаба", "Одно число на горизонт. Возвращает больше половины отставания. В проекте уже есть как настройка, пока выключена. Для стопов и размера позиции не годится: занижает крупные движения."], ["Формула для размера", "HAR точнее нынешней сети на всех блоках. В проекте уже есть как настройка, пока выключена. {{years_tip}}"], ["Большой перебор", "Десяти дней мало: лучший из 17 вариантов без всякого умения в среднем показывает Шарп {{blind_rules}} у правил и около {{blind_net}} у сети. Искать лучше по точности прогноза, а победителей сравнивать на других днях. Чтобы в половине случаев заметить настоящий Шарп 2, нужно {{see_years}} года проверочных дней."], ["Старые данные Bitstamp", "До 2021 года точность направления там завышена скачком цены к следующей сделке. Учить и проверять надо от следующей минуты."], ["Старт направления", "Сеть почти не уходит от своей стартовой формулы. Значит, лучшая формула на старте улучшит и сеть. Это вывод, а не опыт: с новым стартом сеть ещё не обучали."]].map(([label, tip]) => ({label, tip, color: K.good}))},
   {name: "К торговле", sub: "подтверждено", color: K.ink, items: [], empty: "пока ничего"}], box = $("#funnel"), o = {tokH: 32, aria: "Куда попала каждая идея ночи"};
   if (!small()) { box.innerHTML = ""; V.columns2(box, COL, o); return; }
   box.innerHTML = COL.map(() => "<div></div>").join(""); COL.forEach((c, i) => V.columns2(box.children[i], [c], o)); });
@@ -427,7 +453,7 @@ $("#built").textContent = new Date(D.built).toLocaleString("ru-RU", {day: "numer
 const TAB = {
   size: [["Блок", "Нынешняя сеть, %", "Формула, %", "Сети на восьми годах, %"], D.size.map(r => [(r.seen ? "виденный " : "новый ") + r.block, ...[r.net, r.har, r.years].map(x => V.num(100 * x, 1))])],
   other: [["10 дней с", "Нынешняя сеть, %", "С поправкой масштаба, %", "Формула, %"], (D.other || []).map(r => [day(r.day), ...[r.none, r.scale, r.har].map(x => sg(100 * x, 1))])],
-  direction: [["Модель минус нынешняя сеть", "Виденные блоки", "Новые блоки"], D.direction.map(r => [r.label, iv(r.seen, 4), iv(r.new, 4)])],
+  direction: [["Срок сделки", "Bitstamp с 2021 года, б.п.", "Binance, б.п."], D.horizons.map(r => [r.label, iv(r.bitstamp, 1), iv(r.binance, 1)])],
   late: [["Год, Bitstamp", "AUC от последней цены", "AUC со следующей минуты", "Скачок между минутами, б.п."], D.late.years.map(r => [r.y, V.num(r.close, 3), V.num(r.open, 3), V.num(r.jump, 1)])],
   crash: [["Исполнение", "Покупок", "б.п. на сделку", "t"], D.crash.fills.map(f => [f.label, f.n, sg(f.net_bps, 0), V.num(f.t, 1)])],
   profit: [["Способ", "Шарп", "Доход в год, %", "Просадка, %"], D.policy.arms.map(a => [a.name, V.num(a.sharpe, 2), V.num(100 * a.cagr, 0), V.num(100 * a.max_dd, 0)])],
