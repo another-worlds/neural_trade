@@ -475,7 +475,7 @@ changes).
 | [NT-442](#nt-442) | P3 | bug | implementer | in-progress | A resume counts a stored cell as done although the fold blocks have moved since it ran |
 | [NT-443](#nt-443) | P2 | bug | implementer | in-progress | The variance figure with missing or extreme values: an exceedance axis of 17 decades, trailing lines that vanish, readouts that are not measurements |
 | [NT-444](#nt-444) | P2 | bug | implementer-maths | todo | The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead |
-| [NT-445](#nt-445) | P3 | bug | implementer | todo | Rescore records: write each cell's predictions hash; the settings comparison leaves out the bar size |
+| [NT-445](#nt-445) | P2 | bug | implementer | in-progress | Rescore records: write each cell's predictions hash; the settings comparison leaves out the bar size |
 | [NT-446](#nt-446) | P2 | bug | implementer-maths | in-progress | The report's paired block bootstrap and the figures' HAC bands keep the short blocks that NT-127 found oversized under persistent volatility |
 | [NT-447](#nt-447) | P3 | infra | implementer | in-progress | The CI scripts: follow-ups from QA of NT-055's batch (untested escaping and caps, silent cases, small texts) |
 | [NT-448](#nt-448) | P2 | bug | implementer-maths | todo | An epoch whose validation pass masked a non-finite term reads a low val_loss and can be served |
@@ -2882,7 +2882,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Leaderboard: superseded cells and duplicate (fold, seed) pairs**
 
-- **status:** in-progress (2026-12-23 06:13: repair round 1 done on nt-168 54f1cc5f, code e1988135, CI green (run
+- **status:** in-progress (2026-12-23 07:42: QA PASS on 54f1cc5f after one repair round (qa, round 2: 143,242 tokens,
+  88 min with the waits for memory): the board refuses a bad supersede record on screen in every refresh path, all 18
+  rescored rows carry the right null size, no number moved; merging with the morning batch. The one open path (a
+  rescore that lands in two steps) is NT-445).
+  Earlier: in-progress (2026-12-23 06:13: repair round 1 done on nt-168 54f1cc5f, code e1988135, CI green (run
   51213121270); implementer 334k tokens in all, repair included; QA round 2: qa running on the changed points).
   Earlier: in-progress (2026-12-23 04:44: QA on e2a37c5f (`qa`, Opus 5.5 medium, 263,275 tokens, 120 min with the
   waits): every number, all 46 boards and 20 of 21 mutants pass; FAIL on one point, the notebook panel: a refused
@@ -2940,7 +2944,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Leaderboard: read a recorded zero-cost rescore; stored-spec fallback independent of file mtime**
 
-- **status:** in-progress (2026-12-23 06:13: repair round 1 done on nt-168 54f1cc5f, code e1988135, CI green (run
+- **status:** in-progress (2026-12-23 07:42: QA PASS on 54f1cc5f after one repair round (qa, round 2: 143,242 tokens,
+  88 min with the waits for memory): the board refuses a bad supersede record on screen in every refresh path, all 18
+  rescored rows carry the right null size, no number moved; merging with the morning batch. The one open path (a
+  rescore that lands in two steps) is NT-445).
+  Earlier: in-progress (2026-12-23 06:13: repair round 1 done on nt-168 54f1cc5f, code e1988135, CI green (run
   51213121270); implementer 334k tokens in all, repair included; QA round 2: qa running on the changed points).
   Earlier: in-progress (2026-12-23 04:44: QA on e2a37c5f (`qa`, Opus 5.5 medium, 263,275 tokens, 120 min with the
   waits): every number, all 46 boards and 20 of 21 mutants pass; FAIL on one point, the notebook panel: a refused
@@ -6883,7 +6891,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The leaderboard's alarms column names the thresholds file that watched each cell**
 
-- **status:** in-progress (2026-12-23 06:13: repair round 1 done on nt-168 54f1cc5f, code e1988135, CI green (run
+- **status:** in-progress (2026-12-23 07:42: QA PASS on 54f1cc5f after one repair round (qa, round 2: 143,242 tokens,
+  88 min with the waits for memory): the board refuses a bad supersede record on screen in every refresh path, all 18
+  rescored rows carry the right null size, no number moved; merging with the morning batch. The one open path (a
+  rescore that lands in two steps) is NT-445).
+  Earlier: in-progress (2026-12-23 06:13: repair round 1 done on nt-168 54f1cc5f, code e1988135, CI green (run
   51213121270); implementer 334k tokens in all, repair included; QA round 2: qa running on the changed points).
   Earlier: in-progress (2026-12-23 04:44: QA on e2a37c5f (`qa`, Opus 5.5 medium, 263,275 tokens, 120 min with the
   waits): every number, all 46 boards and 20 of 21 mutants pass; FAIL on one point, the notebook panel: a refused
@@ -9514,8 +9526,9 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **Rescore records: write each cell's predictions hash; the settings comparison leaves out the bar size**
 
-- **status:** todo (filed 2026-12-23 by the lead, from QA of NT-168, NT-171 and NT-364)
-- **priority / type / role:** P3 / bug / implementer; lead-verified (D-060) if no number moves
+- **status:** in-progress (2026-12-23 07:42, the lead, D-088: implementer, branch nt-445 from nt-168 (54f1cc5f),
+  worktree nt_168fix; QA: qa). Was: todo (filed 2026-12-23 by the lead, from QA of NT-168, NT-171 and NT-364)
+- **priority / type / role:** P2 / bug / implementer; `qa` for criteria 4 and 5, the rest lead-verified
 - **area:** `src/neural_trade/experiments/rescore.py` (the cell loop near line 505), `experiments/leaderboard.py`
   (`_RescoreReader.find`), tests
 - **depends on:** NT-168, NT-016 (both change these files)
@@ -9527,6 +9540,19 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
      without one is still accepted by today's rule, and the board says which rule applied.
   2. Two settings that differ only in `bar_minutes` do not match.
   3. The boards of all committed scenarios are unchanged.
+- **lead's amendment (2026-12-23, after QA round 2 of NT-168): P2 now,** because one path leaves the control panel's
+  board stale without a word: a poll that lands between the creation of a rescore's folder and the writing of its
+  files fixes the old board until something else changes. Added criteria:
+  4. The panel's board refreshes after a rescore that lands in two steps (QA's cases H to L as a test: a poll with the
+     empty folder, then the files, then a poll that must return True). `store_fingerprint` (`notebook/panel_data.py`)
+     reads the folders' names only today; it takes the state of each rescore's `meta.json` and `cells.csv` as well.
+     State the time of one poll on the real store before and after.
+  5. A failed row shows one short line of its failure in the guard-rails cell of the table and of the picture; the
+     whole text stays in the hover text and in the record. Today the row `monitor_v2/probe` stretches the picture to
+     7,567 pixels.
+  6. The cost column and the percentile column use one wording for the cells' own setting.
+  7. A rescore without `created_utc` does not pass the time check in silence, and the run-directory check in
+     `_RescoreReader.find` has a test (its mutant survives today).
 - **source:** QA of NT-168 (2026-12-23), `D:/Разобрать/nt/nt_scratch_1223/qa168/QA_REPORT.md`; the implementer's
   report.
 
