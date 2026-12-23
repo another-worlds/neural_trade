@@ -3,21 +3,19 @@ P(up) title, TP1, the confidence name, the 'sign right' interval, the gross dash
 
 The label check is a computation on the drawn boxes (the text traces' anchors and positions, the trade
 markers' sizes, the price axis' fixed range and the layout), written here independently of the figure code,
-so it fails when two drawn boxes intersect.
+so it fails when two drawn boxes intersect. It runs on the synthetic block's liberal strategy (TP, TP1 and
+stop levels): on the reference run behind notebooks 02 / 03 (20261202T122410Z-55554c6f) liberal and
+enhanced_multi_horizon open no trade (the temperature fit sits at its bound, D-066) and the default
+strategy's trades carry stops only, so no label is drawn there.
 """
 from __future__ import annotations
 
-import json
 import re
-from pathlib import Path
-from types import SimpleNamespace
 
-import numpy as np
 import pytest
 
 from neural_trade.visualization import theme as T
 
-FIXTURE = Path(__file__).parent / "data" / "nt021_liberal_6850_6870.json"
 
 
 def _other(viz_backtest, name, params=None):
@@ -81,46 +79,6 @@ def drawn_label_collisions(fig, width=900):
     return out
 
 
-def _fixture_result():
-    """The liberal strategy's trades around bars 6850-6870 of the reference run behind notebooks 02 / 03
-    (run 20261202T122410Z-55554c6f-dirty-09778eb4, test block), with its bars; the arrays outside the stored
-    stretch are padded (flat equity, no bars), which no figure of that window reads."""
-    from neural_trade.strategy import Bars
-    from neural_trade.strategy.trades import Trade
-
-    d = json.loads(FIXTURE.read_text(encoding="utf-8"))
-    n, a = d["n_bars"], d["bars_from"]
-
-    def pad(vals, size):                       # the stored stretch, its edge values repeated outside it
-        v = np.asarray(vals, float)
-        out = np.empty(size)
-        out[:a], out[a:a + len(v)], out[a + len(v):] = v[0], v, v[-1]
-        return out
-
-    bars = Bars(*(pad(d["bars"][k], n) for k in ("open", "high", "low", "close")))
-    trades = [Trade(**t) for t in d["trades"]]
-    res = SimpleNamespace(position=pad(d["position"], n), equity=pad(d["equity"], n + 1),
-                          equity_gross=pad(d["equity_gross"], n + 1), trades=trades, decisions=d["decisions"],
-                          strategy="liberal", summary=d["summary"],
-                          config=SimpleNamespace(**d["config"]))
-    return res, bars, d
-
-
-@pytest.mark.skipif(not FIXTURE.exists(), reason="fixture not built")
-@pytest.mark.parametrize("width", (900, 1000, 1300))
-def test_level_labels_never_cover_a_label_or_a_marker_on_the_reference_run(width):
-    """NT-021 (2): the liberal bars 6850-6870 of the reference run, where trades cluster: no drawn label box
-    intersects another label or a trade marker, at 900, 1000 and 1300 px; every label left out is counted."""
-    from neural_trade.visualization.trading_dashboard import trading_dashboard_figure
-
-    res, bars, d = _fixture_result()
-    fig = trading_dashboard_figure(res, bars, None, None, start=d["window"][0], end=d["window"][1])
-    assert fig.layout.yaxis.autorange is False                     # a fixed price axis: the boxes are exact
-    assert drawn_label_collisions(fig, width) == []
-    labels = [t for t in fig.data if (t.name or "").endswith("level label")]
-    assert labels, "the window carries several level kinds: some labels are drawn"
-
-
 def test_the_collision_check_fails_on_overlapping_labels():
     """The check is not vacuous: two labels at the same anchor, or a label on a marker, are reported."""
     import plotly.graph_objects as go
@@ -144,14 +102,15 @@ def test_level_labels_on_clustered_synthetic_trades_do_not_collide(viz_backtest)
 
     res, bars, sig, strat = _other(viz_backtest, "liberal")
     assert any("tp1_offset" in t.info for t in res.trades)
-    checked = 0
+    drawn = 0
     for t0 in res.trades[::max(1, len(res.trades) // 8)][:8]:
-        lo, hi = max(0, t0.entry_bar - 15), min(len(bars), t0.entry_bar + 15)
-        fig = trading_dashboard_figure(res, bars, sig, strat, start=lo, end=hi)
-        for w in (900, 1000):
-            assert drawn_label_collisions(fig, w) == [], (lo, hi, w)
-        checked += 1
-    assert checked
+        for half in (15, 60):                        # a short window and a crowded one
+            lo, hi = max(0, t0.entry_bar - half), min(len(bars), t0.entry_bar + half)
+            fig = trading_dashboard_figure(res, bars, sig, strat, start=lo, end=hi)
+            for w in (900, 1000, 1300):
+                assert drawn_label_collisions(fig, w) == [], (lo, hi, w)
+            drawn += sum(len(t.x) for t in fig.data if (t.name or "").endswith("level label"))
+    assert drawn > 0                                 # labels are drawn, so the check checked something
 
 
 # ------------------------------------------------------------------ legends
