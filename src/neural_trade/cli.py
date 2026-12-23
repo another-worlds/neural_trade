@@ -8,7 +8,7 @@
     neural-trade scenario rescore configs/scenarios/<name>.yaml --study configs/strategy_studies/<study>.yaml
                                   [--store runs] [--random-seeds N]
     neural-trade screen configs/screens/<name>.yaml [--shard i/N] [--store runs] [--max-trials N]
-    neural-trade stability [--profile tiny|reference] [--csv FILE] [--store runs] [--cases a,b] [--seeds 0,1,2] [--probe off|on|failed] [--max-probe-reruns K] [--retry-non-verdict [ID]]
+    neural-trade stability [--profile tiny|reference] [--csv FILE] [--store runs] [--cases a,b] [--seeds 0,1,2] [--probe off|on|failed] [--max-probe-reruns K] [--retry-non-verdict [ID]] [--config YAML] [--set KEY=VALUE ...] [--report-only [ID]]
     neural-trade compare configs/compares/<name>.yaml [--out DIR] [--simulate] [--n-sim N]
     neural-trade lr-range CONFIG [--set KEY=VALUE ...] [--data-end TS ...] [--seeds N ...] [--pair-seeds]
                              [--groups main indicator] [--lr-min 1e-6] [--lr-max 1] [--runs-dir runs]
@@ -445,18 +445,26 @@ def cmd_lr_range(args) -> int:
 
 
 def cmd_stability(args) -> int:
-    from neural_trade.experiments.stability import EXIT_REFUSED, dry_run, run_harness
+    from neural_trade.experiments.stability import (EXIT_REFUSED, dry_run, load_dataset_spec, report_partial,
+                                                    run_harness)
 
     cases = [c for c in args.cases.split(",") if c] if args.cases else None
     seeds = [int(x) for x in args.seeds.split(",") if x] if args.seeds else None
     try:
-        if args.dry_run:
+        dataset = load_dataset_spec(args.config, _parse_sets(args.set))       # NT-209: the setup the cases run on
+        if args.report_only is not None:                                    # NT-208: a launch that stopped early
+            if dataset or cases or seeds or args.dry_run or args.retry_non_verdict:
+                raise ValueError("--report-only takes only the launch id (and --store)")
+            res = report_partial(store=args.store, harness_id=args.report_only)
+        elif args.dry_run:
             print(json.dumps(dry_run(profile=args.profile, csv=args.csv, case_ids=cases, seeds=seeds,  # noqa: T201
-                                     thresholds_path=args.thresholds, probe=args.probe), indent=2))
+                                     thresholds_path=args.thresholds, probe=args.probe, dataset=dataset), indent=2))
             return 0
-        res = run_harness(profile=args.profile, csv=args.csv, store=args.store, case_ids=cases, seeds=seeds,
-                          thresholds_path=args.thresholds, probe=args.probe,
-                          retry_non_verdict_of=args.retry_non_verdict, max_probe_reruns=args.max_probe_reruns)
+        else:
+            res = run_harness(profile=args.profile, csv=args.csv, store=args.store, case_ids=cases, seeds=seeds,
+                              thresholds_path=args.thresholds, probe=args.probe,
+                              retry_non_verdict_of=args.retry_non_verdict, max_probe_reruns=args.max_probe_reruns,
+                              dataset=dataset)
     except ValueError as exc:
         logger.error("stability harness refused, nothing was run: %s", exc)
         return EXIT_REFUSED
@@ -466,7 +474,10 @@ def cmd_stability(args) -> int:
                       "non_verdict_cells": res.non_verdict_cells, "probe": res.probe_mode,
                       "probe_reruns": [v.run_id for v in res.reruns],
                       "not_rerun_cap": [v.run_id for v in res.not_rerun], "retry_of": res.retry_of,
-                      "not_run": [c.id for c in res.not_run]}, indent=2))
+                      "not_run": [c.id for c in res.not_run],
+                      **({"dataset_spec": res.dataset_spec["setup"]} if res.dataset_spec else {}),
+                      **({"repeats": sorted(res.repeats)} if res.repeats else {}),
+                      **({"reported_from_partial": res.partial_note} if res.partial_note else {})}, indent=2))
     return res.exit_code
 
 
@@ -741,6 +752,19 @@ def build_parser() -> argparse.ArgumentParser:
                                                            "per horizon, the probe mode, steps per epoch and epochs")
     sb.add_argument("--thresholds", default=None, help="a thresholds file or a name in configs/ such as v2 (default "
                     "configs/stability_thresholds.yaml, v1; the report carries the sha256 of the file used)")
+    sb.add_argument("--config", default=None, metavar="YAML",
+                    help="the dataset spec from a config YAML or a scenario YAML's overrides (NT-209): SYMBOL, "
+                         "QUOTE_CURRENCY, BAR_MINUTES (= RESAMPLE_MINUTES), WINDOW_MINUTES or LOOKBACK, "
+                         "HORIZON_MINUTES or HORIZON_STEPS, EXTENDED_TREND_MINUTES or EXTENDED_TREND_PERIODS, "
+                         "CSV_PATH; any other field must keep its default")
+    sb.add_argument("--set", action="append", metavar="KEY=VALUE",
+                    help="one dataset-spec field (the keys of --config; YAML values, e.g. --set BAR_MINUTES=5 "
+                         "--set HORIZON_MINUTES=[10,15,20]); wins over --config. Horizons without trend lags get "
+                         "lags equal to the horizons. A retry keeps its launch's spec")
+    sb.add_argument("--report-only", nargs="?", const="latest", default=None, metavar="HARNESS_ID",
+                    help="report a launch that stopped before its verdicts.json (killed, timed out) from its "
+                         "verdicts_partial.json (default the newest such launch): REPORT.md and verdicts.json, the "
+                         "unfinished cells listed as not a verdict for --retry-non-verdict (NT-208)")
     sb.set_defaults(func=cmd_stability)
 
     cp = sub.add_parser("compare", help="a pre-registered paired \"A beats B\" verdict over two scenarios "

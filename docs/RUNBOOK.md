@@ -1018,13 +1018,56 @@ $PY -m neural_trade.cli sweep configs/scenarios/reference.yaml --mode optuna --n
 ### Stability harness and config guard (NT-038, D-026)
 
 `neural-trade stability --profile tiny|reference [--csv FILE] [--store runs] [--cases a,b] [--seeds 0,1,2]
-[--probe off|on|failed] [--max-probe-reruns K] [--retry-non-verdict [ID]] [--thresholds v2] [--dry-run]` (`experiments/stability.py`). On demand, not in CI. It runs the cases as an engine scenario into the run store
+[--probe off|on|failed] [--max-probe-reruns K] [--retry-non-verdict [ID]] [--thresholds v2] [--dry-run]
+[--config YAML] [--set KEY=VALUE ...] [--report-only [ID]]` (`experiments/stability.py`). On demand, not in CI. It runs the cases as an engine scenario into the run store
 (index rows, `stability/*` scores) and writes `<store>/stability/<id>/REPORT.md` (pass or fail per case, the loss
 term blamed, the thresholds file's sha256), `verdicts.json` and `failing_regions.json`. Exit codes (NT-191): 1 when a
 case fails its verdict, 2 when no case failed but cells that are not a verdict are left (below), 64 when the
 arguments were refused and nothing ran (an unknown case, a missing `--csv` file, a bad retry, a launch with nothing to
 retry; no run directory is created), else 0.
 
+- **A new setup: the dataset spec (NT-209)**. D-026 asks every new setup to pass the harness, so the cases can run on
+  another instrument, bar size, window or horizons: `--set KEY=VALUE` (repeatable, the `train` parser) or `--config`
+  a config YAML or a scenario YAML (its `overrides`). The keys: SYMBOL, QUOTE_CURRENCY, BAR_MINUTES (read as
+  RESAMPLE_MINUTES), WINDOW_MINUTES or LOOKBACK, HORIZON_MINUTES or HORIZON_STEPS, EXTENDED_TREND_MINUTES or
+  EXTENDED_TREND_PERIODS, CSV_PATH (the bars when `--csv` is not given). Any other field is refused (exit 64) unless the
+  file sets it to its default: the harness stresses a dataset setup on the default network. Minutes become bars by the
+  bar size (`core/dataset_spec.py`; a length that is not a whole number of bars is refused); bars stay bars; horizons
+  without trend lags get lags equal to the horizons. Example, the reference lengths on 5-minute bars:
+  `neural-trade stability --csv bars_5min.csv --set BAR_MINUTES=5 --set WINDOW_MINUTES=60
+  --set HORIZON_MINUTES=[10,15,20] --dry-run` (window 12 bars, horizons 2/3/4 bars). The scenario carries the bars
+  (`scenario.json` `overrides`), so every cell, probe re-run and retry trains on the spec (a retry takes it from the
+  stored launch and refuses `--set`); a configuration case's own lengths in bars still win (`horizons_5_60_240` stays
+  5/60/240 bars, on the spec's bar size). The fuzz transforms are placed by the spec's window and horizons. REPORT.md,
+  `verdicts.json` (`dataset_spec`: what was given, the overrides, the setup in minutes and bars) and the dry run record
+  it. The thresholds file is unchanged; its n_eff gates apply to the n_eff of the spec's own horizons and scored block,
+  and the dry run lists, per cell, the horizons each gate judges. v2's expected n_eff table was planned on the reference
+  setup and is not applied to another one ("not applicable" in the dry run): **a SPEC for a new setup names its dataset
+  spec and states the dry run's n_eff per case.** Without a spec, or with one that resolves to the defaults, every
+  number and file is what it was (`tests/test_stability_dataset_spec.py` against `tests/data/stability_no_spec_baseline.json`,
+  recorded before NT-209). Evidence of a real tiny run on 5-minute bars: `runs/impl_logs/nt-209/`.
+- **Verdicts as cells finish; a stopped launch (NT-208)**. Each cell's verdict goes into
+  `<id>/verdicts_partial.json` as the cell finishes (the header of `verdicts.json`, the verdicts and re-runs so far,
+  `phase` primary / probe re-runs / done, `complete`). Every file the harness writes (`scenario.json`, the partial file,
+  each `stability_verdict.json`, `verdicts.json`, `failing_regions.json`, `REPORT.md`) is replaced atomically through
+  `utils/atomic.py` (D-065), so a reader never sees half a file. **Reporting a killed or timed-out launch:**
+  `neural-trade stability --store runs --report-only [ID]` (default: the newest launch with a partial file and no
+  `verdicts.json`) writes its REPORT.md, `verdicts.json` (with `reported_from_partial`) and `failing_regions.json` from
+  the partial file. Every verdict there counts as written; a (case, seed) that never finished is listed NOT A VERDICT
+  (run id `not-run:<case>:s<seed>`), so the exit code is 2 unless a case failed, and `--retry-non-verdict ID` then runs
+  exactly those cells. A failed cell whose probe re-run never ran says so and blames nothing. `--retry-non-verdict` on
+  a stopped launch that was not reported yet is refused with that instruction. `--report-only` on a finished launch
+  is refused (its REPORT.md is final).
+- **A failure the re-run did not reproduce (NT-206)**. When the probe re-run of a failed cell passes, no loss term is
+  blamed: the cell's `blamed` is `null` in `verdicts.json` and its verdict file, and the REPORT says "failure not
+  reproduced on the re-run; no blame" (the first run's FAIL still counts). A re-run that also fails blames its probe
+  sample as before.
+- **A repeated cell (NT-207 (5))**. A launch that judges a (case, seed) that already holds a verdict in an earlier
+  launch of the same store, on the same profile and dataset spec, logs a warning, lists the earlier launch, run and
+  verdict in a REPORT section "Cells judged in an earlier launch", and records them in `verdicts.json` `repeats`. It is
+  not refused: a re-test after a fix or on a new commit is legitimate, and the harness cannot tell it from a second
+  draw. The first verdict of a pre-registered launch is the one that counts; a SPEC that re-runs a cell says why. A
+  cell that was not a verdict holds none, and its retry is not a repeat.
 - **Cases**: price level and volatility x0.1 / x10; extreme inputs (a constant block, spikes and a level jump,
   prices x1e4 and x1e-4: the bars are rewritten into `<id>/data/<case>.csv`, 3 MB each, ignored by git
   (`runs/stability/*/data/`); the sha256 of each file is the cell's `meta.json` `dataset.sha256`); fault injection (a NaN in the input,
