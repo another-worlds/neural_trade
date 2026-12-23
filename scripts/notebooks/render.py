@@ -153,7 +153,10 @@ class EdgeSession:
     Windows job object, which :meth:`close` terminates, and its profile folder is created in ``workdir``."""
 
     def __init__(self, edge: str, workdir: Path, *, start_s: float = 90.0, call_s: float = 180.0):
-        self.edge, self.workdir, self.start_s, self.call_s = edge, Path(workdir), start_s, call_s
+        # absolute: the browser has a working directory of its own, and with a relative profile folder it writes
+        # its DevTools port where nobody looks (NT-462)
+        self.edge, self.workdir = edge, Path(os.path.abspath(workdir))
+        self.start_s, self.call_s = start_s, call_s
         self.proc = self.job = self.ws = self.profile = None
         self._id = 0
 
@@ -166,7 +169,7 @@ class EdgeSession:
         self.proc = subprocess.Popen(
             [self.edge, "--headless=new", "--disable-gpu", "--hide-scrollbars", "--no-first-run",
              "--no-default-browser-check", "--disable-extensions", f"--user-data-dir={self.profile}",
-             "--remote-debugging-port=0", "--remote-allow-origins=*", "about:blank"],
+             "--remote-debugging-port=0", "about:blank"],   # no origin is allowed in: ours sends none
             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
             creationflags=_KillJob.CREATE_SUSPENDED if self.job is not None else 0)
         if self.job is not None and not self.job.adopt_and_resume(self.proc):
@@ -332,7 +335,7 @@ def main(argv=None) -> int:
         print("render.py needs Windows and Microsoft Edge (msedge.exe); none found. "
               "Look at the figures in Jupyter instead.")
         return 2
-    out_dir = Path(args.out) if args.out else default_out_dir()
+    out_dir = Path(os.path.abspath(args.out)) if args.out else default_out_dir()
     out_dir.mkdir(parents=True, exist_ok=True)
     for old in out_dir.iterdir():   # only this script's own files
         if TAG.match(old.name) or old.name == "manifest.json":

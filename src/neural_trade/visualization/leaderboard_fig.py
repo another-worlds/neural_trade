@@ -604,7 +604,7 @@ def edge_screenshot(edge, html_path, png, *, width: int, height: int, tries: int
     calls' browsers, are never touched. ``edge`` is the executable, or a command list (tests pass a stub browser).
     The caller owns ``html_path`` and deletes it after this returns (with :func:`remove_when_free`). For many
     pictures, one browser for all of them is far cheaper (``scripts/notebooks/render.py``)."""
-    png = Path(png)
+    png = Path(os.path.abspath(png))   # the browser has a working directory of its own (NT-462)
     cmd0 = [edge] if isinstance(edge, (str, Path)) else list(edge)
     for _ in range(tries):
         png.unlink(missing_ok=True)

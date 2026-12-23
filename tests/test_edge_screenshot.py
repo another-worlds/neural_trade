@@ -11,6 +11,7 @@ import json
 import subprocess
 import sys
 import time
+import types
 from pathlib import Path
 
 import pytest
@@ -38,10 +39,12 @@ log.write_text(json.dumps(seen))
 '''
 
 LAUNCHER = r'''
-import subprocess, sys
+import os, subprocess, sys
 child, delay, log = sys.argv[1], sys.argv[2], sys.argv[3]
 flags = getattr(subprocess, "DETACHED_PROCESS", 0) | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0)
-subprocess.Popen([sys.executable, child] + sys.argv[4:] + [delay, log], creationflags=flags,
+elsewhere = os.path.join(os.path.dirname(child), "elsewhere")   # Edge's browser does not run in the caller's folder
+os.makedirs(elsewhere, exist_ok=True)
+subprocess.Popen([sys.executable, child] + sys.argv[4:] + [delay, log], creationflags=flags, cwd=elsewhere,
                  stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                  close_fds=True)
 '''
@@ -96,6 +99,16 @@ def test_write_png_waits_for_a_browser_that_writes_after_the_launcher_returned(t
     assert seen["window"] == ["--window-size=420,320"]
     # and the temporary files are gone afterwards
     assert not png.with_suffix(".png.html").exists()
+    assert not list(tmp_path.glob("edge_profile_*"))
+
+
+def test_a_relative_png_is_written_where_the_caller_asked(tmp_path, monkeypatch):
+    """QA of NT-462: the browser does not run in the caller's folder, so a relative path was looked up elsewhere."""
+    cmd, _ = _stub_edge(tmp_path, 0.0)
+    (tmp_path / "page.html").write_text("<html></html>")
+    monkeypatch.chdir(tmp_path)
+    assert lf.edge_screenshot(cmd, "page.html", "board.png", width=100, height=100, tries=1, wait_s=20) is True
+    assert (tmp_path / "board.png").stat().st_size == 8 + 4096
     assert not list(tmp_path.glob("edge_profile_*"))
 
 
@@ -409,6 +422,28 @@ def test_the_renderer_falls_back_to_one_browser_per_figure_after_two_failed_sess
     assert len(starts) == 2 and closes == starts, "every session that failed to start was closed"
     assert shots == ["a.png", "b.png"]
     r.close()
+
+
+def test_a_relative_output_folder_gives_the_browser_an_absolute_profile(tmp_path, monkeypatch):
+    """QA of NT-462: with ``--out out`` the browser wrote its DevTools port elsewhere, and no figure was drawn."""
+    render = _render_module()
+    monkeypatch.setitem(sys.modules, "websocket", types.ModuleType("websocket"))   # not needed before the launch
+    monkeypatch.chdir(tmp_path)
+    (tmp_path / "shots").mkdir()
+    launched = []
+
+    def popen(argv, **kw):
+        launched.append(argv)
+        raise InterruptedError("the launch is all this test needs")
+
+    monkeypatch.setattr(render.subprocess, "Popen", popen)
+    session = render.EdgeSession("msedge.exe", Path("shots"))
+    with pytest.raises(InterruptedError):
+        session.start()
+    session.close()
+    folders = [a.split("=", 1)[1] for a in launched[0] if a.startswith("--user-data-dir=")]
+    assert [Path(f).parent for f in folders] == [tmp_path / "shots"]
+    assert not any(a.startswith("--remote-allow-origins") for a in launched[0]), "no web page may drive the browser"
 
 
 def test_the_renderer_draws_every_figure_in_one_session(tmp_path, monkeypatch):
