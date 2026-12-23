@@ -514,6 +514,9 @@ changes).
 | [NT-491](#nt-491) | P2 | bug | implementer | todo | A missing confidence, strength or agreement passes the strategies' entry gates |
 | [NT-492](#nt-492) | P3 | bug | implementer | todo | Backtest and book leftovers of NT-081, NT-145, NT-146 and NT-150 |
 | [NT-493](#nt-493) | P2 | research | implementer-maths | todo | The NLL's share of the gradient at initialisation differs by 12% between the GPU and the CPU |
+| [NT-494](#nt-494) | P2 | bug | implementer-maths | todo | Seven intervals of the figures hold no size under persistent volatility: skill, correlation band, PIT band, tail ratios, rolling coverage, RMS and ECE |
+| [NT-495](#nt-495) | P2 | bug | implementer-maths | todo | The soft rolling high and low are ill-conditioned just above a whole period: large, erratic gradients for Stochastic, Williams %R and Donchian |
+| [NT-496](#nt-496) | P3 | cleanup | implementer | todo | Leftovers of the indicator views and of the light test tier (NT-403, NT-058, NT-131) |
 
 ## Items
 
@@ -699,7 +702,8 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **One overlap-aware interval toolkit in the shared statistics module (reliability bands, PIT band per bin)**
 
-- **status:** in-progress (2026-12-23 06:22, D-088: in NT-446's batch, nt-446; role implementer-maths (statistics,
+- **status:** in-progress (2026-12-23 08:52: implemented in NT-446's batch; QA: qa-deep running).
+  Earlier: in-progress (2026-12-23 06:22, D-088: in NT-446's batch, nt-446; role implementer-maths (statistics,
   D-077)).
 - **priority / type / role:** P2 / feature / implementer
 - **area:** the shared statistics module of NT-027 (today src/neural_trade/visualization/stats.py), analytics_direction.py, calibration_plots.py, analytics_variance.py, analytics_delta.py, analytics_confidence.py, analytics_common.py
@@ -1281,7 +1285,9 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Indicator views: which period is 'learned', RSI smoothing named, no private cross-module helpers**
 
-- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-403 + NT-058, `implementer-maths`, branch
+- **status:** in-progress (2026-12-23 08:52: implemented in NT-403's batch; QA: qa-deep running; waits for the
+  notebooks as well).
+  Earlier: in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-403 + NT-058, `implementer-maths`, branch
   `nt-403` from `nt-045` (bb9c7c63), so the notebooks change once; QA: `qa-deep`).
 - **priority / type / role:** P2 / polish / implementer
 - **area:** src/neural_trade/visualization/indicator_evolution.py, src/neural_trade/visualization/discovered_indicators.py, notebooks 01, 04, 07 (through build.py)
@@ -5001,7 +5007,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired study**
 
-- **status:** in-progress (2026-12-23 02:03, D-088, D-089: criterion (1), the merge of `nt-tactical-harscale`, is part
+- **status:** in-progress (2026-12-23 08:52: criterion (1) is in NT-438's branch, QA: qa-deep running. Criteria (2)
+  and (3) wait for fresh folds, question B).
+  Earlier: in-progress (2026-12-23 02:03, D-088, D-089: criterion (1), the merge of `nt-tactical-harscale`, is part
   of NT-438's branch `nt-438` (the second session's `implementer-maths`); QA by `qa-deep`, then the lead merges.
   Criteria (2) and (3), the paired study and the default, stay open and need fresh folds (question B)).
 - **priority / type / role:** P2 / feature then research / lead (QA and merge of the tactical PR, D-033) then experimenter
@@ -8139,7 +8147,11 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units**
 
-- **status:** in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-403 + NT-058, `implementer-maths`, branch
+- **status:** in-progress (2026-12-23 08:52: implemented on nt-403 (implementer-maths, 353,178 tokens for the two, 409
+  min): the views draw the model's own channels, equal bit for bit at the view's own logits, end to end 1e-7 to 2e-5
+  (before: 0.23 to 1.0 for ADX, DI, MFI and OBV); CI run 51236061772 is red only in the two tests that want executed
+  notebooks; QA: qa-deep running; the author merges NT-392's switches).
+  Earlier: in-progress (2026-12-23 02:02, the lead, D-088: one batch NT-403 + NT-058, `implementer-maths`, branch
   `nt-403` from `nt-045` (bb9c7c63), so the notebooks change once; QA: `qa-deep`). Was: todo (filed 2026-12-05 by the lead, from the NT-369 implementer)
 - **priority / type / role:** P2 / bug / implementer-maths (indicator maths, D-077); QA: qa-deep (an owner-visible
   figure)
@@ -9405,7 +9417,9 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
 
 **`VARIANCE_CALIBRATION: none | scale | har`: the served variance rescaled on the calibration block, or taken from HAR**
 
-- **status:** in-progress (2026-12-23 01:42, D-089): offered to the second session, which asked for it, together with
+- **status:** in-progress (2026-12-23 08:52: ready on nt-438 f705f1e7 (the second session's implementer-maths, 258k
+  tokens); QA: qa-deep running; its author merges the plan 315e4958 meanwhile).
+  Earlier: in-progress (2026-12-23 01:42, D-089): offered to the second session, which asked for it, together with
   NT-319 (1): both change `calibration/pipeline.py` and both need a HAR sigma per bar. Its implementer-maths works on
   branch `nt-438`; the lead has it verified by `qa-deep` and merges it.
 - **priority / type / role:** P2 / feature (maths) / implementer-maths, then qa-deep; the study that could change a
@@ -9682,7 +9696,10 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **Rescore records: write each cell's predictions hash; the settings comparison leaves out the bar size**
 
-- **status:** in-progress (2026-12-23 07:42, the lead, D-088: implementer, branch nt-445 from nt-168 (54f1cc5f),
+- **status:** in-progress (2026-12-23 08:52: implemented on nt-445 (implementer, 294,298 tokens, 64 min), CI green on
+  90e439a0 (run 51236471446); 36 boards unchanged, 9 differ only in the rule's note and one in a failed row's short
+  line; QA: qa running).
+  Earlier: in-progress (2026-12-23 07:42, the lead, D-088: implementer, branch nt-445 from nt-168 (54f1cc5f),
   worktree nt_168fix; QA: qa). Was: todo (filed 2026-12-23 by the lead, from QA of NT-168, NT-171 and NT-364)
 - **priority / type / role:** P2 / bug / implementer; `qa` for criteria 4 and 5, the rest lead-verified
 - **area:** `src/neural_trade/experiments/rescore.py` (the cell loop near line 505), `experiments/leaderboard.py`
@@ -9716,7 +9733,11 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The report's paired block bootstrap and the figures' HAC bands keep the short blocks that NT-127 found oversized under persistent volatility**
 
-- **status:** in-progress (2026-12-23 06:22, D-088: implementer-maths on nt-446 from ad9a376e, one batch with NT-015;
+- **status:** in-progress (2026-12-23 08:52: implemented on nt-446 (implementer-maths, 252,974 tokens for the two, 142
+  min): the report's ranked metrics use chunks with a t, size 0.008 to 0.080 against up to 0.267 before, and 22 of 66
+  verdicts of the newest stored run change; seven intervals reach no size and say so (NT-494). In work: the rest of
+  criterion 2 and the merge with nt-020; QA: qa-deep running on 2f2e162f).
+  Earlier: in-progress (2026-12-23 06:22, D-088: implementer-maths on nt-446 from ad9a376e, one batch with NT-015;
   QA: qa-deep). Was: todo (filed 2026-12-23 by the lead, from NT-127's implementer; its QA gives a first size estimate)
 - **priority / type / role:** P2 / bug / implementer-maths (statistics, D-077); QA: `qa-deep`
 - **area:** `src/neural_trade/metrics/statistics.py`, `evaluation/report.py` (`boot_z`: blocks of max(80, 4 x horizon)
@@ -10485,6 +10506,17 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   - 20 of 128 stored specs do not recompute to the hash in their file name: say why, or repair the reader.
 - **acceptance:** each point fixed with a test, or refused with its reason; the verdicts of the stored compares do not
   change.
+- **added (2026-12-23, lead, from qa-deep's last round on NT-441; no stored cell is affected today):**
+  - `panel_compare.aggregate_configuration` averages a duplicate (fold, seed) as two seeds, while the comparator
+    refuses the pair and the board marks it;
+  - the board and the panel accept a re-run that lacks a fingerprint field the replaced cell recorded (dataset, setup,
+    judged block); only the comparator leaves the pair out;
+  - for a chain of three or more records the advice names two links, so the user needs two rounds: name the first cell
+    and the last re-run;
+  - a cell that is superseded by itself is accepted;
+  - since NT-315 the ensemble reader (`experiments/ensemble.py`) should follow the records as well;
+  - tests for the five mutants that survived (N5, N6, N11, N15, N17 in the reviewer's report), and the stored
+    `runs/compares/loss_prune_v1_ece0/result.json` written again so that its panel view shows the D-090 section.
 - **source:** the implementers and the QA of NT-441 and NT-063 (2026-12-23).
 
 ### NT-489
@@ -10558,6 +10590,14 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
     on a mix of old and new cells.
 - **acceptance:** each point fixed with a test, or its effect measured and stated as acceptable; no stored verdict
   changes without a dated note in its REPORT.
+- **added (2026-12-23, lead, from the QA of NT-129 and NT-170):**
+  - the Sharpe of a constant non-zero return is about 1e18 instead of 0 (its sd is 4e-19, not 0; an xfail test pins
+    it). A safe rule is sd > 1e-9 x |mean|; no stored run is affected;
+  - how ties count in `circular_shift_null` (`backtest.py`, near line 663) and `hit_rate_gross` at a gross return of
+    exactly 0 have no test;
+  - `test_variance_block_sigma_dispersion_uses_the_floored_sigma` cannot fail; a NaN against a number in `_same` is
+    unpinned;
+  - the docstring of `assert_no_lookahead` understates how often it misses a single exit-only peek (about 97%).
 - **source:** the implementers and the QA of NT-081 and NT-145 to NT-150 (2026-12-23).
 
 ### NT-493
@@ -10581,3 +10621,79 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
      numbers.
   3. A test that pins the agreement, if there is a fix.
 - **source:** the QA of NT-434 (2026-12-23); the screen runs of NT-382.
+
+### NT-494
+
+**Seven intervals of the figures hold no size under persistent volatility: skill, correlation band, PIT band, tail ratios, rolling coverage, RMS and ECE**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-446's study)
+- **priority / type / role:** P2 / bug / implementer-maths (statistics, D-077); QA: `qa-deep`
+- **area:** `src/neural_trade/metrics/statistics.py`, `visualization/analytics_variance.py`, `analytics_delta.py`,
+  `calibration_plots.py`, `analytics_confidence.py`, `evaluation/report.py` (ECE), `docs/guide/reading-figures.md`,
+  tests
+- **depends on:** NT-446, NT-015
+- **why:** NT-446's size table (`runs/impl_logs/nt-446/interval_rule_study.md`) tried today's rule, chunks and longer
+  blocks. For these intervals no candidate stays at or below 0.08 at a nominal 5%, so the figure keeps today's rule
+  and says in words that it is too narrow. The worst: the tail ratios reject a true null in 0.20 to 0.58 of draws, the
+  RMS bars in 0.43 to 0.48, rolling coverage in 0.16 to 0.22. ECE has no noise test at all.
+- **two readings to check first:** on the real-data design part of the excess may be a true difference: the null there
+  is the pooled value of a series whose regimes change, so a long block differs from it. And chunks were the best of
+  the tried rules for the PIT band (0.054 to 0.062 in the simulator) and the tail ratios (0.005 to 0.097), though not
+  on the real design.
+- **acceptance:**
+  1. For each interval: what it claims to cover, in one sentence, and a null under which that claim can be tested
+     without a regime shift counting against it.
+  2. A rule chosen by a criterion written down before the run, size at most 0.08 at 1,500, 3,000, 7,236 and 14,851
+     bars, or the length below which the figure says "not resolved".
+  3. ECE: a test against the calibrated null (a parametric bootstrap of outcomes drawn from the forecasts, in chunks),
+     with its size and its power at a miscalibration of 0.02.
+  4. Also measured, not in NT-446's study: coverage by width (`calibration_plots._binned_rate`) and the decile
+     accuracy bars of the confidence figure.
+  5. `analytics_common._wilson` has no caller: remove it with the evidence D-029 asks for. The delta figure's subtitle
+     is about 225 characters long and no test covers its length.
+- **source:** NT-446's implementer report (2026-12-23).
+
+### NT-495
+
+**The soft rolling high and low are ill-conditioned just above a whole period: large, erratic gradients for Stochastic, Williams %R and Donchian**
+
+- **status:** todo (filed 2026-12-23 by the lead, from NT-403's implementer)
+- **priority / type / role:** P2 / bug / implementer-maths (indicator maths); QA: `qa-deep`
+- **area:** `src/neural_trade/indicators/base.py` (the soft rolling extremum, near line 358), the three families that
+  use it, tests; `runs/impl_logs/nt-403/diag_stoch.txt`
+- **depends on:** NT-392 (merged; the same file)
+- **why:** the soft extremum lets one more bar into the window with a weight that depends on frac(p). Its derivative
+  in the period p is bounded only by range / frac(p), so a learned period just above a whole number gets a huge
+  gradient; and the value jumps where p crosses a whole number, because a new bar enters the hard high and low. Seen
+  on real windows: at p = 20.00016 a difference of 3 float32 steps in the smoothing constant moves %K by 0.11 points.
+  The gradient clip hides it, and the learned periods of these three families may stick or jump at whole numbers.
+- **acceptance:**
+  1. The size of the effect on stored runs: how often a learned period of these families stays within 0.01 of a whole
+     number, against the families without a rolling extremum, and the gradient share of their period parameters there.
+  2. A form whose value and first derivative in p are continuous at whole periods and whose derivative is bounded by a
+     stated constant times the window's range; at whole periods it equals today's channel. Behind a switch with
+     today's default (D-045).
+  3. The golden record is unchanged with the switch off; the step's time is no worse with it on (D-018).
+  4. An A/B for the default is a separate item.
+- **source:** NT-403's implementer report (2026-12-23), finding 1.
+
+### NT-496
+
+**Leftovers of the indicator views and of the light test tier (NT-403, NT-058, NT-131)**
+
+- **status:** todo (filed 2026-12-23 by the lead)
+- **priority / type / role:** P3 / cleanup / implementer; lead-verified (D-060)
+- **area:** `src/neural_trade/core/config.py` (`Config.override`), `scripts/notebooks/build.py`, `tests/tf_free.py`,
+  `tests/conftest.py`, `src/neural_trade/visualization/`, `docs/OPERATING_MODEL.md` (test tiers, the lead's)
+- **why:** seen while the items were built:
+  - `Config.override` changes the config in place and returns it, so `twin = cfg.override(...)` silently changes
+    `cfg`; one test ran without its setting because of it;
+  - 27 imports of private names outside the visualization package, in 14 modules;
+  - `build.py` without notebook names rebuilds every notebook without outputs: ask for `--all`, or name them;
+  - `tests/tf_free.py add-from-log` writes Windows line ends and appends unsorted lines;
+  - with `NT_BLOCK_TF=1` a test file that imports TensorFlow at module level fails at collection when it is named on
+    the command line;
+  - plotly reads `<` and `>` in a label as HTML, so "<1%" disappears: a test over every module's labels;
+  - the family-periods figure is cramped.
+- **acceptance:** each point fixed with a test, or refused with its reason.
+- **source:** NT-403's implementer report (2026-12-23), findings 2, 3, 5, 6, 9 and 12.
