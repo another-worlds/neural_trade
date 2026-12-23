@@ -1,7 +1,8 @@
 # shape_s1: REPORT (stage 1, CPU, 2026-12-23)
 
-**Checked independently at 10:03** (`qa-deep`: S1 to S3 and the t formula recomputed, PASS) **and at 10:36** (the Binance half of `extra.py`, 42 cells, reproduced exactly). The Bitstamp half of
-`extra.py` and the table by calm and wild minutes were checked by nobody but their author.
+**Checked independently at 10:03** (`qa-deep`: S1 to S3 and the t formula recomputed, PASS) **at 10:36** (the Binance half of `extra.py`, 42 cells, reproduced exactly) **and at
+11:28** (the table by calm and wild minutes: all 42 Binance cells and 29 of the 87 Bitstamp blocks recomputed, PASS; one sentence was too strong and is corrected). The Bitstamp half of `extra.py` was
+checked by nobody but its author.
 
 **Answer.** The shape taken from the calibration block predicts better than a Gaussian on 260 of 261 Bitstamp blocks and on 23 of 23 Binance blocks, but the gain in CRPSS
 is below what the SPEC asked for: +0.0013 and +0.0016 against +0.002. **All three tests fail.** What the study does show is where the Gaussian is wrong: in the
@@ -49,7 +50,7 @@ So the one-scale repair buys CRPS and pays with the tails. At 15 minutes one fix
 
 ## Does one shape hold in calm and wild minutes alike? (`conditional.py`, rules registered at 10:37, e9dabb62, before it ran)
 
-**Yes, both rules pass in all nine groups on both markets.** 15 minutes; t with 4.5 degrees of freedom, one scale from the calibration block.
+**On average over the blocks, yes: both rules pass in all nine groups on both markets. In a single block, often not.** 15 minutes; t with 4.5 degrees of freedom, one scale from the calibration block.
 
 | minutes | Binance, the network's sigma, 42 cells: 99% interval holds | the 90% interval | Bitstamp, HAR's sigma, 87 blocks: 99% | 90% |
 |---|---|---|---|---|
@@ -60,16 +61,22 @@ So the one-scale repair buys CRPS and pays with the tails. At 15 minutes one fix
 | the other three sessions | 98.8 to 99.0% | 89.9 to 91.4% | 98.6 to 98.8% | 90.6 to 90.9% |
 
 - V1 asked for 98.0 to 99.5% and V2 for 87 to 93% in every group. The nearest miss is 87.4% on Binance between 12 and 17 UTC: in the American morning the network's sigma is a little too small.
+- The pass is thin. With each of the 23 Binance blocks counted once, some of the 42 cells being seeds of the same block, the 90% interval holds 87.1% between 12 and 17 UTC and 93.0% in the
+  calmest fifth: a tenth of a point inside the lines.
+- **A single ten-day block misses often.** One group leaves the 87 to 93% band in 14 to 62% of the Binance cells and in 16 to 32% of the Bitstamp blocks, and the 98.0 to 99.5% band in
+  17 to 43% (up to 45% by the independent check's count). The worst single values are 73% for the 90% interval and 93% for the 99% interval.
+- What was known before the rules were written (10:37): that this t holds 98.7% over all Binance minutes together. New in this test is only the split into groups. The 4.5 degrees of freedom were set
+  at 08:51, after the tails of the scored blocks had been seen; 3.9 and 4.7 pass as well (the checker's run).
 - The Gaussian with one scale holds its "99%" in 94.8 to 97.1% of the minutes, the sigma as it comes, without a scale, in 96.8 to 98.2%. At
   99% both promise too much in every group.
-- These are means over blocks that were all scored before. A single block misses by more (table of the tails above).
+- These are means over blocks that were all scored before.
 
 ## What it means for the project
 
 - **NT-438:** a sigma scaled by CRPS is about 16% below the standard deviation. It must not be read as one: not for position sizes, not for stops, not for the probability of a large
   move. The switch should say so, or keep the unscaled sigma beside it.
-- **A better form of the same repair:** serve a t with 4.5 degrees of freedom, one scale per horizon. No training, one more constant. It holds its intervals in calm and wild minutes and at every
-  hour. Proposed as NT-457.
+- **A better form of the same repair:** serve a t with 4.5 degrees of freedom, one scale per horizon. No training, one more constant. Averaged over blocks it holds its 99% interval
+  within 98 to 99.5% and its 90% interval within 87 to 93% in every fifth from calm to wild and in every six hours of the day, the 90% interval between 12 and 17 UTC only just. Proposed as NT-457.
 - **The existing switch `NLL_KIND: student_t`** (NT-100, never compared) is a different thing: it changes what the variance head learns. `seriesnet_s1` found only +0.0007 in the choice of
   the target, so no gain of that kind is expected from it here.
 

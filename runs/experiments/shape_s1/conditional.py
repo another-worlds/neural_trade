@@ -57,6 +57,23 @@ if __name__ == "__main__":
             ok["99"] &= .98 <= row["99"][ARMS[0]] <= .995
             ok["90"] &= .87 <= row["90"][ARMS[0]] <= .93
             print(f"{g:16s}" + "  ".join(f"{100 * row[p][a]:19.1f}%" for p in ("99", "90") for a in ARMS))
+    # after the independent check of 11:28: how far single blocks are from these means, and the Binance means with every block counted once (the 42 cells are fewer blocks, some with several seeds)
+    block = [str(np.load(d + "/predictions_oos.npz")["extra__anchor_timestamp"][0])[:10] for d in cells]
+    for name, L in D.items():
+        print(f"\n{name}, single blocks, {ARMS[0]}: share outside the band, the lowest and the highest")
+        for g in GROUPS:
+            row = out[name]["groups"][g]
+            for p, lo, hi in (("99", .98, .995), ("90", .87, .93)):
+                v = np.array([r[g][p][ARMS[0]] for r in L if g in r])
+                row[p]["single"] = dict(outside=float(np.mean((v < lo) | (v > hi))), low=float(v.min()), high=float(v.max()))
+                if len(L) == len(cells):
+                    once = {}
+                    for b, r in zip(block, L):
+                        if g in r:
+                            once.setdefault(b, []).append(r[g][p][ARMS[0]])
+                    row[p]["each_block_once"] = dict(mean=float(np.mean([np.mean(q) for q in once.values()])), blocks=len(once))
+            print(f"{g:16s}" + "   ".join(f"{p}%: {100 * row[p]['single']['outside']:3.0f}% outside, {100 * row[p]['single']['low']:.1f} to {100 * row[p]['single']['high']:.1f}%"
+                                          + (f", each of {row[p]['each_block_once']['blocks']} blocks once {100 * row[p]['each_block_once']['mean']:.2f}%" if "each_block_once" in row[p] else "") for p in ("99", "90")))
     out["V1"], out["V2"] = ok["99"], ok["90"]
     print("\nV1 (99%, all nine groups on both):", "passes" if ok["99"] else "fails", "  V2 (90%):", "passes" if ok["90"] else "fails")
     json.dump(out, open(HERE / "out/conditional.json", "w"), indent=1)

@@ -43,3 +43,22 @@ def test_no_epoch_is_named_when_none_matches_or_nothing_is_logged():
     assert served_epoch(df, COLS, np.arange(1, 17), _applied(_history().loc[3])) is None
     assert served_epoch(df.iloc[:0], COLS, np.arange(0), _applied(_history().loc[3])) is None
     assert served_epoch(_history(), COLS, np.arange(1, 17), None) is None
+
+
+@pytest.mark.parametrize("status, said", [
+    ('{"weights_epoch": 10}', "served weights = epoch 10"),
+    ('{"weights_epoch": 16}', "served weights = epoch 16 (the last)"),
+    ('{"weights_epoch": null}', None),              # the weights were loaded, no epoch was trained
+    (None, None),                                   # a run directory without status.json
+])
+def test_the_figure_without_applied_periods_names_the_epoch_the_run_recorded(tmp_path, status, said):
+    """Notebook 09 draws a stored run without its training CSV, so it has no applied periods to match."""
+    from neural_trade.visualization.indicator_evolution import indicator_evolution
+
+    df = pd.DataFrame({"epoch": np.arange(16), "val_loss": 1.0, "period/rsi_period_0": 14.0 * 1.01 ** np.arange(16)})
+    path = tmp_path / "metrics.jsonl"
+    path.write_text("\n".join(df.to_json(orient="records", lines=True).splitlines()) + "\n", encoding="utf-8")
+    if status is not None:
+        (tmp_path / "status.json").write_text(status, encoding="utf-8")
+    text = indicator_evolution(path).layout.title.text
+    assert (said in text) if said else ("served weights" not in text)

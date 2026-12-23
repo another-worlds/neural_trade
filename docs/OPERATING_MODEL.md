@@ -213,8 +213,9 @@ behaviour or `master` goes to the owner.
 - **Quality verdicts** (direction, CRPS, trading) use the micro layout with at least 5 judgement folds (D-046);
   360-day runs only confirm what the micro layout adopted.
 - **Tests:** the suites run with `-n 8` (pytest-xdist). QA runs the tests an item touches plus one fast suite (the slow suite only per D-059);
-  the lead does not re-run a suite QA ran on the same code. No two full suites run at the same time in different
-  checkouts: an agent that needs one while another runs waits for it, or runs only its targeted tests.
+  the lead does not re-run a suite QA ran on the same code. No two full suites run at the same time: the suite lock
+  in `tests/conftest.py` enforces it on this machine (NT-169), and every local run asks `scripts/machine_gate.py` first
+  (RUNBOOK "Tests, lint, coverage, docs").
 
 ## Test tiers (owner, D-060)
 

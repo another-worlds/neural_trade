@@ -1,6 +1,6 @@
 {
  "meta": {
-  "sha": "5d52a2e5",
+  "sha": "6acb134f",
   "date": "2026-12-23",
   "generator": "docs/hub/model.py",
   "sources": {
@@ -65,7 +65,8 @@
     "docs/ROADMAP.md"
    ],
    "ledger": [
-    "docs/STATUS.md"
+    "docs/STATUS.md",
+    "runs/impl_logs/night-1223/agents.md"
    ],
    "model_table": [
     "docs/OPERATING_MODEL.md"
@@ -95,6 +96,9 @@
     "runs/experiments/policynet_s1/REPORT.md",
     "runs/experiments/policynet_s1/card.json",
     "runs/experiments/policynet_s1/material.json",
+    "runs/experiments/size_money_s1/REPORT.md",
+    "runs/experiments/size_money_s1/card.json",
+    "runs/experiments/size_money_s1/material.json",
     "runs/experiments/slow_money_s1/REPORT.md",
     "runs/experiments/slow_money_s1/card.json",
     "runs/experiments/slow_money_s1/material.json",
@@ -113,7 +117,7 @@
    "state": "live",
    "asked": "2026-12-06",
    "title": "Перезагрузка: обучение на видеокарте идёт в полтора раза медленнее",
-   "text": "С 4 декабря примерно с 01:00 каждая эпоха обучения на видеокарте идёт примерно в 1,5 раза дольше: та же ячейка тем же кодом от 1 декабря тогда обучалась за 18,4–19,3 секунды на эпоху, а сейчас за 27,9–33,2. Код не виноват: старый код сегодня так же медленный, а наш монитор стоит 0,6%. Вероятная причина, ещё не проверенная: шина PCIe видеокарты под нагрузкой работает в режиме gen 1 вместо gen 4. Такой же медленный режим был 27 ноября и ушёл после перезагрузки 30 ноября. Пока он держится, каждая задача на видеокарте идёт дольше, а замеры скорости разных дней нельзя сравнивать. Обе другие сессии на машине согласны на перезагрузку в любое время. Если вы решите и вопрос M (файл подкачки на D:), его можно сделать за ту же перезагрузку.",
+   "text": "С 4 декабря примерно с 01:00 каждая эпоха обучения на видеокарте идёт примерно в 1,5 раза дольше: та же ячейка тем же кодом от 1 декабря тогда обучалась за 18,4–19,3 секунды на эпоху, а сейчас за 27,9–33,2. Код не виноват: старый код сегодня так же медленный, а наш монитор стоит 0,6%. Вероятная причина, ещё не проверенная: шина PCIe видеокарты под нагрузкой работает в режиме gen 1 вместо gen 4. Такой же медленный режим был 27 ноября и ушёл после перезагрузки 30 ноября. Пока он держится, каждая задача на видеокарте идёт дольше, а замеры скорости разных дней нельзя сравнивать. Новое (23 декабря): эталонная сеть на тихой машине тратит на шаг около 0,41 секунды, а 2 декабря тратила 0,18, то есть теперь медленнее примерно в 2,2 раза; шина всё ещё в режиме gen 1. Обе другие сессии на машине согласны на перезагрузку в любое время. Если вы решите и вопрос M (файл подкачки на D:), его можно сделать за ту же перезагрузку.",
    "blocks": "скорость всех задач на видеокарте и замеры скорости",
    "options": [
     {
@@ -151,7 +155,7 @@
    "state": "live",
    "asked": "2026-12-04",
    "title": "При каких издержках судить стратегии",
-   "text": "Первый эксперимент D-084 показал: стратегия по умолчанию зарабатывает до издержек 0,48 б.п. на сделку туда и обратно и делает 46 сделок в день. При нулевых издержках её Sharpe +2,34, а при 10 б.п. на сторону она теряет около половины капитала в каждом 10-дневном блоке. Значит, рейтинг при нулевых издержках (D-044) поощряет торговлю, которая не может принести материальной выгоды (D-084). Второй и третий эксперименты (NT-388, NT-398) — то же: «всегда покупать» в часы, когда ждут сильного движения, при нулевых издержках выше удержания и стратегии по умолчанию (Sharpe +4,70 и +3,25 против +1,43 и +2,34), а при 10 б.п. теряет 6,7% и 7,9% за 10 дней. Четвёртый случай — отбор двух переключателей сети: у всех трёх вариантов заработок до издержек 0,37–0,43 б.п. на сделку, а при 10 б.п. на сторону они теряют 58,6–64,0% за 10 дней.",
+   "text": "При нулевых издержках (D-044) рейтинг поощряет торговлю, которая не может окупиться (D-084). Стратегия по умолчанию зарабатывает до издержек 0,48 б.п. на сделку туда и обратно, делает 46 сделок в день и при 10 б.п. на сторону теряет около половины счёта за каждые 10 дней. Ещё три эксперимента (NT-388, NT-398 и отбор двух переключателей сети) дали то же. Новое (23 декабря): правила сравнили на настоящих строках рейтинга. На девяти блоках не выигрывает никто: удержание лучше всех даже без издержек. На пяти блоках сегодняшнее правило ставит первой стратегию, которая при 10 б.п. на сторону теряет около 11% счёта за 10 дней. Если издержки учесть, по (b) или по (c), не выигрывает никто. Значит, издержки нужно учитывать. Что лучше, (b) или (c), эти числа не говорят: разница держится на одной стратегии, и три её запуска сильно расходятся.",
    "blocks": "рейтинг стратегий и материальную строку экспериментов (D-084)",
    "options": [
     {
@@ -299,7 +303,7 @@
    "state": "live",
    "asked": "2026-12-03",
    "title": "Время GPU на поиск замедления обучения",
-   "text": "Шаг обучения стал медленнее на 4,7%, чем в начале октября. Поиск сузил причину до шести коммитов, но потратил 2,75 GPU-часа из трёх, разрешённых на задачу. Часть времени пропала из-за ошибки Claude: тесты шли параллельно с замерами. Чтобы закончить, нужно ещё около 1,3 GPU-часа.",
+   "text": "Шаг обучения стал медленнее на 4,7%, чем в начале октября. Поиск сузил причину до шести коммитов, но потратил 2,75 GPU-часа из трёх, разрешённых на задачу. Часть времени пропала из-за ошибки Claude: тесты шли параллельно с замерами. Чтобы закончить, нужно ещё около 1,3 GPU-часа. Новое (23 декабря): есть замер, где две версии кода обучаются по очереди короткими блоками, и состояние машины одинаково для обеих. Одно такое сравнение с точностью около 3% займёт примерно 40 минут (оценка).",
    "blocks": "задачу NT-336, скорость обучения",
    "options": [
     {
@@ -433,7 +437,7 @@
    "state": "live",
    "asked": "2026-11-28",
    "title": "Настоящая история Binance для проверки сети",
-   "text": "Длинный файл истории, на котором проверяем сеть, оказался не с Binance, и его время местами сдвинуто. Эталонный рынок проекта — Binance, поэтому выводы на этом файле неточны. Новое: на свежих данных Binance осталось ровно 5 нетронутых блоков — на одну строгую проверку; после неё останется только «сейф», месяцы, на которые смотрят один раз. Вариант (c) дал бы и свежие блоки для проверок.",
+   "text": "Длинный файл истории, на котором проверяем сеть, оказался не с Binance, и его время местами сдвинуто. Эталонный рынок проекта — Binance, поэтому выводы на этом файле неточны. Новое: на свежих данных Binance осталось ровно 5 нетронутых блоков — на одну строгую проверку; после неё останется только «сейф», месяцы, на которые смотрят один раз. Вариант (c) дал бы и свежие блоки для проверок. Новое (23 декабря): эта история решает, верны ли находки о сети (например, волатильность по HAR вместо головы сети), но не торговые находки ночи: они сделаны на тех же днях с другой биржи, для них нужны новые годы или другие монеты. Одна самопроверка второй сессии прочла и пять нетронутых блоков, и «сейф»; по ней ничего не выбирали.",
    "blocks": "честные выводы на длинной истории (NT-308)",
    "options": [
     {
@@ -466,31 +470,32 @@
   },
   {
    "id": "M",
-   "state": "parked",
+   "state": "live",
    "asked": "2026-12-05",
    "title": "Файл подкачки на диске D:",
-   "text": "Отложен: Ташкент больше не будет повторять вечерний сценарий, его результаты запросит у разработчиков через вас, так что вопрос больше не держит ни один расчёт. Вечерний сценарий расчёта Visum Ташкента дважды остановился сам из-за памяти: на 89 и на 94 ГБ, оба раза файл подкачки почти заполнил диск C:. Наша вечерняя авария была по той же причине. Поправка к первой версии вопроса: предел памяти не постоянные 80 ГБ, а оперативная память плюс подкачка — до 95–98 ГБ, когда подкачка займёт всё свободное место на C:. Там обе попытки и остановились. Диск D: — часть того же быстрого диска, на нём свободно 51 ГБ. Настройки машины меняете только вы; Windows может попросить перезагрузку, её время Ташкент просит согласовать. Новое: сегодня днём наши же прогоны дважды заполнили диск C: через подкачку, до 0,2 ГБ свободного места; мы ужесточили своё правило для тестов.",
+   "text": "В ночь на 23 декабря память восемь раз останавливала нашу работу, а на C: оставалось 0,6 ГБ. Предел — 64 ГБ оперативной памяти плюс файл подкачки: сейчас 82 ГБ, а когда подкачка займёт весь C:, 95–98 ГБ. Там же дважды остановился расчёт Visum Ташкента (89 и 94 ГБ). D: — часть того же быстрого диска, но на нём свободно около 18 ГБ, и файл на 32 ГБ пока не поместится: сначала нужно освободить около 25 ГБ. Самые большие старые папки в D:/Разобрать/nt: nt_mm_cache 7,2 ГБ, nt_scratch 5,5, nt_mm_env 5,2, nt_tactical_geom2 5,2, nt_mm_legacy 5,0, nt_qa 4,2. Без вашего слова ничего не удаляем. Настройки машины меняете только вы. Windows может попросить перезагрузку: её можно совместить с вопросом N.",
    "blocks": "сколько наших агентов работает одновременно",
    "options": [
     {
      "key": "a",
-     "text": "Добавить на D: файл подкачки 32 ГБ, а на C: закрепить нынешние 16 ГБ: предел станет около 112 ГБ, на 18 ГБ выше точки, где остановился вечерний сценарий (хватит ли этого, неизвестно); подкачка больше не заполнит C:, а на D: останется около 19 ГБ свободного места.",
+     "text": "Назвать папки, которые можно удалить; затем добавить на D: файл подкачки 32 ГБ, а на C: закрепить нынешние 16 ГБ. Предел станет около 112 ГБ, и подкачка больше не заполнит C:.",
      "rec": true
     },
     {
      "key": "b",
-     "text": "Добавить файл подкачки на D:, а на C: оставить растущим, как сейчас.",
+     "text": "Добавить тот же файл на D:, а на C: оставить растущим, как сейчас.",
      "rec": false
     },
     {
      "key": "c",
-     "text": "Оставить как есть: защищают правило двух агентов и защиты других сессий.",
+     "text": "Оставить как есть: защищают сторож памяти и защиты других сессий.",
      "rec": false
     }
    ],
    "recommendation": "a",
    "delegable": false,
    "never_hits": [
+    "delete",
     "environment"
    ],
    "items": [],
@@ -1771,7 +1776,7 @@
     },
     {
      "id": "NT-045",
-     "status": "in-progress",
+     "status": "done",
      "title": "Notebook overlap: each figure gets one home",
      "off": false
     }
@@ -1838,97 +1843,6 @@
  ],
  "flight": [
   {
-   "id": "NT-015",
-   "title": "One overlap-aware interval toolkit in the shared statistics module (reliability bands, PIT band per bin)",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 09:36, the lead: qa-deep PASS on (1) to (5) at fcbe8b5c (132 helper outputs identical, the PIT band per bin); merges with NT-446). Earli",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-016",
-   "title": "Backtest data: trade info columns, entry tiers, per-side summary statistics",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 05:13: CI green on the merged head d4ac7bf0 (run 51201415351); open: notebooks 02 and 05 executed). Earlier: in-progress (2026-12-23 04:",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-020",
-   "title": "Head-analytics figures polish at notebook widths (analytics_direction/delta/confidence, analytics_tables)",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 09:17, the lead: QA PASS on 709c8c15 (qa, 115,498 tokens, 50 min; D:/Разобрать/nt/nt_scratch_1223/qa020/QA_REPORT.md): every criterion m",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-021",
-   "title": "Trading figures polish (trading_dashboard.py, trade_analytics.py)",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 11:18, the lead: QA PASS at 401a3cf1 on what was open: the wrapped keys clear the subtitle at 900 px, \"sign right\" stands on its own lin",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-022",
-   "title": "Run-comparison and calibration-explorer figures polish (comparison.py, calibration_plots.py)",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 11:18, the lead: QA PASS again at 401a3cf1 after the one-line change of the comparison figure's tick format; notebook 05 is executed wit",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-023",
-   "title": "Theme: one reference dash, a strategy palette, legend fixes (theme.py)",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 11:18, the lead: after repair round 2 (401a3cf1; the author 347,089 tokens in all) QA (`qa`, 283,119 tokens in all) passes every finding",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-045",
-   "title": "Notebook overlap: each figure gets one home",
-   "status": "in-progress",
-   "priority": "P1",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 02:06, the lead: **QA PASS** (`qa`, Opus 5.5 medium) on bb9c7c63: every figure drawn at the base is still drawn statically with every ar",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
    "id": "NT-051",
    "title": "First stability-harness run on the reference setup against its pre-registered thresholds",
    "status": "blocked",
@@ -1940,136 +1854,6 @@
    "worker": "experimenter",
    "step": "fix",
    "why": "blocked"
-  },
-  {
-   "id": "NT-057",
-   "title": "Random-null follow-ups: one mean-size definition, labels with the size, the CLI prints the matched null",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 09:43, the lead: `qa` PASS on 90466d9f (30 of 30 strategy and cost pairs identical to the base, the null's size recomputed, the hold cap",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-058",
-   "title": "Indicator views: which period is 'learned', RSI smoothing named, no private cross-module helpers",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 11:42, the lead: (4): the notebooks are executed on the merged code; notebook 07's figures drew two headings over the lines above them, ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-063",
-   "title": "Engine options for pre-registered studies: lambdas once per study, per-arm EPOCHS, cap-extension re-runs, cont",
-   "status": "in-progress",
-   "priority": "P1",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 08:58: QA PASS on 4684c400 (qa-deep, 318,926 tokens, 60 min): 51 committed and 128 stored scenario specs keep every hash, the frozen los",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-079",
-   "title": "Strategy study spec: values of cal-fitted strategies are not checked at load",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 09:43, the lead: `qa` PASS on 90466d9f (30 of 30 strategy and cost pairs identical to the base, the null's size recomputed, the hold cap",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-081",
-   "title": "Timing null replay micro-rebalances after a capped fill; a full target leaves cash negative by the costs",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:37: CI green on the merged head 974dabb8 (run 51224548930); open only until notebooks 02 to 04 are executed in tonight's notebook rou",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-089",
-   "title": "HD physics term: a +inf bar in x_window sends NaN gradients to the variance heads even at LAMBDA_HD 0",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 10:27, the lead: QA (qa-deep, 276,099 tokens, about 52 min) on a764e4d3: PASS (160 bad-bar cases finite, clean windows bit-equal beside ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-090",
-   "title": "pnl_utility: sigma floor 1e-6 makes flat windows a 2600x cost; config guard; test pins",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 10:27, the lead: QA (qa-deep, 276,099 tokens, about 52 min) on a764e4d3: PASS (the flat-window cost falls from 1908-2698 to 10; the floo",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-091",
-   "title": "DATA_END protection: floor for short files and outside screen mode; screen resume across shard counts; first-t",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 11:42, the lead: the slow suite's test of the loss shares failed on the merged code, because the shares divide sampled terms by the full",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-093",
-   "title": "Identity follow-ups: notebook 08 launch guard trusts the recorded hash; screen trial keys moved once; config_i",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 10:56, the lead: QA round 2 PASS on criterion (2) at 75fed7a7 (qa, 249,037 tokens in all, 21 min): each of four changes to a spec trains",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-103",
-   "title": "Epoch selection on proper scores (EPOCH_SELECT_METRIC); waits for the owner (D-011)",
-   "status": "in-progress",
-   "priority": "P1",
-   "role": "implementer-maths (the training loop's selection rule, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-23 08:10: QA PASS on 05ea9b36 (qa-deep, 350,716 tokens, 192 min; report in the scratch folder qa103): under the default nothing moves (786 ",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "impl",
-   "why": "in progress"
   },
   {
    "id": "NT-107",
@@ -2085,342 +1869,17 @@
    "why": "in progress"
   },
   {
-   "id": "NT-126",
-   "title": "vac_overflow: a reachable target and an autodiff gradient whose sign matches finite differences",
-   "status": "in-progress",
-   "priority": "P1",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 10:27, the lead: QA (qa-deep, 276,099 tokens, about 52 min) on a764e4d3: PASS with the switch on: hand gradient, autodiff and finite dif",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-127",
-   "title": "DM cells of the report: a HAC bandwidth that holds up under persistent volatility regimes",
-   "status": "in-progress",
-   "priority": "P1",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:37: CI green on the merged head 974dabb8 (run 51224548930); open only until notebooks 02 to 04 are executed in tonight's notebook rou",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-129",
-   "title": "Pin the scorer's numbers: performance metrics, backtest engine rules, report variance block",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:57: implemented on nt-129 (implementer, 312,875 tokens for the two, 115 min), CI green on 687e2677 (run 51224906510), 43 of 45 mutant",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-135",
-   "title": "The HD term ranks sigma by realised volatility, not by the window's price-level spread",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 10:27, the lead: QA (qa-deep, 276,099 tokens, about 52 min) on a764e4d3: PASS (both statistics match numpy to 1e-7; the bounds hold over",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-136",
-   "title": "Indicator families declare their output range; channels on a 0-100 scale stop entering the GRU unscaled",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 08:24: implemented on nt-392 (code ea6dbd79, head ca48ba70; implementer-maths 264,683 tokens, 269 min for the three); QA PASS on every c",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-138",
-   "title": "Notebook tooling: check.py misses a vanished figure; a TrainingSession can train twice into one run; the slow ",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 09:51, the lead: `qa` PASS on (1) and (4) at cd9f75e2; the session tests of (2) and (3) need TensorFlow and run in the joint suite; merg",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-145",
-   "title": "The gross book of the backtest does not depend on the cost setting",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:37: CI green on the merged head 974dabb8 (run 51224548930); open only until notebooks 02 to 04 are executed in tonight's notebook rou",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-146",
-   "title": "BacktestConfig.max_hold: a real cap, or no control",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:37: CI green on the merged head 974dabb8 (run 51224548930); open only until notebooks 02 to 04 are executed in tonight's notebook rou",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-150",
-   "title": "Stop and take-profit fills follow the bar's price order; close-mode exits fill at the next open",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:37: CI green on the merged head 974dabb8 (run 51224548930); open only until notebooks 02 to 04 are executed in tonight's notebook rou",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-151",
-   "title": "Strategy parameters: refuse derived thresholds, YAML params only for their own strategy, YAML random_seeds res",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 09:43, the lead: `qa` PASS on 90466d9f (30 of 30 strategy and cost pairs identical to the base, the null's size recomputed, the hold cap",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-158",
-   "title": "Run-record hygiene: dirty flag, run order, strict JSON, recorded CLI flags, same-second ids",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 10:27, the lead: QA (qa, 231,856 tokens, about 47 min) on bee1c5a0: PASS on (1), (2) and (5), and on (3) and (4) as the lead amends them",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-161",
-   "title": "check_run_evidence reads only the id column of runs/EXTERNAL_RUNS.md and requires the file tracked",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 09:51, the lead: `qa` PASS on cd9f75e2 (the same eight run ids); merged locally). Earlier: in-progress (2026-12-23 08:58: implemented on",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-168",
-   "title": "Leaderboard: superseded cells and duplicate (fold, seed) pairs",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:42: QA PASS on 54f1cc5f after one repair round (qa, round 2: 143,242 tokens, 88 min with the waits for memory): the board refuses a b",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-169",
-   "title": "A suite lock: no two full pytest suites at once, enforced instead of checked by eye",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:57: QA round 2 PASS (qa, 329,774 tokens in all), CI green on bbbe5887 (run 51225141844). Waits for the merge and CI). Earlier: in-pro",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-170",
-   "title": "Look-ahead guard: probe every order bar; NaN-safe trace comparison; trace Order.info",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:57: implemented on nt-129 (implementer, 312,875 tokens for the two, 115 min), CI green on 687e2677 (run 51224906510), 43 of 45 mutant",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-171",
-   "title": "Leaderboard: read a recorded zero-cost rescore; stored-spec fallback independent of file mtime",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:42: QA PASS on 54f1cc5f after one repair round (qa, round 2: 143,242 tokens, 88 min with the waits for memory): the board refuses a b",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-172",
-   "title": "Stored cells of most scenarios no longer match their spec cell (rescore skips them, resume would retrain)",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 10:27, the lead: QA (qa, 231,856 tokens, about 47 min) on bee1c5a0: PASS on all three criteria; 0 of 874 stored run directories change i",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-206",
-   "title": "A passing probe re-run still blames a loss term for the first run's FAIL",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 08:07: QA (qa, 339,718 tokens, 159 min; report in the scratch folder qa209) PASS on what it could run: without a dataset spec nothing ch",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-208",
-   "title": "Write each stability verdict as its cell finishes (verdicts.json and the REPORT only after all cells today)",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 08:07: QA (qa, 339,718 tokens, 159 min; report in the scratch folder qa209) PASS on what it could run: without a dataset spec nothing ch",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-209",
-   "title": "The stability harness takes no dataset spec: window, horizons and bar size of a new setup cannot be run throug",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 08:07: QA (qa, 339,718 tokens, 159 min; report in the scratch folder qa209) PASS on what it could run: without a dataset spec nothing ch",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-211",
-   "title": "Docs tests: Config keys and CLI flags named in the guides exist; notebook 09 title says 'whole test block' whi",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 11:18, the lead: QA PASS at 401a3cf1: a test reads `block=\"dev\"` in the notebook the generator writes. It goes to done with the executed",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-315",
-   "title": "Seed ensembles as a serving option",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer then experimenter",
-   "line": "in-progress (2026-12-23 07:57: QA PASS on f9293bfc (qa-deep, 348,368 tokens, 92 min): all four criteria; the stored gain (+0.0161 h1 AUC) recomputed without the",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-317",
-   "title": "TRUNK_INPUT_NORM: a leak test for the screen path",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:57: implemented on nt-376 (implementer, 226,804 tokens for the five, 316 min), CI green on d99668bd (run 51227703479); lead-verified ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
    "id": "NT-319",
    "title": "Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harscale) through QA and a paired st",
-   "status": "in-progress",
+   "status": "blocked",
    "priority": "P2",
    "role": "lead (QA and merge of the tactical PR, D-033) then experimenter",
-   "line": "in-progress (2026-12-23 09:46, the lead: criterion (1) qa-deep PASS with NT-438 on 0a35af0a (`CONFORMAL_SCALE: har`, opt-in; coverage and widths reproduced); th",
+   "line": "blocked (2026-12-23 12:20, the lead: on the plan at 56de4bed: CI run 51269720950 and the slow suite (run 51269727385, the same code) are green, which closes cri",
    "waits": null,
    "holder": "lead",
    "worker": "lead",
    "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-320",
-   "title": "An unsigned target head: barrier-hit and big-move probabilities",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer then experimenter",
-   "line": "in-progress (2026-12-23 08:10: QA PASS on a9dc343c with criterion 2 as revised (qa-deep, 226,945 tokens, 107 min; report in the scratch folder qa320). It recomp",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-324",
-   "title": "Scenario runs interleave arms within each fold, so per-step speed can be compared inside a study",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 08:58: QA PASS on 4684c400 (qa-deep, 318,926 tokens, 60 min): 51 committed and 128 stored scenario specs keep every hash, the frozen los",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
+   "why": "blocked"
   },
   {
    "id": "NT-326",
@@ -2462,45 +1921,6 @@
    "why": "blocked"
   },
   {
-   "id": "NT-339",
-   "title": "`test_served_epoch` depends on an earlier test's seed state",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:57: implemented on nt-376 (implementer, 226,804 tokens for the five, 316 min), CI green on d99668bd (run 51227703479); lead-verified ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-343",
-   "title": "The notebook generator: a check for undefined names in generated code",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 09:51, the lead: `qa` PASS on cd9f75e2 (11 notebooks and 61 figures clean, each broken copy caught once); merged locally). Earlier: in-p",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-346",
-   "title": "The probe-value test compares against a Windows fixture: compute the old probe in the test instead",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:57: implemented on nt-376 (implementer, 226,804 tokens for the five, 316 min), CI green on d99668bd (run 51227703479); lead-verified ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
    "id": "NT-355",
    "title": "Cut nt-037's per-step overhead in the training step without changing a number (D-018, from NT-336)",
    "status": "in-progress",
@@ -2514,342 +1934,17 @@
    "why": "in progress"
   },
   {
-   "id": "NT-363",
-   "title": "The preflight's census key includes the monitor's fields, which change no census result",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer; QA: lead-verified (D-060)",
-   "line": "in-progress (2026-12-23 10:17, the lead: QA PASS at 3b15bc99; done with the merged head's CI). Earlier: in-progress (2026-12-23 09:15, the lead: implemented on ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-364",
-   "title": "The leaderboard's alarms column names the thresholds file that watched each cell",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:42: QA PASS on 54f1cc5f after one repair round (qa, round 2: 143,242 tokens, 88 min with the waits for memory): the board refuses a b",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-366",
-   "title": "MONITOR_THRESHOLDS follow-ups from NT-333's QA (P3)",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:57: the code passes QA on nt-382 (qa-deep, 127,740 tokens, 90 min): v1 to v6 replay identically (174 replays), the served-epoch rule ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-376",
-   "title": "Some tests use TF random ops before any seed and pass only after another test has seeded their worker",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer; QA: `qa`",
-   "line": "in-progress (2026-12-23 07:57: implemented on nt-376 (implementer, 226,804 tokens for the five, 316 min), CI green on d99668bd (run 51227703479); lead-verified ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-379",
-   "title": "CI's per-push suite never makes a mask counter fire: the golden record has every `masked_*` at 0",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:57: implemented on nt-376 (implementer, 226,804 tokens for the five, 316 min), CI green on d99668bd (run 51227703479); lead-verified ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-380",
-   "title": "GRAD_CLIP_NORM is swept but is not a census knob: a dead clip would go unreported",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer-maths (the preflight census and the training step, D-077); QA:",
-   "line": "in-progress (2026-12-23 10:17, the lead: QA PASS at 3b15bc99 on (1), (2) and (4) as far as run (the method train_step calls, not a copy; six mutations); (3), th",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
    "id": "NT-382",
    "title": "The overfitting detectors judge the early-stopping patience epochs, whose weights are never served",
-   "status": "in-progress",
+   "status": "blocked",
    "priority": "P2",
    "role": "implementer-maths (detector maths, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-23 07:57: the code passes QA on nt-382 (qa-deep, 127,740 tokens, 90 min): v1 to v6 replay identically (174 replays), the served-epoch rule ",
+   "line": "blocked (2026-12-23 12:20, the lead: on the plan at 56de4bed: CI run 51269720950 and the slow suite (run 51269727385, the same code) are green, which closes cri",
    "waits": null,
-   "holder": "implementer-maths",
+   "holder": "lead",
    "worker": "implementer-maths",
    "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-383",
-   "title": "`scripts/calibrate_monitor.py` has only v1's in-sample rule, which overstates its own rate out of sample",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:57: the code passes QA on nt-382 (qa-deep, 127,740 tokens, 90 min): v1 to v6 replay identically (174 replays), the served-epoch rule ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-386",
-   "title": "The census reads a loss weight of about 1e-6 as `no_effect`",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer-maths (the preflight census, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-23 10:56, the lead: QA round 2 PASS on every point at 4e4a4e16 (qa-deep, 303,788 tokens in all, 16 min): the further moves, non-finite effe",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-391",
-   "title": "An epoch with every step masked gives the value-share detectors a misleading skip reason",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 07:57: the code passes QA on nt-382 (qa-deep, 127,740 tokens, 90 min): v1 to v6 replay identically (174 replays), the served-epoch rule ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-392",
-   "title": "The indicator EWMAs start at zero in every window: at bar 1 CCI is ±1/(0.015α) whatever the first move",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer-maths (indicator maths, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-23 08:24: implemented on nt-392 (code ea6dbd79, head ca48ba70; implementer-maths 264,683 tokens, 269 min for the three); QA PASS on every c",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-394",
-   "title": "MFI and VWAP divide zero by zero on zero-volume stretches",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer-maths (indicator maths, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-23 08:24: implemented on nt-392 (code ea6dbd79, head ca48ba70; implementer-maths 264,683 tokens, 269 min for the three); QA PASS on every c",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-402",
-   "title": "Preflight infrastructure follow-ups from NT-365's QA (P3)",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 10:17, the lead: QA PASS at 3b15bc99; done with the merged head's CI). Earlier: in-progress (2026-12-23 09:15, the lead: implemented on ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-403",
-   "title": "The discovered-indicators view draws ADX, DMI, MFI and OBV with the soft gates' sharpness in the wrong units",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer-maths (indicator maths, D-077); QA: qa-deep (an owner-visible",
-   "line": "in-progress (2026-12-23 09:51, the lead: qa-deep PASS on 959e0885, and on the switches' handling (8984bb90) by reading (lines equal the model to 7.2e-7, units c",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-409",
-   "title": "The backtest's gross figures at a nonzero fee are not the zero-cost results: say so",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 05:13: CI green on the merged head d4ac7bf0 (run 51201415351); open: notebooks 02 and 05 executed). Earlier: in-progress (2026-12-23 04:",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-423",
-   "title": "Screen output checks: their GPU cost per trial, a probe forward pass that is not repeatable on the CPU, and th",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer; QA: `qa`",
-   "line": "in-progress (2026-12-23 07:57: criterion 1 PASS (qa-deep, with NT-434): the checks take 8 to 9% of a 72 s trial, 4 trials, one repeat; not settled for trials un",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-428",
-   "title": "A GPU study's launch gate waits for any `pytest -n` run, targeted ones included: 83.5 of NT-417's 252 driver m",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer; lead-verified",
-   "line": "in-progress (2026-12-23 07:57: QA round 2 PASS (qa, 329,774 tokens in all), CI green on bbbe5887 (run 51225141844). Waits for the merge and CI). Earlier: in-pro",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-429",
-   "title": "At the early-stopping epoch the output probe reads the restored best weights under the last epoch's label",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer; lead-verified",
-   "line": "in-progress (2026-12-23 07:57: the code passes QA on nt-382 (qa-deep, 127,740 tokens, 90 min): v1 to v6 replay identically (174 replays), the served-epoch rule ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-431",
-   "title": "`min_lr_sum` is validated at the first probed epoch, not when the thresholds file loads; `calibrate_monitor.py",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer; lead-verified",
-   "line": "in-progress (2026-12-23 07:57: the code passes QA on nt-382 (qa-deep, 127,740 tokens, 90 min): v1 to v6 replay identically (174 replays), the served-epoch rule ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-434",
-   "title": "`example_6h`'s rule `max_clipped_share: 0.5` fails every trial of today's default network (clipped share 1.0)",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "experimenter-maths (thresholds from run statistics, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-23 07:57: QA PASS (qa-deep, 352,338 tokens, 182 min): every number recomputed, one trial repeated bit for bit; five sentences stronger than",
-   "waits": null,
-   "holder": "experimenter-maths",
-   "worker": "experimenter-maths",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-436",
-   "title": "A screen's summary counts its noted rows (`row[\"notes\"]` is never read); NT-423's measurement script's CPU smo",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer; lead-verified",
-   "line": "in-progress (2026-12-23 09:51, the lead: `qa` PASS on b25c1e40; merged locally). Earlier: in-progress (2026-12-23 09:06, the lead: implemented on nt-091 b25c1e4",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-437",
-   "title": "The comparator prints the break-even correlation of a verdict; a scenario option gives each fold its own seeds",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer-maths (statistics, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-23 08:58: (1) and (2) are on the plan with NT-441 (QA PASS); (3) QA PASS on nt-063 4684c400 (qa-deep), merges with the second morning group",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-438",
-   "title": "`VARIANCE_CALIBRATION: none | scale | har`: the served variance rescaled on the calibration block, or taken fr",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer-maths, then qa-deep; the study that could change a",
-   "line": "in-progress (2026-12-23 09:46, the lead: qa-deep PASS on 0a35af0a, criteria 1 to 5 (every number recomputed with own code; served variance equals the report's o",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-439",
-   "title": "One watcher of GitHub Actions for every agent, and a local wait for a commit's result (D-091)",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer; QA: `qa`, one call with NT-169 and NT-428",
-   "line": "in-progress (2026-12-23 07:57: QA round 2 PASS (qa, 329,774 tokens in all), CI green on bbbe5887 (run 51225141844). Waits for the merge and CI). Earlier: in-pro",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-440",
-   "title": "The preflight census takes its worker count from the CPU count and never looks at the memory: 14 GB per run",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer-maths (the batch's agent; the item itself is not maths); QA:",
-   "line": "in-progress (2026-12-23 10:56, the lead: the QA's P2 finding on the waves is repaired and passed QA round 2 at 4e4a4e16 (see NT-386). In the joint tree nt-batch",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-441",
-   "title": "The comparator ignores a scenario's supersede record: a verdict and the leaderboard can read different cells",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer-maths (verdicts, D-077); QA: qa-deep",
-   "line": "in-progress (2026-12-23 07:59: round 3 on 8e942569 with QA's six points (chains of records and unscored re-runs are refused; the dataset, the setup and the judg",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "impl",
-   "why": "in progress"
+   "why": "blocked"
   },
   {
    "id": "NT-450",
@@ -2865,38 +1960,12 @@
    "why": "in progress"
   },
   {
-   "id": "NT-442",
-   "title": "A resume counts a stored cell as done although the fold blocks have moved since it ran",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 10:27, the lead: QA (qa, 231,856 tokens, about 47 min) on bee1c5a0: PASS; a cell whose stored blocks or purge gap differ from the plan's",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-443",
-   "title": "The variance figure with missing or extreme values: an exceedance axis of 17 decades, trailing lines that vani",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer; QA: `qa` (axes and numbers of an owner-visible figure)",
-   "line": "in-progress (2026-12-23 09:17, the lead: QA PASS on 709c8c15 (qa, 115,498 tokens, 50 min; D:/Разобрать/nt/nt_scratch_1223/qa020/QA_REPORT.md): every criterion m",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
    "id": "NT-444",
    "title": "The screen's clip rule judges a norm that nothing clips: judge each group's clipped share instead",
    "status": "in-progress",
    "priority": "P2",
    "role": "implementer-maths (a stability rule, D-077); QA: `qa-deep`",
-   "line": "in-progress (2026-12-23 09:06, the lead, D-088: implementer-maths, branch nt-444 on top of nt-091 b25c1e40; QA: qa-deep). Was: todo (filed 2026-12-23 by the lea",
+   "line": "in-progress (2026-12-23 12:05, the lead: branch nt-444 at a161e0a9 meets criteria 1, 2 and 4, and 5 with a correction: of the 960 rows of the l1 screens 537 pas",
    "waits": null,
    "holder": "implementer-maths",
    "worker": "implementer-maths",
@@ -2904,121 +1973,524 @@
    "why": "in progress"
   },
   {
-   "id": "NT-445",
-   "title": "Rescore records: write each cell's predictions hash; the settings comparison leaves out the bar size",
+   "id": "NT-518",
+   "title": "The owner's page shows zero agent tokens and an old session's first-round results",
    "status": "in-progress",
    "priority": "P2",
-   "role": "implementer; `qa` for criteria 4 and 5, the rest lead-verified",
-   "line": "in-progress (2026-12-23 09:06, the lead: QA PASS on all 7 criteria at 90e439a0 (qa, 264,957 tokens over its rounds; D:/Разобрать/nt/nt_scratch_1223/qa445/QA_REP",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-446",
-   "title": "The report's paired block bootstrap and the figures' HAC bands keep the short blocks that NT-127 found oversiz",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer-maths (statistics, D-077); QA: `qa-deep`",
-   "line": "in-progress (2026-12-23 10:56, the lead: QA PASS on criterion 2, round 3, at cbbfd7ee (qa-deep, a look at the diff and the two renders); criteria 1 and 3 passed",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-462",
-   "title": "A headless-Edge picture leaves its browser running: 14 GB of memory held in the night of 2026-12-23",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer; QA: `qa`",
-   "line": "in-progress (2026-12-23 11:42, the lead: `qa` PASS at 11:29 on the five criteria (290,413 tokens with the first round's FAIL; author 257,512 for the batch of fo",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-468",
-   "title": "Backtest leftovers of NT-081 and NT-145: a silent fallback, two unpinned rules, three labels",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer; lead-verified, or `qa` when a figure changes",
-   "line": "in-progress (2026-12-23 09:43, the lead: `qa` PASS on 90466d9f (30 of 30 strategy and cost pairs identical to the base, the null's size recomputed, the hold cap",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "fix",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-470",
-   "title": "The scoring record does not see costs, the same-bar tie, slippage or the null's size",
-   "status": "in-progress",
-   "priority": "P3",
-   "role": "implementer; `qa` with the mutants below",
-   "line": "in-progress (2026-12-23 08:24: implemented on nt-470 (code 0450edcd, CI green, run 51231003759; implementer 254,925 tokens, 56 min); the 382 old arrays are bit ",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-478",
-   "title": "Seed-ensemble leftovers from NT-315's QA: calibrated serving end to end, a missing calibration folder, evidenc",
-   "status": "in-progress",
-   "priority": "P2 for point 1, P3 for the rest",
-   "role": "implementer; QA: `qa`",
-   "line": "in-progress (2026-12-23 11:18, the lead: QA PASS (`qa`, 218,417 tokens, 23 min; `nt_scratch_1223/qa478/QA_REPORT.md`): criteria 2, 3, 4 and 7 on its own records",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-481",
-   "title": "Epoch selection: a validation epoch with a masked head reads low and can be served; leftovers of NT-103",
-   "status": "in-progress",
-   "priority": "P2 (point 1), the rest P3",
-   "role": "implementer-maths; QA: `qa-deep`",
-   "line": "in-progress (2026-12-23 11:18, the lead: the cause of the failing test is found and fixed on the joint tree (e2fed23c): with functions run eagerly the two epoch",
-   "waits": null,
-   "holder": "implementer-maths",
-   "worker": "implementer-maths",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-500",
-   "title": "A technical-analysis rule loses its random null in the comparison figure, and a scenario accepts strategy para",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "implementer",
-   "line": "in-progress (2026-12-23 11:18, the lead: QA PASS on all five criteria at fae51dbe (`qa`, 343,007 tokens for the three rounds of the NT-151 batch; the author 222",
-   "waits": null,
-   "holder": "implementer",
-   "worker": "implementer",
-   "step": "impl",
-   "why": "in progress"
-  },
-  {
-   "id": "NT-502",
-   "title": "The indicator figures name the stopping epoch as the served one",
-   "status": "in-progress",
-   "priority": "P2",
-   "role": "lead",
-   "line": "in-progress (2026-12-23 09:52, the lead: fixed in `served_epoch`, with tests; the executed notebooks 07 and 09 show it, and QA of the notebooks checks it).",
+   "role": "lead (the hub; lead-verified by its tests and the page check)",
+   "line": "in-progress (2026-12-23 12:43, the lead: built; tests/test_hub_cards.py, test_hub_model.py and test_hub_page.py 82 passed; the page check passes every check at ",
    "waits": null,
    "holder": "lead",
    "worker": "lead",
    "step": "impl",
    "why": "in progress"
+  },
+  {
+   "id": "NT-497",
+   "title": "Study options of the engine: seven tests that are missing, and the messages and docs QA asked for",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer; QA: none (lead-verified with the mutants' log, D-060)",
+   "line": "todo (filed 2026-12-23 by the lead, from qa-deep on NT-063, NT-324 and NT-437 (3))",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-498",
+   "title": "The rescore's predictions hash and the panel's fingerprint: five leftovers of NT-445",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-23 by the lead, from `qa` on NT-445 and its author)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-499",
+   "title": "The analytics figures: labels that say \"prediction\" and \"delta\" over raw-head numbers, and five leftovers of N",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (filed 2026-12-23 by the lead, from `qa` on NT-020 and NT-443)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-507",
+   "title": "The screen's shares of the loss terms do not add up to one",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer-maths",
+   "line": "todo (2026-12-23, filed by the lead: found while NT-091's slow test failed).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-508",
+   "title": "The epochs that validation masked: the readers that still take the raw best epoch",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (2026-12-23, filed by the lead from the QA of NT-481).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-509",
+   "title": "Loss-term leftovers: a masked window in Pearson's denominator, the floor of the trading utility",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer-maths",
+   "line": "todo (2026-12-23, filed by the lead from the QA of NT-126, NT-089 and NT-090).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-510",
+   "title": "Stored results: the advice in the stale warning, NaN in the files, scenarios that no longer load",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (2026-12-23, filed by the lead from the QA of NT-172, NT-442 and NT-158).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-514",
+   "title": "Seed ensembles on fresh folds: the pre-registered part of NT-315",
+   "status": "todo",
+   "priority": "P2",
+   "role": "experimenter-maths; QA: `qa-deep`",
+   "line": "todo (2026-12-23, filed by the lead: the open half of NT-315's acceptance).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-516",
+   "title": "The random-entry rank of a one-sided strategy counts the market's rise as skill",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer (a statistic an owner reads; QA: `qa`)",
+   "line": "todo (2026-12-23, filed by the lead from the QA of the executed notebooks).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-458",
+   "title": "The rank among random trades: a score that tests honestly, and the line of the board's guard-rail",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer-maths; QA: `qa-deep`",
+   "line": "todo (2026-12-23, filed by the lead from the second session's journal, D-089; waits for the owner's answer to question L, with which the guard-rail's line belon",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-486",
+   "title": "One missing prediction stops the scoring of a whole cell; a served change of exactly 0 is recorded as a measur",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths (metrics, D-077); QA: qa-deep",
+   "line": "todo (filed 2026-12-23 by the lead, from NT-470's implementer)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-491",
+   "title": "A missing confidence, strength or agreement passes the strategies' entry gates",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer; QA: qa",
+   "line": "todo (filed 2026-12-23 by the lead, from NT-129 and NT-170)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-506",
+   "title": "A run bundle that lost its calibration is served uncalibrated without a word",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo (2026-12-23, filed by the lead from the author and the QA of NT-478).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-418",
+   "title": "A stored CRPSS against `const_var` moves with the training block: comparisons across block lengths need a fixe",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths (a metric, D-077); QA: qa-deep",
+   "line": "todo (filed 2026-12-08 by the lead, from NT-417's SPEC, section I)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-134",
+   "title": "Loss-weight calibration samples the whole training block, not its oldest windows",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-162",
+   "title": "NT-118 follow-ups: a 0 = off gate for the other calibrated weights, the switch text, a 0.05 test, a stale comm",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-449",
+   "title": "One non-finite batch in the loss-weight calibration makes a weight NaN for the whole run",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths",
+   "line": "todo (filed 2026-12-23 by the lead).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-456",
+   "title": "The loss-weight calibration takes 20 to 30 GB of memory for a minute on the Binance timed layout",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo (2026-12-23, filed by the lead from the second session's journal, D-089).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-142",
+   "title": "A non-finite step still moves the weights, and a norm overflow passes the guard",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-192",
+   "title": "The per-term probe fires once per 6-step cell and its epoch mean divides the shares by the number of epochs",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-460",
+   "title": "Non-finite steps in the diagnostics: what NT-385 and NT-387 left",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer-maths",
+   "line": "todo (filed 2026-12-23 by the lead).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-049",
+   "title": "Training silently warm-starts from weights in the working directory",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo - **note (2026-10-06, PR #15 review sweep, re-checked on f9b60eb):** Line refs moved to trainer.py:394-406. Add to (2): an explicit load that fails raises;",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-137",
+   "title": "Per-epoch indicator periods are logged before EarlyStopping restores the best weights",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-140",
+   "title": "A CalibrationPipeline failure is swallowed and the engine still scores the run",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-163",
+   "title": "status.json sec_per_step is the last epoch's step time only; report a median over epochs >= 1",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-164",
+   "title": "A run directory records the deterministic mode",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-062",
+   "title": "VAL_BATCH_SIZE key (validation grouping independent of the training batch)",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-448",
+   "title": "An epoch whose validation pass masked a non-finite term reads a low val_loss and can be served",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths",
+   "line": "todo (2026-12-23 12:10, the lead: criteria 1 and 3 are met by NT-481: an epoch whose validation pass masked a value is neither served nor checkpointed, and the ",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-495",
+   "title": "The soft rolling high and low are ill-conditioned just above a whole period: large, erratic gradients for Stoc",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths (indicator maths); QA: `qa-deep`",
+   "line": "todo (filed 2026-12-23 by the lead, from NT-403's implementer)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-503",
+   "title": "The soft rolling extremum jumps where a learned period crosses a whole number",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths",
+   "line": "todo (2026-12-23, filed by the lead from the QA of NT-403).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-483",
+   "title": "The indicator switches of NT-392, NT-394 and NT-136 beyond the layer: views that redraw the lines without them",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths (indicator maths, D-077); QA: qa-deep",
+   "line": "todo (filed 2026-12-23 by the lead, from the QA of NT-392, NT-394 and NT-136)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-013",
+   "title": "Evaluation report: realised-vol variance baseline and honest baseline verdicts",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo - **note (2026-10-06, PR #15 review sweep, re-checked on f9b60eb):** The var/err^2 Spearman boot_z (BLOCK 80; report.py:370-381, metrics/statistics.py:230)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-014",
+   "title": "Evaluation report: stored bootstrap intervals, n/a for constant readouts, low-memory confidence gap",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo - **note (2026-10-06, PR #15 review sweep, re-checked on f9b60eb):** crpss_ci at BLOCK 80 is about 1.5x too narrow: use NT-013's batch-means method; confid",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-180",
+   "title": "The scorer stores zeros, not n/a, for served-delta statistics when beta is 0 (D-007)",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-344",
+   "title": "rv_gauss gives sigma 1e-12 on a bar with zero trailing variance",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-153",
+   "title": "The scorer and the delta-shrinkage fit handle a non-finite head",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-475",
+   "title": "The Sharpe ratio of a constant non-zero return is 1e14 to 1e18 instead of 0",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer-maths; QA: `qa-deep` (with another",
+   "line": "todo (filed 2026-12-23 by the lead, from NT-129's implementer)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-494",
+   "title": "Seven intervals of the figures hold no size under persistent volatility: skill, correlation band, PIT band, ta",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths (statistics, D-077); QA: `qa-deep`",
+   "line": "todo (filed 2026-12-23 by the lead, from NT-446's study)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-480",
+   "title": "The unsigned head: a non-finite logit must be masked, not drop the whole step; the default network under -m st",
+   "status": "todo",
+   "priority": "P2 (points 1 to 3), the rest P3",
+   "role": "implementer-maths; QA: `qa-deep`",
+   "line": "todo (filed 2026-12-23 by the lead, from `qa-deep` on NT-320; the head is off by default)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
   },
   {
    "id": "NT-411",
@@ -3027,6 +2499,19 @@
    "priority": "P2",
    "role": "implementer-maths (the training path's determinism, D-077); QA: qa-deep",
    "line": "todo (filed 2026-12-05 by the lead; it recurs only under load). Recurred (2026-12-09): the slow suite of the night's merge batch on 61f458c4 (08:42-09:54, commi",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-410",
+   "title": "Close-only configs keep Grappler's arithmetic rewrite on: turn it off for every config, or pin the remaining s",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer-maths; QA: qa-deep",
+   "line": "todo (filed 2026-12-05 by the lead, from NT-337's implementer)",
    "waits": null,
    "holder": "lead",
    "worker": "implementer-maths",
@@ -3047,51 +2532,25 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-377",
-   "title": "The finite-gradient guard runs one IsFinite and one All per gradient each step; one check over all gradients g",
+   "id": "NT-469",
+   "title": "The machine gate knows the light test tier: its real size, and no hold on a GPU cell",
    "status": "todo",
    "priority": "P2",
-   "role": "implementer-maths (the training step, D-077); QA: qa-deep",
-   "line": "todo (filed 2026-12-04 by the lead, from the NT-355 implementer's report)",
+   "role": "implementer; lead-verified",
+   "line": "todo (filed 2026-12-23 by the lead, from the QA of NT-131)",
    "waits": null,
    "holder": "lead",
-   "worker": "implementer-maths",
+   "worker": "implementer",
    "step": "crit",
    "why": "STATUS Next"
   },
   {
-   "id": "NT-378",
-   "title": "A sweep trial's preflight still takes about 37 seconds: the maths check runs for every configuration",
-   "status": "todo",
-   "priority": "P2",
-   "role": "implementer-maths (the preflight's maths, D-077); QA: qa-deep",
-   "line": "todo (filed 2026-12-04 by the lead, from the NT-338 implementer)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "implementer-maths",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-432",
-   "title": "One reference-cell launch raises the commit charge by about 26 GB, and a pair by about the same: find the sour",
-   "status": "todo",
-   "priority": "P3",
-   "role": "experimenter; lead-verified",
-   "line": "todo (filed 2026-12-09 by the lead, from NT-424's measurement)",
-   "waits": null,
-   "holder": "lead",
-   "worker": "experimenter",
-   "step": "crit",
-   "why": "STATUS Next"
-  },
-  {
-   "id": "NT-433",
-   "title": "A test for `_execute`'s relaunch of an unmarked RUNNING trial; in-process N = 1 trials record the caller's `NT",
+   "id": "NT-471",
+   "title": "Leftovers of the light test tier: lazy import paths, a subprocess that loads TensorFlow, the pip cache",
    "status": "todo",
    "priority": "P3",
    "role": "implementer; lead-verified",
-   "line": "todo (filed 2026-12-09 by the lead, from `qa` on NT-425's round 1)",
+   "line": "todo (filed 2026-12-23 by the lead, from the QA of NT-131)",
    "waits": null,
    "holder": "lead",
    "worker": "implementer",
@@ -3099,12 +2558,38 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-405",
-   "title": "The hub's experiment cards: follow-ups from NT-389's QA (P3)",
+   "id": "NT-479",
+   "title": "The stability harness: a report on the latest launch can overwrite a live one; silent cases of the dataset spe",
+   "status": "todo",
+   "priority": "P2 (point 1), the rest P3",
+   "role": "implementer; QA: `qa`",
+   "line": "todo (filed 2026-12-23 by the lead, from `qa` on NT-209's batch)",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-190",
+   "title": "Stability harness v2 follow-ups: fuzz_jumps expected outcome, the tiny profile's variance-head blind spot, two",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-207",
+   "title": "Stability harness residues from the NT-051 SPEC review",
    "status": "todo",
    "priority": "P3",
    "role": "implementer",
-   "line": "todo, point 6 done (2026-12-23 01:50, the lead: `tests/test_hub_cards.py` reads the card list from the study folders; 79 hub tests pass). (Filed 2026-12-05 by t",
+   "line": "todo (2026-12-23 05:19: point (5) is implemented with NT-209 on nt-209, a warning instead of a refusal, in QA; points (1) to (4) are open).",
    "waits": null,
    "holder": "lead",
    "worker": "implementer",
@@ -3112,25 +2597,90 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-410",
-   "title": "Close-only configs keep Grappler's arithmetic rewrite on: turn it off for every config, or pin the remaining s",
+   "id": "NT-133",
+   "title": "Plugins load in the shared startup of training and serving",
    "status": "todo",
-   "priority": "P3",
-   "role": "implementer-maths; QA: qa-deep",
-   "line": "todo (filed 2026-12-05 by the lead, from NT-337's implementer)",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
    "waits": null,
    "holder": "lead",
-   "worker": "implementer-maths",
+   "worker": "implementer",
    "step": "crit",
    "why": "STATUS Next"
   },
   {
-   "id": "NT-412",
-   "title": "lr-range v3 follow-ups: an inactive field in the band identity, a frozen weight at -0.0, accumulators across s",
+   "id": "NT-212",
+   "title": "Tests for the N-horizon rules that only run when N is not 3 (7 of 22 QA mutants survive)",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-154",
+   "title": "Loss documentation numbers: Casimir bound, effective L2 coefficient, LAMBDA_DIR yaml comment, soft-ECE scale",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-210",
+   "title": "Indicator periods in wall-clock minutes (NT-046 criterion 2 residue)",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-080",
+   "title": "Exposure-aware backtest views; explorer hides fitted knobs; YAML loading of cal-fitted strategies",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-511",
+   "title": "Figures: what the night's reviews and the executed notebooks left open",
+   "status": "todo",
+   "priority": "P3",
+   "role": "implementer",
+   "line": "todo (2026-12-23, filed by the lead from the QA of NT-023 and NT-446 and from the executed notebooks).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-501",
+   "title": "The served variance's options: a scale at its search bound, bar-count windows under resampling, the two-day bl",
    "status": "todo",
    "priority": "P3",
    "role": "implementer-maths",
-   "line": "todo (filed 2026-12-05 by the lead, from NT-407's implementer; QA: qa-deep, the identity is a maths rule)",
+   "line": "todo (2026-12-23, filed by the lead from the QA of NT-438).",
    "waits": null,
    "holder": "lead",
    "worker": "implementer-maths",
@@ -3138,12 +2688,12 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-413",
-   "title": "Machine-stopped runs: a signal for a configuration the machine stops every time, one row per trial for raw rea",
+   "id": "NT-504",
+   "title": "Indicator figures: exact periods for the drawn lines, and four layout defects",
    "status": "todo",
    "priority": "P3",
    "role": "implementer",
-   "line": "todo (filed 2026-12-05 by the lead, from the NT-399 batch's implementer and its `qa`; QA: `qa`)",
+   "line": "todo (2026-12-23, filed by the lead from the QA of NT-403).",
    "waits": null,
    "holder": "lead",
    "worker": "implementer",
@@ -3151,12 +2701,12 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-420",
-   "title": "GPU regime record follow-ups: a warm-up failure aborts the link reading, `describe()` drops a top-level error,",
+   "id": "NT-512",
+   "title": "The preflight's census under load: shared memory readings, the lock's age, a clip that acts in one group only",
    "status": "todo",
    "priority": "P3",
-   "role": "implementer; lead-verified",
-   "line": "todo (filed 2026-12-09 by the lead, from NT-416's QA)",
+   "role": "implementer",
+   "line": "todo (2026-12-23, filed by the lead from the QA of NT-380, NT-386 and NT-440).",
    "waits": null,
    "holder": "lead",
    "worker": "implementer",
@@ -3164,15 +2714,80 @@
    "why": "STATUS Next"
   },
   {
-   "id": "NT-430",
-   "title": "The fold audit counts val and cal use: set A's val and cal blocks sit on the never-scored blocks B'(-1), B'(5)",
+   "id": "NT-513",
+   "title": "Small leftovers of the night in tests and tools",
    "status": "todo",
    "priority": "P3",
-   "role": "experimenter-maths; lead-verified",
-   "line": "todo (filed 2026-12-09 by the lead, from qa-deep on NT-417)",
+   "role": "implementer",
+   "line": "todo (2026-12-23, filed by the lead from several reviews).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-482",
+   "title": "Which epoch to serve: the pre-registered A/B of EPOCH_SELECT_METRIC, after a cheap screen on the dev folds",
+   "status": "todo",
+   "priority": "P2",
+   "role": "experimenter-maths; QA: `qa-deep`",
+   "line": "todo (filed 2026-12-23 by the lead; the confirmation needs the fresh folds of question B)",
    "waits": null,
    "holder": "lead",
    "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-451",
+   "title": "The direction part trained past the epoch that the total validation loss picks",
+   "status": "todo",
+   "priority": "P2",
+   "role": "experimenter-maths; QA: `qa-deep`",
+   "line": "todo (2026-12-23, filed by the lead from the second session's journal, D-089; a lead, exploratory).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-457",
+   "title": "Heavy tails: serve the size of the move as a t distribution with one scale per horizon",
+   "status": "todo",
+   "priority": "P2",
+   "role": "implementer-maths then experimenter-maths; QA: `qa-deep`",
+   "line": "todo (2026-12-23, filed by the lead from the second session's journal, D-089; both of its rules pass there, checked by nobody else yet).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "implementer-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-515",
+   "title": "The unsigned head against the HAR logistic: the study that decides whether it stays",
+   "status": "todo",
+   "priority": "P2",
+   "role": "experimenter-maths; QA: `qa-deep`",
+   "line": "todo (2026-12-23, filed by the lead: criterion (3) of NT-320).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-006",
+   "title": "Physics-term ablation re-run on the current trainer, pre-registered under D-025",
+   "status": "todo",
+   "priority": "P1",
+   "role": "experimenter",
+   "line": "todo (2026-10-03): the owner approved the re-run, about 7-10 GPU-hours at the 2026-09-25 estimate (D-052). Not started. It still needs a SPEC before any GPU tim",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter",
    "step": "crit",
    "why": "STATUS Next"
   },
@@ -3186,6 +2801,32 @@
    "waits": null,
    "holder": "lead",
    "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-452",
+   "title": "Old training days: a refit up to the scored block after the epoch is chosen",
+   "status": "todo",
+   "priority": "P3",
+   "role": "experimenter-maths",
+   "line": "todo (2026-12-23, filed by the lead from the second session's journal, D-089; a lead, exploratory).",
+   "waits": null,
+   "holder": "lead",
+   "worker": "experimenter-maths",
+   "step": "crit",
+   "why": "STATUS Next"
+  },
+  {
+   "id": "NT-061",
+   "title": "TF32 decision for the indicator layer (plan stage 1b)",
+   "status": "todo",
+   "priority": "P1",
+   "role": "lead",
+   "line": "todo",
+   "waits": null,
+   "holder": "lead",
+   "worker": "lead",
    "step": "crit",
    "why": "STATUS Next"
   },
@@ -3207,12 +2848,12 @@
   {
    "id": "issue:NT-107",
    "kind": "issue",
-   "title": "- dollar units without the switch (NT-107)",
+   "title": "dollar units without the switch (NT-107)",
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer",
    "response": "задача NT-107 (in-progress)",
-   "review": "2026-12-09",
+   "review": "2026-12-23",
    "items": [
     "NT-107"
    ],
@@ -3221,82 +2862,146 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107); - the indicator layer's 0/0 amplification (NT-369's switch, off by default); - zero-started EWMAs (NT-392); - NaN epoch means after a masked step (NT-387); - the engine test's rare flake (NT-411, perhaps NT-435); - `example_6h`'s clip rule fails every default trial (NT-434)."
+    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
    },
    "rule": "known defect"
   },
   {
-   "id": "issue:NT-369",
+   "id": "issue:NT-483",
    "kind": "issue",
-   "title": "- the indicator layer's 0/0 amplification (NT-369's switch, off by default)",
+   "title": "views that ignore the new indicator switches (NT-483)",
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
-   "response": "задача NT-369 (done)",
-   "review": "2026-12-09",
+   "response": "задача NT-483 (todo)",
+   "review": "2026-12-23",
    "items": [
-    "NT-369"
+    "NT-483"
    ],
    "question": null,
    "source": {
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107); - the indicator layer's 0/0 amplification (NT-369's switch, off by default); - zero-started EWMAs (NT-392); - NaN epoch means after a masked step (NT-387); - the engine test's rare flake (NT-411, perhaps NT-435); - `example_6h`'s clip rule fails every default trial (NT-434)."
+    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
    },
    "rule": "known defect"
   },
   {
-   "id": "issue:NT-392",
+   "id": "issue:NT-495",
    "kind": "issue",
-   "title": "- zero-started EWMAs (NT-392)",
+   "title": "the soft rolling high and low near a whole period (NT-495, NT-503)",
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
-   "response": "задача NT-392 (in-progress)",
-   "review": "2026-12-09",
+   "response": "задача NT-495 (todo); задача NT-503 (todo)",
+   "review": "2026-12-23",
    "items": [
-    "NT-392"
+    "NT-495",
+    "NT-503"
    ],
    "question": null,
    "source": {
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107); - the indicator layer's 0/0 amplification (NT-369's switch, off by default); - zero-started EWMAs (NT-392); - NaN epoch means after a masked step (NT-387); - the engine test's rare flake (NT-411, perhaps NT-435); - `example_6h`'s clip rule fails every default trial (NT-434)."
+    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
    },
    "rule": "known defect"
   },
   {
-   "id": "issue:NT-387",
+   "id": "issue:NT-486",
    "kind": "issue",
-   "title": "- NaN epoch means after a masked step (NT-387)",
+   "title": "one NaN prediction stops a cell's scoring (NT-486)",
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
-   "response": "задача NT-387 (done)",
-   "review": "2026-12-09",
+   "response": "задача NT-486 (todo)",
+   "review": "2026-12-23",
    "items": [
-    "NT-387"
+    "NT-486"
    ],
    "question": null,
    "source": {
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107); - the indicator layer's 0/0 amplification (NT-369's switch, off by default); - zero-started EWMAs (NT-392); - NaN epoch means after a masked step (NT-387); - the engine test's rare flake (NT-411, perhaps NT-435); - `example_6h`'s clip rule fails every default trial (NT-434)."
+    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
+   },
+   "rule": "known defect"
+  },
+  {
+   "id": "issue:NT-491",
+   "kind": "issue",
+   "title": "NaN passes the strategies' gates (NT-491)",
+   "likelihood": 3,
+   "impact": 2,
+   "owner_role": "implementer",
+   "response": "задача NT-491 (todo)",
+   "review": "2026-12-23",
+   "items": [
+    "NT-491"
+   ],
+   "question": null,
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
+   },
+   "rule": "known defect"
+  },
+  {
+   "id": "issue:NT-506",
+   "kind": "issue",
+   "title": "a run bundle without its calibration is served without a word (NT-506)",
+   "likelihood": 3,
+   "impact": 2,
+   "owner_role": "implementer",
+   "response": "задача NT-506 (todo)",
+   "review": "2026-12-23",
+   "items": [
+    "NT-506"
+   ],
+   "question": null,
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
+   },
+   "rule": "known defect"
+  },
+  {
+   "id": "issue:NT-493",
+   "kind": "issue",
+   "title": "the NLL term differs between GPU and CPU (NT-493)",
+   "likelihood": 3,
+   "impact": 2,
+   "owner_role": "implementer-maths",
+   "response": "задача NT-493 (todo)",
+   "review": "2026-12-23",
+   "items": [
+    "NT-493"
+   ],
+   "question": null,
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
    },
    "rule": "known defect"
   },
   {
    "id": "issue:NT-411",
    "kind": "issue",
-   "title": "- the engine test's rare flake (NT-411, perhaps NT-435)",
+   "title": "the engine test's rare flake (NT-411, perhaps NT-435)",
    "likelihood": 3,
    "impact": 2,
    "owner_role": "implementer-maths",
    "response": "задача NT-411 (todo); задача NT-435 (todo)",
-   "review": "2026-12-09",
+   "review": "2026-12-23",
    "items": [
     "NT-411",
     "NT-435"
@@ -3306,28 +3011,7 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107); - the indicator layer's 0/0 amplification (NT-369's switch, off by default); - zero-started EWMAs (NT-392); - NaN epoch means after a masked step (NT-387); - the engine test's rare flake (NT-411, perhaps NT-435); - `example_6h`'s clip rule fails every default trial (NT-434)."
-   },
-   "rule": "known defect"
-  },
-  {
-   "id": "issue:NT-434",
-   "kind": "issue",
-   "title": "- `example_6h`'s clip rule fails every default trial (NT-434)",
-   "likelihood": 3,
-   "impact": 2,
-   "owner_role": "experimenter-maths",
-   "response": "задача NT-434 (in-progress)",
-   "review": "2026-12-09",
-   "items": [
-    "NT-434"
-   ],
-   "question": null,
-   "source": {
-    "file": "docs/STATUS.md",
-    "section": null,
-    "line": null,
-    "quote": "- **Known defects:** - dollar units without the switch (NT-107); - the indicator layer's 0/0 amplification (NT-369's switch, off by default); - zero-started EWMAs (NT-392); - NaN epoch means after a masked step (NT-387); - the engine test's rare flake (NT-411, perhaps NT-435); - `example_6h`'s clip rule fails every default trial (NT-434)."
+    "quote": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435)."
    },
    "rule": "known defect"
   },
@@ -3339,7 +3023,7 @@
    "impact": 3,
    "owner_role": "lead",
    "response": "задача NT-051 (blocked)",
-   "review": "2026-12-09",
+   "review": "2026-12-23",
    "items": [
     "NT-051"
    ],
@@ -3353,6 +3037,27 @@
    "rule": "blocked item"
   },
   {
+   "id": "issue:NT-319",
+   "kind": "issue",
+   "title": "NT-319 blocked: Adopt the HAR conformal scale (`CONFORMAL_SCALE: har`, branch nt-tactical-harsca",
+   "likelihood": 3,
+   "impact": 2,
+   "owner_role": "lead",
+   "response": "задача NT-319 (blocked)",
+   "review": "2026-12-23",
+   "items": [
+    "NT-319"
+   ],
+   "question": null,
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "blocked (2026-12-23 12:20, the lead: on the plan at 56de4bed: CI run 51269720950 and the slow suite (run"
+   },
+   "rule": "blocked item"
+  },
+  {
    "id": "issue:NT-326",
    "kind": "issue",
    "title": "NT-326 blocked: Training contract, part 2: the maths at initialisation (loss values and units, g",
@@ -3360,7 +3065,7 @@
    "impact": 3,
    "owner_role": "lead",
    "response": "задача NT-326 (blocked)",
-   "review": "2026-12-09",
+   "review": "2026-12-23",
    "items": [
     "NT-326"
    ],
@@ -3381,7 +3086,7 @@
    "impact": 1,
    "owner_role": "lead",
    "response": "задача NT-335 (blocked)",
-   "review": "2026-12-09",
+   "review": "2026-12-23",
    "items": [
     "NT-335"
    ],
@@ -3402,7 +3107,7 @@
    "impact": 3,
    "owner_role": "lead",
    "response": "задача NT-336 (blocked)",
-   "review": "2026-12-09",
+   "review": "2026-12-23",
    "items": [
     "NT-336"
    ],
@@ -3416,6 +3121,27 @@
    "rule": "blocked item"
   },
   {
+   "id": "issue:NT-382",
+   "kind": "issue",
+   "title": "NT-382 blocked: The overfitting detectors judge the early-stopping patience epochs, whose weight",
+   "likelihood": 3,
+   "impact": 2,
+   "owner_role": "lead",
+   "response": "задача NT-382 (blocked)",
+   "review": "2026-12-23",
+   "items": [
+    "NT-382"
+   ],
+   "question": null,
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "blocked (2026-12-23 12:20, the lead: on the plan at 56de4bed: CI run 51269720950 and the slow suite (run"
+   },
+   "rule": "blocked item"
+  },
+  {
    "id": "assumption:data",
    "kind": "assumption",
    "title": "the long file is not Binance (NT-308, question B)",
@@ -3423,7 +3149,7 @@
    "impact": 3,
    "owner_role": "owner",
    "response": "вопрос B; задача NT-308 (todo)",
-   "review": "2026-12-09",
+   "review": "2026-12-23",
    "items": [
     "NT-308"
    ],
@@ -3432,9 +3158,28 @@
     "file": "docs/STATUS.md",
     "section": null,
     "line": null,
-    "quote": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), deterministic (D-082)."
+    "quote": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), deterministic (D-082), and state what their folds share (D-090)."
    },
    "rule": "data caveat"
+  },
+  {
+   "id": "risk:model-quality",
+   "kind": "risk",
+   "title": "level with the simple models, not above them",
+   "likelihood": 2,
+   "impact": 3,
+   "owner_role": "owner",
+   "response": "вопрос D",
+   "review": "2026-12-23",
+   "items": [],
+   "question": "D",
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "- **Model quality:** - The default network is the hygiene bundle (D-073). Its direction is level with the simple models, not above them (a 13-feature logistic); its variance head loses to HAR on 23 of 23 blocks, by 0.0073 CRPSS at the same scale (NT-309, `har_anchor_s1`). - Two repairs are built and"
+   },
+   "rule": "model quality level with the baselines"
   },
   {
    "id": "dependency:question-N",
@@ -3637,6 +3382,25 @@
     "section": null,
     "line": null,
     "quote": "- **B** (2026-11-28)"
+   },
+   "rule": "live owner question"
+  },
+  {
+   "id": "dependency:question-M",
+   "kind": "dependency",
+   "title": "ответ владельца на вопрос M: Файл подкачки на диске D:",
+   "likelihood": 2,
+   "impact": 2,
+   "owner_role": "owner",
+   "response": "вопрос M; без ответа: подкачка только на C:, не больше двух наших агентов с TensorFlow",
+   "review": "2026-12-26",
+   "items": [],
+   "question": "M",
+   "source": {
+    "file": "docs/STATUS.md",
+    "section": null,
+    "line": null,
+    "quote": "- **M** (2026-12-05)"
    },
    "rule": "live owner question"
   }
@@ -3939,11 +3703,17 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Escalate to the owner",
-    "line": 322,
+    "line": 323,
     "quote": "GPU time over about **3 hours for one pre-registered study or other backlog item** (the sum over all runs in its SPEC: every variant, fold and seed, plus the judgement; splitting launches does not reset it), or any GPU job while the GPU is busy (RUNBOOK)."
    },
    "also": [],
-   "use": []
+   "use": [
+    {
+     "item": "NT-423",
+     "value": 0.277,
+     "from": "docs/STATUS.md 'GPU:' line"
+    }
+   ]
   },
   {
    "id": "sweep_launch",
@@ -3954,14 +3724,14 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 250,
+    "line": 251,
     "quote": "**Cap** (lead's reading of D-024; the owner: \"optuna is measured, but can allow for overnight\"): one launch runs at most one night, about 12 GPU-hours (NT-030's `--max-hours` defaults to 12)."
    },
    "also": [
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Escalate to the owner",
-     "line": 325,
+     "line": 326,
      "quote": "A sweep has its own cap instead: a budget over one night (about 12 GPU-hours) goes to the owner (above)."
     }
    ],
@@ -3976,7 +3746,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 244,
+    "line": 245,
     "quote": "A **quick sweep** takes about 5 minutes wall-clock in total and needs no spec."
    },
    "also": [],
@@ -3991,7 +3761,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 255,
+    "line": 256,
     "quote": "Parallel trials only as RUNBOOK \"GPU rules\" and NT-030 (4) define them (batches of N, N from NT-035's recorded throughput result; until then N = 1)."
    },
    "also": [],
@@ -4006,7 +3776,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 256,
+    "line": 257,
     "quote": "One seed per trial per dev fold; the top 5 are re-run with 3 seeds and ranked by the seed mean."
    },
    "also": [],
@@ -4021,7 +3791,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 256,
+    "line": 257,
     "quote": "One seed per trial per dev fold; the top 5 are re-run with 3 seeds and ranked by the seed mean."
    },
    "also": [],
@@ -4036,14 +3806,14 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 261,
+    "line": 262,
     "quote": "The SPEC states the hypothesis, at most three variants, the metrics, the minimum effect and the guard-rails before any GPU time, and the GPU limit below applies."
    },
    "also": [
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Sweeps and pre-registered studies",
-     "line": 288,
+     "line": 289,
      "quote": "**Exception:** a physics-term ablation (NT-006) may carry one condition per term plus the family (D-003) instead of at most three variants; its GPU time still needs the owner."
     }
    ],
@@ -4058,14 +3828,14 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 267,
+    "line": 268,
     "quote": "Paired differences are averaged over a fold's seeds and the test runs over at least 5 distinct judgement folds that no choice used, named in the SPEC before any GPU time (the long history has 13 usable folds)."
    },
    "also": [
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Sweeps and pre-registered studies",
-     "line": 298,
+     "line": 299,
      "quote": "At least 3 seeds per fold (D-070) and at least 5 folds (D-046)."
     }
    ],
@@ -4080,14 +3850,14 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 271,
+    "line": 272,
     "quote": "**Seeds per fold** (D-070): a verdict between arms of the network (anything judged on its outputs) uses at least 3 seeds per judgement fold, paired on the per-fold seed mean, or at least 15 judgement folds with one seed; the SPEC states the expected power from the measured seed noise (within-fold seed sd of h1 AUC 0.025 and fold sd 0.023 on capacity_v1's folds, acc_recheck_v1 part S)."
    },
    "also": [
     {
      "file": "docs/OPERATING_MODEL.md",
      "section": "Sweeps and pre-registered studies",
-     "line": 298,
+     "line": 299,
      "quote": "At least 3 seeds per fold (D-070) and at least 5 folds (D-046)."
     }
    ],
@@ -4102,7 +3872,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 271,
+    "line": 272,
     "quote": "**Seeds per fold** (D-070): a verdict between arms of the network (anything judged on its outputs) uses at least 3 seeds per judgement fold, paired on the per-fold seed mean, or at least 15 judgement folds with one seed; the SPEC states the expected power from the measured seed noise (within-fold seed sd of h1 AUC 0.025 and fold sd 0.023 on capacity_v1's folds, acc_recheck_v1 part S)."
    },
    "also": [],
@@ -4117,7 +3887,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 291,
+    "line": 292,
     "quote": "An inconclusive ablation is re-run at most once before the owner decides."
    },
    "also": [],
@@ -4132,7 +3902,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 295,
+    "line": 296,
     "quote": "**Short GPU screen:** 1 seed on at least 5 dev folds."
    },
    "also": [],
@@ -4147,7 +3917,7 @@
    "source": {
     "file": "docs/OPERATING_MODEL.md",
     "section": "Sweeps and pre-registered studies",
-    "line": 306,
+    "line": 307,
     "quote": "Stage 3 keeps the 3-hour cap unless the owner grants more."
    },
    "also": [],
@@ -4166,7 +3936,58 @@
     "quote": "**At most two repair rounds per item per session**, then the item goes to `blocked` with the evidence."
    },
    "also": [],
-   "use": []
+   "use": [
+    {
+     "item": "NT-023",
+     "value": 1,
+     "from": "runs/impl_logs/night-1223/agents.md agent ledger (QA FAIL rounds)"
+    },
+    {
+     "item": "NT-081",
+     "value": 1,
+     "from": "runs/impl_logs/night-1223/agents.md agent ledger (QA FAIL rounds)"
+    },
+    {
+     "item": "NT-091",
+     "value": 1,
+     "from": "runs/impl_logs/night-1223/agents.md agent ledger (QA FAIL rounds)"
+    },
+    {
+     "item": "NT-168",
+     "value": 1,
+     "from": "runs/impl_logs/night-1223/agents.md agent ledger (QA FAIL rounds)"
+    },
+    {
+     "item": "NT-169",
+     "value": 1,
+     "from": "runs/impl_logs/night-1223/agents.md agent ledger (QA FAIL rounds)"
+    },
+    {
+     "item": "NT-343",
+     "value": 2,
+     "from": "runs/impl_logs/night-1223/agents.md agent ledger (QA FAIL rounds)"
+    },
+    {
+     "item": "NT-380",
+     "value": 1,
+     "from": "runs/impl_logs/night-1223/agents.md agent ledger (QA FAIL rounds)"
+    },
+    {
+     "item": "NT-382",
+     "value": 1,
+     "from": "runs/impl_logs/night-1223/agents.md agent ledger (QA FAIL rounds)"
+    },
+    {
+     "item": "NT-446",
+     "value": 1,
+     "from": "runs/impl_logs/night-1223/agents.md agent ledger (QA FAIL rounds)"
+    },
+    {
+     "item": "NT-481",
+     "value": 1,
+     "from": "runs/impl_logs/night-1223/agents.md agent ledger (QA FAIL rounds)"
+    }
+   ]
   },
   {
    "id": "research_tokens",
@@ -4265,28 +4086,18 @@
  ],
  "ci_runs": [
   {
-   "sha": "0e8503ac",
-   "run": "48233437484",
+   "sha": "6acb134f",
+   "run": "51275638044",
    "ok": true
   },
   {
-   "sha": "f711bd86",
-   "run": "48208782642",
+   "sha": "56de4bed",
+   "run": "51269720950",
    "ok": true
   },
   {
-   "sha": "7423c5d2",
-   "run": "48205438679",
-   "ok": true
-  },
-  {
-   "sha": "832b0fc1",
-   "run": "48201044419",
-   "ok": true
-  },
-  {
-   "sha": "2eadcbb3",
-   "run": "48188278628",
+   "sha": "eae71ff2",
+   "run": "51269727385",
    "ok": true
   }
  ],
@@ -4314,12 +4125,16 @@
   {
    "week": "2026-12-07",
    "n": 57
+  },
+  {
+   "week": "2026-12-21",
+   "n": 1
   }
  ],
  "agent_calls": {
   "source": "present",
   "file": ".claude/agent_ledger.jsonl",
-  "with_session": 478,
+  "with_session": 479,
   "without_session": 3,
   "note": "считаются только вызовы с номером сессии; записи без него — ручной запуск хука, их 3",
   "calls": [
@@ -4716,7 +4531,7 @@
    {
     "day": "2026-12-23",
     "agent_type": "qa",
-    "n": 18
+    "n": 19
    },
    {
     "day": "2026-12-23",
@@ -4727,16 +4542,43 @@
  },
  "backlog": {
   "counts": {
-   "done": 191,
-   "todo": 220,
+   "done": 271,
+   "todo": 228,
    "dropped": 5,
-   "in-progress": 87,
-   "blocked": 4,
-   "?": 3
+   "blocked": 6,
+   "in-progress": 5
   },
   "off_plan": 9,
-  "total": 510,
+  "total": 515,
   "done_recent": [
+   {
+    "id": "NT-015",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-016",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-020",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-021",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-022",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-023",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-045",
+    "date": "2026-12-23"
+   },
    {
     "id": "NT-055",
     "date": "2026-12-23"
@@ -4746,11 +4588,63 @@
     "date": "2026-12-23"
    },
    {
+    "id": "NT-057",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-058",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-063",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-079",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-081",
+    "date": "2026-12-23"
+   },
+   {
     "id": "NT-086",
     "date": "2026-12-23"
    },
    {
+    "id": "NT-089",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-090",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-091",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-093",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-103",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-126",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-127",
+    "date": "2026-12-23"
+   },
+   {
     "id": "NT-128",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-129",
     "date": "2026-12-23"
    },
    {
@@ -4766,7 +4660,63 @@
     "date": "2026-12-23"
    },
    {
+    "id": "NT-135",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-136",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-138",
+    "date": "2026-12-23"
+   },
+   {
     "id": "NT-139",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-145",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-146",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-150",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-151",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-158",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-161",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-168",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-169",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-170",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-171",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-172",
     "date": "2026-12-23"
    },
    {
@@ -4778,112 +4728,52 @@
     "date": "2026-12-23"
    },
    {
+    "id": "NT-206",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-208",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-209",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-211",
+    "date": "2026-12-23"
+   },
+   {
     "id": "NT-213",
     "date": "2026-12-23"
    },
    {
-    "id": "NT-305",
-    "date": "2026-11-28"
+    "id": "NT-315",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-306",
-    "date": "2026-11-28"
+    "id": "NT-317",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-307",
-    "date": "2026-12-02"
+    "id": "NT-320",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-309",
-    "date": "2026-12-03"
+    "id": "NT-324",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-310",
-    "date": "2026-12-04"
+    "id": "NT-339",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-311",
-    "date": "2026-12-02"
+    "id": "NT-343",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-312",
-    "date": "2026-12-04"
-   },
-   {
-    "id": "NT-313",
-    "date": "2026-12-01"
-   },
-   {
-    "id": "NT-314",
-    "date": "2026-11-28"
-   },
-   {
-    "id": "NT-321",
-    "date": "2026-12-01"
-   },
-   {
-    "id": "NT-322",
-    "date": "2026-12-04"
-   },
-   {
-    "id": "NT-323",
-    "date": "2026-12-03"
-   },
-   {
-    "id": "NT-325",
-    "date": "2026-12-03"
-   },
-   {
-    "id": "NT-327",
-    "date": "2026-12-03"
-   },
-   {
-    "id": "NT-328",
-    "date": "2026-12-03"
-   },
-   {
-    "id": "NT-329",
-    "date": "2026-12-05"
-   },
-   {
-    "id": "NT-330",
-    "date": "2026-12-03"
-   },
-   {
-    "id": "NT-331",
-    "date": "2026-12-03"
-   },
-   {
-    "id": "NT-332",
-    "date": "2026-12-03"
-   },
-   {
-    "id": "NT-333",
-    "date": "2026-12-04"
-   },
-   {
-    "id": "NT-334",
-    "date": "2026-12-04"
-   },
-   {
-    "id": "NT-337",
-    "date": "2026-12-05"
-   },
-   {
-    "id": "NT-338",
-    "date": "2026-12-04"
-   },
-   {
-    "id": "NT-340",
-    "date": "2026-12-03"
-   },
-   {
-    "id": "NT-342",
-    "date": "2026-12-04"
-   },
-   {
-    "id": "NT-345",
-    "date": "2026-12-04"
+    "id": "NT-346",
+    "date": "2026-12-23"
    },
    {
     "id": "NT-347",
@@ -4894,64 +4784,24 @@
     "date": "2026-12-23"
    },
    {
-    "id": "NT-349",
-    "date": "2026-12-03"
-   },
-   {
-    "id": "NT-350",
-    "date": "2026-12-03"
-   },
-   {
-    "id": "NT-351",
-    "date": "2026-12-03"
-   },
-   {
-    "id": "NT-352",
-    "date": "2026-12-03"
-   },
-   {
-    "id": "NT-353",
-    "date": "2026-12-04"
-   },
-   {
-    "id": "NT-354",
-    "date": "2026-12-04"
-   },
-   {
     "id": "NT-356",
     "date": "2026-12-09"
-   },
-   {
-    "id": "NT-357",
-    "date": "2026-12-04"
    },
    {
     "id": "NT-358",
     "date": "2026-12-09"
    },
    {
-    "id": "NT-360",
-    "date": "2026-12-04"
+    "id": "NT-363",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-365",
-    "date": "2026-12-05"
+    "id": "NT-364",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-367",
-    "date": "2026-12-04"
-   },
-   {
-    "id": "NT-369",
-    "date": "2026-12-05"
-   },
-   {
-    "id": "NT-370",
-    "date": "2026-12-04"
-   },
-   {
-    "id": "NT-373",
-    "date": "2026-12-04"
+    "id": "NT-366",
+    "date": "2026-12-23"
    },
    {
     "id": "NT-374",
@@ -4962,68 +4812,52 @@
     "date": "2026-12-23"
    },
    {
-    "id": "NT-381",
-    "date": "2026-12-05"
+    "id": "NT-376",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-385",
-    "date": "2026-12-05"
+    "id": "NT-379",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-383",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-386",
+    "date": "2026-12-23"
    },
    {
     "id": "NT-387",
     "date": "2026-12-23"
    },
    {
-    "id": "NT-388",
-    "date": "2026-12-05"
-   },
-   {
-    "id": "NT-389",
-    "date": "2026-12-05"
-   },
-   {
     "id": "NT-390",
     "date": "2026-12-09"
    },
    {
-    "id": "NT-398",
-    "date": "2026-12-05"
+    "id": "NT-391",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-399",
-    "date": "2026-12-05"
+    "id": "NT-392",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-400",
-    "date": "2026-12-05"
+    "id": "NT-394",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-401",
-    "date": "2026-12-05"
+    "id": "NT-402",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-404",
-    "date": "2026-12-05"
+    "id": "NT-403",
+    "date": "2026-12-23"
    },
    {
-    "id": "NT-406",
-    "date": "2026-12-05"
-   },
-   {
-    "id": "NT-407",
-    "date": "2026-12-05"
-   },
-   {
-    "id": "NT-408",
-    "date": "2026-12-06"
-   },
-   {
-    "id": "NT-414",
-    "date": "2026-12-05"
-   },
-   {
-    "id": "NT-415",
-    "date": "2026-12-06"
+    "id": "NT-409",
+    "date": "2026-12-23"
    },
    {
     "id": "NT-416",
@@ -5046,6 +4880,10 @@
     "date": "2026-12-09"
    },
    {
+    "id": "NT-423",
+    "date": "2026-12-23"
+   },
+   {
     "id": "NT-424",
     "date": "2026-12-09"
    },
@@ -5062,6 +4900,62 @@
     "date": "2026-12-09"
    },
    {
+    "id": "NT-428",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-429",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-431",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-434",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-436",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-437",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-438",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-439",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-440",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-441",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-442",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-443",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-445",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-446",
+    "date": "2026-12-23"
+   },
+   {
     "id": "NT-447",
     "date": "2026-12-23"
    },
@@ -5074,7 +4968,35 @@
     "date": "2026-12-23"
    },
    {
+    "id": "NT-462",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-468",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-470",
+    "date": "2026-12-23"
+   },
+   {
     "id": "NT-474",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-478",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-481",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-500",
+    "date": "2026-12-23"
+   },
+   {
+    "id": "NT-502",
     "date": "2026-12-23"
    }
   ],
@@ -5086,6 +5008,12 @@
    "NT-009",
    "NT-010",
    "NT-011",
+   "NT-015",
+   "NT-016",
+   "NT-020",
+   "NT-021",
+   "NT-022",
+   "NT-023",
    "NT-025",
    "NT-026",
    "NT-027",
@@ -5105,28 +5033,39 @@
    "NT-042",
    "NT-043",
    "NT-044",
+   "NT-045",
    "NT-046",
    "NT-047",
    "NT-048",
    "NT-053",
    "NT-055",
    "NT-056",
+   "NT-057",
+   "NT-058",
    "NT-059",
+   "NT-063",
    "NT-074",
    "NT-075",
    "NT-076",
    "NT-077",
+   "NT-079",
+   "NT-081",
    "NT-082",
    "NT-083",
    "NT-086",
    "NT-087",
    "NT-088",
+   "NT-089",
+   "NT-090",
+   "NT-091",
    "NT-092",
+   "NT-093",
    "NT-094",
    "NT-095",
    "NT-096",
    "NT-099",
    "NT-101",
+   "NT-103",
    "NT-104",
    "NT-108",
    "NT-109",
@@ -5143,14 +5082,31 @@
    "NT-123",
    "NT-124",
    "NT-125",
+   "NT-126",
+   "NT-127",
    "NT-128",
+   "NT-129",
    "NT-130",
    "NT-131",
    "NT-132",
+   "NT-135",
+   "NT-136",
+   "NT-138",
    "NT-139",
    "NT-141",
+   "NT-145",
+   "NT-146",
+   "NT-150",
+   "NT-151",
+   "NT-158",
    "NT-160",
+   "NT-161",
    "NT-167",
+   "NT-168",
+   "NT-169",
+   "NT-170",
+   "NT-171",
+   "NT-172",
    "NT-174",
    "NT-177",
    "NT-178",
@@ -5168,6 +5124,10 @@
    "NT-202",
    "NT-204",
    "NT-205",
+   "NT-206",
+   "NT-208",
+   "NT-209",
+   "NT-211",
    "NT-213",
    "NT-215",
    "NT-217",
@@ -5205,9 +5165,13 @@
    "NT-312",
    "NT-313",
    "NT-314",
+   "NT-315",
+   "NT-317",
+   "NT-320",
    "NT-321",
    "NT-322",
    "NT-323",
+   "NT-324",
    "NT-325",
    "NT-327",
    "NT-328",
@@ -5219,9 +5183,12 @@
    "NT-334",
    "NT-337",
    "NT-338",
+   "NT-339",
    "NT-340",
    "NT-342",
+   "NT-343",
    "NT-345",
+   "NT-346",
    "NT-347",
    "NT-348",
    "NT-349",
@@ -5234,27 +5201,40 @@
    "NT-357",
    "NT-358",
    "NT-360",
+   "NT-363",
+   "NT-364",
    "NT-365",
+   "NT-366",
    "NT-367",
    "NT-369",
    "NT-370",
    "NT-373",
    "NT-374",
    "NT-375",
+   "NT-376",
+   "NT-379",
    "NT-381",
+   "NT-383",
    "NT-385",
+   "NT-386",
    "NT-387",
    "NT-388",
    "NT-389",
    "NT-390",
+   "NT-391",
+   "NT-392",
+   "NT-394",
    "NT-398",
    "NT-399",
    "NT-400",
    "NT-401",
+   "NT-402",
+   "NT-403",
    "NT-404",
    "NT-406",
    "NT-407",
    "NT-408",
+   "NT-409",
    "NT-414",
    "NT-415",
    "NT-416",
@@ -5262,46 +5242,461 @@
    "NT-419",
    "NT-421",
    "NT-422",
+   "NT-423",
    "NT-424",
    "NT-425",
    "NT-426",
    "NT-427",
+   "NT-428",
+   "NT-429",
+   "NT-431",
+   "NT-434",
+   "NT-436",
+   "NT-437",
+   "NT-438",
+   "NT-439",
+   "NT-440",
+   "NT-441",
+   "NT-442",
+   "NT-443",
+   "NT-445",
+   "NT-446",
    "NT-447",
    "NT-453",
    "NT-461",
-   "NT-474"
+   "NT-462",
+   "NT-468",
+   "NT-470",
+   "NT-474",
+   "NT-478",
+   "NT-481",
+   "NT-500",
+   "NT-502"
   ],
   "done_since_handoff": {
    "commit": "6dd2e5f2",
    "date": "2026-12-09",
    "ids": [
+    "NT-015",
+    "NT-016",
+    "NT-020",
+    "NT-021",
+    "NT-022",
+    "NT-023",
+    "NT-045",
     "NT-055",
     "NT-056",
+    "NT-057",
+    "NT-058",
+    "NT-063",
+    "NT-079",
+    "NT-081",
     "NT-086",
+    "NT-089",
+    "NT-090",
+    "NT-091",
+    "NT-093",
+    "NT-103",
+    "NT-126",
+    "NT-127",
     "NT-128",
+    "NT-129",
     "NT-130",
     "NT-131",
     "NT-132",
+    "NT-135",
+    "NT-136",
+    "NT-138",
     "NT-139",
+    "NT-145",
+    "NT-146",
+    "NT-150",
+    "NT-151",
+    "NT-158",
+    "NT-161",
+    "NT-168",
+    "NT-169",
+    "NT-170",
+    "NT-171",
+    "NT-172",
     "NT-178",
     "NT-193",
+    "NT-206",
+    "NT-208",
+    "NT-209",
+    "NT-211",
     "NT-213",
+    "NT-315",
+    "NT-317",
+    "NT-320",
+    "NT-324",
+    "NT-339",
+    "NT-343",
+    "NT-346",
     "NT-347",
     "NT-348",
+    "NT-363",
+    "NT-364",
+    "NT-366",
     "NT-369",
     "NT-374",
     "NT-375",
+    "NT-376",
+    "NT-379",
+    "NT-383",
+    "NT-386",
     "NT-387",
+    "NT-391",
+    "NT-392",
+    "NT-394",
+    "NT-402",
+    "NT-403",
     "NT-406",
+    "NT-409",
     "NT-421",
+    "NT-423",
+    "NT-428",
+    "NT-429",
+    "NT-431",
+    "NT-434",
+    "NT-436",
+    "NT-437",
+    "NT-438",
+    "NT-439",
+    "NT-440",
+    "NT-441",
+    "NT-442",
+    "NT-443",
+    "NT-445",
+    "NT-446",
     "NT-447",
     "NT-453",
     "NT-461",
-    "NT-474"
+    "NT-462",
+    "NT-468",
+    "NT-470",
+    "NT-474",
+    "NT-478",
+    "NT-481",
+    "NT-500",
+    "NT-502"
    ]
   }
  },
- "ledger": [],
+ "ledger": [
+  {
+   "item": "NT-016",
+   "tokens_k": 513.0,
+   "fails": 0,
+   "impl_k": 275.0,
+   "qa_k": 238.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-020",
+   "tokens_k": 473.0,
+   "fails": 0,
+   "impl_k": 356.0,
+   "qa_k": 117.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-023",
+   "tokens_k": 630.0,
+   "fails": 1,
+   "impl_k": 347.0,
+   "qa_k": 283.0,
+   "rounds": 2
+  },
+  {
+   "item": "NT-045",
+   "tokens_k": 595.0,
+   "fails": 0,
+   "impl_k": 323.0,
+   "qa_k": 272.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-055",
+   "tokens_k": 604.0,
+   "fails": 0,
+   "impl_k": 366.0,
+   "qa_k": 238.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-063",
+   "tokens_k": 687.0,
+   "fails": 0,
+   "impl_k": 368.0,
+   "qa_k": 319.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-081",
+   "tokens_k": 662.0,
+   "fails": 1,
+   "impl_k": 296.0,
+   "qa_k": 366.0,
+   "rounds": 2
+  },
+  {
+   "item": "NT-091",
+   "tokens_k": 529.0,
+   "fails": 1,
+   "impl_k": 280.0,
+   "qa_k": 249.0,
+   "rounds": 2
+  },
+  {
+   "item": "NT-103",
+   "tokens_k": 717.0,
+   "fails": 0,
+   "impl_k": 366.0,
+   "qa_k": 351.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-126",
+   "tokens_k": 630.0,
+   "fails": 0,
+   "impl_k": 354.0,
+   "qa_k": 276.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-127",
+   "tokens_k": 455.0,
+   "fails": 0,
+   "impl_k": 160.0,
+   "qa_k": 295.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-129",
+   "tokens_k": 525.0,
+   "fails": 0,
+   "impl_k": 313.0,
+   "qa_k": 212.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-131",
+   "tokens_k": 533.0,
+   "fails": 0,
+   "impl_k": 251.0,
+   "qa_k": 282.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-139",
+   "tokens_k": 517.0,
+   "fails": 0,
+   "impl_k": 275.0,
+   "qa_k": 242.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-151",
+   "tokens_k": 565.0,
+   "fails": 0,
+   "impl_k": 222.0,
+   "qa_k": 343.0,
+   "rounds": 2
+  },
+  {
+   "item": "NT-168",
+   "tokens_k": 603.0,
+   "fails": 1,
+   "impl_k": 338.0,
+   "qa_k": 265.0,
+   "rounds": 3
+  },
+  {
+   "item": "NT-169",
+   "tokens_k": 680.0,
+   "fails": 1,
+   "impl_k": 350.0,
+   "qa_k": 330.0,
+   "rounds": 2
+  },
+  {
+   "item": "NT-172",
+   "tokens_k": 435.0,
+   "fails": 0,
+   "impl_k": 203.0,
+   "qa_k": 232.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-193",
+   "tokens_k": 673.0,
+   "fails": 0,
+   "impl_k": 362.0,
+   "qa_k": 311.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-209",
+   "tokens_k": 486.0,
+   "fails": 0,
+   "impl_k": 146.0,
+   "qa_k": 340.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-315",
+   "tokens_k": 711.0,
+   "fails": 0,
+   "impl_k": 363.0,
+   "qa_k": 348.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-320",
+   "tokens_k": 490.0,
+   "fails": 0,
+   "impl_k": 263.0,
+   "qa_k": 227.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-343",
+   "tokens_k": 548.0,
+   "fails": 2,
+   "impl_k": 258.0,
+   "qa_k": 290.0,
+   "rounds": 3
+  },
+  {
+   "item": "NT-376",
+   "tokens_k": 363.0,
+   "fails": 0,
+   "impl_k": 363.0,
+   "qa_k": 0,
+   "rounds": 0
+  },
+  {
+   "item": "NT-380",
+   "tokens_k": 612.0,
+   "fails": 1,
+   "impl_k": 308.0,
+   "qa_k": 304.0,
+   "rounds": 2
+  },
+  {
+   "item": "NT-382",
+   "tokens_k": 370.0,
+   "fails": 1,
+   "impl_k": 242.0,
+   "qa_k": 128.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-387",
+   "tokens_k": 692.0,
+   "fails": 0,
+   "impl_k": 342.0,
+   "qa_k": 350.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-392",
+   "tokens_k": 614.0,
+   "fails": 0,
+   "impl_k": 265.0,
+   "qa_k": 349.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-403",
+   "tokens_k": 472.0,
+   "fails": 0,
+   "impl_k": 353.0,
+   "qa_k": 119.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-434",
+   "tokens_k": 703.0,
+   "fails": 0,
+   "impl_k": 351.0,
+   "qa_k": 352.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-438",
+   "tokens_k": 309.0,
+   "fails": 0,
+   "impl_k": 0,
+   "qa_k": 309.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-441",
+   "tokens_k": 658.0,
+   "fails": 0,
+   "impl_k": 358.0,
+   "qa_k": 300.0,
+   "rounds": 2
+  },
+  {
+   "item": "NT-444",
+   "tokens_k": 354.0,
+   "fails": 0,
+   "impl_k": 354.0,
+   "qa_k": 0,
+   "rounds": 0
+  },
+  {
+   "item": "NT-446",
+   "tokens_k": 633.0,
+   "fails": 1,
+   "impl_k": 302.0,
+   "qa_k": 331.0,
+   "rounds": 2
+  },
+  {
+   "item": "NT-470",
+   "tokens_k": 255.0,
+   "fails": 0,
+   "impl_k": 255.0,
+   "qa_k": 0,
+   "rounds": 0
+  },
+  {
+   "item": "NT-478",
+   "tokens_k": 218.0,
+   "fails": 0,
+   "impl_k": 0,
+   "qa_k": 218.0,
+   "rounds": 1
+  },
+  {
+   "item": "NT-481",
+   "tokens_k": 210.0,
+   "fails": 1,
+   "impl_k": 0,
+   "qa_k": 210.0,
+   "rounds": 1
+  },
+  {
+   "item": "notebooks",
+   "tokens_k": 215.0,
+   "fails": 0,
+   "impl_k": 0,
+   "qa_k": 215.0,
+   "rounds": 1
+  },
+  {
+   "item": "studies",
+   "tokens_k": 1206.0,
+   "fails": 0,
+   "impl_k": 0,
+   "qa_k": 1206.0,
+   "rounds": 0
+  }
+ ],
  "model_table": [
   {
    "role": "lead: decisions, criteria, verdicts, merges; plan-making",
@@ -5408,15 +5803,26 @@
   "vs_har": null,
   "qa_first": {
    "session": [
-    6,
-    14
+    10,
+    35
    ],
    "before": [
-    26,
-    95
+    32,
+    109
    ]
   },
-  "gpu_items": [],
+  "gpu_items": [
+   {
+    "what": "NT-423",
+    "value": 16.6,
+    "unit": "min"
+   },
+   {
+    "what": "notebook routine",
+    "value": 21.0,
+    "unit": "min"
+   }
+  ],
   "setup": {
    "lookback": 60,
    "horizons": [
@@ -5433,27 +5839,145 @@
    3.0
   ],
   "health": {
-   "ci": "- **CI:** - green on 0e8503ac (run 48233437484), the handoff head with NT-421 and NT-423 merged; - green on f711bd86 (run 48208782642), with NT-419 and NT-427 merged; - green on 7423c5d2 (run 48205438679), with NT-425; - green on 832b0fc1 (run 48201044419), with NT-417, NT-426 and NT-424; - red on 217da5ab (run 48197793166): `test_hub_cards` did not know NT-417's card; fixed in 1a9b3cbb; - green on 2eadcbb3 (run 48188278628), with NT-424's code. - Since NT-374 the tests run in five shards.",
-   "speed": "- **Speed (D-018):** the machine has run in a slow regime since 2026-12-04 01:00: the GPU's PCIe link reads gen 1 x8 under load in every reading tonight (NT-415, NT-416; question N). No D-018 verdict is drawn from tonight's timings.",
-   "defects": "- **Known defects:** - dollar units without the switch (NT-107); - the indicator layer's 0/0 amplification (NT-369's switch, off by default); - zero-started EWMAs (NT-392); - NaN epoch means after a masked step (NT-387); - the engine test's rare flake (NT-411, perhaps NT-435); - `example_6h`'s clip rule fails every default trial (NT-434).",
-   "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), deterministic (D-082).",
-   "quality": "- **Model quality:** - The default network is the hygiene bundle (D-073). Its direction is level with a 13-feature logistic, and its variance head loses to HAR and rv_gauss (NT-309). - `WINDOW_NORMALIZER: window_sigma` (NT-107, behind a switch) passed stage 2 at its minimum effect, a lead and not a win; no stage 3 is specified (BACKLOG NT-107). - New (NT-417, stage 2, 1 seed): - **train90** (3x the training data): +0.0072 [-0.0026, +0.0171] in h1 CRPSS, undecided. Its direction rose on 6 of 7 folds (exploratory). A stage 3 of a long block needs question B's data. - **compact** (no attention, mean pooling): +0.0022 [-0.0042, +0.0085], not a lever at +0.010, though it memorises less."
+   "ci": "- **CI:** - green on 6acb134f (run 51275638044), the head of 12:24 with NT-502's figure; - green on 56de4bed (run 51269720950), the merged code of the night with its executed notebooks; - the slow suite: green on eae71ff2 (run 51269727385), the same code: 147 tests in 12 jobs, 13 to 19 minutes each.",
+   "speed": "- **Speed (D-018):** the night's merges did not slow the training step: new over old code 0.94 [0.86, 1.02], measured in alternating blocks (`runs/impl_logs/speed-1223/`). The machine is still in its slow regime (question N): a step of the reference setup takes about 0.41 s on a quiet machine and took 0.18 s on 2026-12-02.",
+   "defects": "- **Known defects:** dollar units without the switch (NT-107); views that ignore the new indicator switches (NT-483); the soft rolling high and low near a whole period (NT-495, NT-503); one NaN prediction stops a cell's scoring (NT-486); NaN passes the strategies' gates (NT-491); a run bundle without its calibration is served without a word (NT-506); the NLL term differs between GPU and CPU (NT-493); the engine test's rare flake (NT-411, perhaps NT-435).",
+   "data": "- **Data:** the long file is not Binance (NT-308, question B). Verdicts need 3 seeds per fold (D-070), deterministic (D-082), and state what their folds share (D-090).",
+   "quality": "- **Model quality:** - The default network is the hygiene bundle (D-073). Its direction is level with the simple models, not above them (a 13-feature logistic); its variance head loses to HAR on 23 of 23 blocks, by 0.0073 CRPSS at the same scale (NT-309, `har_anchor_s1`). - Two repairs are built and off by default (`VARIANCE_CALIBRATION`, NT-438): one scale per horizon fitted on the calibration block closes about 55% of that gap, and HAR in the head's place closes it. A default change needs a stage 3: exactly the five closed Binance blocks, or question B's history. - An ensemble of 3 seeds gains +0.0161 h1 AUC over the mean seed on capacity_v1 (NT-315), a lead (study NT-514). - `WINDOW_NORMALIZER: window_sigma` (NT-107) and train90 (NT-417) stay leads; both need question B's data. - Learned periods: a random search with as many fits was as good as the gradient on a linear model (D-092)."
   },
   "ci_latest": {
-   "sha": "0e8503ac",
-   "run": "48233437484"
+   "sha": "6acb134f",
+   "run": "51275638044"
   },
-  "ci_run": "48233437484",
+  "ci_run": "51275638044",
   "first_task": {
-   "id": "NT-513",
-   "title": "Small leftovers of the night in tests and tools",
+   "id": "NT-517",
+   "title": "The last period row of an early-stopped run is the restored epoch, and the figures draw it",
    "status": "todo",
    "role": "implementer",
    "priority": "P3"
   },
-  "status_date": "2026-12-09"
+  "status_date": "2026-12-23"
  },
  "experiments": [
+  {
+   "study": "size_money_s1",
+   "item": null,
+   "seq": 10,
+   "stage": 1,
+   "verdict": "stopped",
+   "title": "Меньше держать перед бурными днями",
+   "reason": "Размер движения предсказывается хорошо, и риск снижается. Но счёт отстал от простого держания, а разница не выходит за пределы шума.",
+   "date": "2026-12-23",
+   "report": "runs/experiments/size_money_s1/REPORT.md",
+   "results": "runs/experiments/size_money_s1/material.json",
+   "figure": "runs/experiments/size_money_s1/size_money_s1.png",
+   "card": "runs/experiments/size_money_s1/card.json",
+   "arm": {
+    "name": "har",
+    "ru": "доля биткоина по прогнозу размера движения"
+   },
+   "benchmark": {
+    "name": "BH",
+    "ru": "покупка и держание"
+   },
+   "lines": [
+    {
+     "cost_bps": 0,
+     "arm": {
+      "sharpe": {
+       "est": 1.0549036359529456,
+       "lo": 0.17300262786035062,
+       "hi": 1.9278080230155603,
+       "paths": [
+        "arms.har.sharpe_c0.point",
+        "arms.har.sharpe_c0.lo",
+        "arms.har.sharpe_c0.hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.015020040995072417,
+       "lo": 0.003058217393333335,
+       "hi": 0.02614170061189062,
+       "paths": [
+        "arms.har.pnl_block_c0.point",
+        "arms.har.pnl_block_c0.lo",
+        "arms.har.pnl_block_c0.hi"
+       ]
+      }
+     },
+     "benchmark": {
+      "sharpe": {
+       "est": 1.1595072636242547,
+       "lo": 0.30410045455914364,
+       "hi": 2.022319324982704,
+       "paths": [
+        "refs.BH.sharpe_c0.point",
+        "refs.BH.sharpe_c0.lo",
+        "refs.BH.sharpe_c0.hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.020965520228029746,
+       "lo": 0.005116945508429895,
+       "hi": 0.03581497541240355,
+       "paths": [
+        "refs.BH.pnl_block_c0.point",
+        "refs.BH.pnl_block_c0.lo",
+        "refs.BH.pnl_block_c0.hi"
+       ]
+      }
+     }
+    },
+    {
+     "cost_bps": 10,
+     "arm": {
+      "sharpe": {
+       "est": 1.0140186473314947,
+       "lo": 0.13159819996502214,
+       "hi": 1.889004827810303,
+       "paths": [
+        "arms.har.sharpe_c10.point",
+        "arms.har.sharpe_c10.lo",
+        "arms.har.sharpe_c10.hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.0144787483065877,
+       "lo": 0.0024915900170733953,
+       "hi": 0.02559486571441225,
+       "paths": [
+        "arms.har.pnl_block_c10.point",
+        "arms.har.pnl_block_c10.lo",
+        "arms.har.pnl_block_c10.hi"
+       ]
+      }
+     },
+     "benchmark": {
+      "sharpe": {
+       "est": 1.1592862501583918,
+       "lo": 0.3038844450317935,
+       "hi": 2.0216192887253244,
+       "paths": [
+        "refs.BH.sharpe_c10.point",
+        "refs.BH.sharpe_c10.lo",
+        "refs.BH.sharpe_c10.hi"
+       ]
+      },
+      "pnl": {
+       "est": 0.020961401380364817,
+       "lo": 0.005116842104586206,
+       "hi": 0.03581437462634697,
+       "paths": [
+        "refs.BH.pnl_block_c10.point",
+        "refs.BH.pnl_block_c10.lo",
+        "refs.BH.pnl_block_c10.hi"
+       ]
+      }
+     }
+    }
+   ]
+  },
   {
    "study": "tail_reversal_s1",
    "item": null,

@@ -1,9 +1,10 @@
-"""The hub cards of the three money studies (D-084): the net Sharpe ratio and the P&L per 10-day block of each study's arm and of buying and
+"""The hub cards of the four money studies (D-084): the net Sharpe ratio and the P&L per 10-day block of each study's arm and of buying and
 holding, at 0 and 10 bps per side, with 95% intervals (blocks of 20 days resampled), and one picture. Nothing is chosen here: the
 arms are the ones the REPORTs name, and every figure at 10 bps is checked against the study's stored one.
 Importing spot_overlay runs that study again (it writes the same spot_overlay.json).
 python cards.py -> <study>/material.json, <study>/<study>.png, <study>/card.json; prints the table for each REPORT"""
 import contextlib
+import importlib.util
 import io
 import json
 import math
@@ -33,7 +34,9 @@ CARDS = {
     "slow_money_s1": dict(seq=8, verdict="stopped", arm="best5", ru="пять медленных правил с лучшим прошлым", title="Медленные правила с редкими сделками",
                           reason="Редкие сделки переживают издержки, а просадка вдвое меньше. Но преимущество над покупкой и держанием не доказано, и случайный выбор правил почти так же хорош."),
     "tail_reversal_s1": dict(seq=9, verdict="lead", arm="crash", ru="покупка после редкого обвала, остальное время в долларах", title="Покупка после обвала",
-                             reason="В истории правило прибыльно, но доход зависит от цены исполнения, а за последний год он около нуля. Нужны новые данные.")}
+                             reason="В истории правило прибыльно, но доход зависит от цены исполнения, а за последний год он около нуля. Нужны новые данные."),
+    "size_money_s1": dict(seq=10, verdict="stopped", arm="har", ru="доля биткоина по прогнозу размера движения", title="Меньше держать перед бурными днями",
+                          reason="Размер движения предсказывается хорошо, и риск снижается. Но счёт отстал от простого держания, а разница не выходит за пределы шума.")}
 INK, MUTE, GRID, SURF, ARM, REF = "#e8ecf8", "#8a99b8", "#22305c", "#0e1426", "#338ced", "#8a99b8"
 
 
@@ -98,12 +101,23 @@ def picture(study, c, X, M):
     plt.close(fig)
 
 
+def sized():
+    """size_money_s1's arm ``har``: the share of bitcoin by the forecast of the next day's volatility."""
+    spec = importlib.util.spec_from_file_location("size_money_run", EXP / "size_money_s1/run.py")
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    M = m.bars("bitstamp")
+    assert np.array_equal(M["b"], B["b"])
+    last, _, F = m.forecasts(M)
+    return m.positions(F["har"], last, len(O), m.TARGET)
+
+
 def main():
-    pos = {"BH": S.z["buy and hold"].astype(float), "best5": S.z["manual search, best 5"].astype(float), "prod": data.to_bars(H, B, band(ensemble("prod")[0]))}
+    pos = {"har": sized(), "BH": S.z["buy and hold"].astype(float), "best5": S.z["manual search, best 5"].astype(float), "prod": data.to_bars(H, B, band(ensemble("prod")[0]))}
     X = {k: {c: account(p, O, c * 1e-4) for c in (0, 10)} for k, p in pos.items()}
     X["crash"] = {c: crash(c * 1e-4) for c in (0, 10)}
     exact, over = json.load(open(EXP / "policynet_s1/out/exact.json"))["rows"], json.load(open(EXP / "slow_money_s1/spot_overlay.json"))["next open"]
-    for k, s in (("BH", exact["buy and hold"]["cost 10"]), ("best5", over["cores"]["manual search, best 5"]["core"]), ("prod", exact["prod"]["cost 10"]), ("crash", over["alone"])):
+    for k, s in (("har", json.load(open(EXP / "size_money_s1/out/report.json"))["rows"]["har"]["cost 10"]), ("BH", exact["buy and hold"]["cost 10"]), ("best5", over["cores"]["manual search, best 5"]["core"]), ("prod", exact["prod"]["cost 10"]), ("crash", over["alone"])):
         off = max(abs(stats(X[k][10][W])[q] - s[q]) for q in ("cagr", "sharpe", "max_dd"))
         assert off < 1e-9, (k, off)
     M = {k: {f"{m}_c{c}": r for c in (0, 10) for m, r in zip(("sharpe", "pnl_block"), line(v[c]))} for k, v in X.items()}

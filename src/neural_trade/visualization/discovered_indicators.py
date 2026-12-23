@@ -75,10 +75,8 @@ added later) need the model's multi-series window: pass ``ohlcv`` (the block's `
 """
 from __future__ import annotations
 
-import json
 import math
 from dataclasses import dataclass, field
-from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import numpy as np
@@ -91,7 +89,7 @@ from neural_trade.visualization.indicator_evolution import (
     BEYOND_MARK, BEYOND_WINDOW, COPY_COLORS, FAMILY_DISPLAY, RSI_NOTE, SERVED_LINE, STRIP_FILL, WINDOW_LINE,
     applied_frame, beyond_text, beyond_window, clip_bounds, config_for, display_name, epoch_numbers, epoch_ticks,
     family_columns, find_start, log_range, log_ticks, name_key, numeric, parse_family_name, parse_name, path_of,
-    period_frame, row_label, served_epoch, share_text,
+    period_frame, row_label, served_epoch, share_text, status_epoch,
 )
 
 __all__ = ["discovered_indicators", "discovered_table", "ewma", "family_lines", "indicator_lines",
@@ -482,18 +480,6 @@ class _View:
     notes: List[str] = field(default_factory=list)
 
 
-def _status_epoch(path: Optional[Path]) -> Optional[float]:
-    """The served epoch (1-based) from the run's status.json next to metrics.jsonl, or None."""
-    if path is None:
-        return None
-    f = path.with_name("status.json")
-    try:
-        e = json.loads(f.read_text(encoding="utf-8")).get("weights_epoch")
-        return float(e) if e is not None else None
-    except (OSError, ValueError, AttributeError, TypeError):
-        return None
-
-
 def _gather(applied, config, metrics, window, start, learned, n_windows, block) -> _View:
     config = config_for(metrics, config)
     textbook = configured_periods(config)
@@ -510,7 +496,7 @@ def _gather(applied, config, metrics, window, start, learned, n_windows, block) 
             if served is None:
                 notes.append("the served base periods match no epoch of metrics.jsonl")
         else:
-            served = _status_epoch(path_of(metrics))
+            served = status_epoch(path_of(metrics))
     base, base_source = {}, ""
     if app is not None and app.attrs.get("base"):
         base, base_source = {k: float(v) for k, v in app.attrs["base"].items()}, "served weights"

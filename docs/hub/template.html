@@ -104,6 +104,10 @@ abbr.gl{text-decoration:none;border-bottom:1px dotted #9fb0ff;cursor:help}
 .thumb{display:block;width:100%;padding:0;border:1px solid #33427a;border-radius:10px;background:#0b1330;cursor:zoom-in;overflow:hidden}
 .thumb img{display:block;width:100%;height:auto;max-height:400px;object-fit:contain}
 .thumb:focus-visible{outline:2px solid #8ab6ff}
+/* the older cards wait in one fold (NT-518): the section's text stays within its budget as studies are added */
+.xold>summary{cursor:pointer;font:600 13px/1.3 var(--mono);color:#cfd6ff;background:rgba(20,30,64,.7);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.xold>summary:focus-visible{outline:2px solid #8ab6ff}
+.xold>.pn{margin-top:14px}
 .lb{position:fixed;inset:0;z-index:60;background:rgba(4,7,18,.92);display:none;overflow:auto;padding:16px}
 .lb.on{display:block}
 .lb figure{margin:0 auto;max-width:min(1620px,100%)}
@@ -268,6 +272,11 @@ const tipRules = root => root.querySelectorAll(".rule[data-tip]").forEach(e => {
 const STL = k => V.ST[k];
 const stLegend = (el, keys) => V.legend(el, keys.map(k => [STL(k)[2], STL(k)[0], STL(k)[1]]));
 const tokensK = () => M.ledger.reduce((a, r) => a + r.tokens_k, 0);
+// the session's agent ledger: its own file when STATUS names one (NT-518); the bar panels draw the dearest works only
+const LEDGER_FILE = () => (M.meta.sources.ledger || []).find(f => f !== "docs/STATUS.md") || "docs/STATUS.md";
+const TOP_WORKS = 12, topWorks = () => M.ledger.slice().sort((a, b) => b.tokens_k - a.tokens_k).slice(0, TOP_WORKS);
+const topNote = () => M.ledger.length > TOP_WORKS ? ` <span class="n">${TOP_WORKS} из ${M.ledger.length}</span>` : "";
+const workName = s => ({notebooks: "ноутбуки", studies: "исследования"})[s] || s;
 // a tile's spark drawn at the tile's own width: the kit's svg() keeps at least 240 px and scales a narrower box down,
 // which shrank the end labels to about 6 px in a phone-width tile (NT-353); the marks are the kit's spark
 function tileSpark(el, vals, o){ o = o || {}; el.innerHTML = "";
@@ -359,7 +368,7 @@ const WIP = {qa: "один проход", fix: lim("repair_rounds") != null ? `�
 function why(f){ if (isStop(f)) return "стоит · " + (f.waits ? `ждёт ответа ${f.waits}` : "решает ведущий");
   if (f.status === "in-progress") return f.step === "fix" ? "ремонт после проверки" : "в работе"; return "в очереди"; }
 function relayChart(el){
-  const v = V.svg(el, 10), W = v.W, lw = 122, top = 40, rh = 66, cw = (W - lw) / STEPS.length, th = 22;
+  const v = V.svg(el, 10), W = v.W, lw = 136, top = 40, rh = 66, cw = (W - lw) / STEPS.length, th = 22;
   V.fit(v, top + ROWS.length * rh);
   STEPS.forEach(([sk, sn], j) => { const x = lw + j * cw + cw / 2; V.T(v, x, 14, V.cut(sn, cw - 4, 12), {a: "middle", fs: 12, fw: 700, c: K.ink2});
     if (WIP[sk]) V.T(v, x, 30, V.cut(WIP[sk], cw - 2, 10.5), {a: "middle", fs: 10.5, c: "#d9c08a"}); });
@@ -404,7 +413,7 @@ function s1(el){
     "<br>дата и список хранятся только в этом браузере");
   V.waffle($("#k2"), F.map(f => { const st = stateOf(f), [c, sym] = V.ST[st]; return {color: f.waits ? K.owner : c, sym, hollow: st === "queue", tip: `<b>${f.id}</b> ${esc(titleOf(f.id, f.title))}<br>${why(f)}`}; }), {size: 17});
   V.strip($("#k3"), CIH(), {lastText: FX.ci_latest.sha});
-  tileSpark($("#k4"), M.ledger.map(r => ({v: r.tokens_k, tip: `<b>${r.item}</b>: ${ru(r.tokens_k / 1000, 2)} млн токенов`})), {color: K.run, first: "по задачам"});
+  tileSpark($("#k4"), M.ledger.map(r => ({v: r.tokens_k, tip: `<b>${workName(r.item)}</b>: ${ru(r.tokens_k / 1000, 2)} млн токенов`})), {color: K.run, first: "по задачам"});
   ageChart($("#ages"), live, parked);
   const h = FX.vs_har;
   if (h) V.forest($("#goal"), [
@@ -421,18 +430,18 @@ function s2(el){
      lead ? `${esc((ROLE[lead.holder] || {name: "ведущий"}).name.toLowerCase())}: ${item(lead.id)} — ${why(lead)}` : "") +
   `<div class="g2 w21"><section class="pn"><div id="relay" class="vzbox desk-only"></div><div class="rlist" id="rlist"></div><div id="leg2"></div></section>
     <div class="col">${PN(`Стоят <span class="n" data-k="stop" data-v="${stopN}">${stopN}</span>`, "stopw", SRC("docs/BACKLOG.md", "BACKLOG"))}
-      ${PN("С первого раза", "first", SRC("docs/DECISIONS.md", "D-077"))}${PN("Токены на задачу, млн", "tok2", SRC("docs/STATUS.md", "журнал"), '<div id="leg2b"></div>')}</div></div>` +
+      ${PN("С первого раза", "first", SRC("docs/DECISIONS.md", "D-077"))}${PN("Токены на работу, млн" + topNote(), "tok2", SRC(LEDGER_FILE(), "журнал"), '<div id="leg2b"></div>')}</div></div>` +
   RULES([["⇄", "проверяет не автор"], [lim("repair_rounds") + "×", "ремонты — потом «стоит»", TOL.repair_rounds ? `${TOL.repair_rounds.ru}: не больше ${TOL.repair_rounds.limit}; потом задача «стоит» и возвращается к ведущему` : ""], ["∑", "математика — Opus max", "D-077: задачи по математике ведут implementer-maths и experimenter-maths, проверяет qa-deep."], ["✓", "готово = PASS + CI"]]);
   relayChart($("#relay")); relayList($("#rlist")); stLegend($("#leg2"), ["run", "queue", "stop", "owner", "done"]);
   const stop = F.filter(isStop);
   V.waffle($("#stopw"), stop.map(f => ({color: f.waits ? K.owner : K.bad, sym: f.waits ? "●" : "▲", tip: `<b>${f.id}</b> ${esc(titleOf(f.id, f.title))}<br>${why(f)}`})), {size: 22});
   const QF = FX.qa_first;
-  if (QF) V.stack100($("#first"), [["Эта сессия", QF.session], ["До неё", QF.before]].map(([lab, [bad, n]]) => ({label: lab, sub: `задач: ${n}`, parts: [
+  if (QF) V.stack100($("#first"), [["Эта сессия", QF.session], ["До неё", QF.before]].map(([lab, [bad, n]]) => ({label: lab, sub: `работ: ${n}`, parts: [
     {v: n - bad, color: K.good, label: `✓ ${n - bad}`, tip: `прошли проверку с первого раза: ${n - bad} из ${n}`}, {v: bad, color: K.bad, label: `▲ ${bad}`, tip: `провалили первый раунд: ${bad} из ${n}`}]})));
   const tk = M.ledger.map(r => r.tokens_k).sort((a, b) => a - b), med = tk.length ? (tk[(tk.length - 1) >> 1] + tk[tk.length >> 1]) / 2 : 0;
-  V.bars($("#tok2"), M.ledger.slice().sort((a, b) => b.tokens_k - a.tokens_k).map(r => ({label: r.item, value: r.tokens_k, text: ru(r.tokens_k / 1000, 2),
-    color: r.fails ? K.warn : K.run, tip: `<b>${r.item}</b>: ${ru(r.tokens_k / 1000, 2)} млн токенов<br>исполнитель ${ru(r.impl_k / 1000, 2)}, проверка ${ru(r.qa_k / 1000, 2)}<br>раундов с FAIL: ${r.fails}`})),
-    {labelW: 70, rowH: 22, valW: 44, target: med, targetText: `медиана ${ru(med / 1000, 2)} млн`});
+  V.bars($("#tok2"), topWorks().map(r => ({label: workName(r.item), value: r.tokens_k, text: ru(r.tokens_k / 1000, 2),
+    color: r.fails ? K.warn : K.run, tip: `<b>${workName(r.item)}</b>: ${ru(r.tokens_k / 1000, 2)} млн токенов<br>исполнитель ${ru(r.impl_k / 1000, 2)}, проверка ${ru(r.qa_k / 1000, 2)}<br>раундов с FAIL: ${r.fails}`})),
+    {labelW: 100, rowH: 22, valW: 44, target: med, targetText: `медиана ${ru(med / 1000, 2)} млн`});
   V.legend($("#leg2b"), [["был провал проверки", K.warn, "■"], ["без провала", K.run, "■"]]);
   tipRules(el);
 }
@@ -501,7 +510,7 @@ function s6(el){
      M.raid.find(r => r.id === "issue:NT-336") ? `ведущий: ${item("NT-336")} после ответа G` : "") +
   `<div class="g4">${KPI(ok ? "● зелёный" : "▲ красный", "CI", "h1", ok ? "ok" : "bad")}${KPI(FX.speed_pct != null ? `+${ru(FX.speed_pct, 1)}%` : "—", "шаг обучения, с/шаг", "h2", "mid")}${KPI(`▲ ${defects.length}`, plural(defects.length, "известный дефект", "известных дефекта", "известных дефектов"), "h3", "bad")}${KPI(`◆ ${assum.length}`, plural(assum.length, "допущение о данных", "допущения о данных", "допущений о данных"), "h4", "mid")}</div>
   <div class="g2 w11">${PN('Риски, проблемы, допущения, зависимости <span class="est">оценка ведущего</span>', "raid", SRC("docs/STATUS.md", "STATUS"), '<div id="raidl" class="vzbox" style="margin-top:8px"></div>')}
-    <div class="col">${PN("Пределы и их расход", "tol6", SRC("docs/OPERATING_MODEL.md", "OPERATING_MODEL"))}${PN("Токены по задачам, млн", "tok6", SRC("docs/STATUS.md", "журнал агентов"))}</div></div>
+    <div class="col">${PN("Пределы и их расход", "tol6", SRC("docs/OPERATING_MODEL.md", "OPERATING_MODEL"))}${PN("Токены по работам, млн" + topNote(), "tok6", SRC(LEDGER_FILE(), "журнал агентов"))}</div></div>
   <div class="g2 w11">${PN("GPU по задачам", "gpu6", SRC("docs/STATUS.md", "STATUS"))}${PN("Прогоны по неделям", "runs6", `<a class="srcl" href="${TREE}runs" target="_blank" rel="noopener">↗ runs/</a>`)}</div>` +
   (calls.length ? PN(`Вызовы агентов, ${dd(cdays[0], "short")} — ${dd(cdays[cdays.length - 1], "short")}`, "calls6", "",
     `<div class="note">источник — журнал вызовов на машине ведущего; в репозиторий он не входит. Не в счёте: <span data-k="hookman" data-v="${M.agent_calls.without_session}">${M.agent_calls.without_session}</span> ${plural(M.agent_calls.without_session, "запись", "записи", "записей")} ручного запуска хука, без номера сессии</div>`) : "");
@@ -532,8 +541,8 @@ function s6(el){
   V.bars($("#tol6"), used.map(({t, u}) => ({label: /^NT-/.test(u.item) ? u.item : titleOf(u.item, u.item), value: 100 * u.value / t.limit, text: `${ru(u.value, u.value % 1 ? 2 : 0)} из ${t.limit} ${un(t)}`,
     color: u.value > t.limit ? K.bad : (u.value >= 0.9 * t.limit ? K.warn : K.run), tip: `<b>${esc(t.ru)}</b><br>предел: ${t.limit} ${esc(un(t))} (${esc(t.source.file)})<br>${esc(titleOf(u.item, u.item))}: ${ru(u.value, u.value % 1 ? 2 : 0)}<br>источник: ${esc(u.from.split(" ")[0])}`})),
     {labelW: 110, rowH: 24, valW: 120, max: Math.max(100, ...used.map(({t, u}) => 100 * u.value / t.limit)), target: 100, targetText: "предел"});
-  V.bars($("#tok6"), M.ledger.slice().sort((a, b) => b.tokens_k - a.tokens_k).map(r => ({label: r.item, value: r.tokens_k, text: ru(r.tokens_k / 1000, 2),
-    color: K.run, tip: `<b>${r.item}</b>: исполнитель ${ru(r.impl_k / 1000, 2)} млн, проверка ${ru(r.qa_k / 1000, 2)} млн`})), {labelW: 70, rowH: 24, valW: 44});
+  V.bars($("#tok6"), topWorks().map(r => ({label: workName(r.item), value: r.tokens_k, text: ru(r.tokens_k / 1000, 2),
+    color: K.run, tip: `<b>${workName(r.item)}</b>: исполнитель ${ru(r.impl_k / 1000, 2)} млн, проверка ${ru(r.qa_k / 1000, 2)} млн`})), {labelW: 100, rowH: 24, valW: 44});
   const gl = lim("gpu_item");
   V.bars($("#gpu6"), (FX.gpu_items || []).map(x => ({label: /NT-/.test(x.what) ? x.what : "ноутбуки", value: x.unit === "h" ? x.value * 60 : x.value,
     text: x.unit === "h" ? ru(x.value, 2) + " ч" : ru(x.value, 0) + " мин", color: K.warn, tip: `<b>${/NT-/.test(x.what) ? esc(x.what) + " " + esc(titleOf(x.what, "")) : "ноутбуки: обычный прогон ноутбуков"}</b>`})),
@@ -686,23 +695,29 @@ function xChart(el, e, metric){
       V.tip(g, `<b>${esc(w === "arm" ? e.arm.name : e.benchmark.ru)}</b> · ${esc(w === "arm" ? e.arm.ru : e.benchmark.name)}<br>${costRu(l.cost_bps)}: ${title} ${sg(r.est * sc, d)}${unit} ` +
         `[${sg(r.lo * sc, d)}; ${sg(r.hi * sc, d)}]<br>отрезок — интервал из отчёта опыта<br>из ${esc(e.results.split("/").pop())}: ${r.paths.map(esc).join("<br>")}`); }); });
   return v; }
+const XP_OPEN = 6;   // cards shown at once, the newest; the rest are one click away
 function s11(el){
   const lead = XP.filter(e => e.verdict === "lead" || e.verdict === "win").length, top = XP.length ? Math.max(...XP[0].lines.map(l => l.cost_bps)) : 0;
-  const lose = XP.filter(e => { const l = e.lines.find(x => x.cost_bps === top); return l && l.arm.sharpe.est < 0; }).length;
+  const lose = XP.filter(e => { const l = e.lines.find(x => x.cost_bps === top); return l && l.arm.sharpe.est < 0; }).length, old = XP.slice(XP_OPEN);
   el.innerHTML = HD("эксперименты", "Эксперименты", "по одной карточке: картинка и денежная строка") +
   HL(`опытов <span data-k="exp" data-v="${XP.length}">${XP.length}</span>, с зацепкой или победой ${lead}`, top ? `при ${costRu(top)} в минусе ${lose} из ${XP.length}` : "") +
   PN("Воронка: где остановился каждый опыт", "fun11", SRC("docs/OPERATING_MODEL.md", "правило")) +
-  XP.map((e, i) => { const [col, sym, word] = XV[e.verdict];
+  XP.slice(0, XP_OPEN).map(card).join("") + (old.length ? `<details class="xold"><summary>ещё ${old.length} ${plural(old.length, "опыт", "опыта", "опытов")}</summary>${old.map((e, k) => card(e, k + XP_OPEN)).join("")}</details>` : "");
+  function card(e, i){ const [col, sym, word] = XV[e.verdict];
     return `<section class="pn"><div class="xh"><span class="xn">опыт ${e.seq}${e.date ? " · " + dd(e.date) : ""}</span><b>${esc(e.title)}</b>
       <span class="rule"><i>${e.stage}</i>${STAGE[e.stage]}</span><span class="rule" id="xv${i}" style="border-color:${col}"><i style="color:${col}">${sym}</i>${word}</span>
       ${e.item ? item(e.item) : ""}${SRC(e.report, "отчёт")}</div>
       <div class="xg"><button type="button" class="thumb" data-i="${i}" aria-label="Открыть картинку целиком: ${esc(e.title)}">${FIGS[e.study] ? `<img src="${FIGS[e.study].src}" alt="${esc(e.title)}" width="${FIGS[e.study].w}" height="${FIGS[e.study].h}">` : ""}</button>
-        <div class="col"><div id="xs${i}" class="vzbox"></div><div id="xp${i}" class="vzbox"></div></div></div></section>`; }).join("");
+        <div class="col"><div id="xs${i}" class="vzbox"></div><div id="xp${i}" class="vzbox"></div></div></div></section>`; }
   V.chevrons($("#fun11"), [1, 2, 3, 4].map(s => { const here = XP.filter(e => e.stage === s);
     return {name: `${s} · ${STAGE[s]}`, role: `опытов: ${here.length}`, color: here.length ? K.run : K.off, me: here.length > 0,
       tip: `<b>Этап ${s}: ${STAGE[s]}</b>` + (here.map(e => `<br>${XV[e.verdict][1]} ${esc(e.title)} — ${XV[e.verdict][2]}`).join("") || "<br>опытов нет")}; }), {hh: 46});
-  XP.forEach((e, i) => { xChart($("#xs" + i), e, "sharpe"); xChart($("#xp" + i), e, "pnl");
-    V.tip($("#xv" + i), `<b>${XV[e.verdict][2]}</b><br>${esc(e.reason)}`); });
+  const draw = (e, i) => { xChart($("#xs" + i), e, "sharpe"); xChart($("#xp" + i), e, "pnl");
+    V.tip($("#xv" + i), `<b>${XV[e.verdict][2]}</b><br>${esc(e.reason)}`); };
+  XP.slice(0, XP_OPEN).forEach(draw);
+  // a chart measures its box, and a box in a closed fold has no width: the folded cards are drawn when the fold first opens
+  const fold = el.querySelector(".xold");
+  if (fold) fold.addEventListener("toggle", () => { if (fold.open && !fold.dataset.drawn){ fold.dataset.drawn = "1"; old.forEach((e, k) => draw(e, k + XP_OPEN)); } });
   el.querySelectorAll(".thumb").forEach(b => b.addEventListener("click", () => openFig(XP[+b.dataset.i])));
 }
 function openFig(e){ const f = FIGS[e.study]; if (!f) return;

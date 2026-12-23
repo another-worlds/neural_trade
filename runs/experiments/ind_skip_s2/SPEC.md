@@ -74,3 +74,12 @@ uses seed 0, the same in both arms.
 - The cap of 180 minutes counts the finished cells. The lost minutes are reported beside it.
 - If the cap is reached, the last cell in the queue, `control_B-8`, is left out, and the rule about the re-run controls uses A-6 alone. The
   tests still need all 14 cells of the arm.
+
+**Second note, 11:11, before any score of the study was read** (6 of 16 cells finished; `report.py` has still not run on them).
+
+- The finished cells took 82.9 minutes of the 180. The memory guard stopped five starts in all (A-9 twice, A-4 three times; 23.5 minutes
+  lost), so A-4 is a cell that finished on its fourth start.
+- A-4 took 21.7 minutes because 24 processes of another study of the same night (`timing_null_s1`) trained beside it on the CPU. At that
+  pace the cap would leave cells out. So the queue pauses until about 12:05, and the other cells run on a quiet machine: nine more fit the
+  cap at 10.8 minutes each.
+- Which cells, tests and thresholds: unchanged.

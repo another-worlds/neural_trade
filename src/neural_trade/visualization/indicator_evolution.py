@@ -552,6 +552,18 @@ def served_epoch(df, cols, x, app) -> Optional[float]:
     return float(x[i]) if len(rel) and rel[i] < 1e-3 else None
 
 
+def status_epoch(path: Optional[Path]) -> Optional[float]:
+    """The served epoch (1-based) from the run's status.json next to metrics.jsonl, or None."""
+    if path is None:
+        return None
+    f = path.with_name("status.json")
+    try:
+        e = json.loads(f.read_text(encoding="utf-8")).get("weights_epoch")
+        return float(e) if e is not None else None
+    except (OSError, ValueError, AttributeError, TypeError):
+        return None
+
+
 # ---------------------------------------------------------------------------------- figure helpers
 def log_ticks(lo: float, hi: float, px: float, min_px: float = 20.0):
     """Tick values for a log axis spanning [lo, hi] over ``px`` pixels, at least ``min_px`` apart
@@ -653,6 +665,7 @@ def indicator_evolution(data, config=None, *, height: Optional[int] = None, star
     lookback = getattr(config, "LOOKBACK", None) if config is not None else None
     served = served_epoch(df, cols, x, app)
     diamonds = app is not None and served is not None
+    recorded = status_epoch(path_of(data)) if app is None else None    # without applied periods: the run's own record
     strip_lo, strip_x, strip_hi = _strip(last_x)
     u = max(1.0, last_x / 20.0)
     x_lo = -0.6 * u if init else 1 - 0.6 * u
@@ -808,7 +821,7 @@ def indicator_evolution(data, config=None, *, height: Optional[int] = None, star
         (3, 1): "no learned periods in this log",
         (3, 2): f"needs {MIN_EPOCHS_FOR_CORR}+ epochs with val loss" if cols else "no learned periods in this log"})
     T.apply(fig, title=title or "Learned indicator periods (base values)", height=height,
-            subtitle=_subtitle(n, served, app, last_x, lookback if any_beyond else None, has_rsi))
+            subtitle=_subtitle(n, served, app, last_x, lookback if any_beyond else None, has_rsi, recorded))
     for prefix, (r, k) in _GRID.items():
         if any(parse_name(c)[0] == prefix for c in cols):
             T.panel_legend(fig, _LEGEND[prefix], r, k, PANEL_TITLES[prefix])
@@ -1098,7 +1111,7 @@ def _corr_panel(fig, go, summary, order, labels):
     return band, m
 
 
-def _subtitle(n, served, app, last_x, beyond=None, rsi=False) -> str:
+def _subtitle(n, served, app, last_x, beyond=None, rsi=False, recorded=None) -> str:
     line1 = ("Base period = the trainable logit alone (meta_adjust = 0); the model shifts each window's logit "
              "by 0.5·tanh(Dense(mean, max of the window)),")
     shift = "so the period it applies differs per window (about ×0.6 to ×1.6)"
@@ -1109,6 +1122,8 @@ def _subtitle(n, served, app, last_x, beyond=None, rsi=False) -> str:
         line2 = f"{shift}; the applied periods' base matches no logged epoch, so they are not drawn"
     else:
         line2 = f"{shift}: see the applied-periods figure"
+        if recorded is not None:                     # status.json weights_epoch (NT-502)
+            line2 += f" · served weights = epoch {int(recorded)}" + (" (the last)" if recorded == last_x else "")
     line3 = (f"{n} epochs · colour = copy #0 / #1 / #2 inside a family (not linked across families); "
              "key = copy: start · log scale: equal slope = equal % change")
     notes = ([f"{BEYOND_MARK} = applied longer than the {beyond:g}-bar window in some windows: the EWMA has not "

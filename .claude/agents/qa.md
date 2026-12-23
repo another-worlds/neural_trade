@@ -32,12 +32,18 @@ reason the lead can trust "done". A criterion is met only if you checked it.
    `git worktree remove --force <your path>` from the main checkout, for your own worktree only. **Never run
    `git worktree prune`**: worktrees that moved with the folder (2026-11-27) await repair (STATUS question A), and
    prune deletes their links (it did on 2026-12-03). If the removal is refused, leave the worktree and say so.
-2. Run the checks yourself (D-048: the tests the item touches, then ONE full run of each suite, with `-n 8`; never
-   while another full suite runs elsewhere): `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8`,
-   the slow suite if training, serving or notebooks are involved, and `$PY -m ruff check src tests scripts`
-   (`$PY` = `C:/Users/Step/miniforge3/envs/nt/python`). Once the `stability` marker exists (NT-036),
-   also `-m stability` when loss, model, indicator or train-step code changed. For a refactor that
-   claims no number changed, re-run `scripts/golden_run.py verify` yourself. Quote the result lines.
+2. Run the checks yourself (`$PY` = `C:/Users/Step/miniforge3/envs/nt/python`, always the full path).
+   - **The machine gate** (NT-169; RUNBOOK "Tests, lint, coverage, docs"). Before every local test run, golden run,
+     census or CPU training, run `$PY scripts/machine_gate.py start --kind test --label "<item> <what>"` (other kinds:
+     golden, census, train; add `--needs <GB>` when the run's size is known) and start only on `GO`. `status` is a
+     reading, never a permission. A worktree without the script runs the main checkout's copy by its full path.
+   - Run the tests the item touches, then one fast suite (D-048) unless a green CI run on the commit you verify covers it
+     (D-060, D-091): `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8`. A full suite
+     takes the suite lock by itself (tests/conftest.py); never set `NT_SUITE_LOCK=off` to get past it. The slow suite
+     only if the lead asks (D-059).
+   - `$PY -m ruff check src tests scripts`, and `-m stability` when loss, model, indicator or train-step code changed.
+   - For a refactor that claims no number changed, re-run `scripts/golden_run.py verify` yourself. Quote the result
+     lines.
 3. Recompute every number the item claims, from the data or the run directory. Do not trust the
    implementer's report. A number must name the setup it was measured on (dataset, bar size, window,
    horizons).

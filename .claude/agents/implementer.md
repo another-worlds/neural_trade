@@ -33,12 +33,19 @@ files you may change. Nothing else.
 5. **Refactors that must not change numbers** (module moves, layering; D-023): run
    `$PY scripts/golden_run.py record <scratch>/before.npz` on the base commit and
    `$PY scripts/golden_run.py verify <scratch>/before.npz` after each move, and quote the result.
-6. Tests: every correctness fix and every new behaviour is pinned by a test. Run
-   `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8` (and `-m slow -n 8` if you
-   touched training, serving or notebooks) plus `$PY -m ruff check src tests scripts`. While iterating run only
-   the tests you touch; run the full suites once at the end (D-048), never while another full suite runs elsewhere
-   (`$PY` = `C:/Users/Step/miniforge3/envs/nt/python`). All must pass. Once the `stability` marker
-   exists (NT-036), also run `-m stability` when you changed loss, model, indicator or train-step code.
+6. Tests: every correctness fix and every new behaviour is pinned by a test (`$PY` =
+   `C:/Users/Step/miniforge3/envs/nt/python`, always the full path).
+   - **The machine gate** (NT-169; RUNBOOK "Tests, lint, coverage, docs"). Before every local test run, golden run,
+     census or CPU training, run `$PY scripts/machine_gate.py start --kind test --label "<item> <what>"` (other kinds:
+     golden, census, train; add `--needs <GB>` when the run's size is known, e.g. `--needs 16` for a scenario run that
+     trains) and start only on `GO`. `status` is a reading, never a permission.
+   - While iterating run only the tests you touch.
+   - When the item is finished, run the whole fast suite once: on GitHub, with `[ci]` in the message of the pushed head
+     commit (D-091), or here with `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8`. A
+     full suite takes the suite lock by itself (tests/conftest.py); never set `NT_SUITE_LOCK=off` to get past it. The
+     slow suite is the lead's, once per merge batch (D-059); run the slow tests your change touches.
+   - `$PY -m ruff check src tests scripts`, and `-m stability` when you changed loss, model, indicator or train-step
+     code. All must pass.
 7. Figures: if you changed or added a figure, render it on real data (`docs/RUNBOOK.md`) and look at
    the PNG before reporting. Follow `visualization/theme.py`. D-014 applies to **every** figure,
    including new comprehension views (learned indicators, sweeps, leaderboards): every metric,

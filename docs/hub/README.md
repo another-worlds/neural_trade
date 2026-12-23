@@ -70,6 +70,9 @@ rules its type gives on `Artifact read` of its link (read before changing, pin e
     `assumption:data`, `risk:model-quality`, `dependency:question-<id>`. STATUS "Known defects" is split into entries
     at every `;`, so never put a semicolon inside one defect (it becomes two entries and fails the build twice over,
     2026-12-05). The entry's first item id names it;
+  - the agent ledger: the table `| item | implementer | QA rounds |`, in STATUS or in the file under `runs/` that
+    STATUS's "Agent ledger" bullet names (NT-518). A cell gives tokens as `<n>k` and one PASS or FAIL per round of QA.
+    The panel "С первого раза" counts this session's works from it and the earlier ones from D-077;
   - the tolerances: each limit is matched in its source sentence, which the model quotes with its line;
   - an agent role's model and effort: from its file's frontmatter, and the lead's from the models table.
 - **Commands:** `$PY docs/hub/model.py` writes and validates; `docs/hub/build.py` runs it first and fails on any schema
