@@ -1,8 +1,8 @@
 """NT-403: what the discovered-indicators view draws, against what the model's indicator layer computes, per channel.
 
 On real windows of the bundled CSV (its first 5,000 bars, the test block of a 3-fold split), for WINDOW_NORMALIZER
-window_relative and window_sigma, and INDICATOR_RATIO_FLOOR 0, 1e-4 (NT-369's value) and 0.05 (a floor that binds on
-these windows):
+window_relative and window_sigma, and INDICATOR_RATIO_FLOOR 0, 1e-4 (NT-369's value) and 0.01 (the largest Config
+allows, a floor that binds on these windows):
 
 * the model: the default network (``Models.build``), its period logits set off the textbook values, its own
   ``learnable_indicators`` output on the model input (the run's normaliser on the raw windows, as
@@ -25,7 +25,8 @@ a change, the run's volume for the OBV oscillator, the channel's own units other
 units relative to the scale tests/test_viz_indicators.py measures it against (``_ref``: the channel's largest value on
 the window, and for a channel built from price EWMAs the window's close range in the model's units; 10 times that range
 for MACD's soft cross). "floor binds": with the floor on, how far the floored channels move when the view runs without
-it (relative, as above): 0 means the floor never binds on these windows.
+it (relative, as above): 0 means the floor never binds on these windows; "on bars": the positions in the window
+(0 = its first bar) where some floored channel moves by more than 100 x the test's float32 tolerance (2e-3 of _ref).
 
 Run from the checkout: PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python runs/impl_logs/nt-403/measure_channels.py
 Writes channels.json and prints one table per setting.
@@ -52,7 +53,7 @@ OLD_NAMES = {"macd": {"line": "macd_line", "signal": "macd_signal", "hist": "mac
              "bb": {"mid": "bb_mean", "upper": "bb_upper", "lower": "bb_lower", "pct_b": "bb_percent"},
              "ma": {"ma": "ma"}, "rsi": {"rsi": "rsi"}}
 NROWS = 5_000
-FLOORS = (0.0, 1e-4, 0.05)
+FLOORS = (0.0, 1e-4, 0.01)
 
 
 def _ref(ch, c, close_in):
@@ -120,7 +121,7 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
     assert chans.shape[-1] == len(cols) + 1, (chans.shape, len(cols))
 
     errs = {}                   # channel -> lists over (window, copy)
-    ulps, binds = 0.0, 0.0
+    ulps, binds, bind_bars = 0.0, 0.0, set()
     for k, w in enumerate(idx):
         win = Xm[w]
         P, last, vol = float(norm.scale) * float(u[k]), float(win[-1, ci]), float(norm.vol_scale)
@@ -158,7 +159,9 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
             rec["before"].append(d_before)
             rec["rel_before"].append(d_before / ref)
             if bare is not None and ch in FLOORED:
-                binds = max(binds, float(np.abs(drawn - bare[f"{name}_{i}"][ch]).max()) / ref)
+                moved = np.abs(drawn - bare[f"{name}_{i}"][ch]) / ref
+                binds = max(binds, float(moved.max()))
+                bind_bars.update(int(b) for b in np.flatnonzero(moved > 100 * 2e-5))
 
     def top(values):
         v = np.asarray(values, float)
@@ -171,7 +174,7 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
     meta_out = {"normalizer": kind, "ratio_floor": floor, "scale": float(norm.scale), "vol_scale": float(norm.vol_scale),
                 "windows": [int(w) for w in idx], "n_test_windows": int(len(Xm)), "quietest_window": flat,
                 "u_min_max": [float(u.min()), float(u.max())], "input_ulps": ulps,
-                "floor_binds": binds if floor else None}
+                "floor_binds": binds if floor else None, "floor_bind_bars": sorted(bind_bars) if floor else None}
     return meta_out, summary
 
 
@@ -192,7 +195,8 @@ def main(argv=None):
         for floor in FLOORS:
             meta, summary = _setting(kind, floor, a.windows, a.seed)
             report["settings"].append({**meta, "channels": summary})
-            binds = "" if meta["floor_binds"] is None else f"; floor binds: {meta['floor_binds']:.2e}"
+            binds = ("" if meta["floor_binds"] is None else
+                     f"; floor binds: {meta['floor_binds']:.2e}, on bars {meta['floor_bind_bars']}")
             print(f"\n{kind}, INDICATOR_RATIO_FLOOR {floor:g}: scale {meta['scale']:.3f}, vol_scale "
                   f"{meta['vol_scale']:.3f}, windows {meta['windows']} of {meta['n_test_windows']} "
                   f"(quietest {meta['quietest_window']}), u {meta['u_min_max']}; input: the view's differs from the "

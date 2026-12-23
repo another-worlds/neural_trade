@@ -934,10 +934,14 @@ def test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369(tf)
     model input's units. Given the run's target scale, the view runs the model's layer on the window in the model's
     units (NT-403), so its learned lines are the layer's floored channels on that input (meta_adjust 0). Without it,
     the layer runs in quote currency, and the subtitle says that the floor and the soft gates are then not at the
-    model's scale. The layer here reads the very input the view builds: on the flat start the floored CCI is the
-    sub-tick noise over the floor, so a last-bit change of the input (the window minus its last close, in float32)
-    moves it by a tenth of a point, more on another CPU's float32 arithmetic (NT-403's test holds the input to two
-    ulps of the model's)."""
+    model's scale. The layer here reads the very input the view builds (NT-403's test holds the view's input to four
+    ulps of the model's). On the flat start the floored CCI is the sub-tick noise over the floor, (tp - mean) /
+    (0.015 F), so it moves in float32 steps of the input's level / (0.015 F) (CCIFamily): about 0.08 points at the
+    level of this window minus its last close. The view's layer reaches CCI #2's alpha from the drawn period, and
+    this one from its initial logit; those two roundings may stand an ulp apart, and then the two lines differ by a
+    step on a few flat-start bars (CI's Linux, 2026-12-23: one step on 3 of the 60 bars). CCI is held to four such
+    steps; floored in quote currency instead, as the view without the target scale draws it, it is more than 10
+    points off."""
     from neural_trade.core.config import Config as Full
     from neural_trade.indicators import Indicators, indicator_instances
     from neural_trade.models.layers.learnable_indicators import LearnableIndicators
@@ -967,17 +971,21 @@ def test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369(tf)
     app.attrs["block"] = "test"
     fig = DI.discovered_indicators(raw[None, :, 3], cfg, applied=app, ohlcv=raw[None], window=0, target_scale=s)
 
-    def learned(heading):
-        (t,) = [t for t in fig.data if t.legend == _legend_of(fig, heading) and str(t.name).startswith("learned")]
+    def learned(heading, f=fig):
+        (t,) = [t for t in f.data if t.legend == _legend_of(f, heading) and str(t.name).startswith("learned")]
         return np.asarray(t.y, float)
 
     np.testing.assert_allclose(learned("RSI #0"), out[:, col["rsi[0].rsi"]], rtol=1e-3, atol=5e-2)
-    np.testing.assert_allclose(learned("CCI #2"), out[:, col["cci[2].cci"]], rtol=1e-2, atol=5e-2)
+    cci = out[:, col["cci[2].cci"]]
+    step = float(np.spacing(np.float32(np.abs(x_view[:, :4]).max()))) / (0.015 * cfg.INDICATOR_RATIO_FLOOR)
+    np.testing.assert_allclose(learned("CCI #2"), cci, rtol=1e-2, atol=4.0 * step)
     unfloored = DI.indicator_lines(raw[:, 3].astype(float), periods)["rsi_0"]["rsi"]
     assert np.abs(unfloored - out[:, col["rsi[0].rsi"]]).max() > 10.0
     bare = DI.discovered_indicators(raw[None, :, 3], cfg, applied=app, ohlcv=raw[None], window=0)
     assert "the soft gates (OBV, MFI, ADX/DMI) and the ratio floor are not at the model's scale" in bare.layout.title.text
     assert "not at the model's scale" not in fig.layout.title.text
+    off = float(np.abs(learned("CCI #2", bare) - cci).max())                    # the floor in quote currency
+    assert off > 10.0 > 4.0 * step, (off, step)
 
 
 def test_headings_subtitle_and_table_fit_an_1100_px_output():
@@ -1078,9 +1086,11 @@ _OLD_NAMES = {"macd": {"line": "macd_line", "signal": "macd_signal", "hist": "ma
 #: view from the reported period, each through the straight-through scaling (x INDICATOR_GRAD_MULT and back). So the two
 #: alphas differ in their last bits, about 1e-6 of alpha, and an EWMA moves by at most range(x) |d alpha| / alpha.
 _F32_REL = 2e-5
-#: NT-403's ratio floor "on": a floor that binds on these windows (model price units; about $15 at the bundled file's
-#: scale). NT-369's 1e-4 binds only on bars that do not move at all, which the test block's windows never have.
-_FLOOR_ON = 0.05
+#: NT-403's ratio floor "on": the largest Config allows (INDICATOR_RATIO_FLOOR's range is [0, 0.01]; model price
+#: units, about $3 at the bundled file's scale, times u under window_sigma). It binds on a window's first bars, where
+#: the EWMA statistics start from 0 and have not reached it yet. NT-369's 1e-4 binds only on bars that do not move
+#: at all, which the test block's windows never have.
+_FLOOR_ON = 0.01
 _FLOORED = ("rsi", "cci", "plus_di", "minus_di", "adx", "stoch_k", "stoch_d", "willr")   # indicators/base ratio_floor
 
 
