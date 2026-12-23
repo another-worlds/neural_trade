@@ -1086,11 +1086,25 @@ _OLD_NAMES = {"macd": {"line": "macd_line", "signal": "macd_signal", "hist": "ma
 #: view from the reported period, each through the straight-through scaling (x INDICATOR_GRAD_MULT and back). So the two
 #: alphas differ in their last bits, about 1e-6 of alpha, and an EWMA moves by at most range(x) |d alpha| / alpha.
 _F32_REL = 2e-5
+#: %K, %D and %R (soft rolling extrema, indicators/base.soft_rolling_extremum): an extremum weighs its window's edge bar
+#: by the fraction of the period p = 2 / alpha - 1, and the alphas' last-bit difference above moves p by (p + 1) x 1e-6
+#: bars, so these ratios to the soft range move by up to that share of their range. p counts up to the 60-bar window:
+#: twice (60 + 1) x 1e-6. Measured, up to 3.3e-5 (%R, window_sigma; runs/impl_logs/nt-403/channels.txt).
+_SOFT = ("stoch_k", "stoch_d", "willr")
+_SOFT_REL = 2 * (60 + 1) * 1e-6
+
+
+def _tol(ch):
+    """A channel's float32 tolerance, relative to :func:`_ref`."""
+    return _SOFT_REL if ch in _SOFT else _F32_REL
 #: NT-403's ratio floor "on": the largest Config allows (INDICATOR_RATIO_FLOOR's range is [0, 0.01]; model price
-#: units, about $3 at the bundled file's scale, times u under window_sigma). It binds on a window's first bars, where
-#: the EWMA statistics start from 0 and have not reached it yet. NT-369's 1e-4 binds only on bars that do not move
-#: at all, which the test block's windows never have.
+#: units, about $3 at the bundled file's scale, times u under window_sigma). Where it binds on the test's windows:
+#: runs/impl_logs/nt-403/channels.txt.
 _FLOOR_ON = 0.01
+#: the added window: the block's quietest, its first bars' prices moved toward its last close until their distances
+#: are ``_QUIET_SHRINK`` of what they were, so these bars move a hundredth as much: the ratio statistics start far
+#: below the floor, and the soft gates (sharpness 10 per model price unit) work in their linear range.
+_QUIET_BARS, _QUIET_SHRINK = 15, 0.01
 _FLOORED = ("rsi", "cci", "plus_di", "minus_di", "adx", "stoch_k", "stoch_d", "willr")   # indicators/base ratio_floor
 
 
@@ -1117,9 +1131,11 @@ def _model_units(ch, panel, P, last, vol):
 
 
 def _nt403_case(tf, repo_root, kind, floor, n_windows=4, seed=3):
-    """``(config, the run's normaliser, raw test windows, their last closes, the quietest one's position, model)``:
-    the default network on the first bars of the bundled CSV, its normaliser fit on the training block as
-    ``DataProcessor.prepare_datasets`` fits it, and its period logits moved off the textbook values."""
+    """``(config, the run's normaliser, raw windows, their last closes, the drawn window's position, model)``: the
+    default network on the first bars of the bundled CSV, its normaliser fit on the training block as
+    ``DataProcessor.prepare_datasets`` fits it, and its period logits moved off the textbook values. The windows are
+    ``n_windows`` of the test block, its quietest among them, then that quietest once more with a quiet start
+    (:data:`_QUIET_BARS`), which the figure draws."""
     import neural_trade.utils.math as mh
     from neural_trade.core.config import Config as Full
     from neural_trade.data.processor import DataProcessor, split_arrays
@@ -1136,6 +1152,10 @@ def _nt403_case(tf, repo_root, kind, floor, n_windows=4, seed=3):
     ci = list(cfg.INPUT_SERIES).index("close")
     quiet = int(np.argmin(np.ptp(Xm[..., ci], axis=1)))           # the floor and the gates matter most here
     idx = sorted(set(np.linspace(0, len(Xm) - 1, n_windows - 1).round().astype(int).tolist()) | {quiet})
+    still, last = Xm[quiet].copy(), float(test["last_close"][quiet])
+    prices = [j for j, name in enumerate(cfg.INPUT_SERIES) if name in ("open", "high", "low", "close")]
+    still[:_QUIET_BARS, prices] = last + _QUIET_SHRINK * (still[:_QUIET_BARS, prices] - last)
+    X, lc = np.concatenate([Xm[idx], still[None]]), np.r_[test["last_close"][idx], last]
     tf.keras.backend.clear_session()
     seed_everything(seed)
     model = Models.build(cfg.MODEL_NAME, cfg)
@@ -1143,7 +1163,7 @@ def _nt403_case(tf, repo_root, kind, floor, n_windows=4, seed=3):
     for var in model.get_layer("learnable_indicators").get_indicator_trainable_variables():   # served-like periods
         p = float(mh.period_from_logit(var).numpy()) * float(np.exp(rng.normal(0.0, 0.35)))
         var.assign(mh.logit_from_period(tf.constant(min(max(p, 2.0), 60.0), tf.float32)))
-    return cfg, dp.normalizer, Xm[idx], test["last_close"][idx], idx.index(quiet), model
+    return cfg, dp.normalizer, X, lc, len(X) - 1, model
 
 
 def _drawn(fig, fam, i, ch):
@@ -1163,15 +1183,16 @@ def _drawn(fig, fam, i, ch):
 def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_root, kind, floor):
     """NT-403 criterion 1. The view drew ADX, +DI, -DI, MFI and OBV by running their families on the raw window, where
     the soft gates (sharpness 10 per model price unit) acted per unit of quote currency. It now runs the model's own
-    layer on the window as the model receives it. On real windows of the bundled CSV, under both window normalisers
-    and with the ratio floor off and on (binding), in three steps:
+    layer on the window as the model receives it. On real windows of the bundled CSV and on one of them with a quiet
+    start (where the ratio floor binds, :data:`_QUIET_BARS`), under both window normalisers and with the floor off and
+    on, in three steps:
 
     1. the input: the window the view gives its layer is the one the model's layer reads, within four float32 ulps
        of the window's largest value (window_sigma: u is computed on one window, not on the batch, so u, 1/u and
        each product x/u may each round apart);
     2. the same input: every channel the view computes, mapped into the panel's units with the model's price unit
        (scale; window_sigma: scale x u) and volume unit, is the model's layer output on that input with the window's
-       meta_adjust, within float32 rounding (:data:`_F32_REL` of :func:`_ref`);
+       meta_adjust, within float32 rounding (:func:`_tol` of :func:`_ref`);
     3. end to end, against the model's own forward pass: ADX, +DI, -DI, MFI and OBV within float32 rounding, and RSI,
        CCI, %K, ATR and the moving averages no further from it than the old path drew them. (A ratio of price
        differences, as %K and %R, carries step 1's last-bit input differences up by its window's price span over its
@@ -1183,6 +1204,10 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
     ci = list(cfg.INPUT_SERIES).index("close")
     X_in = norm.transform(Xm, lc)                                   # the model's input, as prepare_datasets builds it
     layer = model.get_layer("learnable_indicators")
+    # Config.override changes a config in place, so the floor-free twin is a copy (the first draft overrode cfg, and
+    # from the second window on cfg had no floor: CI run 51203748570)
+    bare_cfg = cfg.copy(INDICATOR_RATIO_FLOOR=0.0) if floor else None
+    assert layer.ratio_floor == floor == cfg.INDICATOR_RATIO_FLOOR, (layer.ratio_floor, floor, cfg.INDICATOR_RATIO_FLOOR)
     outs = [layer.output, layer.input[0], layer.input[1]]           # its channels, the window it reads, meta_adjust
     if kind == "window_sigma":
         outs.append(model.get_layer("window_sigma_scale").output)
@@ -1197,7 +1222,7 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
     cols = [(name, i, spec.name) for name, raw in indicator_instances(cfg).items() for i in range(len(raw))
             for spec in Indicators.get(name).channels]
     assert chans.shape[-1] == len(cols) + 1
-    after, e2e, before, binds, same_q = {}, {}, {}, 0.0, None
+    after, e2e, before, binds, same_q = {}, {}, {}, {}, None
     for k in range(len(Xm)):
         P, last, vol = float(norm.scale) * u[k], float(Xm[k, -1, ci]), float(norm.vol_scale)
         x_view, units = model_input(Xm[k], cfg, normalizer=norm)
@@ -1213,8 +1238,7 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
         old.update({key: {_OLD_NAMES.get(key[:-2], {}).get(n, n): v for n, v in d.items()} for key, d in
                     DI.indicator_lines(Xm[k, :, ci].astype(float), periods,
                                        ratio_floor=floor * unit if floor else None).items()})
-        bare = (WindowIndicators(Xm[k], cfg.override(INDICATOR_RATIO_FLOOR=0.0), normalizer=norm).lines(periods)
-                if floor else None)
+        bare = WindowIndicators(Xm[k], bare_cfg, normalizer=norm).lines(periods) if floor else None
         for j, (name, i, ch) in enumerate(cols):
             c = chans[k, :, j]
             mag = _ref(ch, c, close_in[k])
@@ -1226,19 +1250,20 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
                 before[ch] = max(before.get(ch, 0.0), was)
             if bare is not None and ch in _FLOORED:
                 off_floor = _model_units(ch, bare[f"{name}_{i}"][ch], P, last, vol)
-                binds = max(binds, float(np.abs(drawn - off_floor).max()) / mag)
+                binds[ch] = max(binds.get(ch, 0.0), float(np.abs(drawn - off_floor).max()) / mag)
     table = ", ".join(f"{ch} {after[ch]:.1e}/{e2e[ch]:.1e}" for ch in sorted(after))
-    off = {ch: e for ch, e in after.items() if not e <= _F32_REL}                                   # step 2
+    off = {ch: e for ch, e in after.items() if not e <= _tol(ch)}                                   # step 2
     assert not off, (f"{kind}, ratio floor {floor:g}: on the model's input the view's channels differ from the "
-                     f"model's layer by more than float32 rounding ({_F32_REL:g} of _ref): {off}; every channel "
+                     f"model's layer by more than float32 rounding ({_F32_REL:g} of _ref, %K, %D and %R "
+                     f"{_SOFT_REL:g}): {off}; every channel "
                      f"(same input / end to end): {table}")
     off = {ch: e2e[ch] for ch in _GATED if not e2e[ch] <= _F32_REL}                                  # step 3
     assert not off, f"{kind}, ratio floor {floor:g}: end to end, the gated channels differ: {off}; {table}"
-    worse = {ch: (e2e[ch], before[ch]) for ch in _NOT_WORSE if e2e[ch] > max(before[ch], _F32_REL)}
+    worse = {ch: (e2e[ch], before[ch]) for ch in _NOT_WORSE if e2e[ch] > max(before[ch], _tol(ch))}
     assert not worse, f"{kind}, ratio floor {floor:g}: got worse than the old path (new, old): {worse}"
     assert max(before[ch] for ch in _GATED) > 100 * _F32_REL         # the old path's defect, which this test catches
     if floor:                                                        # the floor binds on these windows
-        assert binds > 100 * _F32_REL, (kind, floor, binds)
+        assert max(binds.values()) > 100 * _F32_REL, (kind, floor, binds)
 
     # the figure draws exactly these lines (float32 values), from the normaliser the applied periods record
     fig = DI.discovered_indicators(Xm[..., ci], cfg, applied=app, ohlcv=Xm, window=quiet)
@@ -1252,7 +1277,7 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
         unit_of = P if ch in _LEVELS | _CHANGES else vol if ch == "obv_osc" else 1.0
         slack = 2.0 * float(np.spacing(np.float32(np.abs(y).max()))) / unit_of      # the trace's float32 storage
         err = float(np.abs(_model_units(ch, y, P, last, vol) - c).max())
-        assert err <= _F32_REL * _ref(ch, chans[quiet, :, j], close_in[quiet]) + slack, (kind, floor, name, i, ch, err)
+        assert err <= _tol(ch) * _ref(ch, chans[quiet, :, j], close_in[quiet]) + slack, (kind, floor, name, i, ch, err)
 
 
 def test_every_registered_channel_has_a_unit_and_every_layer_setting_is_listed_nt403():
@@ -1361,7 +1386,7 @@ def test_copies_applied_beyond_the_window_are_flagged_with_their_share_nt058():
     assert set(s.loc[sorted(set(s.index) - flagged), "beyond window"]) == {""}
     assert IE.beyond_text(share["macd_1_slow"]) == f"{IE.share_text(share['macd_1_slow'])} {IE.BEYOND_MARK}"
     assert (IE.beyond_text(0.0), IE.share_text(0.2), IE.share_text(99.8), IE.share_text(float("nan"))) == (
-        "0%", "<1%", ">99%", "n/a")
+        "0%", "under 1%", "over 99%", "n/a")
 
     # the 3x2 evolution figure: a triangle on the window line in the MACD panel's strip, the share in its hover
     fig = indicator_evolution(rows, Config(), applied=app)

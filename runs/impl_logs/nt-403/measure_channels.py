@@ -1,8 +1,9 @@
 """NT-403: what the discovered-indicators view draws, against what the model's indicator layer computes, per channel.
 
-On real windows of the bundled CSV (its first 5,000 bars, the test block of a 3-fold split), for WINDOW_NORMALIZER
-window_relative and window_sigma, and INDICATOR_RATIO_FLOOR 0, 1e-4 (NT-369's value) and 0.01 (the largest Config
-allows, a floor that binds on these windows):
+On real windows of the bundled CSV (its first 5,000 bars, the test block of a 3-fold split) and on the quietest of
+them once more with a quiet start (its first 15 bars' prices moved toward its last close until their distances are a
+hundredth of what they were, as tests/test_viz_indicators.py adds it), for WINDOW_NORMALIZER window_relative and
+window_sigma, and INDICATOR_RATIO_FLOOR 0, 1e-4 (NT-369's value) and 0.01 (the largest Config allows):
 
 * the model: the default network (``Models.build``), its period logits set off the textbook values, its own
   ``learnable_indicators`` output on the model input (the run's normaliser on the raw windows, as
@@ -24,9 +25,15 @@ Per channel, over the windows and copies: the largest difference in the panel's 
 a change, the run's volume for the OBV oscillator, the channel's own units otherwise), and the same in the model's
 units relative to the scale tests/test_viz_indicators.py measures it against (``_ref``: the channel's largest value on
 the window, and for a channel built from price EWMAs the window's close range in the model's units; 10 times that range
-for MACD's soft cross). "floor binds": with the floor on, how far the floored channels move when the view runs without
-it (relative, as above): 0 means the floor never binds on these windows; "on bars": the positions in the window
-(0 = its first bar) where some floored channel moves by more than 100 x the test's float32 tolerance (2e-3 of _ref).
+for MACD's soft cross). "floor binds": with the floor on, how far each floored channel moves when the view runs
+without it (relative, as above), on the real windows and on the added one with the quiet start: 0 means the floor
+never binds there; "on bars": the positions in the window (0 = its first bar) where some floored channel moves by more
+than 100 x the test's float32 tolerance (2e-3 of _ref). The floor-free twin is a copy of the config (``Config.copy``):
+``Config.override`` changes a config in place, and an earlier version of this script overrode the measured config, so
+its "floor on" settings ran without the floor.
+"block": the same over every window of the test block, from the model's own layer with and without the floor (the
+same weights): on how many windows (in all, per channel, beyond the window's first six bars) the floor moves a floored
+channel by more than that, and the first and last bar where it does.
 
 Run from the checkout: PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python runs/impl_logs/nt-403/measure_channels.py
 Writes channels.json and prints one table per setting.
@@ -54,6 +61,7 @@ OLD_NAMES = {"macd": {"line": "macd_line", "signal": "macd_signal", "hist": "mac
              "ma": {"ma": "ma"}, "rsi": {"rsi": "rsi"}}
 NROWS = 5_000
 FLOORS = (0.0, 1e-4, 0.01)
+QUIET_BARS, QUIET_SHRINK = 15, 0.01        # tests/test_viz_indicators.py _QUIET_BARS, _QUIET_SHRINK
 
 
 def _ref(ch, c, close_in):
@@ -80,7 +88,7 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
 
     cfg = Config().override(CSV_PATH=str(ROOT / "binance_btcusdt_1min_ccxt.csv"), MAX_SEQUENCE_COUNT=0, N_FOLDS=3,
                             WINDOW_NORMALIZER=kind, INDICATOR_RATIO_FLOOR=floor)
-    bare_cfg = cfg.override(INDICATOR_RATIO_FLOOR=0.0)
+    bare_cfg = cfg.copy(INDICATOR_RATIO_FLOOR=0.0)     # a copy: Config.override changes a config in place
     dp = DataProcessor(cfg)
     df, close = dp.load_and_prepare_data(read_csv_kwargs={"nrows": NROWS})
     dp.prepare_datasets(df, close)
@@ -91,12 +99,17 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
     ci = series.index("close")
     flat = int(np.argmin(np.ptp(Xm[..., ci], axis=1)))             # the quietest window: the floor and gates matter most
     idx = sorted(set(np.linspace(0, len(Xm) - 1, n_windows - 1).round().astype(int).tolist()) | {flat})
-    X_in = norm.transform(Xm[idx], lc[idx])
+    still = Xm[flat].copy()                                         # ... once more, with a quiet start
+    prices = [j for j, name in enumerate(series) if name in ("open", "high", "low", "close")]
+    still[:QUIET_BARS, prices] = lc[flat] + QUIET_SHRINK * (still[:QUIET_BARS, prices] - lc[flat])
+    wins, lasts = np.concatenate([Xm[idx], still[None]]), np.r_[lc[idx], lc[flat]]
+    X_in = norm.transform(wins, lasts)
 
     tf.keras.backend.clear_session()
     seed_everything(seed)
     model = Models.build(cfg.MODEL_NAME, cfg)
     layer = model.get_layer("learnable_indicators")
+    assert layer.ratio_floor == floor == cfg.INDICATOR_RATIO_FLOOR, (layer.ratio_floor, floor)
     rng = np.random.default_rng(seed)
     for var in layer.get_indicator_trainable_variables():           # served-like periods, off the textbook ones
         p = float(mh.period_from_logit(var).numpy())
@@ -111,7 +124,7 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
     x_model = got[1].numpy()
     meta = got[2].numpy()
     close_in = np.asarray(x_model, dtype=np.float64)[..., ci]      # the close as the layer reads it
-    u = np.asarray(got[3].numpy(), dtype=np.float64)[:, 0] if kind == "window_sigma" else np.ones(len(idx))
+    u = np.asarray(got[3].numpy(), dtype=np.float64)[:, 0] if kind == "window_sigma" else np.ones(len(wins))
     app = applied_periods(model, X_in)                              # the model input, already normalised
 
     cols = []                                                       # (family, copy, channel) in the layer's order
@@ -120,10 +133,33 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
         cols += [(name, i, spec.name) for i in range(len(raw)) for spec in fam.channels]
     assert chans.shape[-1] == len(cols) + 1, (chans.shape, len(cols))
 
+    floored_cols = [j for j, (_n, _i, ch) in enumerate(cols) if ch in FLOORED]
+    block = None
+    if floor:                                                       # every window of the block, the model's own layer
+        twin = Models.build(bare_cfg.MODEL_NAME, bare_cfg)              # its layers' names take a suffix
+        twin.set_weights(model.get_weights())
+        (twin_layer,) = [lay for lay in twin.layers if lay.name.startswith("learnable_indicators")]
+        assert twin_layer.ratio_floor == 0.0
+        on = tf.keras.Model(model.inputs, layer.output)
+        off = tf.keras.Model(twin.inputs, twin_layer.output)
+        X_all = norm.transform(Xm, lc)
+        a = np.asarray(on.predict(X_all, batch_size=256, verbose=0), np.float64)[..., floored_cols]
+        b = np.asarray(off.predict(X_all, batch_size=256, verbose=0), np.float64)[..., floored_cols]
+        scale = np.maximum(np.abs(b).max(axis=1, keepdims=True), 1e-6)       # _ref of these channels: their own max
+        moved = np.abs(a - b) / scale > 100 * 2e-5                           # [window, bar, floored column]
+        names = [cols[j][2] for j in floored_cols]
+        by_ch = {ch: int(moved[..., [n == ch for n in names]].any(axis=(1, 2)).sum()) for ch in FLOORED}
+        bars = np.flatnonzero(moved.any(axis=(0, 2)))
+        block = {"windows": int(moved.any(axis=(1, 2)).sum()), "by_channel": by_ch,
+                 "bars": [int(bars.min()), int(bars.max())] if len(bars) else None,
+                 "windows_beyond_bar_5": int(moved[:, 6:, :].any(axis=(1, 2)).sum())}
+
     errs = {}                   # channel -> lists over (window, copy)
-    ulps, binds, bind_bars = 0.0, 0.0, set()
-    for k, w in enumerate(idx):
-        win = Xm[w]
+    ulps = 0.0
+    binds = {"real": {}, "quiet start": {}}     # channel -> the largest relative move, on the real windows / the added one
+    bind_bars = {"real": set(), "quiet start": set()}
+    for k in range(len(wins)):
+        win = wins[k]
         P, last, vol = float(norm.scale) * float(u[k]), float(win[-1, ci]), float(norm.vol_scale)
         unit_of = {**{ch: P for ch in LEVEL | CHANGE}, **{ch: vol for ch in VOLUME}}
 
@@ -160,8 +196,9 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
             rec["rel_before"].append(d_before / ref)
             if bare is not None and ch in FLOORED:
                 moved = np.abs(drawn - bare[f"{name}_{i}"][ch]) / ref
-                binds = max(binds, float(moved.max()))
-                bind_bars.update(int(b) for b in np.flatnonzero(moved > 100 * 2e-5))
+                part = "quiet start" if k == len(wins) - 1 else "real"
+                binds[part][ch] = max(binds[part].get(ch, 0.0), float(moved.max()))
+                bind_bars[part].update(int(b) for b in np.flatnonzero(moved > 100 * 2e-5))
 
     def top(values):
         v = np.asarray(values, float)
@@ -172,9 +209,11 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
                     "max_abs_before": top(rec["before"]), "rel_before": top(rec["rel_before"])}
                for ch, rec in errs.items()}
     meta_out = {"normalizer": kind, "ratio_floor": floor, "scale": float(norm.scale), "vol_scale": float(norm.vol_scale),
-                "windows": [int(w) for w in idx], "n_test_windows": int(len(Xm)), "quietest_window": flat,
+                "windows": [int(w) for w in idx] + [f"{flat} quiet start"], "n_test_windows": int(len(Xm)),
+                "quietest_window": flat, "block": block,
                 "u_min_max": [float(u.min()), float(u.max())], "input_ulps": ulps,
-                "floor_binds": binds if floor else None, "floor_bind_bars": sorted(bind_bars) if floor else None}
+                "floor_binds": binds if floor else None,
+                "floor_bind_bars": {k: sorted(v) for k, v in bind_bars.items()} if floor else None}
     return meta_out, summary
 
 
@@ -195,8 +234,16 @@ def main(argv=None):
         for floor in FLOORS:
             meta, summary = _setting(kind, floor, a.windows, a.seed)
             report["settings"].append({**meta, "channels": summary})
-            binds = ("" if meta["floor_binds"] is None else
-                     f"; floor binds: {meta['floor_binds']:.2e}, on bars {meta['floor_bind_bars']}")
+            binds = ""
+            if meta["floor_binds"] is not None:
+                for part in ("real", "quiet start"):
+                    got = meta["floor_binds"][part]
+                    binds += (f"\n  floor binds, {part}: " + ", ".join(f"{ch} {got.get(ch, 0.0):.2e}" for ch in FLOORED)
+                              + f"; on bars {meta['floor_bind_bars'][part]}")
+                blk = meta["block"]
+                binds += (f"\n  block (the model's layer with and without the floor, every test window): binds on "
+                          f"{blk['windows']} of {meta['n_test_windows']} windows, on bars {blk['bars']} "
+                          f"(beyond bar 5 on {blk['windows_beyond_bar_5']}); by channel {blk['by_channel']}")
             print(f"\n{kind}, INDICATOR_RATIO_FLOOR {floor:g}: scale {meta['scale']:.3f}, vol_scale "
                   f"{meta['vol_scale']:.3f}, windows {meta['windows']} of {meta['n_test_windows']} "
                   f"(quietest {meta['quietest_window']}), u {meta['u_min_max']}; input: the view's differs from the "

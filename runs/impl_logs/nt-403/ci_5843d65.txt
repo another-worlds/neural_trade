@@ -1,0 +1,19 @@
+run 51198507062 branch nt-403 head 5843d6560f: failure
+  cli-smoke: success (3.8 min)
+  unit (shard 5): failure (12.5 min)
+    [failure] tests.test_notebook_tooling::test_committed_notebooks_pass_check | tests.test_notebook_tooling::test_committed_notebooks_pass_check - AssertionError: ==== 00_data_and_splits.ipynb 0.3 MB [2] fig 'Purged walk-forward split' traces=1 empty=[] figures=1 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0 OK ==== 01_train_and_monitor.ipynb 0.0 MB [1] NOT EXECUTED (no execution count) [2] NOT EXECUTED (no execution count) [4] NOT
+    [failure]  | Process completed with exit code 1.
+  unit (shard 1): success (12.0 min)
+  unit (shard 2): failure (9.5 min)
+    [failure] tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.05] | tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.05] - neural_trade.core.exceptions.InvalidConfigurationError: INDICATOR_RATIO_FLOOR=0.05 is outside its range [0, 0.01]
+    [failure] tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_relative-0.05] | tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_relative-0.05] - neural_trade.core.exceptions.InvalidConfigurationError: INDICATOR_RATIO_FLOOR=0.05 is outside its range [0, 0.01]
+    [failure] tests.test_viz_indicators::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369 | tests.test_viz_indicators::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369 - AssertionError: Not equal to tolerance rtol=0.01, atol=0.05 Mismatched elements: 3 / 60 (5%) Max absolute difference: 0.07894659 Max relative difference: 0.33333338 x: array([ 0.000000e+00, -7.105190e-01, -9.473587e-01, -5.526259e-01, 4.736793e-01, -1.578931e-01, -1.366346e+03, -1.013568e+03, -2.866
+    [failure]  | Process completed with exit code 1.
+  unit (shard 3): success (15.7 min)
+  lint: success (0.3 min)
+  unit (shard 4): failure (16.5 min)
+    [failure] tests.test_notebooks_thin::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour | tests.test_notebooks_thin::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour - AssertionError: {} assert set() == {'01_train_and_monitor.ipynb'} Extra items in the right set: '01_train_and_monitor.ipynb' Full diff: + set() - { - '01_train_and_monitor.ipynb', - }
+    [failure]  | Process completed with exit code 1.
+  coverage: skipped (-0.0 min)
+
+exit 1
