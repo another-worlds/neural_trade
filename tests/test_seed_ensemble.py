@@ -1,0 +1,694 @@
+"""Seed ensembles (NT-315): the maths (serving.ensemble), the scenario option, the engine's scoring from stored
+predictions (experiments.ensemble), the store and its readers kept apart from single-seed cells, the refusals, the
+CLI, and serving an ensemble bundle with the engine's numbers.
+
+The fast tests use fake trainers on the fold's real blocks (as tests/test_experiment_engine.py does): predictions are
+the targets seen through seeded noise, optionally with a real CalibrationPipeline fitted as the trainer fits one. The
+slow test trains two members for real on the CPU and serves their ensemble.
+"""
+from __future__ import annotations
+
+import copy
+import hashlib
+import itertools
+import json
+import re
+import shutil
+from pathlib import Path
+from types import SimpleNamespace
+
+import numpy as np
+import pytest
+import yaml
+
+from neural_trade.experiments.ensemble import (EnsembleError, Member, ScoringSettings, ensemble_id, prepare,
+                                               score_ensembles, score_members)
+from neural_trade.experiments.runner import Runner, cell_run_name
+from neural_trade.experiments.scenario import Scenario, ScenarioError, config_hash
+from neural_trade.experiments.store import RunStore
+from neural_trade.serving.ensemble import (PROB_CLIP, EnsembleBundle, EnsemblePredictor, combine_heads,
+                                           mean_logit_prob, member_mean, member_spread)
+
+HORIZONS = ("h0", "h1", "h2")
+REPO = Path(__file__).resolve().parent.parent
+RUN_ID_STAMP = re.compile(r"^\d{8}T\d{6}Z")
+
+
+# ------------------------------------------------------------------ helpers
+def fake_result(cfg, *, seed=None, calibrated=True):
+    """A TrainResult stand-in on ``cfg``'s fold: predictions = targets + noise seeded by (seed, fold); with
+    ``calibrated`` a real CalibrationPipeline fitted on the cal block as training.trainer fits one."""
+    from sklearn.preprocessing import StandardScaler
+
+    from neural_trade.calibration import CalibrationPipeline
+    from neural_trade.data.processor import split_arrays
+
+    arrays = split_arrays(cfg)
+    rng = np.random.default_rng([int(cfg.SEED if seed is None else seed), int(cfg.FOLD_INDEX) % 97])
+    scaler = StandardScaler().fit(arrays["train"]["y"].reshape(-1, 1))
+    scale = float(scaler.scale_[0])
+
+    def heads(block):
+        y = np.asarray(block["y"], float)
+        signal = y / scale + rng.normal(0.0, 3.0, y.shape)
+        return {"delta": {h: 0.1 * scale * signal[:, i] for i, h in enumerate(HORIZONS)},
+                "direction_prob": {h: 1.0 / (1.0 + np.exp(-0.5 * signal[:, i])) for i, h in enumerate(HORIZONS)},
+                "variance": {h: (1.0 + 0.1 * i) * (1.0 + 0.2 * rng.random(len(y))) for i, h in enumerate(HORIZONS)}}
+
+    test, cal = heads(arrays["test"]), heads(arrays["cal"])
+    pipe, served = None, None
+    if calibrated:
+        pipe = CalibrationPipeline(conformal_scale=cfg.CONFORMAL_SCALE, shrink_delta=bool(cfg.DELTA_SHRINKAGE))
+        pipe.fit_from_arrays(predictions_dict=cal, y_true_delta_raw=np.asarray(arrays["cal"]["y"], float),
+                             last_close=np.asarray(arrays["cal"]["last_close"], float),
+                             deadband_bps=float(cfg.DIR_DEADBAND_BPS), windows=arrays["cal"]["X"], pred_scale=scale,
+                             horizon_steps=tuple(cfg.HORIZON_STEPS))
+        served = pipe.apply(test, alpha=0.1, windows=arrays["test"]["X"])
+    return SimpleNamespace(
+        config=cfg, target_scaler=scaler, predictions=test, y_test=arrays["test"]["y"],
+        last_close_test=arrays["test"]["last_close"], predictions_calibrated=served, windows_test=arrays["test"]["X"],
+        predictions_cal=cal, y_cal=arrays["cal"]["y"], last_close_cal=arrays["cal"]["last_close"],
+        windows_cal=arrays["cal"]["X"], calibration_pipeline=pipe, history=None, weights_epoch=1,
+        weights_val_loss=0.5)
+
+
+class Trainer:
+    """A fake trainer: ``same_seed`` gives every seed the same predictions (identical members)."""
+
+    def __init__(self, *, calibrated=True, same_seed=False):
+        self.calibrated, self.same_seed = calibrated, same_seed
+
+    def __call__(self, ctx, *, calibrate, save_artifacts):
+        return fake_result(ctx.config, seed=0 if self.same_seed else None, calibrated=self.calibrated)
+
+
+def spec(csv, **changes):
+    s = {"schema_version": 1, "name": "ens_tiny", "description": "seed ensemble test",
+         "overrides": {"CSV_PATH": str(csv), "MAX_SEQUENCE_COUNT": 1500, "EPOCHS": 1, "BATCH_SIZE": 32},
+         "variants": {"default": {}}, "folds": [-2, -1], "seeds": [0, 1, 2],
+         "strategy": {"name": "calibrated_quantile", "params": {}}, "backtest": {"random_seeds": 5},
+         "run": {"calibrate": False, "save_artifacts": False}, "ensemble": True}
+    s.update(copy.deepcopy(changes))
+    return s
+
+
+def run_scenario(root: Path, csv, trainer, **changes):
+    sc = Scenario.from_dict(spec(csv, **changes))
+    store = RunStore(root)
+    report = Runner(sc, store, trainer=trainer).run()
+    return sc, store, report
+
+
+def cell_dir(store: RunStore, scenario: str, key: str) -> Path:
+    found = [d for d in store.run_dirs(scenario)
+             if json.loads((d / "meta.json").read_text(encoding="utf-8"))["engine"]["cell_key"] == key]
+    assert len(found) == 1, (key, found)
+    return found[0]
+
+
+def npz(path: Path) -> dict:
+    with np.load(path, allow_pickle=False) as z:
+        return {k: z[k] for k in z.files}
+
+
+def snapshot(root: Path):
+    return {p.relative_to(root).as_posix(): hashlib.sha256(p.read_bytes()).hexdigest()
+            for p in sorted(root.rglob("*")) if p.is_file() and not p.name.startswith("index.sqlite")}
+
+
+def no_train(scores):
+    return {k: v for k, v in scores.items() if not k.startswith("train/")}
+
+
+@pytest.fixture(scope="module")
+def bars_csv(tmp_path_factory, synthetic_bars):
+    path = tmp_path_factory.mktemp("ensemble_data") / "bars.csv"
+    synthetic_bars.to_csv(path, index=False)
+    return path
+
+
+@pytest.fixture(scope="module")
+def seeds(tmp_path_factory, bars_csv):
+    """Three calibrated seeds on two folds, the ensemble option on: the runner scores the cells, then 2 ensembles."""
+    return run_scenario(tmp_path_factory.mktemp("ens_seeds") / "runs", bars_csv, Trainer())
+
+
+@pytest.fixture(scope="module")
+def other(tmp_path_factory, bars_csv):
+    """Fold -1, seed 0 of the same configuration (``same``) and of another one (``deadband``), in another scenario."""
+    return run_scenario(tmp_path_factory.mktemp("ens_other") / "runs", bars_csv, Trainer(), name="ens_other",
+                        variants={"same": {}, "deadband": {"DIR_DEADBAND_BPS": 3.0}}, folds=[-1], seeds=[0],
+                        ensemble=False)
+
+
+# ------------------------------------------------------------------ the maths
+def _members(rng, k=3, n=50):
+    out = []
+    for _ in range(k):
+        raw = {h: rng.normal(0, 20, n) for h in HORIZONS}
+        out.append({"delta_raw": raw, "delta": {h: 0.3 * raw[h] for h in HORIZONS},
+                    "direction_prob": {h: rng.random(n) for h in HORIZONS},
+                    "variance": {h: 0.5 + rng.random(n) for h in HORIZONS}})
+    return out
+
+
+def test_k_identical_members_give_the_member_bit_for_bit():
+    rng = np.random.default_rng(3)
+    m = _members(rng, k=1)[0]
+    m["direction_prob"]["h1"][:4] = [0.0, 1.0, 1e-12, 1.0 - 1e-12]       # exact 0 and 1, and beyond the clip
+    for k in (2, 3, 5):
+        out = combine_heads([m] * k, pred_scale=7.0)
+        for h in HORIZONS:
+            assert np.array_equal(out["delta"][h], m["delta_raw"][h])
+            assert np.array_equal(out["direction_prob"][h], m["direction_prob"][h])
+            assert np.array_equal(out["variance"][h], m["variance"][h])
+
+
+def test_the_members_order_does_not_change_a_bit():
+    rng = np.random.default_rng(4)
+    ms = _members(rng, k=4)
+    ref = combine_heads(ms, pred_scale=11.0)
+    for perm in itertools.permutations(ms):
+        out = combine_heads(list(perm), pred_scale=11.0)
+        for key in ref:
+            for h in HORIZONS:
+                assert np.array_equal(out[key][h], ref[key][h]), (key, h)
+
+
+def test_direction_is_the_logit_mean_with_the_temperature_fits_clip():
+    from scipy.special import expit, logit
+
+    from neural_trade.calibration.temperature_scaling import _logit
+
+    assert _logit.__defaults__[0] == PROB_CLIP              # the clip of the temperature fit itself
+    p = mean_logit_prob([np.array([0.0, 0.0, 0.2, 1e-12, 0.9]), np.array([1.0, 0.0, 0.6, 0.3, 0.9])])
+    assert p[1] == 0.0 and p[4] == 0.9                      # equal members keep their value, 0 included
+    # 0 and 1 meet at 0.5 within 1e-10: 1 - PROB_CLIP is not exact in float64, so logit(clip(1)) is 5.3e-10 above
+    # -logit(clip(0)), exactly as in the temperature fit's own clip
+    assert p[0] == pytest.approx(expit((logit(PROB_CLIP) + logit(1.0 - PROB_CLIP)) / 2), rel=1e-15)
+    assert abs(p[0] - 0.5) < 1e-10
+    want = expit((logit(0.2) + logit(0.6)) / 2)
+    assert p[2] == pytest.approx(want, rel=1e-15)
+    assert p[3] == pytest.approx(expit((logit(PROB_CLIP) + logit(0.3)) / 2), rel=1e-15)
+
+
+def test_the_variance_is_the_mixture_of_the_served_forecasts():
+    scale = 4.0
+    a = {"delta_raw": {"h0": np.array([10.0, -3.0])}, "delta": {"h0": np.array([2.0, -1.0])},
+         "direction_prob": {"h0": np.array([0.5, 0.5])}, "variance": {"h0": np.array([1.0, 2.0])}}
+    b = {"delta_raw": {"h0": np.array([-50.0, 7.0])}, "delta": {"h0": np.array([6.0, 1.0])},
+         "direction_prob": {"h0": np.array([0.5, 0.5])}, "variance": {"h0": np.array([3.0, 2.0])}}
+    out = combine_heads([a, b], pred_scale=scale)
+    want = (np.array([1.0, 2.0]) + np.array([3.0, 2.0])) / 2 + ((np.array([2.0, -1.0]) - np.array([6.0, 1.0])) / 2) ** 2 / scale ** 2
+    np.testing.assert_allclose(out["variance"]["h0"], want, rtol=1e-15)
+    np.testing.assert_allclose(out["delta"]["h0"], [-20.0, 2.0], rtol=1e-15)   # the raw heads' mean
+    b2 = copy.deepcopy(b)
+    b2["delta_raw"]["h0"] = np.array([500.0, -700.0])                         # raw heads: not in the variance
+    assert np.array_equal(combine_heads([a, b2], pred_scale=scale)["variance"]["h0"], out["variance"]["h0"])
+    np.testing.assert_allclose(member_spread([[1.0], [3.0]]), [1.0])
+    np.testing.assert_allclose(member_mean([[1.0], [3.0]]), [2.0])
+
+
+@pytest.mark.parametrize("change, match", [
+    (lambda ms: ms[:1], "at least 2 members"),
+    (lambda ms: [ms[0], {**ms[1], "direction_prob": {**ms[1]["direction_prob"], "h1": np.r_[np.nan, ms[1]["direction_prob"]["h1"][1:]]}}],
+     r"non-finite value \(member position 1, anchor 0\)"),
+    (lambda ms: [ms[0], {**ms[1], "direction_prob": {**ms[1]["direction_prob"], "h0": ms[1]["direction_prob"]["h0"] + 2}}],
+     "outside"),
+    (lambda ms: [ms[0], {**ms[1], "variance": {h: v[:-1] for h, v in ms[1]["variance"].items()}}], "different lengths"),
+    (lambda ms: [ms[0], {k: v for k, v in ms[1].items() if k != "delta_raw"}], r"member position 1: no \['delta_raw'\]"),
+])
+def test_the_maths_refuses_a_bad_member(change, match):
+    from neural_trade.serving.ensemble import EnsembleError as ServingEnsembleError
+
+    ms = _members(np.random.default_rng(5), k=2)
+    with pytest.raises(ServingEnsembleError, match=match):
+        combine_heads(change(ms), pred_scale=1.0)
+    with pytest.raises(ServingEnsembleError, match="pred_scale"):
+        combine_heads(ms, pred_scale=float("nan"))
+
+
+# ------------------------------------------------------------------ the scenario option
+def test_the_option_changes_no_hash_cell_or_run_id(bars_csv):
+    plain = Scenario.from_dict(spec(bars_csv, ensemble=None) | {"ensemble": None})
+    for opt in (True, {"seeds": [0, 2]}, {"configurations": ["default"]}):
+        sc = Scenario.from_dict(spec(bars_csv, ensemble=opt))
+        assert sc.ensemble and sc.to_dict() == plain.to_dict() and sc.spec_hash == plain.spec_hash
+        assert sc.settings_hash == plain.settings_hash
+        cells = [(c.key, config_hash(cfg), cell_run_name(sc.name, c.key)) for c, cfg in sc.validate()]
+        assert cells == [(c.key, config_hash(cfg), cell_run_name(plain.name, c.key)) for c, cfg in plain.validate()]
+    assert Scenario.from_dict(spec(bars_csv, ensemble=True)).ensemble == {"seeds": [0, 1, 2], "configurations": None}
+
+
+def test_every_shipped_scenario_keeps_its_hashes_with_the_option():
+    """The proof of the identity rule on configs/scenarios/: adding ``ensemble: true`` to a spec (that trains, with
+    at least two seeds) changes neither its spec hash, nor its settings hash, nor any cell key, config hash or run
+    name."""
+    checked = 0
+    for path in sorted((REPO / "configs" / "scenarios").glob("*.yaml")):
+        data = yaml.safe_load(path.read_text(encoding="utf-8"))
+        try:
+            plain = Scenario.from_dict(data, source=path, base_dir=path.parent)
+        except (ScenarioError, ValueError):
+            continue
+        if len(plain.seeds) < 2 or not plain.run.train:
+            continue
+        with_opt = Scenario.from_dict({**data, "ensemble": True}, source=path, base_dir=path.parent)
+        assert with_opt.spec_hash == plain.spec_hash and with_opt.settings_hash == plain.settings_hash, path.name
+        assert [c.key for c in with_opt.cells()] == [c.key for c in plain.cells()], path.name
+        checked += 1
+    assert checked >= 3
+
+
+@pytest.mark.parametrize("value, match", [
+    ({"seeds": [0, 7]}, r"ensemble.seeds \[7\] are not in seeds"),
+    ({"seeds": [0]}, "at least two seeds"),
+    ({"seeds": [1, 1]}, r"ensemble.seeds repeats a value"),
+    ({"seeds": [0, True]}, "integers only"),
+    ({"seed": [0, 1]}, "unknown"),
+    ({"configurations": ["nope"]}, r"ensemble.configurations \['nope'\] are not configurations"),
+    ({"configurations": []}, "non-empty list"),
+    ("yes", "must be true, false or a mapping"),
+])
+def test_a_bad_option_is_refused_before_anything_runs(bars_csv, value, match):
+    with pytest.raises(ScenarioError, match=match):
+        Scenario.from_dict(spec(bars_csv, ensemble=value)).validate()
+
+
+def test_the_option_needs_trained_cells_and_two_seeds(bars_csv):
+    with pytest.raises(ScenarioError, match="run.train is false"):
+        Scenario.from_dict(spec(bars_csv, run={"train": False}, strategy={"name": "ta_ma_cross", "params": {}}))
+    with pytest.raises(ScenarioError, match="at least two seeds"):
+        Scenario.from_dict(spec(bars_csv, seeds=[0]))
+
+
+def test_a_sweep_never_scores_ensembles(tmp_path, bars_csv):
+    from neural_trade.experiments.sweep import Sweep, SweepOptions
+
+    sw = Sweep(Scenario.from_dict(spec(bars_csv)), RunStore(tmp_path / "runs"), SweepOptions(mode="optuna"))
+    sw._extra_overrides = {}
+    assert sw._trial_scenario(0, {}, folds=[-1], seeds=[0, 1]).ensemble == {}
+
+
+# ------------------------------------------------------------------ the engine: criterion 1
+def test_the_runner_scores_each_fold_as_an_ensemble_of_its_seeds(seeds):
+    sc, store, report = seeds
+    ens = report.to_dict()["ensembles"]
+    assert ens["n_ensembles"] == 2 and not ens["failed"] and not ens["pending"]
+    assert [s["status"] for s in ens["scored"]] == ["done", "done"]
+    assert report.failed == [] and len(report.ran) == 6
+    for s in ens["scored"]:
+        d = Path(s["dir"])
+        rec = json.loads((d / "ensemble.json").read_text(encoding="utf-8"))
+        assert rec["k"] == 3 and rec["seeds"] == [0, 1, 2] and rec["kind"] == "seed_ensemble"
+        assert [m["run_id"] for m in rec["members"]] == s["members"]
+        assert rec["spec_hash"] == sc.spec_hash and rec["settings_hash"] == sc.settings_hash
+        for f in ("eval_report_dev.json", "eval_report_dev.md", "predictions_oos.npz", "predictions_cal.npz",
+                  "calibration/pipeline_meta.json", "result.json") if rec["role"] == "dev" else ():
+            assert (d / f).is_file(), f
+        result = json.loads((d / "result.json").read_text(encoding="utf-8"))
+        assert result["status"] == "done" and np.isfinite(result["scores"]["h1/direction/auc"])
+        assert not any(k.startswith("train/") for k in result["scores"])
+
+
+def test_the_stored_ensemble_is_the_logit_mean_the_raw_mean_and_the_mixture(seeds):
+    """Criterion 1 from the files alone: the ensemble's stored heads against its members' stored heads, and its own
+    pipeline refitted independently on the members' calibration blocks."""
+    from scipy.special import expit, logit
+
+    from neural_trade.calibration import CalibrationPipeline
+    from neural_trade.data.processor import split_arrays
+
+    sc, store, report = seeds
+    for s in report.ensembles["scored"]:
+        d = Path(s["dir"])
+        rec = json.loads((d / "ensemble.json").read_text(encoding="utf-8"))
+        mdirs = [store.root / m["run_dir"] for m in rec["members"]]
+        e = npz(d / "predictions_oos.npz")
+        for block in ("oos", "cal"):
+            e = npz(d / f"predictions_{block}.npz")
+            ms = [npz(m / f"predictions_{block}.npz") for m in mdirs]
+            scale = float(e["pred_scale"])
+            for h in HORIZONS:
+                np.testing.assert_allclose(e[f"delta_raw__{h}"], np.mean([m[f"delta_raw__{h}"] for m in ms], 0), rtol=1e-12)
+                p = np.stack([m[f"direction_prob__{h}"] for m in ms])
+                np.testing.assert_allclose(e[f"direction_prob__{h}"],
+                                           expit(np.mean(logit(np.clip(p, 1e-7, 1 - 1e-7)), 0)), rtol=1e-12)
+                served = np.stack([m[f"delta__{h}"] for m in ms])
+                mix = np.mean([m[f"variance_scaled__{h}"] for m in ms], 0) + served.var(axis=0) / scale ** 2
+                np.testing.assert_allclose(e[f"variance_scaled__{h}"], mix, rtol=1e-12)
+                # the ensemble's own shrinkage: served = beta_ens * its raw mean, beta_ens not a member's
+                beta = float(e[f"delta_scale__{h}"])
+                np.testing.assert_allclose(e[f"delta__{h}"], beta * e[f"delta_raw__{h}"], rtol=1e-12)
+        # its own pipeline, refitted here from the members' calibration blocks
+        cfg = Member.from_run_dir(mdirs[0]).config
+        arrays = split_arrays(cfg)
+        cal = [npz(m / "predictions_cal.npz") for m in mdirs]
+        heads = combine_heads([{"delta_raw": {h: c[f"delta_raw__{h}"] for h in HORIZONS},
+                                "delta": {h: c[f"delta__{h}"] for h in HORIZONS},
+                                "direction_prob": {h: c[f"direction_prob__{h}"] for h in HORIZONS},
+                                "variance": {h: c[f"variance_scaled__{h}"] for h in HORIZONS}} for c in cal],
+                              pred_scale=float(cal[0]["pred_scale"]))
+        pipe = CalibrationPipeline(conformal_scale=cfg.CONFORMAL_SCALE, shrink_delta=bool(cfg.DELTA_SHRINKAGE))
+        pipe.fit_from_arrays(predictions_dict=heads, y_true_delta_raw=cal[0]["y"], last_close=cal[0]["last_close"],
+                             deadband_bps=float(cfg.DIR_DEADBAND_BPS), windows=arrays["cal"]["X"],
+                             pred_scale=float(cal[0]["pred_scale"]), horizon_steps=tuple(cfg.HORIZON_STEPS))
+        saved = CalibrationPipeline.load(str(d / "calibration"))
+        assert saved.temperature_scaler.temperatures == pipe.temperature_scaler.temperatures
+        assert saved.delta_scale == pipe.delta_scale
+        member_betas = [{h: float(npz(m / "predictions_oos.npz")[f"delta_scale__{h}"]) for h in HORIZONS} for m in mdirs]
+        assert all(b != pipe.delta_scale for b in member_betas)
+        e = npz(d / "predictions_oos.npz")
+        for h in HORIZONS:
+            np.testing.assert_allclose(e[f"direction_prob_calibrated__{h}"],
+                                       pipe.temperature_scaler.calibrate(e[f"direction_prob__{h}"], horizon=h), rtol=1e-12)
+
+
+@pytest.mark.parametrize("calibrated", [True, False])
+def test_an_ensemble_of_identical_members_scores_exactly_as_the_member(tmp_path, bars_csv, calibrated):
+    sc, store, report = run_scenario(tmp_path / "runs", bars_csv, Trainer(calibrated=calibrated, same_seed=True),
+                                     folds=[-1], seeds=[0, 1])
+    (s,) = report.ensembles["scored"]
+    assert s["status"] == "done"
+    d = Path(s["dir"])
+    member = cell_dir(store, sc.name, "default__f-1__s0")
+    mres = json.loads((member / "result.json").read_text(encoding="utf-8"))["scores"]
+    eres = json.loads((d / "result.json").read_text(encoding="utf-8"))["scores"]
+    assert eres == no_train(mres)
+    for block in ("oos", "cal"):
+        a, b = npz(member / f"predictions_{block}.npz"), npz(d / f"predictions_{block}.npz")
+        assert sorted(a) == sorted(b)
+        for k in a:
+            assert np.array_equal(a[k], b[k]), (block, k)
+    assert (d / "calibration").is_dir() == calibrated
+
+
+# ------------------------------------------------------------------ criterion 3: the store and its readers
+def test_ensembles_never_enter_the_cells_index_leaderboard_comparator_or_rescore(seeds, tmp_path):
+    from neural_trade.experiments.comparator import _load_scenario_rows
+    from neural_trade.experiments.leaderboard import build_leaderboard
+    from neural_trade.experiments.rescore import select_cells
+
+    sc, store, report = seeds
+    ids = {s["ensemble_id"] for s in report.ensembles["scored"]}
+    cells = store.run_dirs(sc.name)
+    assert len(cells) == 6 and not any("ensembles" in d.parts for d in cells)
+    for rows in (store.index.rows(), store.rebuild_index(tmp_path / "fresh.sqlite").rows(),
+                 _load_scenario_rows(sc.name, store.root)):
+        assert len(rows) == 6 and {r["configuration"] for r in rows} == {"default"}
+        assert not ids & {r["run_id"] for r in rows} and all(r["seed"] is not None for r in rows)
+    board = build_leaderboard(store.index.rows())
+    assert [r.configuration for r in board] == ["default"]
+    used, skipped, missing = select_cells(sc, store)
+    assert len(used) == 6 and not skipped and not missing
+    # a reader that asks for ensembles by name gets them apart: their own configuration label, seed None, k, members
+    erows = store.ensemble_rows(sc.name)
+    assert {r["run_id"] for r in erows} == ids and {r["configuration"] for r in erows} == {"default@ens3"}
+    assert all(r["seed"] is None and r["k"] == 3 and len(r["members"]) == 3 and r["kind"] == "ensemble" for r in erows)
+    assert [r.configuration for r in build_leaderboard(erows)] == ["default@ens3"]
+    mixed = build_leaderboard(store.index.rows() + erows)
+    assert sorted(r.configuration for r in mixed) == ["default", "default@ens3"]
+
+
+def test_an_ensemble_id_names_k_and_never_collides_with_a_run_id(seeds):
+    sc, store, report = seeds
+    run_ids = {r["run_id"] for r in store.index.rows()}
+    for s in report.ensembles["scored"]:
+        eid = s["ensemble_id"]
+        assert eid.startswith("ens-default__f") and "__k3-" in eid and not RUN_ID_STAMP.match(eid)
+        assert eid not in run_ids
+        assert ensemble_id(sc.name, "default", int(eid.split("__f")[1].split("__")[0]), s["members"][::-1]) == eid
+    assert ensemble_id("a", "c", -1, ["x", "y"]) != ensemble_id("b", "c", -1, ["x", "y"])
+    assert ensemble_id("a", "c", -1, ["x", "y"]) != ensemble_id("a", "c", -1, ["x", "z"])
+    assert all(RUN_ID_STAMP.match(r) for r in run_ids)
+
+
+def test_a_second_run_skips_the_recorded_ensembles_and_writes_nothing(seeds):
+    sc, store, report = seeds
+    before = snapshot(store.root)
+    again = Runner(sc, store, trainer=Trainer()).run()
+    assert sorted(again.ensembles["skipped"]) == sorted(s["ensemble_id"] for s in report.ensembles["scored"])
+    assert again.ensembles["scored"] == [] and again.ran == []
+    assert snapshot(store.root) == before
+
+
+def test_a_finished_scenario_is_scored_on_the_cpu_from_another_store(seeds, tmp_path):
+    """No training: a scenario whose cells are done is scored into another store, the member store unchanged."""
+    sc, store, report = seeds
+    before = snapshot(store.root)
+    rep = score_ensembles(sc, store, out_store=tmp_path / "out", option={"seeds": [0, 2]})
+    assert [s["status"] for s in rep.scored] == ["done", "done"] and snapshot(store.root) == before
+    rec = json.loads((Path(rep.scored[0]["dir"]) / "ensemble.json").read_text(encoding="utf-8"))
+    assert rec["seeds"] == [0, 2] and rec["member_store"] == str(store.root.resolve())
+
+
+# ------------------------------------------------------------------ refusals by name (criterion 3)
+def _copy(src: Path, dst_root: Path) -> Path:
+    dst = dst_root / src.name
+    shutil.copytree(src, dst)
+    return dst
+
+
+def _rewrite_npz(path: Path, change):
+    arrays = npz(path)
+    change(arrays)
+    path.unlink()
+    with open(path, "xb") as fh:
+        np.savez_compressed(fh, **arrays)
+
+
+def test_explicit_members_score_as_the_scenario_does(seeds, tmp_path):
+    sc, store, report = seeds
+    s = next(s for s in report.ensembles["scored"] if "__f-1__" in s["ensemble_id"])
+    dirs = [cell_dir(store, sc.name, f"default__f-1__s{k}") for k in (2, 0, 1)]
+    res = score_members(dirs, out_store=tmp_path / "out", scenario=sc.name,
+                        settings=ScoringSettings.of_scenario(sc))
+    assert res.ensemble_id == s["ensemble_id"] and res.status == "done"
+    assert res.scores == json.loads((Path(s["dir"]) / "result.json").read_text(encoding="utf-8"))["scores"]
+
+
+@pytest.mark.parametrize("defect, match", [
+    ("missing_dir", "no such run directory"),
+    ("no_result", "incomplete"),
+    ("failed", "status 'failed', not done"),
+    ("no_predictions", r"no stored predictions \(predictions_oos.npz missing"),
+    ("twice", "is named twice"),
+])
+def test_a_member_that_cannot_join_is_refused_by_name(seeds, tmp_path, defect, match):
+    sc, store, _ = seeds
+    good = cell_dir(store, sc.name, "default__f-1__s0")
+    bad = _copy(cell_dir(store, sc.name, "default__f-1__s1"), tmp_path)
+    name = bad.name
+    if defect == "missing_dir":
+        shutil.rmtree(bad)
+        name = bad.name
+    elif defect == "no_result":
+        (bad / "result.json").unlink()
+    elif defect == "failed":
+        doc = json.loads((bad / "result.json").read_text(encoding="utf-8"))
+        (bad / "result.json").write_text(json.dumps({**doc, "status": "failed"}), encoding="utf-8")
+    elif defect == "no_predictions":
+        (bad / "predictions_oos.npz").unlink()
+    elif defect == "twice":
+        bad, name = good, good.name
+    with pytest.raises(EnsembleError, match=match) as err:
+        score_members([good, bad], out_store=tmp_path / "out")
+    assert name in str(err.value) or json.loads((good / "meta.json").read_text(encoding="utf-8"))["run_id"] in str(err.value)
+    assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("key, head", [("direction_prob__h1", "P(up)"), ("delta_raw__h0", "raw delta"),
+                                       ("delta__h2", "served delta"), ("variance_scaled__h1", "variance")])
+@pytest.mark.parametrize("block", ["oos", "cal"])
+def test_a_non_finite_member_is_refused_by_name(seeds, tmp_path, key, head, block):
+    sc, store, _ = seeds
+    good = cell_dir(store, sc.name, "default__f-1__s0")
+    bad = _copy(cell_dir(store, sc.name, "default__f-1__s2"), tmp_path)
+
+    def poison(a):
+        v = a[key].astype(float).copy()
+        v[7] = np.inf if key.startswith("variance") else np.nan
+        a[key] = v
+
+    _rewrite_npz(bad / f"predictions_{block}.npz", poison)
+    run_id = json.loads((bad / "meta.json").read_text(encoding="utf-8"))["run_id"]
+    with pytest.raises(EnsembleError, match=re.escape(f"member {run_id}: a non-finite {head} in its stored {block} block")):
+        score_members([good, bad], out_store=tmp_path / "out")
+
+
+def test_members_of_another_fold_configuration_seed_or_dataset_are_refused_by_name(seeds, other, tmp_path):
+    sc, store, _ = seeds
+    _, ostore, _ = other
+    s0, s1 = (cell_dir(store, sc.name, f"default__f-1__s{k}") for k in (0, 1))
+    s1_id = json.loads((s1 / "meta.json").read_text(encoding="utf-8"))["run_id"]
+    # the members are checked in seed order, so the fold -2 cell (seed 0) is the reference and seed 1 is refused
+    with pytest.raises(EnsembleError, match=rf"member {re.escape(s1_id)}: fold -1 \(fold id .*\), but member .* is "
+                                            r"fold -2 \(fold id"):
+        score_members([s1, cell_dir(store, sc.name, "default__f-2__s0")], out_store=tmp_path / "out")
+    with pytest.raises(EnsembleError, match=r"configuration differs .* in \['DIR_DEADBAND_BPS'\]"):
+        score_members([s1, cell_dir(ostore, "ens_other", "deadband__f-1__s0")], out_store=tmp_path / "out")
+    with pytest.raises(EnsembleError, match="have the same seed 0"):
+        score_members([s0, cell_dir(ostore, "ens_other", "same__f-1__s0")], out_store=tmp_path / "out")
+    fake = _copy(s1, tmp_path)
+    meta = json.loads((fake / "meta.json").read_text(encoding="utf-8"))
+    meta["dataset"]["sha256"] = "0" * 64
+    (fake / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    with pytest.raises(EnsembleError, match=f"member {re.escape(meta['run_id'])}: another dataset .*sha256"):
+        score_members([s0, fake], out_store=tmp_path / "out")
+    # both members claim the same dataset, which is not the file their config reads: refused by its fingerprint
+    both = [_copy(d, tmp_path / "both") for d in (s0, s1)]
+    for d in both:
+        m = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+        m["dataset"]["sha256"] = "1" * 64
+        (d / "meta.json").write_text(json.dumps(m), encoding="utf-8")
+    with pytest.raises(EnsembleError, match="is not the dataset run"):
+        score_members(both, out_store=tmp_path / "out")
+    # a member whose stored block is not the rebuilt one (a shifted target) is refused by the alignment check
+    shifted = _copy(s1, tmp_path / "shifted")
+    _rewrite_npz(shifted / "predictions_oos.npz", lambda a: a.update(y=np.roll(a["y"], 1, axis=0)))
+    with pytest.raises(EnsembleError, match=r"its stored oos block \(predictions_oos.npz\) is refused"):
+        score_members([s0, shifted], out_store=tmp_path / "out")
+    assert not (tmp_path / "out").exists()
+
+
+def test_the_scenario_path_records_a_refused_ensemble_and_lists_a_missing_member(seeds, tmp_path):
+    sc, store, report = seeds
+    copy_root = tmp_path / "runs"
+    shutil.copytree(store.root, copy_root, ignore=shutil.ignore_patterns("index.sqlite*", "ensembles"))
+    cstore = RunStore(copy_root)
+    victim = cell_dir(cstore, sc.name, "default__f-2__s1")
+    run_id = json.loads((victim / "meta.json").read_text(encoding="utf-8"))["run_id"]
+    _rewrite_npz(victim / "predictions_cal.npz", lambda a: a.update(direction_prob__h0=np.full_like(a["direction_prob__h0"], np.nan)))
+    shutil.rmtree(cell_dir(cstore, sc.name, "default__f-1__s2"))
+    rep = score_ensembles(sc, cstore)
+    assert len(rep.failed) == 1 and "__f-2__" in rep.failed[0]
+    assert rep.pending == [{"cell_key": "default__f-1__ens3", "missing": ["default__f-1__s2"],
+                            "reasons": {"default__f-1__s2": ["no run of this cell"]}}]
+    failed = cstore.ensemble_rows(sc.name, status="failed")
+    assert len(failed) == 1 and run_id in failed[0]["error"] and "non-finite P(up)" in failed[0]["error"]
+    # without --retry-failed the failure stays recorded; with it, a new attempt goes into a new directory
+    assert score_ensembles(sc, cstore).skipped == rep.failed
+    again = score_ensembles(sc, cstore, retry_failed=True)
+    assert again.failed == rep.failed and again.scored[0]["dir"].endswith("-r2")
+
+
+# ------------------------------------------------------------------ the CLI
+def test_the_cli_scores_a_finished_scenario_and_resumes(seeds, tmp_path, capsys):
+    from neural_trade.cli import main
+
+    sc, store, report = seeds
+    path = tmp_path / "s.yaml"
+    path.write_text(yaml.safe_dump({**spec("x", **{"ensemble": None}), "overrides": sc.overrides}), encoding="utf-8")
+    out = tmp_path / "out"
+    assert main(["scenario", "ensemble", str(path), "--store", str(store.root), "--out-store", str(out)]) == 0
+    first = json.loads(capsys.readouterr().out)
+    assert [s["status"] for s in first["scored"]] == ["done", "done"]
+    assert main(["scenario", "ensemble", str(path), "--store", str(store.root), "--out-store", str(out)]) == 0
+    assert len(json.loads(capsys.readouterr().out)["skipped"]) == 2
+    one = tmp_path / "one.yaml"
+    one.write_text(yaml.safe_dump({**spec("x", seeds=[0], ensemble=None), "overrides": sc.overrides}), encoding="utf-8")
+    assert main(["scenario", "ensemble", str(one), "--store", str(store.root), "--out-store", str(out)]) == 2
+
+
+# ------------------------------------------------------------------ serving (criterion 4)
+class _FakeMember:
+    """A Predictor stand-in that serves a stored cell's out-of-sample heads (the member's own pipeline applied)."""
+
+    def __init__(self, run_dir: Path, config):
+        z = npz(run_dir / "predictions_oos.npz")
+        self.z, self.config = z, config
+        self.bundle = SimpleNamespace(pred_scale=float(z["pred_scale"]), pred_mean=float(z["pred_mean"]))
+
+    def predict(self, windows, last_close=None, alpha=0.1, batch_size=None, calibrated=True):
+        z = self.z
+        return SimpleNamespace(delta={h: z[f"delta__{h}"] for h in HORIZONS},
+                               delta_raw={h: z[f"delta_raw__{h}"] for h in HORIZONS},
+                               direction_prob={h: z[f"direction_prob__{h}"] for h in HORIZONS},
+                               variance_scaled={h: z[f"variance_scaled__{h}"] for h in HORIZONS},
+                               last_close=np.asarray(last_close, dtype="float32"))
+
+
+def test_the_serving_ensemble_combines_as_the_engine(seeds, tmp_path):
+    """EnsemblePredictor.predict on k members' heads (stand-ins) with the record's pipeline gives the engine's
+    stored ensemble numbers; the windows' close channel feeds the conformal scale as the engine's raw windows do."""
+    from neural_trade.calibration import CalibrationPipeline
+    from neural_trade.data.processor import split_arrays
+
+    sc, store, report = seeds
+    s = next(s for s in report.ensembles["scored"] if "__f-1__" in s["ensemble_id"])
+    d = Path(s["dir"])
+    with pytest.raises(EnsembleError, match="no artifact bundle"):      # these cells kept no artifacts
+        EnsembleBundle.from_record(d)
+    members = [Member.from_run_dir(store.root / m["run_dir"])
+               for m in json.loads((d / "ensemble.json").read_text(encoding="utf-8"))["members"]]
+    bundle = EnsembleBundle([m.run_dir / "artifacts" for m in members], CalibrationPipeline.load(str(d / "calibration")),
+                            {"k": 3})
+    cfg = members[0].config
+    arrays = split_arrays(cfg)
+    pred = EnsemblePredictor(bundle, predictors=[_FakeMember(m.run_dir, m.config) for m in members])
+    batch = pred.predict(arrays["test"]["X_model"], arrays["test"]["last_close"])
+    e = npz(d / "predictions_oos.npz")
+    for h in HORIZONS:
+        np.testing.assert_allclose(batch.delta[h], e[f"delta__{h}"], rtol=1e-12)
+        np.testing.assert_allclose(batch.delta_raw[h], e[f"delta_raw__{h}"], rtol=1e-12)
+        np.testing.assert_allclose(batch.direction_prob[h], e[f"direction_prob__{h}"], rtol=1e-12)
+        np.testing.assert_allclose(batch.direction_prob_calibrated[h], e[f"direction_prob_calibrated__{h}"], rtol=1e-12)
+        np.testing.assert_allclose(batch.variance_scaled[h], e[f"variance_scaled__{h}"], rtol=1e-12)
+        np.testing.assert_allclose(batch.interval[h][0], e[f"interval_lo__{h}"], rtol=1e-6)
+        np.testing.assert_allclose(batch.interval[h][1], e[f"interval_hi__{h}"], rtol=1e-6)
+    saved = bundle.save(tmp_path / "bundle_copy")
+    again = EnsembleBundle.load(saved)
+    assert [m.resolve() for m in again.members] == [m.resolve() for m in bundle.members]
+    assert again.calibration_pipeline is not None and again.meta == {"k": 3}
+    other = _FakeMember(members[1].run_dir, members[1].config)
+    other.bundle.pred_scale *= 1.5
+    with pytest.raises(EnsembleError, match="target scale and mean"):
+        EnsemblePredictor(bundle, predictors=[_FakeMember(members[0].run_dir, members[0].config), other])
+    shifted = _FakeMember(members[1].run_dir, members[1].config.copy(DIR_DEADBAND_BPS=9.0))
+    with pytest.raises(EnsembleError, match=r"configuration differs from the first member's in \['DIR_DEADBAND_BPS'\]"):
+        EnsemblePredictor(bundle, predictors=[_FakeMember(members[0].run_dir, members[0].config), shifted])
+
+
+@pytest.mark.slow
+def test_a_served_ensemble_bundle_predicts_the_engines_numbers(tmp_path, bars_csv):
+    """Criterion 4 end to end: two members trained for real (CPU) with their bundles, the engine's ensemble, then
+    EnsemblePredictor on the members' bundles and the record's pipeline, on the test block's raw windows."""
+    from neural_trade.data.processor import split_arrays
+
+    overrides = {"CSV_PATH": str(bars_csv), "MAX_SEQUENCE_COUNT": 1200, "EPOCHS": 1, "BATCH_SIZE": 16, "PATIENCE": 1,
+                 "EARLY": 1, "VARIANCE_CONTEXT": False}
+    sc = Scenario.from_dict(spec(bars_csv, name="ens_real", folds=[-1], seeds=[0, 1], overrides=overrides,
+                                 run={"calibrate": False, "save_artifacts": True}))
+    store = RunStore(tmp_path / "runs")
+    report = Runner(sc, store).run()
+    assert [r["status"] for r in report.ran] == ["done", "done"]
+    (s,) = report.ensembles["scored"]
+    assert s["status"] == "done", s
+    d = Path(s["dir"])
+    pred = EnsemblePredictor(EnsembleBundle.from_record(d))
+    assert pred.k == 2 and pred.bundle.meta["k"] == 2 and pred.bundle.meta["member_run_ids"] == s["members"]
+    cfg = Member.from_run_dir(store.root / json.loads((d / "ensemble.json").read_text(encoding="utf-8"))["members"][0]["run_dir"]).config
+    test = split_arrays(cfg)["test"]
+    batch = pred.predict(test["X_model"], test["last_close"])
+    e = npz(d / "predictions_oos.npz")
+    for h in HORIZONS:
+        np.testing.assert_allclose(batch.direction_prob[h], e[f"direction_prob__{h}"], rtol=1e-12, err_msg=h)
+        np.testing.assert_allclose(batch.direction_prob_calibrated[h], e[f"direction_prob_calibrated__{h}"],
+                                   rtol=1e-12, err_msg=h)
+        np.testing.assert_allclose(batch.delta_raw[h], e[f"delta_raw__{h}"], rtol=1e-12, err_msg=h)
+        np.testing.assert_allclose(batch.delta[h], e[f"delta__{h}"], rtol=1e-12, err_msg=h)
+        np.testing.assert_allclose(batch.variance_scaled[h], e[f"variance_scaled__{h}"], rtol=1e-12, err_msg=h)
+        np.testing.assert_allclose(batch.interval[h][0], e[f"interval_lo__{h}"], rtol=1e-5, err_msg=h)
+        np.testing.assert_allclose(batch.interval[h][1], e[f"interval_hi__{h}"], rtol=1e-5, err_msg=h)
+    # the bundle saved apart from the store serves the same numbers
+    alone = EnsemblePredictor.from_artifacts(EnsembleBundle.from_record(d).save(tmp_path / "bundle"))
+    again = alone.predict(test["X_model"], test["last_close"])
+    for h in HORIZONS:
+        assert np.array_equal(again.delta[h], batch.delta[h]) and np.array_equal(again.variance_scaled[h],
+                                                                                  batch.variance_scaled[h])
+    # prepare() needs no network: the same members' stored predictions give the same ensemble
+    members = [Member.from_run_dir(store.root / m["run_dir"])
+               for m in json.loads((d / "ensemble.json").read_text(encoding="utf-8"))["members"]]
+    p = prepare(members)
+    for h in HORIZONS:
+        np.testing.assert_array_equal(p.frame.delta[h], e[f"delta__{h}"])

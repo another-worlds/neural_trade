@@ -18,6 +18,8 @@ A scenario says what to train and how to score it, in one YAML file (``configs/s
     strategy: {name: calibrated_quantile, params: {}}   # Strategies registry; knobs fit on cal
     backtest: {random_seeds: 100}    # BacktestConfig fields; the costs default to 0 per side (D-044)
     run: {calibrate: true, save_artifacts: false, indicator_report: false, train: true}
+    ensemble: true                   # optional (NT-315): also score each configuration x fold's seeds as one
+                                     # ensemble; or {seeds: [0, 1, 2], configurations: [default]}
 
 A **configuration** is one variant at one grid point; a **cell** is one (configuration, fold,
 seed), trained into its own run directory. Everything is checked before anything runs:
@@ -36,6 +38,12 @@ trusts that recorded value: :func:`config_hash_of_dir` recomputes it from the ce
 ``config.yaml`` (which ``Config.from_stored_yaml`` reads with today's field set, filling in a field that
 did not exist back then at its current default, or at its old value for the keys in ``STORED_CONFIG_FILL``), so it is directly comparable with a freshly
 computed identity from the current spec.
+
+**Seed ensembles (NT-315).** ``ensemble:`` (``true``, or a mapping of ``seeds`` (default: every seed, at least
+two) and ``configurations`` (default: all)) also scores, beside the cells, each configuration x fold's single-seed
+cells as one ensemble forecaster, from their stored predictions (experiments.ensemble: no training, CPU only). It is
+scoring-side like ``leaderboard:``: not in to_dict(), spec_hash or settings(), so it changes no cell, hash or run id,
+and a finished scenario can add it.
 
 Extension points (the schema version rises when a key changes meaning): NT-030 adds the optional
 ``search:`` block (the space `neural-trade sweep` searches; experiments/sweep.py), NT-031 guard-rail
@@ -64,7 +72,7 @@ from neural_trade.core.exceptions import InvalidConfigurationError
 
 SCHEMA_VERSION = 1
 TOP_KEYS = ("schema_version", "name", "description", "base_config", "overrides", "variants", "sweep", "folds",
-            "seeds", "strategy", "backtest", "run", "search", "leaderboard")
+            "seeds", "strategy", "backtest", "run", "search", "leaderboard", "ensemble")
 SWEEP_KEYS = ("mode", "axes")
 SWEEP_MODES = ("grid",)                     # NT-030 adds "quick" and "optuna"
 STRATEGY_KEYS = ("name", "params")
@@ -73,6 +81,8 @@ RUN_KEYS = ("calibrate", "save_artifacts", "indicator_report", "train")
 # or settings(): changing them never changes a run's identity, only which rows the leaderboard disqualifies.
 LEADERBOARD_KEYS = ("max_drawdown", "min_trades", "random_null_percentile", "beat_buy_and_hold",
                     "beat_random_null")
+# NT-315: the seed-ensemble option. Scoring-side like the leaderboard block: NOT in to_dict(), spec_hash or settings().
+ENSEMBLE_KEYS = ("seeds", "configurations")
 # Config fields the engine sets per cell or per run directory.
 RESERVED_FIELDS = {"FOLD_INDEX": "set by `folds:`", "SEED": "set by `seeds:`",
                    "MODEL_PATH": "set to the run directory", "SCALER_PATH": "set to the run directory",
@@ -274,6 +284,8 @@ class Scenario:
     run: RunOptions = field(default_factory=RunOptions)
     search: Dict[str, Any] = field(default_factory=dict)   # NT-030: the search space of `neural-trade sweep`
     leaderboard: Dict[str, Any] = field(default_factory=dict)     # guard-rail thresholds (LEADERBOARD_KEYS)
+    # NT-315: {} (off) or {"seeds": [...], "configurations": [...] or None}; scoring-side, outside every hash
+    ensemble: Dict[str, Any] = field(default_factory=dict)
     source: Optional[Path] = None           # the spec file (error messages, base_config resolution)
     base_dir: Optional[Path] = None         # where a relative base_config is resolved
 
@@ -369,10 +381,13 @@ class Scenario:
             elif value is not None and (isinstance(value, bool) or not isinstance(value, (int, float))
                                         or value != value or value < 0):
                 bad(f"leaderboard.{key} must be a number >= 0 (or null to disable), got {value!r}")
+        ensemble = _ensemble_option(data.get("ensemble"), seeds, bad)
+        if ensemble and raw_run.get("train") is False:
+            bad("ensemble: run.train is false, so no cell stores predictions to combine")
         return cls(name=name, folds=folds, seeds=seeds, strategy=strategy, schema_version=version,
                    description=description, base_config=base, overrides=overrides, variants=variants,
                    sweep_mode=mode, axes=axes, backtest=backtest, run=RunOptions(**raw_run), search=search,
-                   leaderboard=dict(board),
+                   leaderboard=dict(board), ensemble=ensemble,
                    source=Path(source) if source is not None else None,
                    base_dir=Path(base_dir) if base_dir is not None else None)
 
@@ -456,6 +471,7 @@ class Scenario:
         """Build and validate every cell's Config and the scoring settings; returns (cell, config)
         pairs. Raises ScenarioError naming the offending key. Needs no data and trains nothing."""
         self._check_scoring()
+        self._check_ensemble()
         out = []
         for cell in self.cells():
             cfg = _config_step(cell.config, f"cell {cell.key} (FOLD_INDEX={cell.fold}, SEED={cell.seed})",
@@ -477,6 +493,25 @@ class Scenario:
             hints = {k: difflib.get_close_matches(k, names, n=3) for k in unknown}
             raise ScenarioError(f"{self.where()}: {where}: unknown Config field(s): " + "; ".join(
                 k + (f" (did you mean {', '.join(v)}?)" if v else "") for k, v in hints.items()))
+
+    def _check_ensemble(self) -> None:
+        """NT-315: the ensemble option names seeds of this scenario (at least two) and configurations it has."""
+        if not self.ensemble:
+            return
+        where = self.where()
+        seeds = list(self.ensemble.get("seeds") or [])
+        if len(seeds) < 2 or not set(seeds) <= set(self.seeds):
+            raise ScenarioError(f"{where}: ensemble.seeds {seeds} must be at least two of the scenario's seeds "
+                                f"{list(self.seeds)}")
+        if not self.run.train:
+            raise ScenarioError(f"{where}: ensemble: run.train is false, so no cell stores predictions to combine")
+        wanted = self.ensemble.get("configurations")
+        if wanted:
+            names = [c.name for c in self.configurations()]
+            unknown = [n for n in wanted if n not in names]
+            if unknown:
+                raise ScenarioError(f"{where}: ensemble.configurations {unknown} are not configurations of this "
+                                    f"scenario {names}")
 
     def _check_scoring(self) -> None:
         from neural_trade.strategy.params import build_backtest_config
@@ -519,6 +554,30 @@ class Scenario:
 
 
 # ------------------------------------------------------------------ helpers
+def _ensemble_option(value: Any, seeds: List[int], bad) -> Dict[str, Any]:
+    """NT-315: ``ensemble:`` as {} (absent or false) or {"seeds": [...], "configurations": [...] or None}."""
+    if value is None or value is False:
+        return {}
+    if value is True:
+        value = {}
+    if not isinstance(value, Mapping):
+        bad(f"ensemble must be true, false or a mapping of {list(ENSEMBLE_KEYS)}, got {value!r}")
+    _refuse_unknown(value, ENSEMBLE_KEYS, "ensemble.", bad)
+    chosen = list(seeds) if value.get("seeds") is None else _int_list(value.get("seeds"), "ensemble.seeds", bad)
+    extra = sorted(set(chosen) - set(seeds))
+    if extra:
+        bad(f"ensemble.seeds {extra} are not in seeds {list(seeds)}")
+    if len(chosen) < 2:
+        bad(f"an ensemble needs at least two seeds; ensemble.seeds is {chosen} (add seeds, or drop ensemble:)")
+    confs = value.get("configurations")
+    if confs is not None:
+        if (not isinstance(confs, list) or not confs or not all(isinstance(c, str) for c in confs)
+                or len(set(confs)) != len(confs)):
+            bad(f"ensemble.configurations must be a non-empty list of distinct configuration names, got {confs!r}")
+        confs = list(confs)
+    return {"seeds": [int(s) for s in chosen], "configurations": confs}
+
+
 def _refuse_unknown(data: Mapping[str, Any], known, prefix: str, bad) -> None:
     unknown = [k for k in data if k not in known]
     if unknown:

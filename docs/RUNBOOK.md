@@ -385,8 +385,8 @@ adds:
 
 One scenario spec, one resumable runner, one run store with an sqlite index, one scorer (NT-026;
 code in `src/neural_trade/experiments/`: `scenario.py`, `runner.py`, `store.py`, `scorer.py`,
-`dataset.py`; strategy studies on stored cells: `rescore.py`, NT-076). New experiments go here, not
-into the frozen set.
+`dataset.py`; strategy studies on stored cells: `rescore.py`, NT-076; seed ensembles: `ensemble.py`, NT-315).
+New experiments go here, not into the frozen set.
 
 | Task | Command |
 |---|---|
@@ -394,6 +394,7 @@ into the frozen set.
 | Run or resume a scenario (GPU unless `CUDA_VISIBLE_DEVICES=-1`; GPU rules above) | `$PY -m neural_trade.cli scenario run configs/scenarios/reference.yaml [--max-cells N] [--retry-failed]` |
 | Rebuild the index from the run directories | `$PY -m neural_trade.cli scenario reindex [--store runs]` |
 | Re-score a strategy study on the scenario's stored cells (CPU, no training) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario rescore configs/scenarios/reference.yaml --study configs/strategy_studies/example.yaml [--store runs] [--random-seeds N]` |
+| Score the scenario's seed ensembles from its stored cells (CPU, no training; NT-315, "Seed ensembles" below) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario ensemble configs/scenarios/reference.yaml [--store runs] [--out-store DIR]` |
 
 - **Re-running one cell from a checkout whose tracked `runs/` holds that scenario's cells (trap, NT-354, 2026-12-04):**
   the engine skips done and failed cells and resumes the rest. So `--max-cells 1` runs the next unfinished cell, not the
@@ -509,6 +510,41 @@ into the frozen set.
 - **Long runs:** launch detached like any long job (next section) and resume with the same command.
 - Notebooks 02-05 never pick an engine run by default (`pick_run` skips `runs/scenarios/` and any
   run whose meta.json has an `engine` section).
+
+### Seed ensembles (NT-315)
+
+An ensemble scores the k single-seed cells of one configuration and fold as one forecaster, from their stored
+predictions (`experiments/ensemble.py`; the maths is in the docstring of `serving/ensemble.py`). It takes the mean of
+the raw P(up) logits, the mean of the raw deltas and the mixture variance. It then fits its own calibration pipeline
+on its calibration block. Nothing trains, and it runs on the CPU.
+
+| Task | How |
+|---|---|
+| Score a scenario's ensembles after its cells | `ensemble: true` (every seed and configuration) or `ensemble: {seeds: [0, 1, 2], configurations: [control]}` in the spec; `scenario run` scores them after the cells |
+| Score a finished scenario (CPU, no training) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario ensemble configs/scenarios/<s>.yaml [--store runs] [--out-store DIR] [--retry-failed]` (the spec's option, or every seed) |
+| Explicit members, for example from two stores | `experiments.ensemble.score_members([run_dir, ...], out_store=DIR, scenario=..., settings=...)` |
+| Serve one | `EnsemblePredictor(EnsembleBundle.from_record("<ensemble dir>")).predict(windows)`; the members must be trained with `run: {save_artifacts: true}` |
+
+- **Identity.** The option is outside every hash. A spec with it keeps its spec hash, settings hash, cells and run ids.
+- **Record.** `<store>/scenarios/<name>/ensembles/<ensemble id>/` holds:
+  - `ensemble.json`: the members' run ids, seeds and directories, and k;
+  - the scorer's files: `eval_report_<role>.json/.md`, `predictions_oos.npz`, `predictions_cal.npz`;
+  - `calibration/` and `result.json`.
+
+  The id `ens-<configuration>__f<fold>__k<k>-<8 hex>-<6 hex>` never equals a run id.
+- **Readers.** `RunStore.run_dirs`, the index, the leaderboard, the comparator, `scenario rescore` and the sweeps never
+  see ensembles. `RunStore.ensemble_rows` reads them by name, as configuration `<configuration>@ens<k>` with seed None.
+- **Refusals.** The ensemble is refused, with the member's run id, when a member:
+  - is missing or not done, or has no stored predictions;
+  - has a non-finite head;
+  - belongs to another fold, configuration or dataset, or repeats a seed.
+
+  `scenario run` and `scenario ensemble` record the refusal as a failed ensemble; `--retry-failed` tries again into
+  `-r2`. A group with a missing cell is listed as pending.
+- **Cost.** Scoring costs about one cell's scoring on the CPU, plus reading k members' blocks. Measured on a loaded
+  machine with k = 3 (`runs/impl_logs/nt-315/`): about 52 s per ensemble on the Binance timed layout, 38-43 s of it
+  scoring. The long file's folds took about 140 s, most of it rebuilding the 4.6-million-bar file. Serving costs k
+  trained networks (k trainings), and k forward passes and k models in memory for every prediction.
 
 ### Scale-free inputs: the `window_sigma` arm (NT-107)
 
