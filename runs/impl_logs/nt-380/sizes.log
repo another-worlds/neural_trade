@@ -1,0 +1,14 @@
+# NT-440: peak commit of each preflight subprocess, one at a time (reference config)
+# head a0a89db2c4449bcbc763cd1edcf9bba1ff9feffe (the working tree may hold uncommitted edits: see the commit that adds this log)
+# started 2026-12-23 07:50:52
+# cmd C:/Users/Step/miniforge3/envs/nt/python runs/impl_logs/nt-380/scripts/measure_sizes.py D:/Разобрать/nt/nt_380
+# env {"CUDA_VISIBLE_DEVICES": "-1", "NT_PREFLIGHT_WORKERS": "1", "PYTHONIOENCODING": "utf-8", "PYTHONPATH": "D:/\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c/nt/nt_380/src", "TF_CPP_MIN_LOG_LEVEL": "2"}
+config D:\Разобрать\nt\nt_380\configs\default.yaml; head a0a89db2c4449bcbc763cd1edcf9bba1ff9feffe; overfit steps 10
+07:55:07 maths_a      exit 0  254.1 s: peak private commit 4.08 GiB; machine commit 60.9 -> at most 75.3 of 82.5 GiB (+14.43)
+07:58:14 maths_b      exit 0  186.9 s: peak private commit 2.40 GiB; machine commit 58.3 -> at most 62.3 of 82.5 GiB (+4.01)
+08:01:09 census:0:5   exit 0  174.9 s, 7 knobs: peak private commit 2.18 GiB; machine commit 53.9 -> at most 63.5 of 82.5 GiB (+9.61)
+08:03:40 census:1:5   exit 0  150.7 s, 8 knobs: peak private commit 2.20 GiB; machine commit 60.4 -> at most 70.9 of 82.5 GiB (+10.43)
+08:08:28 census:0:2   exit 0  288.3 s, 19 knobs: peak private commit 2.19 GiB; machine commit 68.5 -> at most 78.7 of 82.5 GiB (+10.20)
+08:15:01 census:0:1   exit 0  392.4 s, 40 knobs: peak private commit 2.22 GiB; machine commit 54.5 -> at most 67.2 of 82.5 GiB (+12.73)
+
+# exit 0 at 2026-12-23 08:15:01 after 1449 s
