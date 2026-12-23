@@ -332,6 +332,28 @@ def processes_holding(token: str) -> List[int]:
     return [pid for pid, cmd in _command_lines() if pid != me and token in cmd.lower()]
 
 
+def _kill(pid: int) -> None:
+    """Stop one process; never raises (it may be gone already, or not ours to stop). Windows: TerminateProcess
+    (``os.kill`` raises SystemError there for some processes)."""
+    try:
+        if os.name == "nt":
+            import ctypes
+            from ctypes import wintypes
+
+            k32 = ctypes.WinDLL("kernel32", use_last_error=True)
+            k32.OpenProcess.restype = wintypes.HANDLE
+            handle = k32.OpenProcess(0x0001, False, int(pid))          # PROCESS_TERMINATE
+            if handle:
+                try:
+                    k32.TerminateProcess(wintypes.HANDLE(handle), 1)
+                finally:
+                    k32.CloseHandle(wintypes.HANDLE(handle))
+        else:
+            os.kill(pid, 9)
+    except Exception:
+        logger.debug("could not stop process %s", pid, exc_info=True)
+
+
 def stop_profile_processes(profile, *, wait_s: float = CLEANUP_WAIT_S, poll_s: float = 0.1) -> bool:
     """Stop every process whose command line carries the browser profile folder ``profile`` (NT-462): the headless
     browser and its children, which outlive the launcher. Nothing else is touched: the folder is unique to one call,
@@ -350,10 +372,7 @@ def stop_profile_processes(profile, *, wait_s: float = CLEANUP_WAIT_S, poll_s: f
             logger.warning("%d browser process(es) of %s still alive after %.0f s", len(pids), profile, wait_s)
             return False
         for pid in pids:
-            try:
-                os.kill(pid, 9 if os.name != "nt" else 1)   # Windows: TerminateProcess with exit code 1
-            except OSError:
-                pass   # gone already, or not ours to stop
+            _kill(pid)
         time.sleep(poll_s)
 
 
