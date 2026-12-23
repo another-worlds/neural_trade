@@ -1,6 +1,6 @@
 # SPEC: other_years_s3, does a simple formula predict the size of moves better than the network in other years too? (NT-438, criterion 6; funnel stage 3)
 
-Written 2026-12-23, 14:00, before any cell of this study ran. The scoring code (`report.py`) is committed with it.
+Written 2026-12-23, 13:57, before any cell of this study ran. The scoring code (`report.py`) is committed with it.
 
 ## Question
 
