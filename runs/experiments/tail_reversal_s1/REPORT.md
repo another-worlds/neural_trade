@@ -75,7 +75,7 @@ On the rule fixed with hindsight (4 h, 99.9%, 4 h, purchases; 76 trades since 20
   +144 and +267;
 - on the Binance year 12 neighbouring rules make from -28 to +57 bps on 7 to 48 trades.
 
-**What a trader has to know.** The median trade is 1.6% under water at its worst minute. The two deepest were 16% under: 19 May 2021 (it ended
+**What a trader has to know** (`depth.py`)**.** The median trade is 1.6% under water at its worst minute. The two deepest were 16% under: 19 May 2021 (it ended
 at +11.7%) and 13 March 2020 (it ended at -8.5%). 70% of the trades won. From 2022 on the drops were 5.7% to 8.4%.
 
 ---
