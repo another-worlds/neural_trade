@@ -1,0 +1,121 @@
+
+set A: 57 rows, 44 that trade (30 trades or more, not always in the market); best - ta_rsi at 0.51 bps per side; 19 above zero, 0 at 1 bp or more, 0 at 10; upper bound at 10 or more: 0
+  holds  - buy_and_hold                       208.15 bps per side [+5.28, +446.20],    1.0 trades a block, gross +408.79 bps a trade, +4.09% a block at 0, +3.89% at 10
+  holds  hygiene vol_target                    24.28 bps per side [-1.04, +56.26],   56.1 trades a block, gross +5.55 bps a trade, +3.12% a block at 0, +1.83% at 10
+  holds  hyg_noLET vol_target                  22.47 bps per side [-1.57, +53.45],   61.1 trades a block, gross +5.10 bps a trade, +3.12% a block at 0, +1.73% at 10
+  holds  hyg_noVC vol_target                   20.30 bps per side [-0.95, +47.25],   66.0 trades a block, gross +4.74 bps a trade, +3.13% a block at 0, +1.59% at 10
+  holds  hyg_noTIN vol_target                  18.47 bps per side [+1.09, +41.19],   71.3 trades a block, gross +4.86 bps a trade, +3.47% a block at 0, +1.59% at 10
+  holds  skipfix vol_target                    16.60 bps per side [+0.26, +39.65],   78.0 trades a block, gross +4.35 bps a trade, +3.40% a block at 0, +1.35% at 10
+  holds  control vol_target                    16.23 bps per side [+1.07, +34.82],   82.4 trades a block, gross +4.01 bps a trade, +3.31% a block at 0, +1.27% at 10
+  few    hygiene threshold_spike               12.38 bps per side [+12.38, +12.38],    0.1 trades a block, gross +24.68 bps a trade, +0.03% a block at 0, +0.01% at 10
+  few    hyg_noLET threshold_spike             11.11 bps per side [+11.11, +11.11],    0.1 trades a block, gross +22.16 bps a trade, +0.02% a block at 0, +0.00% at 10
+  trades - ta_rsi                               0.51 bps per side [-0.16, +1.17],  221.4 trades a block, gross +1.03 bps a trade, +2.28% a block at 0, -42.06% at 10
+  trades hyg_noLET net_edge_kelly               0.50 bps per side [-1.20, +1.68],  396.4 trades a block, gross +0.45 bps a trade, +1.80% a block at 0, -34.37% at 10
+  trades hyg_noTIN net_edge_kelly               0.42 bps per side [-1.14, +1.53],  413.0 trades a block, gross +0.38 bps a trade, +1.59% a block at 0, -36.55% at 10
+  trades hyg_noVC net_edge_kelly                0.38 bps per side [-1.12, +1.41],  398.1 trades a block, gross +0.36 bps a trade, +1.42% a block at 0, -36.22% at 10
+  trades hygiene net_edge_kelly                 0.37 bps per side [-1.13, +1.48],  398.7 trades a block, gross +0.34 bps a trade, +1.34% a block at 0, -34.85% at 10
+  trades hyg_noTIN liberal                      0.29 bps per side [+0.13, +0.46],  154.0 trades a block, gross +0.58 bps a trade, +0.89% a block at 0, -29.94% at 10
+  trades hygiene liberal                        0.25 bps per side [+0.12, +0.44],  125.2 trades a block, gross +0.50 bps a trade, +0.63% a block at 0, -24.44% at 10
+  trades control liberal                        0.23 bps per side [+0.14, +0.92],    9.1 trades a block, gross +0.46 bps a trade, +0.04% a block at 0, -1.78% at 10
+  trades skipfix net_edge_kelly                 0.22 bps per side [-1.09, +1.06],  410.1 trades a block, gross +0.19 bps a trade, +0.79% a block at 0, -35.12% at 10
+  trades hyg_noLET calibrated_quantile          0.16 bps per side [-0.18, +0.52],  496.7 trades a block, gross +0.32 bps a trade, +1.59% a block at 0, -97.84% at 10
+  trades hyg_noVC liberal                       0.16 bps per side [-0.11, +0.44],  131.4 trades a block, gross +0.31 bps a trade, +0.41% a block at 0, -25.90% at 10
+  trades skipfix liberal                        0.15 bps per side [-0.04, +0.30],  114.8 trades a block, gross +0.31 bps a trade, +0.35% a block at 0, -22.62% at 10
+  trades control edge_over_cost                 0.15 bps per side [-0.12, +0.40],  386.7 trades a block, gross +0.29 bps a trade, +1.14% a block at 0, -76.27% at 10
+  trades hygiene calibrated_quantile            0.14 bps per side [-0.18, +0.52],  518.2 trades a block, gross +0.28 bps a trade, +1.45% a block at 0, -102.30% at 10
+  trades control vol_regime_long                0.13 bps per side [-1.04, +1.07],  113.0 trades a block, gross +0.26 bps a trade, +0.30% a block at 0, -22.32% at 10
+  trades hyg_noLET liberal                      0.12 bps per side [-0.14, +0.84],   91.8 trades a block, gross +0.24 bps a trade, +0.22% a block at 0, -18.15% at 10
+  trades skipfix calibrated_quantile            0.10 bps per side [-0.26, +0.45],  493.0 trades a block, gross +0.19 bps a trade, +0.96% a block at 0, -97.74% at 10
+  trades hyg_noTIN vol_regime_long              0.07 bps per side [-2.00, +2.10],   60.0 trades a block, gross +0.15 bps a trade, +0.09% a block at 0, -11.92% at 10
+  trades hyg_noVC calibrated_quantile           0.07 bps per side [-0.23, +0.38],  510.6 trades a block, gross +0.14 bps a trade, +0.72% a block at 0, -101.49% at 10
+  trades control calibrated_quantile           -0.02 bps per side [-0.27, +0.22],  512.6 trades a block, gross -0.04 bps a trade, -0.19% a block at 0, -102.81% at 10
+  trades hyg_noTIN calibrated_quantile         -0.02 bps per side [-0.43, +0.37],  500.0 trades a block, gross -0.04 bps a trade, -0.22% a block at 0, -100.33% at 10
+  trades hygiene edge_over_cost                -0.10 bps per side [-0.35, +0.19],  618.7 trades a block, gross -0.20 bps a trade, -1.23% a block at 0, -125.09% at 10
+  trades hyg_noVC edge_over_cost               -0.12 bps per side [-0.33, +0.12],  618.7 trades a block, gross -0.23 bps a trade, -1.45% a block at 0, -125.32% at 10
+  trades hyg_noLET edge_over_cost              -0.12 bps per side [-0.41, +0.23],  618.7 trades a block, gross -0.24 bps a trade, -1.45% a block at 0, -125.32% at 10
+  trades skipfix edge_over_cost                -0.14 bps per side [-0.41, +0.13],  618.7 trades a block, gross -0.28 bps a trade, -1.74% a block at 0, -125.61% at 10
+  trades hyg_noTIN edge_over_cost              -0.15 bps per side [-0.39, +0.08],  618.7 trades a block, gross -0.30 bps a trade, -1.86% a block at 0, -125.73% at 10
+  trades hyg_noTIN enhanced_multi_horizon      -0.25 bps per side [-1.84, +0.38],   24.9 trades a block, gross -0.33 bps a trade, -0.08% a block at 0, -3.37% at 10
+  trades skipfix vol_regime_long               -0.28 bps per side [-1.45, +0.67],  116.1 trades a block, gross -0.56 bps a trade, -0.64% a block at 0, -23.89% at 10
+  trades - ta_bollinger                        -0.28 bps per side [-0.52, -0.07],  540.0 trades a block, gross -0.56 bps a trade, -3.02% a block at 0, -111.14% at 10
+  trades control net_edge_kelly                -0.30 bps per side [-0.78, +0.11],  310.3 trades a block, gross -0.25 bps a trade, -0.77% a block at 0, -26.94% at 10
+  trades - ta_ma_cross                         -0.30 bps per side [-0.58, +0.02],  586.0 trades a block, gross -0.59 bps a trade, -3.49% a block at 0, -120.81% at 10
+  trades hygiene enhanced_multi_horizon        -0.32 bps per side [-0.45, +0.44],   11.4 trades a block, gross -0.39 bps a trade, -0.04% a block at 0, -1.43% at 10
+  trades skipfix gated_ta                      -0.35 bps per side [-1.78, +0.78],   90.6 trades a block, gross -0.71 bps a trade, -0.64% a block at 0, -18.77% at 10
+  trades hyg_noVC gated_ta                     -0.36 bps per side [-1.24, +0.45],   85.3 trades a block, gross -0.71 bps a trade, -0.61% a block at 0, -17.69% at 10
+  trades skipfix enhanced_multi_horizon        -0.39 bps per side [-3.15, +1.02],   22.6 trades a block, gross -0.48 bps a trade, -0.11% a block at 0, -2.89% at 10
+  trades hyg_noLET gated_ta                    -0.73 bps per side [-1.65, +0.12],   85.4 trades a block, gross -1.47 bps a trade, -1.25% a block at 0, -18.36% at 10
+  trades hyg_noLET vol_regime_long             -0.78 bps per side [-4.37, +1.82],   46.2 trades a block, gross -1.56 bps a trade, -0.72% a block at 0, -9.98% at 10
+  trades hyg_noVC vol_regime_long              -0.78 bps per side [-2.92, +1.04],   62.8 trades a block, gross -1.57 bps a trade, -0.99% a block at 0, -13.56% at 10
+  trades hyg_noTIN gated_ta                    -0.83 bps per side [-2.40, +0.54],   79.8 trades a block, gross -1.67 bps a trade, -1.33% a block at 0, -17.31% at 10
+  trades hyg_noLET enhanced_multi_horizon      -0.92 bps per side [-1.09, +5.08],    9.2 trades a block, gross -1.12 bps a trade, -0.10% a block at 0, -1.22% at 10
+  trades hyg_noVC enhanced_multi_horizon       -0.93 bps per side [-1.02, -0.48],   10.3 trades a block, gross -1.12 bps a trade, -0.12% a block at 0, -1.36% at 10
+  trades control gated_ta                      -0.94 bps per side [-1.98, -0.10],   88.7 trades a block, gross -1.88 bps a trade, -1.67% a block at 0, -19.43% at 10
+  trades hygiene gated_ta                      -1.18 bps per side [-2.23, -0.24],   85.1 trades a block, gross -2.37 bps a trade, -2.02% a block at 0, -19.06% at 10
+  trades hygiene vol_regime_long               -1.68 bps per side [-4.89, +0.72],   47.3 trades a block, gross -3.36 bps a trade, -1.59% a block at 0, -11.07% at 10
+  few    control enhanced_multi_horizon        -3.43 bps per side [-3.43, -3.43],    0.7 trades a block, gross -4.21 bps a trade, -0.03% a block at 0, -0.11% at 10
+  few    hyg_noTIN threshold_spike             -7.06 bps per side [-27.82, +6.93],    1.1 trades a block, gross -14.16 bps a trade, -0.16% a block at 0, -0.38% at 10
+  few    skipfix threshold_spike              -13.94 bps per side [-13.94, -13.94],    0.7 trades a block, gross -28.02 bps a trade, -0.19% a block at 0, -0.32% at 10
+  few    control threshold_spike              -24.16 bps per side [-33.30, -18.01],    0.6 trades a block, gross -48.61 bps a trade, -0.27% a block at 0, -0.38% at 10
+
+set B: 21 rows, 14 that trade (30 trades or more, not always in the market); best hygiene liberal at 0.78 bps per side; 7 above zero, 0 at 1 bp or more, 0 at 10; upper bound at 10 or more: 0
+  few    hygiene enhanced_multi_horizon         3.84 bps per side [-5.67, +4.80],    4.6 trades a block, gross +4.82 bps a trade, +0.22% a block at 0, -0.36% at 10
+  trades hygiene liberal                        0.78 bps per side [+0.33, +1.22],   70.4 trades a block, gross +1.57 bps a trade, +1.10% a block at 0, -12.99% at 10
+  few    control liberal                        0.78 bps per side [-4.20, +0.95],    4.1 trades a block, gross +1.56 bps a trade, +0.06% a block at 0, -0.76% at 10
+  trades hygiene net_edge_kelly                 0.63 bps per side [+0.47, +0.84],  374.1 trades a block, gross +0.55 bps a trade, +2.07% a block at 0, -30.89% at 10
+  trades control net_edge_kelly                 0.53 bps per side [+0.09, +1.02],  517.7 trades a block, gross +0.44 bps a trade, +2.25% a block at 0, -40.50% at 10
+  trades - ta_rsi                               0.43 bps per side [+0.04, +0.87],  219.6 trades a block, gross +0.86 bps a trade, +1.90% a block at 0, -42.06% at 10
+  trades hygiene calibrated_quantile            0.30 bps per side [+0.02, +0.62],  405.5 trades a block, gross +0.60 bps a trade, +2.44% a block at 0, -78.73% at 10
+  trades control calibrated_quantile            0.23 bps per side [+0.06, +0.34],  488.3 trades a block, gross +0.46 bps a trade, +2.24% a block at 0, -95.51% at 10
+  trades control edge_over_cost                 0.19 bps per side [-0.07, +0.54],  649.6 trades a block, gross +0.39 bps a trade, +2.52% a block at 0, -127.52% at 10
+  trades hygiene edge_over_cost                -0.05 bps per side [-0.39, +0.27],  603.2 trades a block, gross -0.10 bps a trade, -0.61% a block at 0, -121.37% at 10
+  trades - ta_bollinger                        -0.38 bps per side [-0.64, -0.20],  560.8 trades a block, gross -0.76 bps a trade, -4.26% a block at 0, -116.54% at 10
+  trades - ta_ma_cross                         -0.71 bps per side [-0.97, -0.46],  593.6 trades a block, gross -1.42 bps a trade, -8.45% a block at 0, -127.30% at 10
+  trades control gated_ta                      -1.31 bps per side [-3.52, +0.15],   83.9 trades a block, gross -2.63 bps a trade, -2.20% a block at 0, -18.99% at 10
+  trades hygiene gated_ta                      -1.51 bps per side [-3.73, -0.27],   76.0 trades a block, gross -3.02 bps a trade, -2.29% a block at 0, -17.51% at 10
+  trades control vol_regime_long               -1.66 bps per side [-2.45, -0.85],  122.1 trades a block, gross -3.32 bps a trade, -4.06% a block at 0, -28.50% at 10
+  few    control enhanced_multi_horizon        -1.98 bps per side [-1.98, -1.98],    1.0 trades a block, gross -2.35 bps a trade, -0.02% a block at 0, -0.14% at 10
+  trades hygiene vol_regime_long               -3.86 bps per side [-6.32, -1.77],   56.9 trades a block, gross -7.73 bps a trade, -4.40% a block at 0, -15.79% at 10
+  few    hygiene threshold_spike              -17.18 bps per side [-17.18, -17.18],    0.1 trades a block, gross -34.57 bps a trade, -0.05% a block at 0, -0.07% at 10
+  holds  control vol_target                   -17.81 bps per side [-25.02, -9.47],   81.7 trades a block, gross -4.79 bps a trade, -3.92% a block at 0, -6.11% at 10
+  holds  hygiene vol_target                   -22.96 bps per side [-32.61, -11.61],   68.4 trades a block, gross -5.80 bps a trade, -3.96% a block at 0, -5.69% at 10
+  holds  - buy_and_hold                      -163.37 bps per side [-265.19, -48.78],    1.0 trades a block, gross -332.65 bps a trade, -3.33% a block at 0, -3.53% at 10
+
+the engine at the break-even cost: growth per block, % (0 = the formula is right)
+SignalFrame.build: no usable direction signal on ['h0', 'h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0', 'h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+  A - ta_rsi: at 0.513 bps per side +0.0022% a block
+SignalFrame.build: no usable direction signal on ['h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+  A hyg_noTIN liberal: at 0.289 bps per side +0.0009% a block
+SignalFrame.build: no usable direction signal on ['h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+  A hygiene calibrated_quantile: at 0.139 bps per side +0.0014% a block
+SignalFrame.build: no usable direction signal on ['h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+  A hyg_noLET net_edge_kelly: at 0.498 bps per side +0.0023% a block
+SignalFrame.build: no usable direction signal on ['h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h1', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+  A hygiene vol_target: at 24.275 bps per side +0.0295% a block
+  B hygiene liberal: at 1.117 bps per side +0.0014% a block
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+SignalFrame.build: no usable direction signal on ['h0', 'h2'] (the temperature fit ended at a bound, D-066): P(up) is neutral and carries no weight there; strategies reading it stay flat on those horizons
+  B control net_edge_kelly: at 0.791 bps per side +0.0020% a block

@@ -1,11 +1,11 @@
 # bounce_audit_s1: do the night's findings about direction on Bitstamp stand without the jump of the last price? (2026-12-23)
 
-Stage 1, CPU, 4 minutes. SPEC and scripts were committed (dfb6d14c, 12:44) before any score. `python report.py` (its output: `out/report.txt`). "Without the jump": the move is counted from
+Stage 1, CPU, 4 minutes. **Checked independently at 13:08** (`qa-deep`: every number reproduced from the stored scores, no refit of its own; the words about A2 corrected, see the end). SPEC and scripts were committed (dfb6d14c, 12:44) before any score. `python report.py` (its output: `out/report.txt`). "Without the jump": the move is counted from
 close[t+1], one minute after the last price that the model has read (`delay_s1`).
 
 ## Answer
 
-**Two of the three findings stand, one falls.**
+**Two of the three findings stand, one is no longer shown** ("falls" in the table is the SPEC's word for an interval that holds zero).
 
 | | finding | today's metric | without the jump | left | verdict |
 |---|---|---|---|---|---|
@@ -13,11 +13,11 @@ close[t+1], one minute after the last price that the model has read (`delay_s1`)
 | A2 | learned periods against the textbook: `multi` - `textbook` (`learned_fair_s1`, P2), 26 quarters | +0.0024 [+0.0005, +0.0042] | +0.0013 [-0.0006, +0.0033], up in 16 | 57% | **falls** |
 | A3 | longer training: new - old stop rule (`deep_history_s1`, S3), 67 months | +0.0043 [+0.0027, +0.0061] | +0.0036 [+0.0021, +0.0053], up in 55 | 85% | **stands** |
 
-1. **My hypothesis for F1 was wrong.** The gain from fresh days is not the jump: it is there in every year, as large as before. Why the Binance year does not show it stays open.
-2. **The gain of learned periods over the textbook ones is no longer shown.** In 2019 and 2020 it turned, from +0.0015 to -0.0012: there the periods had been chosen to forecast the jump as well.
-   Since 2021 it is what it was, +0.0025 [-0.0000, +0.0050] against +0.0027. The search and the gradient are still equal (+0.0001 [-0.0009, +0.0011]).
+1. **My hypothesis for F1 was wrong.** The gain from fresh days is not the jump: it is there in every one of the eight years (+0.0032 to +0.0069), and it lost nothing, +0.0001 [-0.0003, +0.0005]. Why the Binance year does not show it stays open.
+2. **The gain of learned periods over the textbook ones is no longer shown.** What it lost, +0.0010 [+0.0001, +0.0019], it lost in 2019 and 2020 (from +0.0015 to
+   -0.0012); likely the periods had been chosen there to forecast the jump as well, but that rests on eight quarters. Since 2021 it is what it was, +0.0025 [-0.0000, +0.0050] against +0.0027. The search and the gradient are still equal (+0.0001 [-0.0009, +0.0011]).
 3. **Most of what depth added on Bitstamp was the jump** (no rule, `S1` had failed before). Deep network minus linear model, 2020 to 2025-07: +0.0047 [+0.0022, +0.0074] on today's move,
-   +0.0017 [-0.0003, +0.0037] on the later one; in 2020 alone +0.0147 and +0.0049. With the old stop rule +0.0026 and +0.0007 [-0.0010, +0.0025]. The networks were trained on today's move here;
+   +0.0017 [-0.0003, +0.0037] on the later one; in 2020 alone +0.0147 and +0.0049. The loss itself is shown, +0.0030 [+0.0016, +0.0046]. With the old stop rule +0.0026 and +0.0007 [-0.0010, +0.0025]. The networks were trained on today's move here;
    trained on the later one they are level with the linear model on Binance (`later_move_s2`, L2).
 
 ## Levels (AUC)
@@ -56,3 +56,9 @@ Of the sets without a rule, only the search by training loss stays above the tex
 - In A2 the periods are those chosen on today's move; only the final model was fitted again. In A3 nothing was trained again.
 - The same history has been scored many times this night. The audit can take findings away; it confirms none.
 - The intervals are those of the studies: runs of six blocks (A1), quarters (A2), runs of three months (A3). A2 with whole years as the unit: +0.0013 [-0.0017, +0.0043].
+
+## Corrections after the independent check (13:08)
+
+- "One falls" and "almost half of it was the jump" said more than the numbers about A2. The gain is no longer shown; the loss is barely shown and sits in eight quarters. `losses.py` (written after the
+  check) gives every loss with its interval, apart for the years to 2020 and since 2021 (`out/losses.txt`).
+- Not checked by the second pair of eyes: a refit of A1 and A2, and the forecasts of the deep networks themselves.

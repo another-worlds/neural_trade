@@ -117,6 +117,26 @@ def main():
         x = np.sign(e[q]) * r[q] - 2 * c
         OUT["by_year"][str(c)] = row = {int(y): float(x[year[q] == y].sum() / 100) for y in np.unique(year)}
         print(f"  {c:>4}:", {y: round(v, 1) for y, v in row.items()}, f"| until 2021 {sum(v for y, v in row.items() if y < 2022):+.1f} of {sum(row.values()):+.1f}")
+    print("\n15 minutes: what the account itself does in a year, % (every trade with the whole account, reinvested), beside the plain sum of the trades")
+    OUT["account"] = {}
+    for c in (0, .25, .5, 1, 2, 3, 5, 7.5, 10):
+        q = R.trades(i, e, 2 * c, 15)
+        x, row = np.sign(e[q]) * r[q] - 2 * c, {}
+        for k, w in (("since 2019", np.ones(len(q), bool)), ("since 2022", year[q] >= 2022)):
+            row[k] = dict(sum=float(x[w].sum() / 100 / span[k]), account=100 * float(np.expm1(np.log1p(x[w] / 1e4).sum() / span[k])))
+        net = []
+        for k in range(23):
+            w = np.flatnonzero(V["month"] == k)
+            q = w[R.trades(V["i"][w], V["exp"][w, 0].astype(float), 2 * c, 15, stop=V["stop"][w[0]])]
+            net.append(np.sign(V["exp"][q, 0]) * 1e4 * R.move(N, V["i"][q], 15)[0] - 2 * c)
+        net = np.concatenate(net)
+        row["Binance"] = dict(sum=float(net.sum() / 100 / span["Binance"]), account=100 * float(np.expm1(np.log1p(net / 1e4).sum() / span["Binance"])), n=len(net))
+        OUT["account"][str(c)] = row
+        print(f"  {c:>4}: " + " | ".join(f"{k} account {v['account']:+.1f}%, sum {v['sum']:+.1f}%" for k, v in row.items()))
+    f0 = np.sign(e[p20 := R.trades(i, e, R.COST, 15)]) * r[p20] - R.COST                         # E1, by days instead of months and without its best trades
+    days = np.array([int(M["minute"][x]) // 1440 for x in i[p20]])
+    OUT["E1"] = dict(by_days=summary(f0, days, np.unique(days)), months=len(np.unique(month[p20])), median=float(np.median(f0)), without_best_three=float(np.sort(f0)[:-3].mean()), by_year={int(y): int((year[p20] == y).sum()) for y in np.unique(year[p20])})
+    print("\nE1:", OUT["E1"])
     json.dump(OUT, open(HERE / "out/extra.json", "w"), indent=1)
 
 

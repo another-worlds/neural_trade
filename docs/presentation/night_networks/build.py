@@ -168,7 +168,7 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
         row("Направление и размер", "вместе", "не окупаются", [*[(k, no(edge["tests"][h]["passes"]), f"сделки на {w}, где ожидаемое движение больше издержек", f"{ci(edge['tests'][h], 0)} б.п. после издержек, сделок {edge['tests'][h]['n']}")
                                                                    for k, h, w in (("E1", "15 min", "15 минут"), ("E2", "60 min", "час"), ("E3", "240 min", "четыре часа"))],
                                                                  ("E4", "weak" if edge["tests"]["E4"]["passes"] else "no", "отбор по ожидаемому движению против отбора по уверенности", f"{ci(edge['tests']['E4'], 1)} б.п. до издержек на Bitstamp; на Binance не видно")]),
-        row("Без скачка цены", "прошлые выводы", "два из трёх устояли", [(k, {"stands": "ok", "shrinks": "weak", "falls": "no"}[audit[k]["verdict"]], w, f"{ci(audit[k])}, было {was}") for k, w, was in (
+        row("Без скачка цены", "прошлые выводы", "два устояли, третий не доказан", [(k, {"stands": "ok", "shrinks": "weak", "falls": "no"}[audit[k]["verdict"]], w, f"{ci(audit[k])}, было {was}" + ("; больше не доказано" if audit[k]["verdict"] == "falls" else "")) for k, w, was in (
             ("A1", "свежие дни обучения, направление, Bitstamp", ci(fr["ind: refit - layout"], 4, "diff")), ("A2", "обученные периоды против учебных", ci(by["P2"]["all"]) if fair else ""),
             ("A3", "долгое обучение против ранней остановки", d4(S["S3"])))]),
         row("Издержки в таблице", "вопрос L", "считать надо, способ не выбран", [
@@ -224,9 +224,16 @@ def main():
     skip, own = skip_result(), planted_result()
     delay, jumps, plus, later = load("delay_s1/out/report.json"), load("delay_s1/out/extra.json"), load("har_plus_s1/out/report.json"), load("later_move_s2/out/report.json", need=False)
     edge, edge2 = load("edge_size_s1/out/report.json"), load("edge_size_s1/out/extra.json")
-    pays = [dict(c=float(c), **{f"{k}{n}": v for n, r in enumerate((q, edge2["fine"].get(c, {}).get("since 2022"), edge["binance"]["15 min"][c])) if r for k, v in (("n", r["n_year"]), ("net", r.get("net", r.get("mean"))), ("pct", r["percent_year"]))},
-                 late=q["percent_year_late"]) for c, q in edge["cost"]["15 min"].items()]
-    assert not any(edge["tests"][k]["passes"] for k in ("15 min", "60 min", "240 min")) and edge["tests"]["E4"]["passes"] and pays[0]["pct0"] > 100 and pays[1]["pct0"] < 0 and pays[1]["late"] < 0 and pays[1]["pct2"] < 0
+    acc = edge2["account"]                                                               # what the account does in a year, every trade with all of it
+    pays = [dict(c=float(c), n=q["n_year"], net=q["net"], v=acc[c]["since 2019"]["account"], late=acc[c]["since 2022"]["account"], sum=acc[c]["since 2019"]["sum"], bin=acc[c]["Binance"]["account"] if acc[c]["Binance"]["n"] else None)
+            for c, q in edge["cost"]["15 min"].items()]
+    assert not any(edge["tests"][k]["passes"] for k in ("15 min", "60 min", "240 min")) and edge["tests"]["E4"]["passes"] and pays[0]["v"] > 100 and max(pays[1][k] for k in ("v", "late", "bin")) < 0
+    be = load("yardstick_s1/out/breakeven.json")                                         # the cost per side at which every row of the leaderboard comes out at zero
+    even = [dict(set=t, name=r["strategy"], v=r["even"]) for t in "AB" for r in be[t]["rows"] if r["kind"] == "trades"]
+    assert len(even) == be["A"]["trading"] + be["B"]["trading"] and max(r["v"] for r in even) < 1 and max(r["hi"] for t in "AB" for r in be[t]["rows"] if r["kind"] == "trades") < 10, "the text says: none pays one basis point"
+    gone = load("bounce_audit_s1/out/losses.json")
+    assert gone["A2 learned periods over the textbook"]["to 2020"]["lo"] > 0 > gone["A2 learned periods over the textbook"]["since 2021"]["lo"] and min(gone["A1 by year, later move"].values()) > 0 and len(gone["A1 by year, later move"]) == 8, "chapters 5 and 6"
+    assert .6 < gone["S1 depth over linear, new stop rule"]["all"]["loss"] / gone["S1 depth over linear, new stop rule"]["all"]["today"] < .67, "chapter 6: almost two thirds"
     assert all(edge2["binance"][f"{k}, top 1%"]["difference"]["lo"] < 0 < edge2["binance"][f"{k}, top 1%"]["difference"]["hi"] for k in ("this study's model", "the default network")), "the overview says: not seen on Binance"
     old = {c: (sum(v for y, v in r.items() if int(y) < 2022), sum(r.values())) for c, r in edge2["by_year"].items()}
     assert all(a > .8 * b > 0 for c, (a, b) in old.items() if float(c) >= 2), "the text says: the gains on the right were mostly made before 2022"
@@ -369,7 +376,7 @@ def main():
     assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .25 and all(r["years"] > 4 for r in power["rows"][3:]) and unseen_effect_missed(uns)
 
     data = dict(grid=grid, tails=tails, power=power, count=count, size=size, level=level, direction=direction, calls=calls, cost=cost, inputs=inputs, crash=crash, curves={k: curves["curves"][k] + [curves["stats"][k]["total"] + 1] for k in ("hold", "best5", "both", "both_worst")},
-                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, skip=skip and skip["good"], fifths=fifths, luck=lucky, crown=crown, jobs=jobs, late=late, better=better, pays=pays, built=datetime.now().isoformat(timespec="minutes"))
+                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, skip=skip and skip["good"], fifths=fifths, luck=lucky, crown=crown, jobs=jobs, late=late, better=better, pays=pays, even=even, built=datetime.now().isoformat(timespec="minutes"))
     U1, U4 = uns["tests"]["U1"], uns["tests"]["U4"]
     m1 = tm["tests"]["sym uninformed late"]
     words = dict(
@@ -380,7 +387,7 @@ def main():
         u1=ci(U1), u4=ci(U4), cells=str(cells), cagr0=f"{100 * best['core']['cagr']:.0f}", cagr1=f"{100 * best['both']['cagr']:.0f}", dd0=f"{100 * best['core']['max_dd']:.0f}", dd1=f"{100 * best['both']['max_dd']:.0f}",
         hold_dd=f"{100 * curves['stats']['hold']['max_dd']:.0f}", trades=str(len(crash["trades"])), prodf=num(exact["prodf"]["cost 10"]["sharpe"], 2), manual=num(exact["manual search, best 5"]["cost 10"]["sharpe"], 2),
         top_year=str(top["y"]), learn_s=f"{periods['seconds']['learned']:.0f}", search_s=f"{periods['seconds']['search']:.0f}", p2=ci(fair["tests"]["multi - textbook"]["all"]) if fair else "", f1=ci(f1, 4, "diff"),
-        e0=f"{pays[0]['pct0']:.0f}", e_n=str(edge["tests"]["15 min"]["n"]), b1_up=f"{b1[3]} из {b1[4]}", s3=ci(st["tests"]["S3"], 4, "diff"), s3_later=ci(redo["A3"]), p2_later=ci(redo["A2"]), m1=ci(m1, 1), early=sg(tm["tests"]["sym uninformed early"]["mean"], 1), prod_found=f"{100 * ret['prod']:.0f}", lin_found=f"{100 * ret['linear']:.0f}",
+        e0=f"{pays[0]['v']:.0f}", e0_sum=f"{pays[0]['sum']:.0f}", e1=num(-pays[1]["v"], 0), be_n=str(len(even)), e_n=str(edge["tests"]["15 min"]["n"]), b1_up=f"{b1[3]} из {b1[4]}", s3=ci(st["tests"]["S3"], 4, "diff"), s3_later=ci(redo["A3"]), p2_later=ci(redo["A2"]), m1=ci(m1, 1), early=sg(tm["tests"]["sym uninformed early"]["mean"], 1), prod_found=f"{100 * ret['prod']:.0f}", lin_found=f"{100 * ret['linear']:.0f}",
         pf_words="", guard=f"{100 * luck['guard']['calibrated_quantile']['50']:.0f}", guard75=f"{100 * luck['guard']['calibrated_quantile']['75']:.0f}", ms_luck=f"{100 * nul['search']['N3']['p']:.0f}", pf_mean=f"{100 * pf['mean']:.0f}", pf_mid=f"{100 * pf['mid']:.0f}", hours=num(hours, 1), lost=num(lost, 1), cagr2=f"{100 * worst['both']['cagr']:.0f}", dd2=f"{100 * worst['both']['max_dd']:.0f}", first=power["rows"][0]["text"],
         n_drop=str(len(re.findall(r"^\| T\d \|", (EXP / "deep_history_s1/SPEC.md").read_text(encoding="utf-8"), re.M))), thin=f"{100 * extra['k'] / extra['rms'] - 100:.0f}".replace("-", ""), new_n=str(U1["n"]), cells_all=str(len(list((EXP / "ind_skip_s2/cell_specs").glob("*")))), quarters=str(lp["kinds"]["dir"]["diff"]["learned - textbook"]["all"]["n"]),
         frozen=num(exact["frozen"]["cost 10"]["sharpe"], 2), learned=num(exact["learned"]["cost 10"]["sharpe"], 2), firm=str(sum(sl[k]["seeds_and_days"][0] > 0 for k in ("F1", "F2", "F3"))),
