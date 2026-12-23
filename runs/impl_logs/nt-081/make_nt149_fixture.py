@@ -5,6 +5,7 @@ commit, never after it).
 """
 import importlib.util
 import json
+import platform
 import subprocess
 import sys
 from pathlib import Path
@@ -18,6 +19,6 @@ from neural_trade.strategy import Strategies  # noqa: E402
 sha = subprocess.run(["git", "-C", str(root), "rev-parse", "HEAD"], capture_output=True, text=True).stdout.strip()
 digests = mod.compute()
 doc = {"written_by": "runs/impl_logs/nt-081/make_nt149_fixture.py", "code": f"{sha} (before the NT-149 speed commit)",
-       "strategies": sorted(Strategies.list_names()), "digests": digests}
+       "strategies": sorted(Strategies.list_names()), "digests": digests, "platform": platform.system()}
 mod.FIXTURE.write_text(json.dumps(doc, indent=1, sort_keys=True) + "\n", encoding="utf-8", newline="\n")
 print(f"wrote {len(digests)} digests of {len(doc['strategies'])} strategies at {sha} -> {mod.FIXTURE}")

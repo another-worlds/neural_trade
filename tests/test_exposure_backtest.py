@@ -306,13 +306,18 @@ def test_a_fill_holds_exactly_its_target_after_its_own_costs(bps):
 
 
 def test_zero_cost_fills_are_the_plain_target_notional():
-    # at zero cost the exact form is skipped: the notional is |to - from| x the equity at the open, as before
+    # at zero cost the exact form is skipped: the notional is |to - from| x the equity at the open, as before. The
+    # bars' open equals their close and a zero-cost fill leaves the equity unchanged, so the equity at the open of
+    # the fill bar is its close mark, equity[fill_bar + 1]
     bars = _flat_bars(40, seed=2)
     res = run_backtest(_signals(40), bars, Scripted(targets_by_bar=CAP_PATH))
     eq = res.equity
+    checked = 0
     for d in res.decisions:
         if d["reason"] != "EOW":
-            assert d["notional"] == pytest.approx(abs(d["to"] - d["from"]) * eq[d["fill_bar"]], rel=1e-12)
+            assert d["notional"] == pytest.approx(abs(d["to"] - d["from"]) * eq[d["fill_bar"] + 1], rel=1e-12)
+            checked += 1
+    assert checked >= 8
 
 
 def test_exposure_strategies_get_a_deterministic_circular_shift_null_with_the_same_keys():
