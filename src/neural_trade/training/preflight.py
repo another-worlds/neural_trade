@@ -165,14 +165,16 @@ RETRY_WAIT_S = 20.0
 #: the knob-census shards asked for by hand (otherwise a quarter of the logical CPUs, at most 5: :func:`_workers`)
 WORKERS_ENV = "NT_PREFLIGHT_WORKERS"
 #: NT-440: how many preflight subprocesses run side by side also respects the free commit charge
-#: (:func:`side_by_side_plan`): each counts at its peak private commit in GiB (until measured: the estimate of about
-#: 2 GB each), and COMMIT_RESERVE_GB stays free (NT_PREFLIGHT_COMMIT_RESERVE_GB)
+#: (:func:`side_by_side_plan`): each counts at its peak private commit in GiB, measured one at a time on the reference
+#: config and rounded up to 0.1 GiB (``runs/impl_logs/nt-380/sizes.log``; a larger network takes more), and
+#: COMMIT_RESERVE_GB stays free (NT_PREFLIGHT_COMMIT_RESERVE_GB)
 COMMIT_RESERVE_ENV = "NT_PREFLIGHT_COMMIT_RESERVE_GB"
 COMMIT_RESERVE_GB = 8.0
 #: the mathematics' two subprocesses (NT-326), by the parts they measure
-MATHS_COMMIT_GB = {"terms units gradient": 2.0, "overfit": 2.0}
-#: one knob-census shard, by the number of shards the knobs are split over (a shard of more knobs builds more models)
-CENSUS_SHARD_COMMIT_GB = {1: 2.0, 2: 2.0, 5: 2.0}
+MATHS_COMMIT_GB = {"terms units gradient": 4.1, "overfit": 2.4}
+#: one knob-census shard, by the number of shards the knobs are split over (the base model it builds is most of it: a
+#: shard of all 40 knobs took 2.22 GiB, one of 7 knobs 2.18)
+CENSUS_SHARD_COMMIT_GB = {1: 2.3, 2: 2.2, 5: 2.2}
 
 
 def is_infrastructure_failure(returncode: Optional[int] = None, text: str = "") -> bool:

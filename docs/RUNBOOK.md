@@ -1966,7 +1966,8 @@ observable shows. `escalated_to` says that the knob acts, not how strongly at it
 `inactive_when` declaration is not moved further: a knob declared to do nothing is checked at its ordinary move.
 
 **Where it runs and what it costs.** The census runs in CPU subprocesses (`CUDA_VISIBLE_DEVICES=-1`, so it never touches
-the GPU), `NT_PREFLIGHT_WORKERS` of them side by side (default a quarter of the logical CPUs, at most 5), each taking a
+the GPU), `NT_PREFLIGHT_WORKERS` of them side by side (default a quarter of the logical CPUs, at most 5, and fewer when
+the machine's memory is short: "How many run side by side" below), each taking a
 share of the knobs; shard 0 also runs the census's training step, so it holds one knob fewer than a plain round robin
 gives it (NT-338, `preflight.shard_knobs`). Nothing is built in the training process: the real model's initial weights,
 the Keras name counters and the TF op-seed stream are untouched (`scripts/golden_run.py verify
@@ -2008,6 +2009,29 @@ after the first are served the shared knob census in 0.01 s, but each still pays
 wall time is that of the maths. The effective-config check costs a few milliseconds.
 `NT_PREFLIGHT_CENSUS=skip` skips the census; `tests/conftest.py` sets it for the suite (about 25 s per distinct config
 otherwise), and the file then says `census.status: skipped`, which the comparator refuses.
+
+**How many run side by side (NT-440).** Each subprocess loads TensorFlow and builds the network on the CPU, so a
+call's memory grows with the number that run at once. Peak commit of each, measured one at a time at the reference
+config and rounded up to 0.1 GiB (`runs/impl_logs/nt-380/sizes.log`, 2026-12-23): the maths subprocess (terms, units,
+gradient) 4.1 GiB, the maths subprocess (overfit) 2.4 GiB, one knob shard 2.3 GiB when it holds every knob, 2.2 GiB of
+two and 2.2 GiB of five (the base model each builds is most of it); the default five shards and the maths together,
+about 18 GiB. Unless the shard count is set by hand
+(`NT_PREFLIGHT_WORKERS`, or the caller's `workers`), the preflight reads the machine's free commit charge (the commit
+limit less the commit charge, as "Traps on this machine" reads them) before it starts them, and keeps
+`NT_PREFLIGHT_COMMIT_RESERVE_GB` (default 8 GiB) of it free. Each subprocess counts at its measured size
+(`preflight.MATHS_COMMIT_GB`, `preflight.CENSUS_SHARD_COMMIT_GB`; a larger network takes more), the maths in the same
+budget:
+- when they all fit, all run side by side, as before;
+- otherwise the knob census takes fewer shards, down to one (fewer shards cost less in all: each builds the base model);
+- when even one shard and the maths do not fit, they run in waves that each fit, one at a time at the least, within
+  the attempt's one deadline (`timeout`); every subprocess runs.
+
+A retry after a machine failure is planned again from a fresh reading. With the shard count set by hand, or without a
+reading (not Windows), nothing changes. The census result does not depend on the number of shards
+(`tests/test_preflight_side_by_side.py`). `census.side_by_side` in `preflight.json` records what ran: `knob_shards` (of
+`asked_shards`), `maths_subprocesses`, `jobs`, `at_once`, `waves` (the subprocesses of each wave, or null when all ran
+at once), `free_commit_gb`, `reserve_gb`, `need_gb`, the `reason`, and `retry` after a retry; a census served from the
+cache records none.
 
 **When the machine kills the census (NT-365, NT-381).** At the memory commit limit ("Traps on this machine") a census
 subprocess can die, or a knob inside it can raise. These count as the machine's, not the config's

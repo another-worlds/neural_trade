@@ -1,0 +1,276 @@
+
+# mutations.py at 2026-12-23 08:29:22, head 9eef545ccbde625a4830acd557069fc66a681c7d (with the working tree's edits)
+
+## none: all pass (unmutated); 650 s; 26 test(s): tests/test_preflight.py::test_the_block_b_corner_gives_lambda_dir_an_effect_and_no_finding tests/test_preflight.py::test_the_monitor_fields_change_no_census_or_maths_key tests/test_preflight_census_stages.py::test_a_clip_switched_off_shows_its_effect_too tests/test_preflight_census_stages.py::test_a_clip_the_training_step_stops_applying_fails_the_census tests/test_preflight_census_stages.py::test_a_knob_declared_to_do_nothing_is_not_moved_further tests/test_preflight_census_stages.py::test_a_knob_the_code_does_not_read_still_fails_after_every_further_move tests/test_preflight_census_stages.py::test_a_reference_scale_weight_that_shows_only_in_the_gradients_is_observed_there tests/test_preflight_census_stages.py::test_a_weight_at_1e_6_shows_its_effect tests/test_preflight_census_stages.py::test_a_weight_too_small_to_move_any_counted_number_is_found_by_a_further_move tests/test_preflight_census_stages.py::test_the_clip_is_a_knob_observed_at_its_own_stage tests/test_preflight_census_stages.py::test_the_clip_stage_runs_the_training_models_clip_on_gradients_above_it tests/test_preflight_census_stages.py::test_the_further_moves_are_larger_magnitudes_of_a_continuous_knob_the_config_accepts tests/test_preflight_census_stages.py::test_the_further_moves_are_tried_in_order_until_one_shows tests/test_preflight_configs.py::test_the_monitor_fields_add_no_census_case tests/test_preflight_infra.py::test_a_byte_the_code_page_lacks_does_not_lose_the_childs_text tests/test_preflight_infra.py::test_a_childs_russian_memory_failure_is_read_as_utf8_and_named_the_machines tests/test_preflight_infra.py::test_a_waiter_on_a_live_lock_stops_after_its_limit_and_leaves_the_lock_alone tests/test_preflight_infra.py::test_hung_jobs_share_one_deadline tests/test_preflight_side_by_side.py::test_a_retry_after_a_machine_failure_reads_the_memory_again tests/test_preflight_side_by_side.py::test_short_of_memory_the_knob_census_takes_fewer_shards tests/test_preflight_side_by_side.py::test_the_census_result_does_not_depend_on_the_number_of_shards tests/test_preflight_side_by_side.py::test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it tests/test_preflight_side_by_side.py::test_the_maths_alone_are_planned_too_and_no_job_needs_no_room tests/test_preflight_side_by_side.py::test_the_reserve_stays_free_and_can_be_set tests/test_preflight_side_by_side.py::test_the_waves_fill_largest_first_and_a_job_larger_than_the_budget_runs_alone tests/test_preflight_side_by_side.py::test_with_too_little_memory_they_run_in_waves_and_one_always_runs
+
+    35 passed, 1221 warnings in 638.58s (0:10:38)
+
+## C1_clip_stage_ignored: CAUGHT; 114 s; 2 test(s): tests/test_preflight_census_stages.py::test_the_clip_is_a_knob_observed_at_its_own_stage tests/test_preflight_census_stages.py::test_a_clip_switched_off_shows_its_effect_too
+    [nt380_mut] mutation C1_clip_stage_ignored applied
+    E       AssertionError: [{'detail': {'escalated': [30000.0, 30000000.0, 30000000000.0], 'moved_to': 30.0}, 'field': 'GRAD_CLIP_NORM', 'kind': 'no_effect', 'level': 'violation', ...}]
+    E       assert [{'detail': {...lation', ...}] == []
+    E         
+    E         Left contains one more item: {'detail': {'escalated': [30000.0, 30000000.0, 30000000000.0], 'moved_to': 30.0}, 'field': 'GRAD_CLIP_NORM', 'kind': 'no_effect', 'level': 'violation', ...}
+    E         Use -v to get more diff
+    E       AssertionError: {'escalated': [1000.0, 1000000.0, 1000000000.0], 'moved_to': 1.0, 'rebuilt_model': False, 'seconds': 26.362, ...}
+    E       assert ([{'detail': {...lation', ...}] == []
+    E         
+    E         Left contains one more item: {'detail': {'escalated': [1000.0, 1000000.0, 1000000000.0], 'moved_to': 1.0}, 'field': 'GRAD_CLIP_NORM', 'kind': 'no_effect', 'level': 'violation', ...}
+    E         Use -v to get more diff)
+    FAILED tests/test_preflight_census_stages.py::test_the_clip_is_a_knob_observed_at_its_own_stage
+    FAILED tests/test_preflight_census_stages.py::test_a_clip_switched_off_shows_its_effect_too
+    2 failed, 119 warnings in 104.30s (0:01:44)
+
+## C2_clip_stage_copies_the_formula: CAUGHT; 104 s; 2 test(s): tests/test_preflight_census_stages.py::test_the_clip_stage_runs_the_training_models_clip_on_gradients_above_it tests/test_preflight_census_stages.py::test_a_clip_the_training_step_stops_applying_fails_the_census
+    [nt380_mut] mutation C2_clip_stage_copies_the_formula applied
+    E       AssertionError: one call of the training model's clip per observation
+    E       assert 0 == 3
+    E        +  where 0 = len([])
+    E       AssertionError: {'effect': {'base': 20.0, 'observable': 'clip.norm_indicator', 'variant': 30.000001907348633}, 'moved_to': 30.0, 'rebuilt_model': False, 'seconds': 5.66, ...}
+    E       assert 'effect' == 'no_effect'
+    E         
+    E         - no_effect
+    E         ? ---
+    E         + effect
+    E       AssertionError: {'effect': {'base': 20.0, 'observable': 'clip.norm_indicator', 'variant': 30.000001907348633}, 'moved_to': 30.0, 'rebuilt_model': False, 'seconds': 5.378, ...}
+    E       assert 'effect' == 'no_effect'
+    E         
+    E         - no_effect
+    E         ? ---
+    E         + effect
+    E       AssertionError: {'effect': {'base': 20.0, 'observable': 'clip.norm_indicator', 'variant': 30.000001907348633}, 'moved_to': 30.0, 'rebuilt_model': False, 'seconds': 9.289, ...}
+    E       assert 'effect' == 'no_effect'
+    E         
+    E         - no_effect
+    E         ? ---
+    E         + effect
+    FAILED tests/test_preflight_census_stages.py::test_the_clip_stage_runs_the_training_models_clip_on_gradients_above_it
+    FAILED tests/test_preflight_census_stages.py::test_a_clip_the_training_step_stops_applying_fails_the_census[the clip op does nothing]
+    FAILED tests/test_preflight_census_stages.py::test_a_clip_the_training_step_stops_applying_fails_the_census[a fixed clip value]
+    FAILED tests/test_preflight_census_stages.py::test_a_clip_the_training_step_stops_applying_fails_the_census[the clip never on]
+    4 failed, 237 warnings in 94.58s (0:01:34)
+
+## C3_clip_stage_below_the_clip: CAUGHT; 35 s; 1 test(s): tests/test_preflight_census_stages.py::test_the_clip_stage_runs_the_training_models_clip_on_gradients_above_it
+    [nt380_mut] mutation C3_clip_stage_below_the_clip applied
+    E           AssertionError: assert {'indicator':...3865051269531} == approx({'main....0 ± 8.0e-04})
+    E             
+    E             comparison failed. Mismatched elements: 2 / 2:
+    E             Max absolute difference: 78.92023229598999
+    E             Max relative difference: 0.9865029036998749
+    E             Index     | Obtained           | Expected      
+    E             main      | 73.03865051269531  | 80.0 ± 8.0e-04
+    E             indicator | 1.0797677040100098 | 80.0 ± 8.0e-04
+    FAILED tests/test_preflight_census_stages.py::test_the_clip_stage_runs_the_training_models_clip_on_gradients_above_it
+    1 failed, 60 warnings in 29.47s
+
+## E1_no_further_moves: CAUGHT; 201 s; 5 test(s): tests/test_preflight_census_stages.py::test_the_further_moves_are_larger_magnitudes_of_a_continuous_knob_the_config_accepts tests/test_preflight_census_stages.py::test_a_weight_at_1e_6_shows_its_effect tests/test_preflight_census_stages.py::test_a_weight_too_small_to_move_any_counted_number_is_found_by_a_further_move tests/test_preflight_census_stages.py::test_the_further_moves_are_tried_in_order_until_one_shows tests/test_preflight_census_stages.py::test_a_knob_the_code_does_not_read_still_fails_after_every_further_move
+    [nt380_mut] mutation E1_no_further_moves applied
+    E       assert [] == approx([0.001...0.0 ± 0.0015])
+    E         
+    E         Impossible to compare lists with different sizes.
+    E         Lengths: 3 and 0
+    E       AssertionError: [{'detail': {'moved_to': 1.5e-06}, 'field': 'LAMBDA_VAR', 'kind': 'no_effect', 'level': 'violation', ...}, {'detail': {'moved_to': 1.5}, 'field': 'LAMBDA_NLL_OUTER', 'kind': 'no_effect', 'level': 'violation', ...}]
+    E       assert [{'detail': {...lation', ...}] == []
+    E         
+    E         Left contains 2 more items, first extra item: {'detail': {'moved_to': 1.5e-06}, 'field': 'LAMBDA_VAR', 'kind': 'no_effect', 'level': 'violation', ...}
+    E         Use -v to get more diff
+    E       AssertionError: [{'detail': {'moved_to': 1.5}, 'field': 'LAMBDA_VAR', 'kind': 'no_effect', 'level': 'violation', ...}, {'detail': {'moved_to': 1.5e-06}, 'field': 'LAMBDA_NLL_OUTER', 'kind': 'no_effect', 'level': 'violation', ...}]
+    E       assert [{'detail': {...lation', ...}] == []
+    E         
+    E         Left contains 2 more items, first extra item: {'detail': {'moved_to': 1.5}, 'field': 'LAMBDA_VAR', 'kind': 'no_effect', 'level': 'violation', ...}
+    E         Use -v to get more diff
+    E       AssertionError: [{'detail': {'moved_to': 1.5e-12}, 'field': 'LAMBDA_VAR', 'kind': 'no_effect', 'level': 'violation', ...}]
+    E       assert [{'detail': {...lation', ...}] == []
+    E         
+    E         Left contains one more item: {'detail': {'moved_to': 1.5e-12}, 'field': 'LAMBDA_VAR', 'kind': 'no_effect', 'level': 'violation', ...}
+    E         Use -v to get more diff
+    E       AssertionError: []
+    E       assert 0 == 3
+    E        +  where 0 = len([])
+    E       assert ([])
+    E       assert ([])
+    FAILED tests/test_preflight_census_stages.py::test_the_further_moves_are_larger_magnitudes_of_a_continuous_knob_the_config_accepts
+    FAILED tests/test_preflight_census_stages.py::test_a_weight_at_1e_6_shows_its_effect[LAMBDA_VAR]
+    FAILED tests/test_preflight_census_stages.py::test_a_weight_at_1e_6_shows_its_effect[LAMBDA_NLL_OUTER]
+    FAILED tests/test_preflight_census_stages.py::test_a_weight_too_small_to_move_any_counted_number_is_found_by_a_further_move
+    FAILED tests/test_preflight_census_stages.py::test_the_further_moves_are_tried_in_order_until_one_shows
+    FAILED tests/test_preflight_census_stages.py::test_a_knob_the_code_does_not_read_still_fails_after_every_further_move[TANH_SCALE]
+    FAILED tests/test_preflight_census_stages.py::test_a_knob_the_code_does_not_read_still_fails_after_every_further_move[WEIGHT_DECAY]
+    7 failed, 339 warnings in 192.89s (0:03:12)
+
+## E3_further_moves_past_the_first_that_shows: CAUGHT; 50 s; 1 test(s): tests/test_preflight_census_stages.py::test_the_further_moves_are_tried_in_order_until_one_shows
+    [nt380_mut] mutation E3_further_moves_past_the_first_that_shows applied
+    E       assert [1.5, 1500.0,... 1500000000.0] == approx([1.5 ±...0000.0 ± 1.5])
+    E         
+    E         Impossible to compare lists with different sizes.
+    E         Lengths: 3 and 4
+    FAILED tests/test_preflight_census_stages.py::test_the_further_moves_are_tried_in_order_until_one_shows
+    1 failed, 60 warnings in 42.28s
+
+## E2_declared_knobs_moved_further: CAUGHT; 46 s; 1 test(s): tests/test_preflight_census_stages.py::test_a_knob_declared_to_do_nothing_is_not_moved_further
+    [nt380_mut] mutation E2_declared_knobs_moved_further applied
+    E       assert ([0.006, 6.0, ....0, 6000000.0] == [0.006]
+    E         
+    E         Left contains 3 more items, first extra item: 6.0
+    E         Use -v to get more diff)
+    FAILED tests/test_preflight_census_stages.py::test_a_knob_declared_to_do_nothing_is_not_moved_further
+    1 failed, 60 warnings in 37.81s
+
+## K1_monitor_fields_keyed: CAUGHT; 38 s; 2 test(s): tests/test_preflight.py::test_the_monitor_fields_change_no_census_or_maths_key tests/test_preflight_configs.py::test_the_monitor_fields_add_no_census_case
+    [nt380_mut] mutation K1_monitor_fields_keyed applied
+    E       AssertionError: assert {'MONITOR_MOD...R_THRESHOLDS'} <= {'CAL_MINUTES...'EPOCHS', ...}
+    E         
+    E         Extra items in the left set:
+    E         'MONITOR_MODE'
+    E         'MONITOR_THRESHOLDS'
+    E       AssertionError: (48, 48)
+    E       assert 48 < 48
+    E        +  where 48 = len([('configs/ci.yaml', Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBA... WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)), ...])
+    E        +  and   48 = len([('configs/ci.yaml', Config(CSV_PATH='binance_btcusdt_1min_ccxt.csv', SYMBOL='BTC/USDT', QUOTE_CURRENCY='USDT', LOOKBA... WEIGHT_DECAY=0.004, SGD_MOMENTUM=0.9, SGD_NESTEROV=True, LOSS_WEIGHT_SCHEDULE=None, ABLATE_LAMBDAS=[], SEED=42)), ...])
+    FAILED tests/test_preflight.py::test_the_monitor_fields_change_no_census_or_maths_key
+    FAILED tests/test_preflight_configs.py::test_the_monitor_fields_add_no_census_case
+    2 failed, 1 warning in 29.54s
+
+## U1_child_output_in_the_code_page: CAUGHT; 7 s; 2 test(s): tests/test_preflight_infra.py::test_a_childs_russian_memory_failure_is_read_as_utf8_and_named_the_machines tests/test_preflight_infra.py::test_a_byte_the_code_page_lacks_does_not_lose_the_childs_text
+    [nt380_mut] mutation U1_child_output_in_the_code_page applied
+    E       AssertionError: {'data': None, 'machine': False, 'text': 'exited 1: OSError: [WinError 1455] Р¤Р°Р№Р» РїРѕРґРєР°С‡РєРё СЃР»РёС€РєРѕРј РјР°Р» РґР»СЏ Р·Р°РІРµСЂС€РµРЅРёСЏ РѕРїРµСЂР°С†РёРё'}
+    E       assert (None is None and False is True)
+    E       AssertionError: {'data': None, 'machine': False, 'text': 'exited 3: '}
+    E       assert (False is True)
+    FAILED tests/test_preflight_infra.py::test_a_childs_russian_memory_failure_is_read_as_utf8_and_named_the_machines
+    FAILED tests/test_preflight_infra.py::test_a_byte_the_code_page_lacks_does_not_lose_the_childs_text
+    2 failed, 2 warnings in 1.49s
+
+## D1_a_timeout_per_job: CAUGHT; 26 s; 1 test(s): tests/test_preflight_infra.py::test_hung_jobs_share_one_deadline
+    [nt380_mut] mutation D1_a_timeout_per_job applied
+    E       AssertionError: 18.266000000061467
+    E       assert 18.266000000061467 < 9
+    FAILED tests/test_preflight_infra.py::test_hung_jobs_share_one_deadline - Ass...
+    1 failed, 1 warning in 19.63s
+
+## L1_a_waiter_without_a_limit: CAUGHT (hung, killed after 120 s); 120 s; 1 test(s): tests/test_preflight_infra.py::test_a_waiter_on_a_live_lock_stops_after_its_limit_and_leaves_the_lock_alone
+
+    [nt380_mut] mutation L1_a_waiter_without_a_limit applied
+
+## S1_memory_not_read: CAUGHT; 62 s; 3 test(s): tests/test_preflight_side_by_side.py::test_short_of_memory_the_knob_census_takes_fewer_shards tests/test_preflight_side_by_side.py::test_with_too_little_memory_they_run_in_waves_and_one_always_runs tests/test_preflight_side_by_side.py::test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it
+    [nt380_mut] mutation S1_memory_not_read applied
+    E       AssertionError: {'asked_shards': 5, 'at_once': 7, 'free_commit_gb': None, 'jobs': 7, ...}
+    E       assert (5 == 2)
+    E       AssertionError: {'asked_shards': 5, 'at_once': 7, 'free_commit_gb': None, 'jobs': 7, ...}
+    E       assert (5 == 1)
+    E       AssertionError: {'asked_shards': 5, 'at_once': 7, 'free_commit_gb': None, 'jobs': 7, ...}
+    E       assert (5 == 1)
+    E       AssertionError: {'asked_shards': 5, 'at_once': 7, 'free_commit_gb': None, 'jobs': 7, ...}
+    E       assert (5 == 1)
+    E       AssertionError: assert ('no reading of the free commit charge on this platform: all side by side, as before NT-440' and None == 1000.0)
+    E       AssertionError: None
+    E       assert ('done' == 'done'
+    E         
+    E           done and 5 == 2)
+    E       AssertionError: None
+    E       assert ('done' == 'done'
+    E         
+    E           done and 5 == 1)
+    FAILED tests/test_preflight_side_by_side.py::test_short_of_memory_the_knob_census_takes_fewer_shards
+    FAILED tests/test_preflight_side_by_side.py::test_with_too_little_memory_they_run_in_waves_and_one_always_runs[one shard and the maths just miss]
+    FAILED tests/test_preflight_side_by_side.py::test_with_too_little_memory_they_run_in_waves_and_one_always_runs[a little]
+    FAILED tests/test_preflight_side_by_side.py::test_with_too_little_memory_they_run_in_waves_and_one_always_runs[below the reserve]
+    FAILED tests/test_preflight_side_by_side.py::test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it[room]
+    FAILED tests/test_preflight_side_by_side.py::test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it[two shards fit]
+    FAILED tests/test_preflight_side_by_side.py::test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it[nothing fits]
+    7 failed, 1 passed, 1 warning in 50.73s
+
+## S2_maths_not_counted: CAUGHT; 7 s; 2 test(s): tests/test_preflight_side_by_side.py::test_short_of_memory_the_knob_census_takes_fewer_shards tests/test_preflight_side_by_side.py::test_the_maths_alone_are_planned_too_and_no_job_needs_no_room
+    [nt380_mut] mutation S2_maths_not_counted applied
+    E       AssertionError: {'asked_shards': 5, 'at_once': 5, 'free_commit_gb': 16.5, 'jobs': 5, ...}
+    E       assert (3 == 2)
+    E       assert (0 == 0 and 2 == 2 and None == [[0], [1]])
+    FAILED tests/test_preflight_side_by_side.py::test_short_of_memory_the_knob_census_takes_fewer_shards
+    FAILED tests/test_preflight_side_by_side.py::test_the_maths_alone_are_planned_too_and_no_job_needs_no_room
+    2 failed, 1 warning in 1.18s
+
+## S3_no_reserve: CAUGHT; 5 s; 1 test(s): tests/test_preflight_side_by_side.py::test_the_reserve_stays_free_and_can_be_set
+    [nt380_mut] mutation S3_no_reserve applied
+    E       assert 5 < 5
+    FAILED tests/test_preflight_side_by_side.py::test_the_reserve_stays_free_and_can_be_set
+    1 failed, 1 warning in 0.56s
+
+## S4_waves_not_run: CAUGHT; 73 s; 1 test(s): tests/test_preflight_side_by_side.py::test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it
+    [nt380_mut] mutation S4_waves_not_run applied
+    E       AssertionError: assert 3 == 1
+    E        +  where 3 = _at_once([('start', 'maths terms'), ('start', 'maths overfit'), ('start', 'shard 0 of 1'), ('end', 'maths terms'), ('end', 'maths overfit'), ('end', 'shard 0 of 1')])
+    FAILED tests/test_preflight_side_by_side.py::test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it[nothing fits]
+    1 failed, 3 passed, 1 warning in 40.43s
+
+## S5_retry_not_planned: CAUGHT; 38 s; 1 test(s): tests/test_preflight_side_by_side.py::test_a_retry_after_a_machine_failure_reads_the_memory_again
+    [nt380_mut] mutation S5_retry_not_planned applied
+    E       KeyError: 'retry'
+    FAILED tests/test_preflight_side_by_side.py::test_a_retry_after_a_machine_failure_reads_the_memory_again
+    1 failed, 1 warning in 29.85s
+
+## S6_a_job_too_large_dropped: CAUGHT; 6 s; 2 test(s): tests/test_preflight_side_by_side.py::test_the_waves_fill_largest_first_and_a_job_larger_than_the_budget_runs_alone tests/test_preflight_side_by_side.py::test_with_too_little_memory_they_run_in_waves_and_one_always_runs
+    [nt380_mut] mutation S6_a_job_too_large_dropped applied
+    E       assert [] == [[2], [0], [1]]
+    E         
+    E         Right contains 3 more items, first extra item: [2]
+    E         Use -v to get more diff
+    E                   ValueError: max() arg is an empty sequence
+    FAILED tests/test_preflight_side_by_side.py::test_the_waves_fill_largest_first_and_a_job_larger_than_the_budget_runs_alone
+    FAILED tests/test_preflight_side_by_side.py::test_with_too_little_memory_they_run_in_waves_and_one_always_runs[below the reserve]
+    2 failed, 2 passed, 1 warning in 0.92s
+
+## S7_no_record: CAUGHT; 29 s; 1 test(s): tests/test_preflight_side_by_side.py::test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it
+    [nt380_mut] mutation S7_no_record applied
+    E       KeyError: 'side_by_side'
+    E       KeyError: 'side_by_side'
+    E       KeyError: 'side_by_side'
+    E       KeyError: 'side_by_side'
+    FAILED tests/test_preflight_side_by_side.py::test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it[no reading]
+    FAILED tests/test_preflight_side_by_side.py::test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it[room]
+    FAILED tests/test_preflight_side_by_side.py::test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it[two shards fit]
+    FAILED tests/test_preflight_side_by_side.py::test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it[nothing fits]
+    4 failed, 1 warning in 21.64s
+
+## R1_no_shard_runs_the_step: CAUGHT; 115 s; 1 test(s): tests/test_preflight_side_by_side.py::test_the_census_result_does_not_depend_on_the_number_of_shards
+    [nt380_mut] mutation R1_no_shard_runs_the_step applied
+    E       AssertionError: assert ({'MOMENTUM_CL...ETRICS_EVERY'} <= set()
+    E         
+    E         Extra items in the left set:
+    E         'TRAIN_METRICS_EVERY'
+    E         'PROBE_GRADIENTS'
+    E         'MOMENTUM_CLIP_MIN'
+    E         'MOMENTUM_CLIP_MAX')
+    FAILED tests/test_preflight_side_by_side.py::test_the_census_result_does_not_depend_on_the_number_of_shards
+    1 failed, 296 warnings in 105.66s (0:01:45)
+
+## R2_a_knob_lost_between_shards: CAUGHT; 172 s; 1 test(s): tests/test_preflight_side_by_side.py::test_the_census_result_does_not_depend_on_the_number_of_shards
+    [nt380_mut] mutation R2_a_knob_lost_between_shards applied
+    E       AssertionError: assert ['GRAD_CLIP_N...WEIGHT_DECAY'] == ['GRAD_CLIP_N...ATIENCE', ...]
+    E         
+    E         At index 5 diff: 'WEIGHT_DECAY' != 'PATIENCE'
+    E         Right contains one more item: 'WEIGHT_DECAY'
+    E         Use -v to get more diff
+    FAILED tests/test_preflight_side_by_side.py::test_the_census_result_does_not_depend_on_the_number_of_shards
+    1 failed, 296 warnings in 162.07s (0:02:42)
+
+## MA_constructor_weights_never_applied: CAUGHT; 189 s; 1 test(s): tests/test_preflight.py::test_the_block_b_corner_gives_lambda_dir_an_effect_and_no_finding
+    [nt380_mut] mutation MA_constructor_weights_never_applied applied
+    E       AssertionError: [{'detail': {'escalated': [150.00000000000003, 150000.00000000003, 150000000.00000003], 'moved_to': 0.1500000000000000...5000000.0, 15000000000.0], 'moved_to': 15.0}, 'field': 'LAMBDA_POINT', 'kind': 'no_effect', 'level': 'violation', ...}]
+    E       assert [{'detail': {...lation', ...}] == []
+    E         
+    E         Left contains 2 more items, first extra item: {'detail': {'escalated': [150.00000000000003, 150000.00000000003, 150000000.00000003], 'moved_to': 0.15000000000000002}, 'field': 'LAMBDA_DIR', 'kind': 'no_effect', 'level': 'violation', ...}
+    E         Use -v to get more diff
+    FAILED tests/test_preflight.py::test_the_block_b_corner_gives_lambda_dir_an_effect_and_no_finding
+    1 failed, 54 warnings in 176.61s (0:02:56)
+
+## MA_constructor_weights_never_applied: CAUGHT; 173 s; 1 test(s): tests/test_preflight_census_stages.py::test_a_reference_scale_weight_that_shows_only_in_the_gradients_is_observed_there
+    [nt380_mut] mutation MA_constructor_weights_never_applied applied
+    E       AssertionError: [{'detail': {'escalated': [1.5, 1500.0, 1500000.0], 'moved_to': 0.0015}, 'field': 'LAMBDA_DIR', 'kind': 'no_effect', 'level': 'violation', ...}]
+    E       assert [{'detail': {...lation', ...}] == []
+    E         
+    E         Left contains one more item: {'detail': {'escalated': [1.5, 1500.0, 1500000.0], 'moved_to': 0.0015}, 'field': 'LAMBDA_DIR', 'kind': 'no_effect', 'level': 'violation', ...}
+    E         Use -v to get more diff
+    FAILED tests/test_preflight_census_stages.py::test_a_reference_scale_weight_that_shows_only_in_the_gradients_is_observed_there
+    1 failed, 54 warnings in 153.90s (0:02:33)
+
+## STOPPED at 09:11 on request (the report was due at 09:15): MB, MC and MD did not run, neither against the block-B corner test nor against the criterion-4 test. Every mutation above was CAUGHT; L1 (a waiter without a limit) hung and was killed after 120 s, which is its catch.
