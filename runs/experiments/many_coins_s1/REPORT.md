@@ -10,7 +10,7 @@ Stage 1, formulas on the CPU, 2026-12-23 evening, after the owner's words of 19:
 |---|---|---|---|
 | the other coins as a hint (the mean of their inputs beside the coin's own) | bitcoin, 15 min: +0.0002 AUC [-0.0005, +0.0010] (F1) | -0.0003 [-0.0025, +0.0019] | days: Sharpe 1.15 against 1.18 without the hint (D2) |
 | many coins in parallel | one formula for all against one for each: +0.0010 [-0.0004, +0.0023] (F3) | -0.0003 [-0.0050, +0.0045] | days: the trend on 20 coins 0.94, on bitcoin alone 1.26 (D1); the learned formula 1.05 and 1.18 (D3) |
-| the basket as one asset | not tried | not tried | days, beside the rules: the trend of the basket 0.68; bitcoin held by the trend of the crowd 0.36 |
+| the basket as one asset | not tried | not tried | days, beside the rules and not corrected for the number of tries: the trend of the basket 0.68, against the trend on bitcoin -0.57 [-1.51, +0.27]; bitcoin held by the trend of the crowd 0.36, -0.90 [-1.56, -0.20] |
 | **a model on top of the formulas** | **+0.0041 [+0.0022, +0.0059]**, 0.5408 against 0.5368 (F4, the only one of ten rules that holds); bitcoin, 15 min: +0.0014 [+0.0002, +0.0025], not shown after the correction (F2) | -0.0022 [-0.0086, +0.0042] (S1) | minutes: 0.83 against 0.85 for holding the same eight coins (F5); days: 0.41 against 1.05 without it (D4) and 0.67 for holding (D5) |
 
 F3, F4 and S1 are means over eight coins and four horizons. None of the six tested differences between two Sharpe ratios (D1 to D5, F5) is outside its noise.
