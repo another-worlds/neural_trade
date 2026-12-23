@@ -44,3 +44,10 @@ and one scale per horizon from the validation block. So only the periods differ.
 
 **Shown beside:** 2022 to 2025 alone; `learned_start` - `start`; how far the periods moved; how much they differ from one quarter to the next; the
 seconds each method took; the break-even correlation (neighbouring quarters share three quarters of their training year, D-090).
+
+## Note of 2026-12-23, 05:17: the solver of the size regression was replaced before the main run
+
+A trial of 13 processes was stopped at 05:13: one size fit took 28 to 44 s on the loaded processor, against 0.7 to 1.0 s for direction. Two
+quarters had been finished (2019 Q1 and 2020 Q2) and their scores printed. The new `newton_qlike` keeps the product of the rows and the weights
+instead of recomputing it at every trial step. On two sets it reaches the same loss as the old one to 13 digits, and the weights differ by less
+than 2e-9. Nothing else changed: the sets, the seeds, the tests and the 24 other quarters are as registered. The two finished quarters are kept.

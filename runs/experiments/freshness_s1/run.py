@@ -127,5 +127,7 @@ if __name__ == "__main__":
     J2 = [("binance", b["oos"][0], b["oos"][1], t + f) for t in "AB" for f, b in F[t].items()]
     with ProcessPoolExecutor(int(sys.argv[1])) as ex:
         for f, jobs in (("binance", J2), ("blocks", J)):
+            if (HERE / f"out/{f}.json").exists():
+                continue
             json.dump({k: v for k, v in ex.map(block, jobs, chunksize=2) if v}, open(HERE / f"out/{f}.json", "w"))
             print(f, len(jobs), f"blocks, {time.time() - t0:.0f} s", flush=True)

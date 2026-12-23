@@ -58,23 +58,32 @@ def newton_logit(X, y, m, l2=L2):
 def newton_qlike(X, t, l2=1e-5):
     """[D + 1, H] weights of ln variance by QLIKE, mean of z + t exp(-z): convex in the weights; steps are halved until the loss falls."""
     A = np.column_stack([X, np.ones(len(X))]).astype(np.float64)
-    pen, out = np.full(A.shape[1], 2 * l2), np.zeros((A.shape[1], t.shape[1]))
+    n, k = A.shape
+    pen, out = np.full(k, 2 * l2), np.zeros((k, t.shape[1]))
     pen[-1] = 0.0
+    G = A.T @ A / n + 1e-9 * np.eye(k)
     for j in range(t.shape[1]):
         y = t[:, j].astype(np.float64)
-        w = np.linalg.lstsq(A, np.log(y + 1e-2 * y.mean()), rcond=None)[0]
-        f = lambda q: float(np.mean(A @ q + y * np.exp(-np.clip(A @ q, -30, 30)))) + 0.5 * float(np.sum(pen * q * q))  # noqa: E731,B023
-        cur = f(w)
+
+        def at(w, z):
+            e = y * np.exp(-np.clip(z, -30, 30))  # noqa: B023
+            return e, float(np.mean(z + e)) + 0.5 * float(np.sum(pen * w * w))
+
+        w = np.linalg.solve(G, A.T @ np.log(y + 1e-2 * y.mean()) / n)
+        z = A @ w
+        e, cur = at(w, z)
         for _ in range(30):
-            e = y * np.exp(-np.clip(A @ w, -30, 30))
-            d = np.linalg.solve((A * e[:, None]).T @ A / len(y) + np.diag(pen + 1e-9), A.T @ (1 - e) / len(y) + pen * w)
-            s = 1.0
-            while s > 1e-4 and f(w - s * d) > cur:
+            d = np.linalg.solve((A * e[:, None]).T @ A / n + np.diag(pen + 1e-9), A.T @ (1 - e) / n + pen * w)
+            dz, s = A @ d, 1.0
+            while True:
+                w1, z1 = w - s * d, z - s * dz
+                e1, new = at(w1, z1)
+                if new <= cur or s < 1e-4:
+                    break
                 s *= 0.5
-            new = f(w - s * d)
             if cur - new < 1e-10:
                 break
-            w, cur = w - s * d, new
+            w, z, e, cur = w1, z1, e1, new
         out[:, j] = w
     return out
 

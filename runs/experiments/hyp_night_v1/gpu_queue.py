@@ -100,8 +100,8 @@ def full_suite_running():
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
         if any(a.lower().endswith("pytest") or "pytest" == a.lower() for a in cmd) and any(a.startswith("-n") for a in cmd):
-            if not any(".py" in a and "test" in a.lower() for a in cmd):
-                out.append(p.info["pid"])
+            if not any(".py" in a and "test" in a.lower() for a in cmd) and not any("not tf" in a for a in cmd):
+                out.append(p.info["pid"])       # a run without the TensorFlow tests is light: the memory limits cover it
     return out
 
 

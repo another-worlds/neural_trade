@@ -131,3 +131,10 @@ history. The pretrained size networks trained normally (step 704 of 800).
 - The size jobs run as registered: **T2 and T4 stand.**
 - The study's cap of 180 GPU minutes stays. About 136 are used. The follow-up may take 28 (its jobs are ordered so that one full seed comes first), the
   size jobs the rest.
+
+### Note of 05:20: one side job left out
+
+At 05:18 the queue stopped the follow-up job, because disk C: had 4.4 GB free (other programs had taken the memory; commit charge 84 GB). 17 of its
+21 trainings were finished and stored. The study had then used 158 of its 180 GPU minutes. So the last side training, the second seed of the
+network pretrained on the whole history (`pre_dirS_net_s1`), is left out; the first seed is there. The tests S1 to S3 do not use it. No score had
+been looked at.
