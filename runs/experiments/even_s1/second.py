@@ -26,8 +26,8 @@ def group(name):
 
 def auc(up, z):
     r = up[np.argsort(z)]
-    n1 = r.sum()
-    return float(((r * np.arange(1, len(r) + 1)).sum() - n1 * (n1 + 1) / 2) / (n1 * (len(r) - n1)))
+    n1 = float(r.sum())
+    return float(((r * np.arange(1.0, len(r) + 1)).sum() - n1 * (n1 + 1) / 2) / (n1 * (len(r) - n1)))
 
 
 def pairs(zo, ze, up):
