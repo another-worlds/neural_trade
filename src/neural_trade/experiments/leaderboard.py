@@ -71,14 +71,19 @@ board's may take its numbers from a recorded strategy-study rescore of the same 
 configuration of the cell's own strategy and parameters, whose costs (the cell's setup costs, the rescore's scenario
 ``backtest:``, the configuration's ``backtest:``) give exactly the board's profile, and whose other backtest settings
 equal the cell's. The rescore must have read this cell (its ``meta.json`` lists the run id at the same run
-directory) after the cell was scored, and, when it recorded a predictions hash, from the same predictions; a rescore
-that fails one of these is refused with its reason, shown in the header. "After the cell was scored" needs both stamps:
+directory) after the cell was scored, at the cell's bar size, and, when it recorded a predictions hash (every rescore
+since NT-445), from the same predictions; a rescore that fails one of these is refused with its reason, shown in the
+header. The row's cost-profile cell says which rule matched each rescore: ``matched by predictions hash``
+(:data:`RESCORE_RULE_HASH`), or, for a rescore made before NT-445, ``matched by run id and time order``
+(:data:`RESCORE_RULE_STAMPS`). "After the cell was scored" needs both stamps:
 a rescore without its own ``created_utc``, or a cell without ``finished_utc`` in its result, cannot show the order and
 is refused. Among several usable rescores the newest by their own stamp (``created_utc``, then the directory name)
 wins, never a file time. A row fed by a rescore says so in its cost-profile cell and in the header, carries the mark
 ``[r]`` (:data:`RESCORE_MARK`) beside its ranking value and on its bar, explained in the board's notes, and shows next
 to its random-null percentile (and in that guard-rail) how many random entries the rescore's null drew when that
-differs from the cells' own. The board's profile stays the scenario's (D-044: 0 by default).
+differs from the cells' own (the cost-profile cell uses the same words). A failed row's guard-rails cell shows one
+short line per failure (:func:`short_error`); the whole text stays in the row's ``status`` guard-rail, the cells'
+``result.json`` and the picture's hover. The board's profile stays the scenario's (D-044: 0 by default).
 
 **Thresholds (NT-364).** The training-alarms column names the monitor thresholds file that watched each cell
 (:func:`cell_thresholds`); a board whose cells were watched by different files says so in its notes.
@@ -430,6 +435,8 @@ def _split_duplicates(done: Sequence[Mapping[str, Any]]) -> Tuple[List[Mapping[s
 
 
 # ------------------------------------------------------------------ recorded rescores (NT-171)
+RESCORE_RULE_HASH = "matched by predictions hash"
+RESCORE_RULE_STAMPS = "matched by run id and time order: no predictions hash recorded"
 _RESCORE_METRICS = {"sharpe_net": "sharpe_net", "total_return": "total_return", "max_drawdown": "max_drawdown",
                     "n_trades": "n_trades", "buy_and_hold_return": "buy_and_hold/total_return",
                     "random_percentile_return": "random_same_freq/percentile_total_return"}
@@ -509,6 +516,13 @@ def _csv_number(text: Any) -> Optional[float]:
         return None
 
 
+def _cell_bar_minutes(run_dir: Path, meta: Mapping[str, Any]) -> float:
+    """The bar size the cell was scored at, read as the rescore reads it (``RESAMPLE_MINUTES`` of config.yaml)."""
+    from neural_trade.experiments.rescore import _bar_minutes
+
+    return float(_bar_minutes(run_dir, meta))
+
+
 def _sha256(path: Path) -> Optional[str]:
     import hashlib
 
@@ -530,6 +544,13 @@ class _RescoreReader:
         self.board = board
         self._by_scenario: Dict[str, List[Dict[str, Any]]] = {}
         self._csv: Dict[Path, Dict[Tuple[str, str], Dict[str, str]]] = {}
+        self._hash: Dict[Path, Optional[str]] = {}
+
+    def _sha256(self, path: Path) -> Optional[str]:
+        """A file's sha256, read once per board (several rescores may name the same predictions)."""
+        if path not in self._hash:
+            self._hash[path] = _sha256(path)
+        return self._hash[path]
 
     def _records(self, scenario: str) -> List[Dict[str, Any]]:
         if scenario not in self._by_scenario:
@@ -558,6 +579,7 @@ class _RescoreReader:
         cell_bt = _backtest_full(eng.get("backtest") or {})
         finished = _stamp((_read_json(run_dir / RESULT_FILE) or {}).get("finished_utc"))
         setup = None
+        bar: Optional[float] = None
         for rec in self._records(str(row.get("scenario"))):
             m, name = rec["meta"], rec["name"]
             entries = [c for c in m["cells"] if isinstance(c, dict)
@@ -580,11 +602,22 @@ class _RescoreReader:
                                 "the cell's stored predictions")
                 continue
             hashes = c.get("predictions_sha256")
-            if isinstance(hashes, dict):
-                bad = [f for f, h in hashes.items() if _sha256(run_dir / str(f)) != h]
+            if isinstance(hashes, dict) and hashes:
+                bad = [f for f, h in hashes.items() if self._sha256(run_dir / str(f)) != h]
                 if bad:
                     refusals.append(f"{name}: its recorded predictions hash differs from the cell's files ({bad})")
                     continue
+                rule = RESCORE_RULE_HASH
+            else:   # a rescore made before NT-445 recorded no hash: the run id, directory and stamps decide
+                rule = RESCORE_RULE_STAMPS
+            if bar is None:
+                bar = _cell_bar_minutes(run_dir, meta)
+            if _csv_number(c.get("bar_minutes")) != bar:
+                # NT-445: the backtest annualises by the bar size, so another bar size is another setting
+                refusals.append(f"{name}: " + ("it records no bar size for this cell" if c.get("bar_minutes") is None
+                                               else f"it backtested {c.get('bar_minutes')}-minute bars, the cell's "
+                                                    f"are {bar:g}-minute"))
+                continue
             if setup is None:
                 setup = _setup_costs(run_dir)
             scen_bt = dict(m.get("scenario_backtest") or {})
@@ -613,11 +646,11 @@ class _RescoreReader:
                 if values["sharpe_net"] is None:
                     refusals.append(f"{name} ({conf.get('id')}): no net Sharpe in cells.csv")
                     continue
-                note = f"{name} ({conf.get('id')})"
+                note = f"{name} ({conf.get('id')}; {rule})"
                 null = None
                 if rb.get("random_seeds") != cell_bt.get("random_seeds"):
                     null = f"{rb.get('random_seeds')} seeds (the cells': {cell_bt.get('random_seeds')})"
-                    note += f", random null of {rb.get('random_seeds')} seeds (the cell's: {cell_bt.get('random_seeds')})"
+                    note += f", random null of {null}"
                 return {**values, **{k: getattr(prof, k) for k in COST_FIELDS}, "rescore": note,
                         "rescore_name": name, "rescore_null": null}, refusals
         return None, refusals
@@ -1169,8 +1202,30 @@ def _fmt_metric(agg: RoleAggregate, col: str, fmt: str, *, counts: bool = True) 
     return base + (f" ({', '.join(parts)})" if parts else "")
 
 
+ERROR_LINE_CHARS = 100
+
+
+def short_error(text: str, width: int = ERROR_LINE_CHARS) -> str:
+    """One short line of a cell's failure: its first non-empty line, cut to ``width`` characters (NT-445; a
+    traceback in the table stretched every row of the picture)."""
+    line = next((x.strip() for x in str(text).splitlines() if x.strip()), "")
+    return line if len(line) <= width else line[:width - 1].rstrip() + "\u2026"
+
+
+def _status_short(r: LeaderboardRow, g: GuardRail) -> str:
+    """The status guard-rail's detail with each failure cut to one short line; the whole text stays in the rail
+    (the record) and in the picture's hover."""
+    if not r.errors:
+        return g.detail
+    shown = [short_error(e) for e in r.errors[:2]]
+    more = len(r.errors) - len(shown)
+    return (r.status + ": " + " | ".join(shown) + (f" | and {more} more" if more else "")
+            + " (shortened: the whole text is in each cell's result.json and in the picture's hover)")
+
+
 def _guard_text(r: LeaderboardRow) -> str:
-    gr = "; ".join(f"{g.name} {'OK' if g.passed else 'FAIL'} ({g.detail})" for g in r.guard_rails
+    gr = "; ".join(f"{g.name} {'OK' if g.passed else 'FAIL'} "
+                   f"({_status_short(r, g) if g.name == 'status' else g.detail})" for g in r.guard_rails
                    if not (g.name == "ranking_value" and g.passed)) or "n/a"
     return ("DISQUALIFIED: " if r.disqualified else "") + gr
 
@@ -1345,8 +1400,8 @@ def leaderboard_markdown(rows: Sequence[LeaderboardRow], *,
 
 
 __all__ = ["COST_FIELDS", "DEFAULT_GUARD_RAILS", "CostProfile", "GuardRail", "GuardRailSpec", "LeaderboardRow",
-           "METRICS", "RANK_METRIC", "RESCORE_MARK", "ROLES", "RoleAggregate", "SUPERSEDE_FILE", "SupersedeError", "TABLE_HEADER",
+           "METRICS", "RANK_METRIC", "RESCORE_MARK", "RESCORE_RULE_HASH", "RESCORE_RULE_STAMPS", "ROLES", "RoleAggregate", "SUPERSEDE_FILE", "SupersedeError", "TABLE_HEADER",
            "apply_supersedes", "board_notes", "build_leaderboard", "cell_thresholds", "read_supersedes",
-           "recorded_rescores", "rescore_mark", "cell_cost_profile", "cost_header", "default_cost_profile", "describe_guard_rails",
+           "recorded_rescores", "rescore_mark", "short_error", "cell_cost_profile", "cost_header", "default_cost_profile", "describe_guard_rails",
            "expected_dev_folds", "find_scenario_spec", "guard_rails_from_block", "leaderboard_for_scenario", "leaderboard_markdown",
            "row_name", "scenario_cost_profile", "scenario_guard_rails", "spec_parts", "table_cells", "winner"]

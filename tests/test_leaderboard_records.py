@@ -6,6 +6,7 @@ from __future__ import annotations
 import csv
 import json
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -194,7 +195,7 @@ def _rescore(store, name, cells, *, created="20260201T000000Z", confs=None, valu
     meta = {"created_utc": created, "scenario": scenario, "scenario_backtest": dict(scenario_backtest or {}),
             "random_seeds_override": seeds, "configurations": confs,
             "cells": [{"run_dir": f"scenarios/{scenario}/{c.name}", "run_id": c.name, "role": "dev",
-                       **(cell_extra or {})} for c in cells]}
+                       "bar_minutes": 1.0, **(cell_extra or {})} for c in cells]}
     (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
     with open(d / "cells.csv", "w", encoding="utf-8", newline="") as fh:
         w = csv.writer(fh)
@@ -221,7 +222,8 @@ def test_a_recorded_rescore_supplies_the_numbers_at_the_boards_profile_and_says_
     (row,) = _board(store)
     assert row.dev.values["sharpe_net"] == pytest.approx(3.0) and row.dev.values["n_trades"] == pytest.approx(30)
     assert row.cost_comparable and row.n_rescored == 2 and not row.disqualified and row.is_winner
-    assert "2 of 2 scored cells from a recorded rescore: zero-20260201T000000Z (cq0)" in row.cost_text
+    assert ("2 of 2 scored cells from a recorded rescore: zero-20260201T000000Z (cq0; matched by run id and time "
+            "order: no predictions hash recorded)") in row.cost_text
     head = cost_header([row])
     assert "from a recorded rescore" in head and "zero-20260201T000000Z" in head
     cost_col = TABLE_HEADER.index("cost profile of the net Sharpe (stored, or a recorded rescore's [r])")
@@ -240,7 +242,9 @@ def test_a_cell_already_at_the_boards_profile_keeps_its_stored_numbers(tmp_path)
 @pytest.mark.parametrize("case, reason", [
     ("other_run", "other predictions"), ("other_dir", "other predictions"), ("before", "before the cell was scored"),
     ("no_created", "records no created_utc"), ("no_finished", "records no finished_utc"),
-    ("hash", "predictions hash differs"), ("max_hold", "backtest settings differ")])
+    ("hash", "predictions hash differs"), ("hash_file_gone", "predictions hash differs"),
+    ("max_hold", "backtest settings differ"),
+    ("bar", "it backtested 5.0-minute bars, the cell's are 1-minute"), ("no_bar", "records no bar size")])
 def test_a_rescore_of_other_predictions_or_settings_is_refused_with_its_reason(tmp_path, case, reason):
     store = tmp_path / "runs"
     a = _run(store, "20260101T000000Z-a-cfg-f2", sharpe=-5.0, cost=(10.0, 1.0, 2.0),
@@ -248,7 +252,9 @@ def test_a_rescore_of_other_predictions_or_settings_is_refused_with_its_reason(t
     (a / "predictions_oos.npz").write_bytes(b"x")
     created = {"before": "20251231T000000Z", "no_created": None}.get(case, "20260201T000000Z")
     d = _rescore(store, "zero-20260201T000000Z", [a], created=created,
-                 cell_extra={"predictions_sha256": {"predictions_oos.npz": "0" * 64}} if case == "hash" else None)
+                 cell_extra={"predictions_sha256": {"predictions_oos.npz": "0" * 64}} if case == "hash" else
+                 {"predictions_sha256": {"predictions_cal.npz": "0" * 64}} if case == "hash_file_gone" else
+                 {"bar_minutes": 5.0} if case == "bar" else {"bar_minutes": None} if case == "no_bar" else None)
     if case in ("other_run", "other_dir"):   # the same run id at another directory is other predictions too
         meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
         if case == "other_run":
@@ -266,15 +272,40 @@ def test_a_rescore_of_other_predictions_or_settings_is_refused_with_its_reason(t
     assert "Rescores refused" in cost_header([row]) and reason in cost_header([row])
 
 
-def test_a_matching_predictions_hash_is_accepted(tmp_path):
+def test_a_matching_predictions_hash_is_accepted_and_the_board_says_which_rule_matched(tmp_path):
     import hashlib
+
+    from neural_trade.experiments.leaderboard import RESCORE_RULE_HASH, RESCORE_RULE_STAMPS
 
     store = tmp_path / "runs"
     a = _run(store, "20260101T000000Z-a-cfg-f2", sharpe=-5.0, cost=(10.0, 1.0, 2.0))
     (a / "predictions_oos.npz").write_bytes(b"x")
     _rescore(store, "zero-20260201T000000Z", [a],
              cell_extra={"predictions_sha256": {"predictions_oos.npz": hashlib.sha256(b"x").hexdigest()}})
-    assert _board(store)[0].n_rescored == 1
+    (row,) = _board(store)
+    assert row.n_rescored == 1 and f"(cq0; {RESCORE_RULE_HASH})" in row.cost_text
+    assert RESCORE_RULE_STAMPS not in row.cost_text and RESCORE_RULE_HASH in cost_header([row])
+    # a rescore of the time before NT-445 (no hash recorded) is still accepted, by the run id and the stamps, and says so
+    _rescore(store, "zero-20260201T000000Z", [a])
+    (row,) = _board(store)
+    assert row.n_rescored == 1 and f"(cq0; {RESCORE_RULE_STAMPS})" in row.cost_text
+    assert RESCORE_RULE_STAMPS in table_cells(row)[TABLE_HEADER.index(TABLE_HEADER[4])]
+
+
+def test_a_bar_size_alone_decides_between_two_otherwise_equal_rescores(tmp_path):
+    """NT-445: two rescores that differ only in the bar size they backtested: the one at the cell's bar size is
+    taken, even though the other is newer; with only the other one the cell keeps its stored numbers."""
+    store = tmp_path / "runs"
+    a = _run(store, "20260101T000000Z-a-cfg-f2", sharpe=-5.0, cost=(10.0, 1.0, 2.0))
+    _rescore(store, "same-20260201T000000Z", [a], values={("cq0", a.name): 2.0})
+    _rescore(store, "five-20260301T000000Z", [a], created="20260301T000000Z", values={("cq0", a.name): 7.0},
+             cell_extra={"bar_minutes": 5.0})
+    (row,) = _board(store)
+    assert row.dev.values["sharpe_net"] == 2.0 and "same-20260201T000000Z" in row.cost_text
+    assert any("five-20260301T000000Z: it backtested 5.0-minute bars" in x for x in row.rescore_refusals)
+    shutil.rmtree(store / "scenarios" / S / "rescore" / "same-20260201T000000Z")
+    (row,) = _board(store)
+    assert row.n_rescored == 0 and row.dev.values["sharpe_net"] == -5.0 and not row.cost_comparable
 
 
 def test_a_rescore_of_another_strategy_or_another_profile_does_not_apply(tmp_path):
@@ -513,3 +544,111 @@ def test_a_half_written_file_does_not_end_the_polling(tmp_path, monkeypatch):
     n.clear()
     p._poll(stop, 0.0)
     assert p.board_error is None and "Board refresh failed" not in _status(p)
+
+
+# ------------------------------------------------------------------ NT-445: follow-ups of NT-168's QA
+def test_the_panels_poll_sees_a_rescore_that_lands_in_two_steps(tmp_path):
+    """QA's cases H to L: rescore.py makes the folder first and writes its files afterwards. A poll that lands in
+    between must not fix the old board: the next poll after the files are written redraws, with the rescore."""
+    pytest.importorskip("ipywidgets")
+    from neural_trade.notebook.control_panel import ControlPanel
+
+    store = tmp_path / "runs"
+    sid = "sw1"
+    (store / "sweeps" / sid).mkdir(parents=True)
+    (store / "sweeps" / sid / "sweep.json").write_text(json.dumps(
+        {"sweep_id": sid, "scenario": sid, "mode": "quick", "state": "done", "trials": []}), encoding="utf-8")
+    cells = [_run(store, "20260101T000000Z-a-cfg-f3", fold=-3, sharpe=1.0, scenario=sid, cost=(10.0, 1.0, 2.0)),
+             _run(store, "20260101T000100Z-a-cfg-f2", fold=-2, sharpe=9.0, scenario=sid, cost=(10.0, 1.0, 2.0))]
+    RunStore(store).sync(sid)
+    p = ControlPanel(store=str(store), specs_dir=str(tmp_path / "none"), root=tmp_path)
+    p.board()
+
+    def shown():
+        (r,) = p.board_rows()
+        return r.dev.values["sharpe_net"], r.n_rescored, r.cost_comparable
+
+    assert shown() == (5.0, 0, False)                                         # H: stored at 13 bps/side
+    built = _rescore(tmp_path / "staging", "zero-20270101T000000Z", cells, created="20270101T000000Z",
+                     scenario=sid, values={("cq0", c.name): 4.0 for c in cells})
+    rd = store / "scenarios" / sid / "rescore" / built.name
+    rd.mkdir(parents=True)
+    assert p._refresh_shown() is True and shown() == (5.0, 0, False)          # I: the empty folder
+    shutil.copy2(built / "cells.csv", rd / "cells.csv")
+    assert p._refresh_shown() is True and shown() == (5.0, 0, False)          # cells.csv, no meta.json yet
+    (rd / "meta.json").write_text((built / "meta.json").read_text(encoding="utf-8")[:40], encoding="utf-8")
+    assert p._refresh_shown() is True and shown() == (5.0, 0, False)          # a half-written meta.json
+    shutil.copy2(built / "meta.json", rd / "meta.json")
+    assert p._refresh_shown() is True and shown() == (4.0, 2, True)           # J: the files written
+    assert p._refresh_shown() is False and shown() == (4.0, 2, True)          # K: nothing changed since
+
+
+def test_rescore_writes_its_meta_json_last_and_whole(tmp_path, monkeypatch):
+    """A reader that finds meta.json finds the other files: they exist when meta.json appears, and meta.json
+    appears by a rename (never half-written)."""
+    from types import SimpleNamespace
+
+    from neural_trade.experiments import rescore as R
+
+    order = []
+    real_csv = R._csv
+
+    def csv_(path, rows, columns=None):
+        order.append(Path(path).name)
+        real_csv(path, rows, columns)
+
+    def atomic(path, text, **_k):
+        order.append(("atomic", Path(path).name, sorted(p.name for p in Path(path).parent.iterdir())))
+        Path(path).write_text(text, encoding="utf-8")
+
+    monkeypatch.setattr(R, "_csv", csv_)
+    monkeypatch.setattr(R, "atomic_write_text", atomic)
+    monkeypatch.setattr(R, "leaderboard_markdown", lambda _r: "md\n")
+    report = SimpleNamespace(out_dir=tmp_path, rows=[{"a": 1}], leaderboard=[{"b": 2}], meta={"cells": []})
+    study = SimpleNamespace(to_dict=lambda: {"name": "s"})
+    R.write_outputs(report, study)
+    assert order == ["cells.csv", "leaderboard.csv",
+                     ("atomic", "meta.json", ["cells.csv", "leaderboard.csv", "leaderboard.md", "study.yaml"])]
+    with pytest.raises(FileExistsError):                       # an existing rescore is never overwritten
+        R.write_outputs(report, study)
+
+
+def test_a_failed_row_shows_one_short_line_and_keeps_the_whole_text_in_the_record_and_the_hover(tmp_path):
+    from neural_trade.experiments.leaderboard import short_error
+    from neural_trade.visualization.leaderboard_fig import leaderboard_figure
+
+    store = tmp_path / "runs"
+    a = _run(store, "20260101T000000Z-a-probe-f2", configuration="probe", status="failed")
+    trace = "Graph execution error:\n\nDetected at node 'FloorMod_1' " + "x" * 300 + "\n" + "  File line\n" * 80
+    res = json.loads((a / "result.json").read_text(encoding="utf-8"))
+    res["error"] = {"type": "UnknownError", "message": trace}
+    (a / "result.json").write_text(json.dumps(res), encoding="utf-8")
+    _run(store, "20260101T000000Z-a-cfg-f2", sharpe=1.0)
+    rows = _board(store)
+    failed = next(r for r in rows if r.status == "failed")
+    whole = "UnknownError: " + trace
+    assert failed.errors == (whole,)
+    assert whole in next(g.detail for g in failed.guard_rails if g.name == "status")      # the record keeps it
+    cell = table_cells(failed)[TABLE_HEADER.index("guard-rails")]
+    assert "UnknownError: Graph execution error:" in cell and "FloorMod_1" not in cell and len(cell) < 400
+    assert "the whole text is in each cell's result.json and in the picture's hover" in cell
+    assert cell in leaderboard_markdown(rows)
+    assert short_error("a" * 300) == "a" * 99 + "\u2026" and short_error("\n\n  b  \nc") == "b"
+    fig = leaderboard_figure(rows)
+    hovers = [h for t in fig.data if getattr(t, "customdata", None) is not None for h in t.customdata]
+    assert any("FloorMod_1" in h and "File line" in h for h in hovers)                 # the hover keeps it
+    table = next(t for t in fig.data if t.type == "table")
+    shown = [v for col in table.cells.values for v in col]
+    assert not any("FloorMod_1" in str(v) for v in shown)
+    # the table's row height follows the longest cell: the failed row no longer stretches it
+    assert fig.layout.height < 1500
+
+
+def test_the_cost_and_percentile_columns_say_the_cells_own_null_in_the_same_words(tmp_path):
+    store = tmp_path / "runs"
+    a, b = _thirteen(store)
+    _rescore(store, "zero-20260201T000000Z", [a, b], seeds=20)
+    (row,) = _board(store)
+    cells = table_cells(row)
+    words = "random null of 20 seeds (the cells': 100)"
+    assert words in cells[4] and words in cells[9] and "the cell's:" not in cells[4]

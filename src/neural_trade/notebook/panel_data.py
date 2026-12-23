@@ -342,11 +342,17 @@ def store_fingerprint(store: RunStore, sweep_ids: Sequence[str] = ()) -> Tuple[A
             return None
 
     def records(sid: str):
-        """The board's recorded supersede file and rescores (NT-168, NT-171): writing one changes the board."""
+        """The board's recorded supersede file and rescores (NT-168, NT-171): writing one changes the board. A
+        rescore's folder is made before its files are written, so the state of the two files the board reads is part
+        of the value too (NT-445): a poll between the two steps does not fix the old board."""
         d = store.scenario_dir(sid)
         rescore = d / "rescore"
+        try:
+            folders = sorted(p for p in rescore.iterdir() if p.is_dir()) if rescore.is_dir() else []
+        except OSError:
+            folders = []
         return (stat(d / "supersede.json"),
-                tuple(sorted(p.name for p in rescore.iterdir())) if rescore.is_dir() else ())
+                tuple((p.name, stat(p / "meta.json"), stat(p / "cells.csv")) for p in folders))
 
     return (stat(store.index_path),) + tuple(stat(store.root / SWEEP_DIR / sid / "sweep.json") for sid in sweep_ids) \
         + (len(sweep_ids),) + tuple(records(sid) for sid in sweep_ids)
