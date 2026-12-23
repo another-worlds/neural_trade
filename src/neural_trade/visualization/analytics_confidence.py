@@ -161,6 +161,11 @@ def _noskill(q, b):
 
 
 # ------------------------------------------------------------------ small helpers
+def _rho_text(v) -> str:
+    """A rank correlation as the title prints it; "n/a" when it is undefined (a constant input)."""
+    return "n/a" if v is None or not np.isfinite(v) else f"{v:+.2f}"
+
+
 def _gap_text(g) -> str:
     if not g or not np.isfinite(g.get("gap", np.nan)):
         return "gap n/a"
@@ -385,7 +390,7 @@ def confidence_analytics_figure(frame, config=None, *, height: Optional[int] = N
 
     titles = [_t(h, _gap_text(st[h].get("gap"))) for h in hs]
     titles += [_t(h, f"{st[h]['n']:,} scored · {_vs(h)}" if st[h]["ok"] else "") for h in hs]
-    titles += [_t(h, f"{_gap_text(st[h].get('var_gap'))} · &#961; vs |P&#8722;0.5| {st[h].get('rho', np.nan):+.2f}")
+    titles += [_t(h, f"{_gap_text(st[h].get('var_gap'))} · &#961; vs |P&#8722;0.5| {_rho_text(st[h].get('rho'))}")
                for h in hs]
     titles += [_t(h, _vs(h) if st[h]["ok"] else "") for h in hs]
     # rows 2-4: the short horizon name (row 1 carries the horizon length)
@@ -777,12 +782,15 @@ def coherence_analytics_figure(frame, config=None, *, height: Optional[int] = No
                                  hovertemplate=f"{h}: %{{customdata[0]}} horizons vote up<br>realised up-rate "
                                                "%{y:.3f} [%{customdata[2]:.3f}, %{customdata[3]:.3f}] "
                                                "(n %{customdata[1]:,})<extra></extra>"), 1, 3)
-    base = float(np.nanmean(base_all))
-    fig.add_trace(go.Scatter(x=[-0.4, n_h + 0.4], y=[base, base], mode="lines", name="test-block up-rate",
-                             legend="legend2", line=dict(color=T.NEUTRAL, dash=REF_DASH, width=1),
-                             hovertemplate="up-rate of scored test moves: " +
-                                           " · ".join(f"{h} {v:.1%}" for h, v in zip(H, base_all)) +
-                                           "<extra></extra>"), 1, 3)
+    # no scored move on any horizon (every move inside the deadband): no up-rate, so no reference line
+    if np.isfinite(base_all).any():
+        base = float(np.nanmean(base_all))
+        fig.add_trace(go.Scatter(x=[-0.4, n_h + 0.4], y=[base, base], mode="lines", name="test-block up-rate",
+                                 legend="legend2", line=dict(color=T.NEUTRAL, dash=REF_DASH, width=1),
+                                 hovertemplate="up-rate of scored test moves: " +
+                                               " · ".join(f"{h} {v:.1%}" if np.isfinite(v) else f"{h} n/a"
+                                                          for h, v in zip(H, base_all)) +
+                                               "<extra></extra>"), 1, 3)
     fig.update_xaxes(tickmode="array", tickvals=list(range(n_h + 1)),
                      ticktext=["0 (all down)"] + [str(k) for k in range(1, n_h)] + [f"{n_h} (all up)"],
                      range=[-0.5, n_h + 0.5], title_text="horizons with P(up) > 0.5", title_standoff=4, row=1, col=3)
