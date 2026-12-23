@@ -826,9 +826,22 @@ def _cap_of(result, config: Config) -> Dict[str, Any]:
 
 
 def _default_gpu_check():
-    from neural_trade.experiments.sweep import nvidia_smi_gpu_check
+    """NT-063 (4): the GPU-free reading of RUNBOOK "GPU rules" at a cell's start: ``GPU_CHECK_SAMPLES`` one-second
+    ``nvidia-smi dmon`` samples, judged by the sweep's parser (sweep.gpu_status_from_dmon). The runner makes its own
+    call rather than calling sweep.nvidia_smi_gpu_check, the sweep's launch check, so that a reading recorded in a
+    cell's meta.json never counts as one of the sweep's launch checks (a test that replaces that check counts them)."""
+    import subprocess
 
-    return nvidia_smi_gpu_check(samples=GPU_CHECK_SAMPLES)
+    from neural_trade.experiments.sweep import GpuStatus, gpu_status_from_dmon
+
+    if os.environ.get("CUDA_VISIBLE_DEVICES") == "-1":
+        return GpuStatus(True, {"note": "CUDA_VISIBLE_DEVICES=-1: a CPU run, no GPU check"})
+    try:
+        text = subprocess.run(["nvidia-smi", "dmon", "-s", "um", "-c", str(GPU_CHECK_SAMPLES)], capture_output=True,
+                              text=True, timeout=GPU_CHECK_SAMPLES + 30).stdout
+    except (OSError, subprocess.SubprocessError) as exc:
+        return GpuStatus(False, {"error": f"nvidia-smi failed: {exc}"})
+    return gpu_status_from_dmon(text)
 
 
 def measure_loss_weights(config: Config) -> Optional[Dict[str, Any]]:

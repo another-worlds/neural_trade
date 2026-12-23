@@ -667,6 +667,23 @@ def test_each_cell_records_its_gpu_free_reading_at_the_start_nt063(tmp_path, bar
         "free": None, "detail": {"note": "run.train is false: no network, no GPU reading"}}
 
 
+def test_the_runners_gpu_reading_is_not_the_sweeps_launch_check_nt063(tmp_path, bars_csv, monkeypatch):
+    """The reading recorded in meta.json is the runner's own call: a sweep's launch checks
+    (sweep.nvidia_smi_gpu_check, which tests replace to count them) never see it."""
+    from neural_trade.experiments import sweep as sweep_mod
+
+    def launch_check(*a, **k):
+        raise AssertionError("the runner's reading went through the sweep's launch check")
+
+    monkeypatch.setattr(sweep_mod, "nvidia_smi_gpu_check", launch_check)
+    monkeypatch.setenv("CUDA_VISIBLE_DEVICES", "-1")
+    store = RunStore(tmp_path / "runs")
+    Runner(Scenario.from_dict(spec(bars_csv, folds=[-1], seeds=[0])), store, trainer=FakeTrainer()).run()
+    (row,) = store.index.rows("tiny")
+    assert _engine(store.root / row["run_dir"])["gpu_at_start"] == {
+        "free": True, "detail": {"note": "CUDA_VISIBLE_DEVICES=-1: a CPU run, no GPU check"}}
+
+
 @pytest.mark.slow
 def test_the_measurement_is_the_trainers_own_calibration_pass_and_a_cell_trains_with_it_nt063(tmp_path, bars_csv):
     """One real tiny CPU training (NT-063 (1)): measure_loss_weights returns exactly what train_and_evaluate's own
@@ -684,8 +701,13 @@ def test_the_measurement_is_the_trainers_own_calibration_pass_and_a_cell_trains_
     full = train_and_evaluate(config=cfg.copy(), force=True, calibrate=True, save_artifacts=False)
     assert isinstance(measured, dict) and not measured.get("calib_failed")
     assert set(measured) == set(full.calibration_lambdas)
+    # the same pass on the same Config, seed and data; rel 1e-4 leaves room for float32 rounding only (CPU forward
+    # passes can depend on the thread scheduling, NT-435): a pass on another Config or other data is far off
     for key, value in full.calibration_lambdas.items():
-        assert measured[key] == pytest.approx(value, rel=1e-6, abs=1e-9), key
+        if isinstance(value, (int, float)) and not isinstance(value, bool):
+            assert measured[key] == pytest.approx(value, rel=1e-4, abs=1e-9), key
+        else:
+            assert measured[key] == value, key
     seen = []
 
     def trainer(ctx, *, calibrate, save_artifacts):
@@ -699,10 +721,17 @@ def test_the_measurement_is_the_trainers_own_calibration_pass_and_a_cell_trains_
     from neural_trade.core.config import Config
     from neural_trade.experiments.scenario import LOSS_WEIGHT_FIELDS
 
+    from neural_trade.experiments.runner import LOSS_WEIGHTS_FILE
+
     stored = Config.from_stored_yaml(store.root / row["run_dir"] / "config.yaml")
-    for key, field_ in LOSS_WEIGHT_FIELDS.items():
+    doc = json.loads((store.scenario_dir("tiny") / LOSS_WEIGHTS_FILE).read_text(encoding="utf-8"))
+    assert set(doc["weights"]) == {f for k, f in LOSS_WEIGHT_FIELDS.items() if k in measured}
+    for field_, value in doc["weights"].items():
+        assert float(getattr(stored, field_)) == value, field_          # the cell trained with exactly the file's
+    for key, field_ in LOSS_WEIGHT_FIELDS.items():                     # the runner's measurement is the same pass
         if key in measured:
-            assert float(getattr(stored, field_)) == pytest.approx(float(measured[key]), rel=1e-12), field_
+            assert doc["weights"][field_] == pytest.approx(float(measured[key]), rel=1e-4), field_
+    assert _engine(store.root / row["run_dir"])["lambda_calibration"]["weights_hash"] == doc["weights_hash"]
 
 
 def test_the_plan_names_the_measurement_and_the_possible_extensions_before_anything_trains_nt063(
