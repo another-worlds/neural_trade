@@ -75,6 +75,20 @@ def _row(fig, prefix):
 
 
 # ------------------------------------------------------------------ what is plotted
+def _full_rows(fig):
+    """The figure keeps at least the default height and draws rows 2-5 as full rows, not strips."""
+    from neural_trade.visualization.analytics_delta import STRIP_PX
+
+    if fig.layout.height < 1820:
+        return False
+    for row in (2, 3, 4, 5):
+        _, ya = _axes(fig, row, 1)
+        dom = fig.layout["yaxis" + ya[1:]].domain
+        if (dom[1] - dom[0]) * _plot_px(fig) <= 2 * STRIP_PX:
+            return False
+    return True
+
+
 def _plot_px(fig):
     """Height of the plotting area: the figure less its top and bottom margins."""
     return fig.layout.height - fig.layout.margin.t - fig.layout.margin.b
@@ -576,7 +590,7 @@ def test_beta_zero_on_one_horizon_only_marks_that_horizon(viz_config):
 
     frame, raw = _overlap_frame(beta=(0.2, 0.05, 0.0))
     fig = delta_analytics_figure(frame, viz_config, raw_delta=raw)
-    assert T.empty_panels(fig) == [] and fig.layout.height == 1820
+    assert T.empty_panels(fig) == [] and _full_rows(fig)
     assert _drawn(fig, 5, 1) and _drawn(fig, 5, 2) and _drawn(fig, 5, 3) == []
     texts = _texts(fig)
     assert sum(t.startswith("block skill") for t in texts) == 2 and "served delta is 0 (β = 0)" in texts
@@ -682,7 +696,7 @@ def test_without_raw_heads_a_zero_served_delta_on_one_horizon_marks_that_column(
 
     frame, _ = _overlap_frame(beta=(0.2, 0.0, 0.3))
     fig = delta_analytics_figure(frame, viz_config)
-    assert fig.layout.height == 1820 and T.empty_panels(fig) == []
+    assert _full_rows(fig) and T.empty_panels(fig) == []
     assert not any(EMPTY_NOTE in t for t in _texts(fig))
     for row in (2, 3, 4, 5):
         assert _drawn(fig, row, 1) and _drawn(fig, row, 3) and _drawn(fig, row, 2) == [], row
