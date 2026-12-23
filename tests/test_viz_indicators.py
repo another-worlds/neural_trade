@@ -1450,8 +1450,10 @@ def test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392(tf, repo_root
             if fam == "bb":   # %B = (x - lower) / (4 std + 1e-8): where the band is the guard alone (bar 0 has no
                 # deviation yet, std = 1e-4) one float32 rounding of x - lower moves it by ulp / (4 std); 4 of those
                 atol = atol + 4.0 * ulp / (4.0 * lines["bb_0"]["std"] + 1e-8)
-            np.testing.assert_allclose(lines[twin[0]][twin[1]], ref, rtol=0, atol=atol,
-                                       err_msg=f"indicator_lines {how} the fill, {fam} {ch}")
+            err = np.abs(np.asarray(lines[twin[0]][twin[1]], float) - ref)
+            excess = err - np.broadcast_to(atol, err.shape)
+            assert excess.max() <= 0.0, (f"indicator_lines {how} the fill, {fam} {ch}: bar {int(excess.argmax())} off "
+                                         f"by {float(err[excess.argmax()]):.3g}, allowed {float(err[excess.argmax()] - excess.max()):.3g}")
 
 
 @pytest.mark.data
