@@ -396,22 +396,24 @@ def _wilson(k, n, z):
 
 
 def run_task(args):
-    design, n, draws, seed = args
+    """One slice [a, b) of the draws of one design and length (the draws are split over the processes)."""
+    design, n, a, b, draws, seed = args
     t0 = time.time()
-    rng = np.random.default_rng([seed, n, 0 if design == "sim" else 1])
+    rng = np.random.default_rng([seed, n, 0 if design == "sim" else 1, a])
     res = []
     if design == "real":
         close, mins = load_real()
         starts = real_starts(n, close, mins, np.random.default_rng([seed, n, 7]), draws)
-        for j, s0 in enumerate(starts):
-            y, s_rv, r1 = real_block(close, int(s0), n)
+        for j in range(a, min(b, len(starts))):
+            y, s_rv, r1 = real_block(close, int(starts[j]), n)
             if not (np.all(np.isfinite(y)) and np.all(np.isfinite(s_rv))):
                 continue
             res.append(one_draw(y, s_rv, r1, rng, seed + j))
     else:
-        for j in range(draws):
+        for j in range(a, b):
             y, s_rv, r1 = sim_block(rng, n)
             res.append(one_draw(y, s_rv, r1, rng, seed + j))
+    print(f"{design} {n} draws {a}-{b}: {len(res)} in {time.time() - t0:.0f} s", flush=True)
     return design, n, res, time.time() - t0
 
 
@@ -477,23 +479,33 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--draws", type=int, default=200)
     ap.add_argument("--procs", type=int, default=6)
+    ap.add_argument("--split", type=int, default=4, help="slices of the draws per design and length")
     ap.add_argument("--out", default=str(HERE))
     ap.add_argument("--seed", type=int, default=446)
     a = ap.parse_args()
     t0 = time.time()
     load_real()
-    tasks = [(d, n, (a.draws if n < 14000 else max(30, int(a.draws * 0.6))), a.seed) for n in NS[::-1]
-             for d in ("sim", "real")]
+    tasks = []
+    for n in NS[::-1]:
+        draws = a.draws if n < 14000 else max(2, int(a.draws * 0.6))
+        step = max(1, -(-draws // a.split))
+        for d in ("sim", "real"):
+            tasks += [(d, n, lo, min(lo + step, draws), draws, a.seed) for lo in range(0, draws, step)]
     from multiprocessing import Pool
 
     with Pool(a.procs) as pool:
         results = pool.map(run_task, tasks, chunksize=1)
+    merged = {}
+    for design, n, res, secs in results:
+        m = merged.setdefault((design, n), [[], 0.0])
+        m[0].extend(res)
+        m[1] += secs
     table = {}
     raw_rms = {}
-    for design, n, res, secs in results:
+    for (design, n), (res, secs) in merged.items():
         table[f"{design}|{n}"] = summarise(design, n, res)
         table[f"{design}|{n}"]["draws"] = len(res)
-        table[f"{design}|{n}"]["seconds"] = round(secs, 1)
+        table[f"{design}|{n}"]["cpu_seconds"] = round(secs, 1)
         if design == "sim":
             raw_rms[n] = [r["rms"] for r in res]
     # RMS per sigma bin (sim): equal-count bins, so the pooled RMS of bin i over the draws is sqrt(mean of rms_i^2)
