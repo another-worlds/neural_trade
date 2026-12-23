@@ -21,8 +21,11 @@ and its skip starts at this fit on exactly those features (``training.unsigned``
 probabilities are the baseline's. Those features differ from the reference script's ``HARX``
 (:func:`harx_features`) in three ways: the time of day is ``hour + minute / 60`` there and the integer UTC hour in
 ``HARX``; the log realised variances add 1e-12 there and 1e-14 in ``HARX``; and at the data's start ``HARX``'s first
-window counts a zero return before bar 0 where the network's is missing. The last two change nothing on a scored
-block; the first changes the fitted logistic a little (the AUC check of NT-320 measures it).
+window counts a zero return before bar 0 where the network's is missing. The last changes nothing on a scored block.
+The first two move the AUC: on the ten folds of the Binance forward file by up to 0.0040 from the stored ``har_lr``
+(fold -1), and by at most 0.00035 once both are aligned, so the fit itself reproduces the reference (QA of NT-320). The
+1e-12 matters because a quiet quarter of an hour on one-cent ticks has a realised variance of only 1e-14 to 1e-12. A
+study therefore compares the head with this baseline, which the run records, and not with ``har_lr``.
 
 **The scores** (:func:`score_unsigned`), per horizon and event over the block's computable labels: the AUC (mid-ranks
 for ties), the mean binary cross-entropy (probabilities clipped to [1e-12, 1 - 1e-12]) and the Brier score, of the head
