@@ -1,20 +1,21 @@
 # REPORT: fold_corr_s1, neighbouring folds do correlate, and from three blocks apart common training days are not why
 
 Stage 1, CPU, 2 seconds, stored scores of 261 consecutive Bitstamp blocks (2018-03 to 2025-07-20). SPEC and `run.py` were committed (04352244, 13:35) before any correlation was computed; `extra.py` was
-written after the verdicts and decides nothing. **Recomputed by the lead of the other session (13:43) with own code from the stored scores: every number agrees; the first answer was worded too widely
-and is corrected here.**
+written after the verdicts and decides nothing. **Checked twice, every number agrees:** by the lead of the other session (13:43, own code from the stored scores) and by an independent check (`qa-deep`, 14:12).
+Both found sentences that went further than the numbers. They are corrected here and listed under "Corrections".
 
 ## Answer
 
-1. **Three to eight blocks apart, common training minutes add nothing that can be seen:** +0.010 [-0.057, +0.075] in correlation for models that share 77 to 92% of their training minutes, against the same models on
+1. **Three to eight blocks apart, common training minutes add no more than about +0.08 to the correlation:** +0.010 [-0.057, +0.075] for models that share 77 to 92% of their training minutes, against the same models on
    the same days that share none. D-090's proxy would say +0.85. **Next to each other this is open:** there every pair of models shares minutes, and the 365-day windows (97% common) correlate more than the short
    ones (50 to 66%) by +0.093 [+0.012, +0.219]. The lead found this contrast after the numbers were known, so it is a hint. It would explain about 0.1 of the neighbours' correlation of those windows.
 2. **The t interval over neighbouring folds is too narrow.** Over five neighbouring blocks the 95% interval contains the mean of all 7.4 years in 84% of the cases, over nine in 79%, over fourteen in 74%. More
    neighbouring folds make it worse. **One reason is certain: the effects themselves change over months and years.** Windows of at most 30 days share no training minute three blocks apart, and they correlate there
    all the same (+0.044 [+0.008, +0.072]); their intervals over folds a month apart cover 88, 85 and 83%.
 3. **Folds spread over the years keep the promise:** 93% with a year between them, 90% with four months.
-4. **The sign is safe, the size is not.** A clear result over five neighbouring folds (interval without zero) has the sign of all the other blocks in 96% of the cases (the mean over the eleven pairs; 98% of the
-   827 clear results taken together).
+4. **The sign is safe when the effect is large against its spread; the size is not.** A clear result over five neighbouring folds (interval without zero) has the sign of all the other blocks in 91 to 100% of the cases
+   for ten of the eleven pairs, and in 23 of 30 (77%) for the pair with the weakest effect (`size: har, 365 - 20.8 days`). Folds a year apart do not repair a weak effect: the two weakest pairs gave only 8 and 2 clear results
+   there, 5 and 1 of them with the right sign.
 
 ## The rules
 
@@ -50,18 +51,14 @@ few wild blocks carry its effect, and no spacing repairs that.
 
 ## What follows
 
-- **For the lead, D-090's label.** The share of common training bars is the wrong yardstick; the bracketed numbers above are measured. "Fragile" could mean: the break-even correlation lies below 0.25 for neighbouring folds, below
-  0.15 for folds one to six months apart, and no label for folds a year apart. What that changes:
-
-  | verdict | break-even | today | with the measured line |
-  |---|---|---|---|
-  | `loss_prune_v1`, `ece0` not worse; its h0 guard-rail | 0.413; 0.437 | fragile | **not fragile** |
-  | its h2 guard-rail; all three of `ece0_vol0` | 0.170; 0.150, 0.067, 0.144 | fragile | fragile |
-  | `capacity_v1`, three guard-rails | 0.036, 0.047, 0.069 | fragile | fragile |
-  | D-073's gain in size (folds a month apart): above zero; above its minimum effect | 0.32; 0.07 | not; not | not; **fragile** |
-  | `stored_audit_s1` C1 (five neighbours); C2 (two groups of five) | 0.18; 0.17 | fragile | fragile |
-
-- **For every new SPEC:** folds spread over the years, at least four months apart where the history allows it. A verdict over one stretch should name that stretch and claim the sign, not the size.
+- **For the lead, D-090's label (NT-524).** The share of common training bars is the wrong yardstick: at distances 3 to 8 it says +0.85 where the measured share of the training days is at most about +0.08. **This study gives
+  no ready line to put in its place.** The first version proposed one (0.25 for neighbouring folds, 0.15 for folds one to six months apart) and a table of old verdicts judged by it. Both are withdrawn, for three reasons:
+  - the correlation that would give the same coverage depends on the number of folds (0.24, 0.17 and 0.15 for 5, 9 and 14 neighbours), so a verdict must be compared with the value at its own number of folds and its own
+    spacing;
+  - it depends on what the interval should hold. The numbers in brackets are for the mean of all 7.4 years. Against the year around the folds the interval is nearly as good as it says;
+  - the pairs here are linear models without a seed. The networks of `loss_prune_v1` and `capacity_v1` had a spread between seeds as large as the one between blocks (0.025 and 0.023, D-070) and shared one seed over all
+    folds. That second source of correlation is not in this study, so "`ece0` is not fragile" cannot rest on it.
+- **For every new SPEC:** folds spread over the years, at least four months apart where the history allows it. A verdict over one stretch should name that stretch and claim no size for other years.
 - **For question B:** the Binance file covers one year, so every size measured on it holds for that year. Binance minutes from 2017 on would allow folds a year apart. That is one more reason for option (c).
 - **For tonight's own results:** on the 261 Bitstamp blocks the intervals resampled runs of 6 blocks. With runs of 36 (a year) every one of them still excludes zero (`all` - `har` +0.0021 [+0.0015, +0.0027], `refit` - `layout`
   +0.0056 [+0.0043, +0.0061]). The Binance results (9 to 23 blocks of one year) speak for that year.
@@ -74,6 +71,12 @@ few wild blocks carry its effect, and no spacing repairs that.
 - "The truth" is the mean over 7.4 years. A project that only wants to know about the next months needs less than that; against the year around them, neighbouring folds do well.
 - The eleven pairs are related (they share models and days), so their average has less information than eleven independent pairs. `extra.py` counts overlapping groups.
 - The +0.85 of the share is the mean share of common minutes at distances 3 to 8 for the 365-day windows.
+
+## Corrections
+
+- 13:55, after the lead's recomputation: answer 1 said that common training days are not the reason. That holds from three blocks apart; for direct neighbours it is open.
+- 14:30, after the independent check: answer 1 gives the upper limit instead of "nothing"; answer 4 gives the sign pair by pair instead of the mean of 96%, which hid the weakest pair; the proposed line for D-090's label and
+  its table of old verdicts are withdrawn.
 
 ## Expectation and result
 

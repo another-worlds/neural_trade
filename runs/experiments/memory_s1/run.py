@@ -145,7 +145,7 @@ def report():
     R = json.load(open(HERE / "out/blocks.json", encoding="utf-8"))
     bit, bi = [q for q in R if q["market"] == "bit"], [q for q in R if q["market"] == "bin"]
     old = {q["block"]: q for q in json.load(open(EXP / "ind_skip_s2/out/later.json", encoding="utf-8")) if q["market"] == "bit"}
-    S = {"since 2021": bit[101:], "all 261": bit, "since 2023-06": bit[187:], "23 Binance": bi}
+    S = {"since 2021": bit[101:], "all 261": bit, "since 2023-06": bit[187:], "23 Binance": bi, "nine Binance": [q for q in bi if q["block"][0] == "G"]}
     val = lambda Q, k, t: np.array([np.mean(q[k][t]) for q in Q])  # noqa: E731
     gap = [max(abs(np.mean(q[a][t]) - old[q["block"]][f"{b}, learned on today, scored on {n}"]) for q in bit) for a, b in (("R8", "start"), ("W", "indicators")) for t, n in ((0, "today"), (1, "later"))]
     L, J = [f"R8 and W against ind_skip_s2/out/later.json on 261 blocks, largest difference {max(gap):.1e}", ""], dict(rules={}, table={}, levels={})
