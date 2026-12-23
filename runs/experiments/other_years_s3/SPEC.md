@@ -41,7 +41,7 @@ One cell per block: the shipped default network, `DETERMINISTIC_GRU: true` (D-08
 | `scale` | the head's, times one factor per horizon fitted by CRPS on the calibration block |
 | `har` | HAR, fitted on the calibration block, with its own factor |
 
-Score: CRPSS, one minus the CRPS over that of a Gaussian with the training block's constant mean and spread, as in all earlier numbers.
+Score: CRPSS, one minus the CRPS over that of a Gaussian with the training block's constant mean and spread, as in all earlier numbers. All three readouts are centred on zero, and the factor is fitted the same way, so the score sees the variance alone. The project serves the head around the network's own forecast of the move and fits the factor there; that reading stands beside, without a rule. (Made explicit at 14:02, before any cell.)
 
 ## Rules
 

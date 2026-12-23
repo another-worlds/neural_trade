@@ -69,15 +69,19 @@ def skip_result():
     if not r or "verdict" not in r:
         return None
     a, b, seen = r["tests"]["S1: AUC, mean of the horizons"], r["tests"]["S2: CRPSS 15 min, as served"], "на 14 блоках, по которым вход и выбирали"
+    # the same input on days that did not choose it, both sides as plain formulas, and what training added to the formula it starts from
+    days, own = load("ind_skip_s2/out/beside.json")["other_days"], r["tests"]["AUC against its own start"]
+    many, few = days["261 Bitstamp blocks, 2018-03 to 2025-07"], days["nine Binance blocks not used in the choice: 19 indicators - 8 returns"]
+    assert many["lo"] > 0 and few["lo"] < 0 < few["hi"] and .3 < many["mean"] / a["mean"] < .4 and own["lo"] < 0 < own["hi"] and abs(own["mean"]) < .001, "the words below say: a third of the gain on other days, and training adds nothing"
     up, safe, open_ = a["mean"] >= .005 and a["lo"] > 0, b["mean"] >= -.005, r["verdict"].startswith("undecided")
     assert open_ or (r["verdict"] == "a lead") == (up and safe)
     why = "повтор прежней сети разошёлся с записанным, сравнение не решает" if open_ else "меньше порога +0,005" if a["lo"] > 0 else "ноль внутри интервала"
     good = up and safe and not open_
-    return dict(good=good, S1=dict(s="weak" if up and not open_ else "no", r=ci(a) + (f", {seen}" if good else f": {why}" if not up or open_ else "")), S2=dict(s="ok" if safe else "no", r=ci(b)),
-                note="зацепка, проверена на тех же днях" if good else "польза не доказана" if safe else "размер движения испортился",
-                words=f"Внутри нынешней сети этот вход дал {ci(a)} {seen}. Нужны новые." if good else f"Внутри нынешней сети этот вход дал {ci(a)}: {why}." if not up or open_ else
+    return dict(good=good, S1=dict(s="weak" if up and not open_ else "no", r=ci(a) + (f", {seen}; на других днях Bitstamp {ci(many)}" if good else f": {why}" if not up or open_ else "")), S2=dict(s="ok" if safe else "no", r=ci(b)),
+                note="зацепка; на других днях втрое слабее" if good else "польза не доказана" if safe else "размер движения испортился",
+                words=f"Внутри нынешней сети этот вход дал {ci(a)} {seen}. На других днях он слабее втрое: {ci(many)} на Bitstamp, на Binance не видно. Обучение к простой формуле ничего не добавило." if good else f"Внутри нынешней сети этот вход дал {ci(a)}: {why}." if not up or open_ else
                 f"Внутри нынешней сети вход дал {ci(a)}, но прогноз размера испортился: {ci(b)}.",
-                tip="В нынешней сети помогли на тех же днях, по которым их выбрали." if good else f"В нынешней сети: {why}." if not up or open_ else "В нынешней сети портят прогноз размера.")
+                tip="В нынешней сети помогли на тех же днях, по которым их выбрали. На других днях выигрыш втрое меньше. Менять ради него сеть не стоит." if good else f"В нынешней сети: {why}." if not up or open_ else "В нынешней сети портят прогноз размера.")
 
 
 def later_words(r):
@@ -103,7 +107,16 @@ def planted_result():
                     ("X20", "слабая связь двух индикаторов"), ("X35", "та же связь, сильнее"), ("R10", "один простой индикатор"), ("N0", "где сигнала нет, ничего не выдумывает"))])
 
 
-def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg):
+def years_result():
+    """other_years_s3: HAR in the place of the network's forecast of the size, and what training adds to the direction, on 15 stretches of 2021 to 2025; waits until all its cells are scored."""
+    w = dict(V1="размер движения: формула против прогноза нынешней сети", V2="формула против прогноза сети с поправкой масштаба", D1="обучение ничего не добавляет к простой формуле направления")
+    r = load("other_years_s3/out/report.json", need=False)
+    if not r or not r["verdicts"]:
+        return dict(note="обучения идут", cells=[(k, "wait", v, "") for k, v in w.items()], tip="Проверка на 15 отрезках 2021–2025 годов идёт.")
+    raise SystemExit("other_years_s3 has its verdicts: write what the page says about them")
+
+
+def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg, pairs, years):
     """The rows of the overview: every rule that was written before its run. s: ok, weak (held, with a caveat of the check), no, wait."""
     d4 = lambda r, m="diff": ci(r, 4, m)  # noqa: E731
     d2 = lambda r: ci(r, 2, "diff")  # noqa: E731
@@ -179,6 +192,11 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
             ("E1", no(avg["passed"]["E1"]), "направление: среднее нескольких обучений против одного, Binance", f"{ci(avg['tests']['direction, AUC: average - single']['15'])}, нужно +0,005; прежней сети помогало: {ci(avg['tests']['direction, AUC: the network before D-073, three seeds - single, the same five']['15'])}"),
             ("E2", no(avg["passed"]["E2"]), "размер движения: то же", f"{ci(avg['tests']['size, CRPSS: average - single']['15'])}, нужно +0,002"),
             ("E3", no(avg["passed"]["E3"]), "простая формула размера против среднего нескольких сетей", f"{ci(avg['tests']['size, CRPSS: HAR - average']['15'])}; лучше на {avg['tests']['size, CRPSS: HAR - average']['15']['up']} блоках из {avg['tests']['size, CRPSS: HAR - average']['15']['n']}")]),
+        row("Соседние блоки", "верен ли интервал", "интервал узок, знак верен", [
+            ("R1", no(pairs["rules"]["R1"]), "общие дни обучения почти не связывают блоки", f"прибавка к связи {ci(pairs['R1'], 2)}, если блоки стоят через три и дальше; для соседних вопрос открыт"),
+            ("R2", no(pairs["rules"]["R2"]), "соседние блоки связаны слабо", f"связь {ci(pairs['R2'], 2)}, нужно было меньше 0,33"),
+            ("R3", no(pairs["rules"]["R3"]), "интервал 95 % по пяти соседним блокам верен хотя бы в 90 % случаев", f"верен в {num(100 * pairs['R3']['mean'], 0)} %")]),
+        row("Другие годы", "15 отрезков 2021–2025", years["note"], years["cells"]),
         row("Издержки в таблице", "вопрос L", "считать надо, способ не выбран", [
             ("Y1", "weak" if yard["A"]["Y1"] else "no", "после издержек зарабатывают хотя бы три строки с прогнозом", f"{yard['A']['forecast_rows_that_earn']} из {yard['A']['forecast_rows']}, но шесть из них держат биткоин, пока он рос"),
             ("Y2", "weak" if yard["A"]["Y2"] else "no", "Шарп после издержек ставит убыточные строки в порядке потерь", f"не в том порядке {num(100 * yard['A']['wrong_pairs'], 1)} % пар, можно было 5 %"),
@@ -207,7 +225,9 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
             ("D1", no(money["D1"]["passed"]), "доля биткоина по прогнозу размера против «просто держать», по Шарпу", ci(money["D1"], 2, "diff")),
             ("D2", no(money["D2"]["passed"]), "хороший прогноз размера против простого среднего за 30 дней, по Шарпу", ci(money["D2"], 2, "diff"))]),
         row("Покупка после обвала", "четыре условия сразу", "прибыль была, теперь около нуля", [("✕4", "weak", "все четыре условия выполнены, последнее только по знаку", "прибыль зависит от цены исполнения")]),
-        row("Индикаторы на вход", "в нынешней сети", skip_note, skip_cells)] + ([row("Подложенный сигнал", "нынешняя сеть", own["note"], own["cells"])] if own else [])
+        row("Индикаторы на вход", "в нынешней сети", skip_note, skip_cells),
+        row("Подложенный сигнал", "нынешняя сеть", own["note"], own["cells"]) if own else row("Подложенный сигнал", "нынешняя сеть", "обучения идут", [
+            ("X20", "wait", "слабая связь двух индикаторов", ""), ("X35", "wait", "та же связь, сильнее", ""), ("R10", "wait", "один простой индикатор", ""), ("N0", "wait", "где сигнала нет, ничего не выдумывает", "")])]
 
 
 def main():
@@ -229,7 +249,12 @@ def main():
         fair = None
     pol = dict(tests=fu["tests"], first=first["tests"])
     yard, rails, seeds, cond = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/rails.json"), load("yardstick_s1/out/seeds.json"), load("shape_s1/out/conditional.json")
-    skip, own = skip_result(), planted_result()
+    skip, own, years = skip_result(), planted_result(), years_result()
+    near, wide = load("fold_corr_s1/out/report.json"), load("fold_corr_s1/out/extra.json")      # how far an interval over neighbouring blocks can be trusted
+    held, sign = wide["coverage by distance, without the skill itself"], wide["a clear result over five folds has the sign of all the other blocks"]["neighbours"]["right"]
+    cover = [dict(label=w, short=s, v=100 * held[k]["coverage"], far=far) for k, w, s, far in (("5 folds, 1 apart", "5 соседних блоков", "5 соседних", 0), ("9 folds, 1 apart", "9 соседних блоков", "9 соседних", 0),
+                                                                                              ("14 folds, 1 apart", "14 соседних блоков", "14 соседних", 0), ("5 folds, 36 apart", "5 блоков, между ними год", "5 через год", 1))]
+    assert near["rules"] == dict(R1=True, R2=False, R3=False) and 85 > cover[0]["v"] > cover[1]["v"] > cover[2]["v"] > 70 and cover[3]["v"] > 92 and sign > .95, "chapter 8: neighbours below 85 %, a year apart almost as promised, the sign right"
     delay, jumps, plus, later = load("delay_s1/out/report.json"), load("delay_s1/out/extra.json"), load("har_plus_s1/out/report.json"), load("later_move_s2/out/report.json", need=False)
     edge, edge2 = load("edge_size_s1/out/report.json"), load("edge_size_s1/out/extra.json")
     acc = edge2["account"]                                                               # what the account does in a year, every trade with all of it
@@ -253,7 +278,7 @@ def main():
     assert set(stored["rules"].values()) == {"stands"} and stored["break_even_correlation"]["C3"] > stored["shared_training_bars"]["C3"] and all(
         stored["break_even_correlation"][k] < stored["shared_training_bars"][k] for k in ("C1", "C2")), "the overview says: all three stand, two are fragile"
     money, noise = load("size_money_s1/out/report.json"), load("size_money_s1/out/noise.json")["wildest"]
-    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"], load("ensemble_s1/out/report.json"))
+    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"], load("ensemble_s1/out/report.json"), near, years)
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
 
     # 1. the size of the move, block by block (CRPSS at 15 minutes: how much smaller the error is than with a constant spread)
@@ -388,7 +413,7 @@ def main():
     assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .25 and all(r["years"] > 4 for r in power["rows"][3:]) and unseen_effect_missed(uns)
 
     data = dict(grid=grid, tails=tails, power=power, count=count, size=size, level=level, direction=direction, calls=calls, cost=cost, inputs=inputs, crash=crash, curves={k: curves["curves"][k] + [curves["stats"][k]["total"] + 1] for k in ("hold", "best5", "both", "both_worst")},
-                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, skip=skip and skip["good"], fifths=fifths, luck=lucky, crown=crown, jobs=jobs, late=late, better=better, pays=pays, even=even, built=datetime.now().isoformat(timespec="minutes"))
+                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, skip=skip and skip["good"], fifths=fifths, luck=lucky, cover=cover, crown=crown, jobs=jobs, late=late, better=better, pays=pays, even=even, built=datetime.now().isoformat(timespec="minutes"))
     U1, U4 = uns["tests"]["U1"], uns["tests"]["U4"]
     m1 = tm["tests"]["sym uninformed late"]
     words = dict(
@@ -420,7 +445,7 @@ def main():
 
     words["skip_words"] = skip["words"] if skip else f"Пока на виденных блоках. Проверка внутри нынешней сети не закончена: готово обучений {words['cells']} из {words['cells_all']}."
     words["skip_tip"] = skip["tip"] if skip else "Проверка внутри нынешней сети не закончена."
-    words["late_words"] = later_words(later)
+    words["late_words"], words["sign_right"], words["years_tip"] = later_words(later), f"{100 * sign:.0f}", years["tip"]
     simple = next(r for r in direction if r["label"] == "Простая модель, восемь лет")
     words["simple_tip"] = f"19 индикаторов в одной формуле, восемь лет Bitstamp. На виденных блоках точнее нынешней сети на {sg(simple['seen']['est'], 4)}, на новых {sg(simple['new']['est'], 4)}: не доказано. Кандидат на вход нынешней сети."
     gone_old = [100 * (1 - stored["findings"][k][h]["l"]["mean"] / stored["findings"][k][h]["t"]["mean"]) for k in ("network - 0.5", "logistic - 0.5") for h in ("15", "all")]
