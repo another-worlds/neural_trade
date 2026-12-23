@@ -30,6 +30,16 @@ def auc(up, z):
     return float(((r * np.arange(1, len(r) + 1)).sum() - n1 * (n1 + 1) / 2) / (n1 * (len(r) - n1)))
 
 
+def pairs(zo, ze, up):
+    """Sums for a least-squares fit of the answer on [odd part, even part, 1], for every even part and every side."""
+    A, b = np.zeros((ze.shape[1], up.shape[1], 3, 3)), np.zeros((ze.shape[1], up.shape[1], 3))
+    for i in range(ze.shape[1]):
+        for side in range(up.shape[1]):
+            x = np.column_stack([zo[:, side], ze[:, i, side], np.ones(len(up))])
+            A[i, side], b[i, side] = x.T @ x, x.T @ up[:, side]
+    return A, b
+
+
 def main():
     t0 = time.time()
     _, r, p = R.ME.setup()
@@ -144,16 +154,10 @@ def main():
         row["auc"] = np.round(L.aucs(pool, c, te, np.column_stack(Q)), 6).tolist()
         out.append(row)
 
-        def pairs(sel):
-            A2, b2 = np.zeros((len(names), ns, 3, 3)), np.zeros((len(names), ns, 3))
-            for i in range(len(names)):
-                for side in range(ns):
-                    x = np.column_stack([zo[sel, side], ze[sel, i, side], np.ones(len(sel))])
-                    A2[i, side], b2[i, side] = x.T @ x, x.T @ up[sel, side]
-            return A2, b2
         sel = np.flatnonzero(far)[::5]
-        A2, b2 = pairs(sel)
-        past.append(dict(A=A2, b=b2, cut=pairs(sel[sel < OOS - DAY - 20])))
+        A2, b2 = pairs(zo[sel], ze[sel], up[sel])
+        sel = sel[sel < OOS - DAY - 20]
+        past.append(dict(A=A2, b=b2, cut=pairs(zo[sel], ze[sel], up[sel])))
         if len(out) % 40 == 0:
             print(f"{len(out)} blocks, {time.time() - t0:.0f} s", flush=True)
     json.dump(dict(names=names, sides=SIDES, size={str(k): x for k, x in size.items()}, blocks=out), open(HERE / "out/second_scores.json", "w", encoding="utf-8", newline="\n"), separators=(",", ":"))

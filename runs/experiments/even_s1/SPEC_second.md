@@ -1,4 +1,4 @@
-# SPEC: even_s1, the second look (written at 17:35, after the thirteenth check)
+# SPEC: even_s1, the second look (written at 17:31, after the thirteenth check)
 
 Stage 1, CPU, a few minutes. The commit that adds this file and `second.py` is the registration.
 
