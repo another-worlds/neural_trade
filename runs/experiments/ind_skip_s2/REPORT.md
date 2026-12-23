@@ -8,8 +8,8 @@ reproduced from the stored predictions; three sentences went further than the nu
 
 **The study passes, as a lead.** With 19 indicators in the place of 8 trailing returns the default network calls the direction better: +0.0083 AUC, on 13 of 14 blocks, and the size of the move as well as before.
 
-**On days that took no part in the choice no gain is shown.** The indicators had been chosen on these same 14 blocks. The same change of the same inputs, in the formula that the network starts from, gives -0.0043 [-0.0196, +0.0109]
-on nine other Binance blocks, +0.0014 [-0.0004, +0.0035] on 261 Bitstamp blocks since 2018, and -0.0004 [-0.0029, +0.0018] on those since 2021 (table below).
+**A gain is shown only on the 14 blocks that chose the indicators.** The same change of the same inputs, in the formula that the network starts from, gives -0.0004 [-0.0029, +0.0018] on 160 Bitstamp blocks since 2021, which excludes a gain of this size there, and
++0.0014 [-0.0004, +0.0035] on all 261 since 2018. Nine other Binance blocks are too few to tell: -0.0043 [-0.0196, +0.0109] (table below).
 
 On the 14 blocks of this study training adds nothing to that start: -0.0004 [-0.0031, +0.0024]. On other days no network with this input was trained, so there the statement rests on the formula alone.
 
@@ -81,6 +81,8 @@ The differences are within the noise (growth +1.9% [-1.1%, +4.9%]). At Binance's
 - "They speak for the network too, because training adds nothing" is limited to the 14 blocks where a network was trained.
 - "The GPU is needed only at the end" was too strong: the equality of network and formula is measured with one seed on one year of Binance.
 - The cost counts the stopped starts.
+
+- **15:30, after a second check (`qa-deep`, 15:12):** "no gain on other days" held for Bitstamp since 2021 only; the interval of the nine other Binance blocks contains the +0.0083. The answer says so now.
 
 ## Files
 

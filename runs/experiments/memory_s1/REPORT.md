@@ -1,6 +1,7 @@
 # REPORT: memory_s1, averages that do not stop at the edge of the last hour call the direction a little better
 
-Stage 1, CPU, linear models, 5 minutes. SPEC and `run.py` were committed before any number (b4a4371f, 14:28); the only later change adds nine Binance blocks as a line of the table. The lead of the other session recomputed the means and the intervals from the stored scores (14:51, all agree); how the inputs are built has not been checked yet.
+Stage 1, CPU, linear models, 5 minutes. SPEC and `run.py` were committed before any number (b4a4371f, 14:28); the only later change adds nine Binance blocks as a line of the table. The lead of the other session recomputed the means and the intervals from the stored scores (14:51, all agree). How the inputs are built was checked independently (`qa-deep`, 15:12):
+own loops at six minutes agree to 1e-13 and nothing looks ahead; one sentence about the inputs was wrong and is corrected below.
 `python run.py` -> `out/blocks.json`; `python run.py report` -> `out/report.{json,txt}`.
 
 ## Answer
@@ -24,8 +25,8 @@ Stage 1, CPU, linear models, 5 minutes. SPEC and `run.py` were committed before 
 | textbook periods - the ladder 4, 10, 24, 60, both inside the window (T - W) | +0.0001 [-0.0005, +0.0008] | -0.0002 [-0.0007, +0.0005] | -0.0001 [-0.0004, +0.0004] | -0.0002 [-0.0013, +0.0009] |
 | ratios of volatility that reach back a day, textbook periods (D - M) | -0.0002 [-0.0010, +0.0006] | -0.0004 [-0.0010, +0.0005] | -0.0005 [-0.0014, +0.0004] | +0.0000 [-0.0027, +0.0027] |
 
-(95% intervals, today's move.) So neither the choice of the periods nor the day-long ratios matter; what matters is that the average breaks off at the edge of the window. Only the averages with a period of 60 minutes differ visibly
-between the two ways (correlation 0.95 to 0.99 on a stretch of 60,000 minutes; every other input at least 0.999): such an average gives 14% of its weight to bars older than an hour.
+(95% intervals, today's move.) So neither the choice of the periods nor the day-long ratios matter; what matters is that the average breaks off at the edge of the window. Between the two ways the two
+ratios of volatility differ most (correlation 0.73 and 0.84), then the averages with a period of 60 minutes (0.96 to 0.99), which give 14% of their weight to bars older than an hour; every other input correlates by at least 0.999. Which of them carries the +0.0024 was not measured.
 
 ## Against the eight inputs of today's network
 
