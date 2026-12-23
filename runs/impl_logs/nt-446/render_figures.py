@@ -8,7 +8,8 @@ variance figure has no realised-vol baseline and no conformal lines; every band 
 One headless Edge at a time (``write_png``); after each PNG any Edge process still holding this script's profile folder
 is stopped by its process id.
 
-Run: PYTHONPATH="<worktree>/src;<worktree>/runs/impl_logs/nt-127" python render_figures.py <preds.npz> <out_dir>
+Run: PYTHONPATH="<worktree>/src;<worktree>/runs/impl_logs/nt-127" python render_figures.py <preds.npz> <out_dir> [name ...]
+(names such as direction_short1200 or delta_full render only those; none renders all ten)
 """
 from __future__ import annotations
 
@@ -42,7 +43,7 @@ def stop_leftover_edges(folder: Path):
     return [x for x in r.stdout.split() if x.strip()]
 
 
-def main(preds, out):
+def main(preds, out, *only):
     from neural_trade.core.config import Config
     from neural_trade.metrics.direction_labels import direction_labels_np
     from neural_trade.visualization.analytics_confidence import confidence_analytics_figure
@@ -71,6 +72,8 @@ def main(preds, out):
         }
         for name, fig in figs.items():
             png = out / f"{name}_{tag}.png"
+            if only and png.stem not in only:
+                continue
             ok = write_png(fig, png)
             killed = stop_leftover_edges(out)
             print(f"{png.name}: {'written' if ok else 'NOT written'}; leftover Edge stopped: {killed or 'none'}",
@@ -79,4 +82,4 @@ def main(preds, out):
 
 
 if __name__ == "__main__":
-    sys.exit(main(*sys.argv[1:3]))
+    sys.exit(main(*sys.argv[1:]))
