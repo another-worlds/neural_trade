@@ -35,3 +35,22 @@ return); the same since 2022.
 - A fail says that the profit can be explained by being in a rising market part of the time.
 - Neighbouring shifts give similar series, because positions last for days to weeks. The p value stays right on average, but it is coarser than 1 in 2,200.
 - `prodf` was called the best of five after the same years were seen, so N2 is a check of a lead, not a confirmation.
+
+## Addendum of 09:02: the test above raises false alarms, and a replacement (written after N1 and N2, before N3 and N4)
+
+- **What came out:** N1 p 0.014 and N2 p 0.0005, so both pass as written.
+- **Why that is not enough** (`size_check.py`): on 4,000 markets without any trend, a trend strategy with a volatility target passes this test at 0.025 in 7.8% of them, three times too
+  often. A position that shrinks when the market is wild raises the Sharpe ratio of the real series against its shifts, and it needs no forecast of the direction for that. With the
+  mean return in the place of the Sharpe ratio the same test passes in 1.6% of those markets at 0.025, and in 3.6% at 0.05: a little too rarely, which is the safe side.
+
+| | series | null and score | passes when |
+|---|---|---|---|
+| N3 | the manual search, best 5 rules a year | the whole search, 188 rules and the yearly choice included, on 1,000 markets without a trend (`search_null.py`). Score: the return from the moments, i.e. the covariance of position and next return, a year | p < 0.025 |
+| N4 | `prodf` | it cannot be trained again on other markets in the time left: the shifts of N2 with the mean return as the score (`run_mean.py`) | p < 0.025 |
+
+**A market without a trend:** every day of the Bitstamp bars from 2017 on keeps its moves inside the day and its volatility; its direction is drawn at random around the mean return of
+its period (2017 to 2018, and 2019 to 2025-07-20). So the market still rises on average and still has calm and wild months, but yesterday says nothing about today's direction.
+
+**Shown beside:** the best 1 and 20 rules; the Sharpe ratio, and its difference to buying and holding, on the same markets; the shift test by mean return for the other arms.
+
+N3 and N4 decide what this study says. N1 and N2 are reported with their false-alarm rate.
