@@ -263,7 +263,12 @@ The evaluation report (`eval_report_*.md` / `.json` in a run directory) holds th
 draw, per horizon, with the baselines (zero change, mean change, class prior, a logistic regression on
 trailing returns, constant variance, and since NT-309 a contrarian one-feature reversal score, a
 trailing-volatility Gaussian `rv_gauss` and a HAR forecast `har`, the last two fitted on the calibration block)
-and whether the model beats each, with the noise test of each gap. `h*/direction/auc_unmasked` is the AUC on every
+and whether the model beats each, with the noise test of each gap: a Diebold-Mariano z for the per-sample losses
+(RMSE, MAE, Brier, accuracy, CRPS, NLL; since NT-127 by batch means over at most 10 contiguous chunks of at least
+720 bars of the test block, a t test given as the normal z with its p-value, because volatility regimes outlast any
+short HAC lag; a block under 1,440 bars gets no z) and a paired
+block-bootstrap z for the ranked metrics; |z| < 1.96 is noise, and a report names the tests it was scored with in
+`meta["noise_tests"]`. `h*/direction/auc_unmasked` is the AUC on every
 bar that moved, without the deadband mask; `baseline_gap/<name>/<h>/<group>/<metric>` in `result.json` is the network
 minus that reference, so for a lower-is-better metric such as CRPS a better network gives a NEGATIVE gap.
 `baseline_margin_z/...` is the noise z of the margin and is positive when the network wins, so for CRPS the gap and

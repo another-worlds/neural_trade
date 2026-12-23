@@ -108,15 +108,16 @@ def summarize(equity, bar_returns_net, bar_returns_gross, trades, fees_paid: flo
     without trades), then the per-trade figures ``TRADE_STAT_KEYS`` (``trade_statistics``; NT-016). The
     exposure engine overrides the trade-based ones (``backtest.run_exposure_backtest``).
 
-    **Gross figures at a nonzero cost are not the zero-cost result (NT-409).** ``sharpe_gross`` (from the
-    gross equity path), the trades' ``gross_pnl`` (the summary's ``gross_pnl``, ``gross_long``, ``gross_short``)
-    are the costs added back on the NET path: each entry is sized on the net equity left after the costs
-    paid so far, so at a nonzero cost every later position is smaller than at cost 0, and the gross P&L and
-    gross Sharpe differ from a cost-0 backtest of the same strategy (they can even change sign). In the
-    exposure mode the drifted exposure, and so the rebalances, also depend on the costs. At cost 0 gross
-    equals net. For the zero-cost result, backtest at cost 0. ``hit_rate_gross`` and
-    ``gross_edge_per_trade_bps`` (per-trade signs and ratios, independent of the size) are not affected in the
-    discrete mode, where the trades' timing does not depend on the equity.
+    **Which gross figures are the zero-cost result.** ``sharpe_gross`` comes from ``bar_returns_gross``, the
+    caller's gross book. The discrete engine's gross book is the same decisions at zero cost, each position
+    sized on that book's own equity, so its ``sharpe_gross`` and ``gross_return`` equal a zero-cost backtest
+    (NT-145). The trades' ``gross_pnl`` (the summary's ``gross_pnl``, ``gross_long``, ``gross_short``, and
+    ``breakeven_cost_bps`` from it) stay the costs added back on the NET path: each entry is sized on the net
+    equity left after the costs paid so far, so at a nonzero cost they differ from the zero-cost result and
+    can even change sign (NT-409). In the exposure mode the drifted exposure, and so the rebalances, depend
+    on the costs, so its whole gross book is the costs added back on the net path. At cost 0 gross equals
+    net. ``hit_rate_gross`` and ``gross_edge_per_trade_bps`` (per-trade signs and ratios, independent of the
+    size) are not affected in the discrete mode, where the trades' timing does not depend on the equity.
     """
     net = [t.net_pnl for t in trades]
     notional = traded_notional(trades)
