@@ -41,10 +41,12 @@
     <div class="card"><h3>Сколько движений выходит за интервал «на 99&nbsp;%», %</h3><div id="tails"></div>
       <p class="small">Поправка полезна для точности, но занижает крупные движения. Для стопов и размера позиции нужна форма с тяжёлыми хвостами.</p></div>
   </div>
+  <div class="card"><h3>Можно ли улучшить формулу? Прибавка к ней, процентные пункты</h3><div id="better"></div><div id="betterleg"></div>
+    <p class="small">Почти нет. Лучше всех на Binance деревья: {{trees}}. Это зацепка: правила для них заранее не записали.</p></div>
   <div class="card"><h3>Можно ли заработать на одном размере? Доход биткоина за сутки после прогноза, б.п.</h3><div id="fifths"></div>
     <p class="small">Не вышло. Кто держал меньше биткоина перед бурными днями, получил Шарп <b>{{sm_har}}</b> против {{sm_hold}} у «просто держать». Риск снизился. Средний доход бурных дней выше, но разница с остальными в пределах шума: {{wild}}&nbsp;б.п.</p></div>
   <div class="fold-here" data-t="size"></div>
-  <p class="src">runs/experiments/unseen_days_s2 · deep_history_s1 · seriesnet_s1 · shape_s1 · size_money_s1</p>
+  <p class="src">runs/experiments/unseen_days_s2 · deep_history_s1 · seriesnet_s1 · shape_s1 · har_plus_s1 · size_money_s1</p>
 </section>
 
 <section class="chapter" id="direction">
@@ -56,8 +58,14 @@
     <div class="card"><h3>Что подать на вход направления, AUC</h3><div id="inputs"></div>
       <p class="small">{{skip_words}}</p></div>
   </div>
+  <div class="grid2">
+    <div class="card"><h3>Что остаётся от угадывания, если войти позже, %</h3><div id="late"></div><div id="lateleg"></div></div>
+    <div class="card"><h3>Точность по годам, Bitstamp (AUC)</h3><div id="fade"></div><div id="fadeleg"></div></div>
+  </div>
+  <p class="small">Проект считает движение от последней цены минуты. Купить по ней нельзя. На Bitstamp 2018–2020 годов <b>{{bounce}}&nbsp;%</b> угадывания — скачок между ценами покупки и продажи. На Binance такого скачка нет: там минута ожидания стоит лишь {{wait}}&nbsp;% угадывания.{{late_words}}</p>
   <div class="fold-here" data-t="direction"></div>
-  <p class="src">runs/experiments/unseen_days_s2 · ind_skip_s2</p>
+  <div class="fold-here" data-t="late"></div>
+  <p class="src">runs/experiments/unseen_days_s2 · ind_skip_s2 · delay_s1 · later_move_s2</p>
 </section>
 
 <section class="chapter" id="crash">
@@ -147,7 +155,7 @@
   </div>
   <div class="card"><h3>Видеокарта: {{hours}}&nbsp;ч работы, из них {{lost}}&nbsp;ч прервано</h3><div id="gpu"></div><div id="gpuleg"></div></div>
   <div class="fold-here" data-t="next"></div>
-  <p class="src">проверено независимо в 10:36, 11:28 и 11:59, ошибки исправлены · runs/experiments/hyp_night_v1: power.json, queue_log.tsv · yardstick_s1 · docs/STATUS.md, вопросы B и L · собрано <span id="built"></span></p>
+  <p class="src">проверено независимо в 10:36, 11:28 и 11:59, ошибки исправлены · delay_s1, har_plus_s1 и later_move_s2 ещё не проверены · runs/experiments/hyp_night_v1: power.json, queue_log.tsv · yardstick_s1 · docs/STATUS.md, вопросы B и L · собрано <span id="built"></span></p>
 </section>
 </div>
 <div class="tip" id="tip"></div>
@@ -211,6 +219,14 @@ function intervals(el, rows, o){ const rh = o.rowH || 50, top = 8, bot = 26, v =
       V.s("circle", {cx: X(q.est), cy: yy, r: 5, fill: q.color, stroke: K.surf, "stroke-width": 2}, g); }); V.tip(g, r.tip); });
   return v; }
 
+// ---- lines over a few steps, each with its interval as a band
+function steps(el, cats, S, o){ const h = o.h || 250, top = 20, bot = 28, v = V.svg(el, h, o.aria), W = v.W, l = 46, r = 12, X = i => l + (W - l - r) * (i + .5) / cats.length, Y = z => top + (o.max - z) / (o.max - o.min) * (h - top - bot);
+  const path = q => q.map((z, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(z).toFixed(1)}`).join(""); yAxis(v, ticks(o.min, o.max, 4), Y, l, W - r, o.fmt); cats.forEach((c, i) => V.T(v, X(i), h - 8, c, {a: "middle", fs: 11.5, c: K.mute}));
+  S.forEach(q => { if (q.lo) V.s("path", {d: path(q.hi) + q.lo.map((_, i) => q.lo.length - 1 - i).map(i => `L${X(i).toFixed(1)},${Y(q.lo[i]).toFixed(1)}`).join("") + "Z", fill: q.color, "fill-opacity": .17}, v);
+    V.s("path", {d: path(q.v), fill: "none", stroke: q.color, "stroke-width": 2, "stroke-dasharray": q.dash || "none", "stroke-linejoin": "round"}, v); });
+  S.forEach(q => q.v.forEach((z, i) => { const g = V.s("g", null, v), t = q.text(z, i); V.s("circle", {cx: X(i), cy: Y(z), r: 13, fill: "transparent"}, g); V.s("circle", {cx: X(i), cy: Y(z), r: 4.5, fill: q.color, stroke: K.surf, "stroke-width": 2}, g);
+    if (t) { const e = V.T(g, X(i), Y(z) + (q.below ? 20 : -10), t, {a: "middle", fs: 12, fw: 600, c: K.ink}); e.setAttribute("paint-order", "stroke"); e.setAttribute("stroke", K.surf); e.setAttribute("stroke-width", 4); } V.tip(g, q.tip(z, i)); })); return v; }
+
 // ---- 1. the size of the move
 draw(() => { const n = D.size.filter(r => r.seen).length;
   signed($("#sizeblocks"), D.size.map((r, i) => ({v: 100 * (r.har - r.net), dot: 100 * (r.years - r.net), color: C.rule,
@@ -220,6 +236,9 @@ V.legend($("#sizeleg"), [["простая формула волатильнос�
 draw(() => V.bars($("#sizelevel"), [[tight("#sizelevel", "Сеть, как сейчас", "Сеть сейчас"), D.level.served, C.now, "нынешняя сеть, как она работает в проекте"], [tight("#sizelevel", "С поправкой масштаба", "С поправкой"), D.level.net, C.now, "нынешняя сеть и одно число на горизонт с калибровочных дней"],
   [tight("#sizelevel", "Простая формула (HAR)", "Формула HAR"), D.level.har, C.rule, "регрессия на прошлую волатильность"], [tight("#sizelevel", "Сети на восьми годах", "Восемь лет"), D.level.years, C.net, "три сети, обучены на Bitstamp"]].map(([label, x, color, t]) => ({label, value: 100 * x, color, tip: `<b>${label}</b><br>${t}<br>${V.num(100 * x, 1)} % на новых блоках`})),
   {d: 1, labelW: 230, valW: 46, rowH: 34, aria: "Уровень прогноза размера на новых блоках"}));
+draw(() => intervals($("#better"), D.better.map(r => ({label: tight("#better", r.label, r.short), sub: r.tip, min: .2, iv: [[r.bitstamp, C.now], [r.binance, C.rule]].map(([q, color]) => ({est: 100 * q.est, lo: 100 * q.lo, hi: 100 * q.hi, color})),
+  tip: `<b>${r.label}</b><br>${r.tip}` + [["Bitstamp", r.bitstamp, r.up[0]], ["Binance", r.binance, r.up[1]]].map(([m, q, [up, n]]) => `<br>${m}: ${sg(100 * q.est, 2)} [${sg(100 * q.lo, 2)}; ${sg(100 * q.hi, 2)}], лучше на ${up} из ${n} блоков`).join("")})), {labelW: 330, rowH: 48, aria: "Прибавка улучшенных формул к простой, процентные пункты"}));
+V.legend($("#betterleg"), [["Bitstamp, 261 блок", C.now, "●"], ["Binance, 23 блока", C.rule, "●"], ["порог, записанный до расчёта: +0,2", K.ink2, "┆"]]);
 draw(() => signed($("#fifths"), D.fifths.map((r, i) => ({v: r.ret_bps, tick: `${V.num(100 * r.vol, 0)} %`, color: i === D.fifths.length - 1 ? C.net : C.now,
   tip: `<b>прогноз ${V.num(100 * r.vol, 0)} % в год</b><br>биткоин приносил ${sg(r.ret_bps, 0)} ± ${V.num(r.se, 0)} б.п. за сутки<br>на деле волатильность была ${V.num(100 * r.realised, 0)} %`})),
   {h: 230, d: 0, labels: true, aria: "Доход биткоина за сутки после прогноза размера", groups: [[0, D.fifths.length, pick("прогноз волатильности: от тихих дней к бурным", "прогноз: от тихих дней к бурным")]]}));
@@ -234,6 +253,16 @@ draw(() => V.bars($("#calls"), D.calls.map(c => ({label: c.name, value: c.gross_
   {d: 1, max: D.cost * 1.08, target: D.cost, targetText: `издержки ${D.cost}`, labelW: 150, valW: 44, aria: "Доход уверенных сигналов против издержек"}));
 draw(() => { const q = D.inputs, R = [["Нынешняя сеть", "default network", C.now], [tight("#inputs", "8 доходностей, как сейчас", "8 доходностей"), "trailing 8 (today)", C.now], [pick("Те же ÷ волатильность", "Без масштаба цены"), "trailing 8, scale-free", C.rule], ["19 индикаторов", "indicators 19", C.net]];
   V.bars($("#inputs"), R.map(([label, k, color]) => ({label, value: 1000 * (q[k] - .5), text: V.num(q[k], 3), color, tip: `<b>${label}</b><br>AUC ${V.num(q[k], 4)} на ${D.size.filter(r => r.seen).length} виденных блоках`})), {labelW: 240, valW: 58, rowH: 34, aria: "Точность направления при разных входах, длина от монеты"}); });
+
+draw(() => { const L = D.late, cats = [pick("последняя цена", "цена"), pick("сразу после", "сразу"), "+1 мин", "+2 мин", "+5 мин"], at = ["от последней цены минуты", "со следующей минуты", "ещё минутой позже", "ещё двумя минутами позже", "ещё пятью минутами позже"];
+  const T = (name, q) => (z, i) => `<b>${name}</b><br>${at[i]}: ${V.num(z, 0)} %${i ? ` [${V.num(q.lo[i], 0)}; ${V.num(q.hi[i], 0)}]` : ""}`;
+  steps($("#late"), cats, [Object.assign({color: C.rule, below: true, text: (z, i) => i ? V.num(z, 0) : "", tip: T("Bitstamp, 2018–2020", L.bitstamp)}, L.bitstamp), Object.assign({color: C.now, text: z => V.num(z, 0), tip: T("Binance, нынешняя сеть", L.binance)}, L.binance)],
+    {min: 0, max: 112, h: 270, fmt: t => V.num(t, 0), aria: "Доля угадывания, которая остаётся при более позднем входе"}); });
+V.legend($("#lateleg"), [["Binance, нынешняя сеть", C.now, "●"], ["Bitstamp 2018–2020, простая модель", C.rule, "●"], ["полоса — интервал 95 %", K.mute, "▬"]]);
+draw(() => { const Y = D.late.years, n = Y.length, lab = below => (z, i) => !small() || i === 0 || i === n - 1 ? V.num(z, 3) : "";
+  steps($("#fade"), Y.map(r => small() ? "’" + String(r.y).slice(2) : String(r.y)), [["close", C.now, "5 4", false, "от последней цены минуты"], ["open", C.rule, null, true, "от следующей минуты"]].map(([k, color, dash, below, w]) => ({color, dash, below, v: Y.map(r => r[k]), text: lab(below),
+    tip: (z, i) => `<b>${Y[i].y}, ${w}</b><br>AUC ${V.num(z, 3)}<br>скачок между минутами в среднем ${V.num(Y[i].jump, 1)} б.п.`})), {min: .5, max: .61, h: 270, fmt: t => V.num(t, 2), aria: "Точность направления по годам от последней цены и от следующей минуты"}); });
+V.legend($("#fadeleg"), [["как считали: от последней цены", C.now, "┅"], ["как можно купить: со следующей минуты", C.rule, "━"], ["0,5 — монета", K.mute, "—"]]);
 
 // ---- 3. buying after a crash
 draw(() => { const S = [["hold", "купить и держать", C.now, "держать"], ["both", "правила и покупка после обвала", C.net, "правила и обвал"], ["both_worst", "то же при худших ценах", C.net, "худшие цены"], ["best5", "пять медленных правил", C.rule, "только правила"]], h = 300, top = 12, bot = 26, v = V.svg($("#equity"), h, "Рост счёта с 2019 по 2025 год"), W = v.W, l = 44, r = W < 700 ? 10 : 170;
@@ -317,8 +346,8 @@ draw(() => { const R = [["no", pick("Обучение периодов улуч�
 // ---- 9. where every idea stands
 draw(() => { const COL = [
   {name: "Отпали", sub: "тест не прошёл", color: K.ink2, items: [["Выбор минуты сделки", "С 2023 года экономия не доказана."], ["Торговля по направлению", "До 2 б.п. до издержек при стоимости сделки {{cost}}."], ["Восемь лет и глубина", "Прибавка меньше порога, записанного заранее."], ["Меньше держать в бурные дни", "Шарп {{sm_har}} против {{sm_hold}} у «просто держать»."], ...(D.skip === false ? [["19 индикаторов на вход", "{{skip_tip}}"]] : [])].map(([label, tip]) => ({label, tip, color: "#4d5888"}))},
-  {name: "Зацепки", sub: "нужна ещё проверка", color: K.ink, items: [["Покупка после обвала", "Прибыль до 2025 года есть, на Binance семь сделок около нуля."], ["Произведения индикаторов", "Выигрыш держится не во всех проверках."], ["Периоды при равном бюджете", "Обученные и подобранные случайно периоды одинаково чуть точнее учебных. Выигрыш непрочный."], ["Медленный тренд", "{{pf_tip}}"], ["Свежие дни обучения", "Видно на Bitstamp, на Binance нет."], ...(D.skip === false ? [] : [["19 индикаторов на вход", "{{skip_tip}}"]]), ["Форма с тяжёлыми хвостами", "Точность выросла меньше порога, но крупные движения в среднем описаны верно, и в тихие минуты, и в бурные. В отдельных блоках прогноз часто мимо."], ["Дольше учить направление", "Помогло сети этой ночи. В нынешней сети не проверяли."]].map(([label, tip]) => ({label, tip, color: K.warn}))},
-  {name: "Чинить сейчас", sub: "в нынешней сети и проверках", color: K.ink, items: [["Сравнение со случайными", "По доходу стратегия без умения попадает в лучшие 5 % вдвое чаще, по Шарпу после издержек почти всегда."], ["Поправка масштаба", "Одно число на горизонт. Возвращает больше половины отставания. Для стопов и размера позиции не годится: занижает крупные движения."], ["Формула для размера", "HAR точнее нынешней сети на всех блоках. Замену ещё нужно проверить внутри сети."]].map(([label, tip]) => ({label, tip, color: K.good}))},
+  {name: "Зацепки", sub: "нужна ещё проверка", color: K.ink, items: [["Покупка после обвала", "Прибыль до 2025 года есть, на Binance семь сделок около нуля."], ["Произведения индикаторов", "Выигрыш держится не во всех проверках."], ["Периоды при равном бюджете", "Обученные и подобранные случайно периоды одинаково чуть точнее учебных. Выигрыш непрочный."], ["Медленный тренд", "{{pf_tip}}"], ["Свежие дни обучения", "Видно на Bitstamp, на Binance нет."], ["Простая модель направления", "{{simple_tip}}"], ...(D.skip === false ? [] : [["19 индикаторов на вход", "{{skip_tip}}"]]), ["Форма с тяжёлыми хвостами", "Точность выросла меньше порога, но крупные движения в среднем описаны верно, и в тихие минуты, и в бурные. В отдельных блоках прогноз часто мимо."], ["Дольше учить направление", "Помогло сети этой ночи. В нынешней сети не проверяли."]].map(([label, tip]) => ({label, tip, color: K.warn}))},
+  {name: "Чинить сейчас", sub: "в нынешней сети и проверках", color: K.ink, items: [["Сравнение со случайными", "По доходу стратегия без умения попадает в лучшие 5 % вдвое чаще, по Шарпу после издержек почти всегда."], ["Поправка масштаба", "Одно число на горизонт. Возвращает больше половины отставания. В проекте уже есть как настройка, пока выключена. Для стопов и размера позиции не годится: занижает крупные движения."], ["Формула для размера", "HAR точнее нынешней сети на всех блоках. В проекте уже есть как настройка, пока выключена. Включать после проверки на новых днях."], ["Старые данные Bitstamp", "До 2021 года точность направления там завышена скачком между ценами покупки и продажи. Учить и проверять надо от следующей минуты."]].map(([label, tip]) => ({label, tip, color: K.good}))},
   {name: "К торговле", sub: "подтверждено", color: K.ink, items: [], empty: "пока ничего"}], box = $("#funnel"), o = {tokH: 32, aria: "Куда попала каждая идея ночи"};
   if (!small()) { box.innerHTML = ""; V.columns2(box, COL, o); return; }
   box.innerHTML = COL.map(() => "<div></div>").join(""); COL.forEach((c, i) => V.columns2(box.children[i], [c], o)); });
@@ -340,7 +369,7 @@ draw(() => { const Q = D.crown, box = $("#costs"), narrow = box.clientWidth < 56
       V.T(g, x + 14, y + 55, V.cut(won ? (cw < 200 ? `теряет ${V.num(-Q.after, 1)} %` : `${P(Q.after)} после издержек`) : s === "A" ? pick("держать выгоднее", "хуже «держать»") : "все в убытке", w - 22, 12.5), {fs: 12.5, c: won ? K.badT : K.mute});
       V.tip(g, won ? `<b>${esc(Q.name)}</b>: победитель по нынешнему правилу<br>среднее по трём обучениям на каждом блоке<br>Шарп без издержек ${V.num(Q.sharpe, 1)}, ранг среди случайных ${V.num(Q.rank, 0)} из 100<br>за 10 дней без издержек ${P(Q.before)}, после издержек ${P(Q.after)}<br>просто держать: ${P(Q.hold[key])}`
         : `<b>Не победил никто</b><br>строк: ${Q.rows[key]}; просто держать: ${P(Q.hold[key])} за 10 дней<br>${s === "A" ? "ни одна строка не заработала больше" : `все строки в убытке, а ${Q.above}, что потеряли меньше «держать», торговали не в каждом блоке`}`); }); }); });
-draw(() => { const J = D.jobs, L = [["planted_indicator_v1", "Подложенный сигнал"], ["deep_history_s1", "Восемь лет истории"], ["unseen_days_s2", "Новые дни"], ["ind_skip_s2", "Индикаторы на вход"]], t = q => +new Date(q), T0 = t("2026-12-23T01:30:00"), T1 = Math.max(...J.map(j => t(j.b))) + 6e5;
+draw(() => { const J = D.jobs, L = [["planted_indicator_v1", "Подложенный сигнал"], ["deep_history_s1", "Восемь лет истории"], ["unseen_days_s2", "Новые дни"], ["ind_skip_s2", "Индикаторы на вход"], ["later_move_s2", "Обучение без скачка"]], t = q => +new Date(q), T0 = t("2026-12-23T01:30:00"), T1 = Math.max(...J.map(j => t(j.b))) + 6e5;
   const narrow = $("#gpu").clientWidth < 520, rh = narrow ? 48 : 32, top = 4, v = V.svg($("#gpu"), top + L.length * rh + 24, "Работа видеокарты по исследованиям"), W = v.W, lw = narrow ? 0 : 170, X = q => lw + (W - lw - 6) * (q - T0) / (T1 - T0), yb = top + L.length * rh;
   for (let k = 2; ; k += W < 520 ? 2 : 1){ const q = t(`2026-12-23T${String(k).padStart(2, "0")}:00:00`); if (q > T1 || k > 23) break; V.s("line", {x1: X(q), x2: X(q), y1: top, y2: yb, stroke: K.grid}, v); V.T(v, Math.min(X(q), W - 1), yb + 16, `${k}:00`, {a: X(q) > W - 18 ? "end" : "middle", fs: 11, c: K.mute}); }
   L.forEach(([k, name], i) => { const cy = top + i * rh + (narrow ? 32 : rh / 2); V.T(v, 0, narrow ? cy - 16 : cy + 4.5, name, {fs: 12.5, fw: 600, c: K.ink});
@@ -353,13 +382,14 @@ $("#built").textContent = new Date(D.built).toLocaleString("ru-RU", {day: "numer
 const TAB = {
   size: [["Блок", "Нынешняя сеть, %", "Формула, %", "Сети на восьми годах, %"], D.size.map(r => [(r.seen ? "виденный " : "новый ") + r.block, ...[r.net, r.har, r.years].map(x => V.num(100 * x, 1))])],
   direction: [["Модель минус нынешняя сеть", "Виденные блоки", "Новые блоки"], D.direction.map(r => [r.label, iv(r.seen, 4), iv(r.new, 4)])],
+  late: [["Год, Bitstamp", "AUC от последней цены", "AUC со следующей минуты", "Скачок между минутами, б.п."], D.late.years.map(r => [r.y, V.num(r.close, 3), V.num(r.open, 3), V.num(r.jump, 1)])],
   crash: [["Исполнение", "Покупок", "б.п. на сделку", "t"], D.crash.fills.map(f => [f.label, f.n, sg(f.net_bps, 0), V.num(f.t, 1)])],
   profit: [["Способ", "Шарп", "Доход в год, %", "Просадка, %"], D.policy.arms.map(a => [a.name, V.num(a.sharpe, 2), V.num(100 * a.cagr, 0), V.num(100 * a.max_dd, 0)])],
   periods: [["Сравнение", "AUC, интервал 95 %", "Лучше в кварталах"], D.periods.diffs.concat(D.periods.fair || []).map(r => [r.label, iv(r, 4), `${r.up} из ${r.n}`])],
   training: [["Возраст обучающих дней", "AUC"], D.train.age.map(p => [p.d < 1 ? "80 минут" : `${V.num(p.d, 0)} дней`, V.num(p.v, 4)])],
   timing: [["Год", "Экономия, б.п."], D.timing.map(r => [r.y, sg(r.v, 2)])],
   next: [["Зацепка", "Нужно новых данных"], D.power.rows.map(r => [r.label, r.text])]};
-$$(".fold-here").forEach(el => { const [head, rows] = TAB[el.dataset.t]; el.innerHTML = `<details class="fold"><summary>Числа таблицей</summary><div class="fb tscroll"><table class="tb"><thead><tr>${head.map(x => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`; });
+$$(".fold-here").forEach(el => { const [head, rows] = TAB[el.dataset.t]; el.innerHTML = `<details class="fold"><summary>Числа таблицей${el.dataset.t === "late" ? ": точность по годам" : ""}</summary><div class="fb tscroll"><table class="tb"><thead><tr>${head.map(x => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`; });
 
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) $$("#chapters a").forEach(a => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + e.target.id))); }), {rootMargin: "-40% 0px -55% 0px"});
 $$(".chapter[id]").forEach(c => io.observe(c));

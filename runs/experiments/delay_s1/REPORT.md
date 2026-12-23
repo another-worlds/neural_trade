@@ -46,6 +46,9 @@ read. With today's start the script gives back the stored scores (SPEC, "Result 
 
 - **The bounce in basis points:** of what the most confident 5% of calls "earned" in 2018 to 2020 in half an hour (5.2 bps), 1.9 came in the jump to the next open. The spread that the lag-1
   correlation implies was 6.5 to 8 bps in those years and is 0 to 2.4 since, which this estimate cannot tell from zero.
+- **The filter does not make the loss** (`same_minutes.py`, written after the results). Every start keeps its own moves beyond 5 bps, so the minutes differ a little. Without any filter, on the same
+  minutes, 62% is left as well (0.5727 and 0.5448). On the minutes whose move is beyond 5 bps from both starts 95% is left. The loss therefore sits in moves so small that a jump of 3 to 4 bps
+  decides their sign, or whether they count at all. That last choice drops, by the outcome, the very minutes in which the jump mattered, so it is no estimate of the skill.
 - **On Binance the edge comes slowly:** nothing in the jump, 0.2 bps in the first minute, 0.7 in the next fourteen, for the network's most confident 5%. The linear model of eight years earns
   0.2, 0.8, 1.0 and 1.2 bps in the first minute, minutes 2 to 5, 6 to 15 and 16 to 30: 3.2 bps in half an hour, and a round trip costs 20.
 

@@ -31,7 +31,7 @@ worth another test (NT-450, 451, 452, 454, 455, 457). Every result here is explo
 | [har_plus_s1](../har_plus_s1/REPORT.md) | can the HAR formula be made better from the same bars? | on Bitstamp +0.0021 CRPSS [+0.0018, +0.0025] (H1 passes); on Binance not shown, +0.0006 [-0.0007, +0.0020] (H4 fails), a weekend column undoes it; trees fitted on a year of Bitstamp minutes are the best size forecast of the night on Binance, +0.0019 over HAR (a lead) | asked |
 | `har_anchor_s1/encompass.json` | does the variance head know anything beyond HAR? | almost nothing | yes |
 | [ind_skip_s2](../ind_skip_s2/SPEC.md) (NT-450) | 19 scale-free indicators as the input of the default network's direction skip | running: 9 of 16 cells | |
-| [later_move_s2](../later_move_s2/SPEC.md) | the deep direction networks trained on the move from one minute later | running | |
+| [later_move_s2](../later_move_s2/REPORT.md) | the deep direction networks trained on the move from one minute later | both tests fail: +0.0018 AUC [+0.0008, +0.0028] over the same networks on today's move, all five seeds, against the +0.003 asked for; level with the linear model trained the same way, -0.0002 [-0.0023, +0.0019] | asked |
 | [planted_indicator_v1](../planted_indicator_v1/SPEC.md) | does the default network find a planted signal? | running: 1 of 11 cells; the first starts were stopped for memory | |
 
 ## What to repair now
