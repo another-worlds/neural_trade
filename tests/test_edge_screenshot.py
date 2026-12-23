@@ -455,4 +455,5 @@ def test_one_real_edge_draws_figures_and_html_and_leaves_nothing(tmp_path):
     while time.monotonic() < deadline and any(lf._start_mark(p) is not None for p in pids):
         time.sleep(0.2)
     assert all(lf._start_mark(p) is None for p in pids), "a browser process outlived the session"
-    assert lf.remove_leftover_profiles(tmp_path, wait_s=30) == 0
+    # a terminated browser holds its folder until Windows has torn it down (40 s and more on the loaded machine)
+    assert lf.remove_leftover_profiles(tmp_path, wait_s=180) == 0

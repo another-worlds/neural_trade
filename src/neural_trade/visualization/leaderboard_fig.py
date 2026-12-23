@@ -401,6 +401,8 @@ def processes_holding(token: str, *, names=None) -> List[int]:
     """The ids of the processes whose command line contains ``token`` (case-insensitive), this one excluded; on
     Windows only among the processes whose image name is in ``names``, when given (see :func:`_command_lines`)."""
     token, me = str(token).lower(), os.getpid()
+    if not token.strip():
+        return []                                      # an empty token would match every process
     return [pid for pid, cmd in _command_lines(names) if pid != me and token in cmd.lower()]
 
 
