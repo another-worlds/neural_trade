@@ -1004,11 +1004,14 @@ def _bounds_of(model) -> Dict[str, float]:
 
 def build_output_probe(model):
     """``(probe, gru_index)`` for the output statistics of ``model`` (a ``CustomTrainModel`` or a bare Keras model): a
-    compiled function returning the base model's outputs, plus the Bi-GRU's output at index ``gru_index`` when the
-    model has a ``Bidirectional`` layer (``gru_index`` None otherwise). The probe :class:`TrainingMonitor` runs once per
-    epoch end; the screen (NT-358) runs the same probe once at a trial's end."""
+    compiled function returning the base model's 3N + 1 predictive outputs (not the unsigned head's, NT-320), plus the
+    Bi-GRU's output at index ``gru_index`` when the model has a ``Bidirectional`` layer (``gru_index`` None otherwise).
+    The probe :class:`TrainingMonitor` runs once per epoch end; the screen (NT-358) runs the same probe once at a
+    trial's end."""
+    from neural_trade.training.unsigned import split_model_outputs
     base = getattr(model, "base_model", None) or model
-    outs = list(base.outputs)
+    # a copy (the Bi-GRU's output is appended below); the unsigned head's logits (NT-320) found by name, left out
+    outs = list(split_model_outputs(base, base.outputs)[0])
     gru = next((ly for ly in base.layers if isinstance(ly, tf.keras.layers.Bidirectional)), None)
     gru_index = None
     if gru is not None:

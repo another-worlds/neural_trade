@@ -9,7 +9,10 @@
 
 For each horizon: the forecast price change in dollars, P(up) from the direction head (raw and
 temperature-calibrated), the predicted sigma in dollars, the Gaussian readout P(up | move
-leaves the deadband), and the conformal interval for the price change.
+leaves the deadband), and the conformal interval for the price change. A bundle trained with the
+unsigned head (NT-320, ``Config.UNSIGNED_TARGETS``) also gives, per horizon and event, the head's
+probability that the move is big in either direction (``unsigned_prob``; columns
+``<h>_unsigned_<event>``), uncalibrated.
 """
 from __future__ import annotations
 
@@ -20,9 +23,11 @@ import numpy as np
 import pandas as pd
 
 from neural_trade.core.horizons import REFERENCE_HORIZONS, keys_of
+from neural_trade.core.unsigned import events_of
 from neural_trade.metrics.direction_labels import gaussian_up_prob_given_move_np
 from neural_trade.serving.postprocess import heads_to_predictions
 from neural_trade.training.artifacts import ArtifactBundle
+from neural_trade.training.unsigned import split_model_outputs
 
 #: The reference three keys (old importers); a batch carries its own keys (NT-042).
 HORIZONS = REFERENCE_HORIZONS
@@ -47,6 +52,8 @@ class PredictionBatch:
     # {h: "ok" | "none"} from the calibration pipeline (D-066: "none" = the temperature fit ended at a bound);
     # None when no calibration was applied
     direction_signal: Optional[Dict[str, str]] = None
+    # NT-320: {h: {event: P(the event)}} from the unsigned head (sigmoid of its logits, uncalibrated); None without it
+    unsigned_prob: Optional[Dict[str, Dict[str, np.ndarray]]] = None
 
     def as_predictions_dict(self) -> dict:
         """The TrainResult.predictions layout (raw heads), for evaluation and calibration code."""
@@ -89,7 +96,19 @@ class PredictionBatch:
             if self.direction_signal:
                 # D-066 / NT-204: "none" = no usable direction signal; the calibrated P(up) above is flat
                 cols[f"{h}_direction_signal"] = self.direction_signal.get(h, "ok")
+            for event, prob in ((self.unsigned_prob or {}).get(h) or {}).items():   # NT-320
+                cols[f"{h}_unsigned_{event}"] = prob
         return pd.DataFrame(cols, index=index)
+
+
+def _unsigned_prob(logits, keys, events) -> Optional[Dict[str, Dict[str, np.ndarray]]]:
+    """``{h: {event: sigmoid(logit)}}`` of the unsigned head's ``[N, H, E]`` logits (NT-320); None without them."""
+    if logits is None:
+        return None
+    z = np.asarray(logits, dtype=np.float64)
+    with np.errstate(over="ignore"):
+        p = 1.0 / (1.0 + np.exp(-z))
+    return {h: {e: p[:, i, j] for j, e in enumerate(events)} for i, h in enumerate(keys)}
 
 
 def _tail_batch(b: PredictionBatch) -> PredictionBatch:
@@ -102,7 +121,8 @@ def _tail_batch(b: PredictionBatch) -> PredictionBatch:
                            take(b.direction_prob_calibrated), take(b.sigma),
                            take(b.variance_scaled), take(b.gauss_up_prob), iv,
                            b.last_close[-1:], b.horizon_steps,
-                           None if b.delta_raw is None else take(b.delta_raw), b.direction_signal)
+                           None if b.delta_raw is None else take(b.delta_raw), b.direction_signal,
+                           None if b.unsigned_prob is None else {h: take(d) for h, d in b.unsigned_prob.items()})
 
 
 class Predictor:
@@ -154,6 +174,7 @@ class Predictor:
         # makes served predictions bit-identical to the ones training reported.
         bs = int(batch_size or self.config.BATCH_SIZE)
         heads = self.model.predict(tf.data.Dataset.from_tensor_slices(Xn).batch(bs), verbose=0)
+        heads, unsigned_logits = split_model_outputs(self.model, heads)   # NT-320: the head found by its name
         preds = heads_to_predictions(heads, len(Xn), self.bundle.pred_scale, self.bundle.pred_mean, self.config)
 
         keys = keys_of(preds["delta"])
@@ -172,7 +193,8 @@ class Predictor:
                                                    self.config.DIR_DEADBAND_BPS, self.bundle.pred_scale)
                  for h in keys}
         return PredictionBatch(preds["delta"], preds["direction_prob"], prob_cal, sigma, preds["variance"],
-                               gauss, intervals, lc, tuple(self.config.HORIZON_STEPS), raw_delta, signal)
+                               gauss, intervals, lc, tuple(self.config.HORIZON_STEPS), raw_delta, signal,
+                               _unsigned_prob(unsigned_logits, keys, events_of(self.config)))
 
     def predict_last(self, close, alpha: float = 0.1) -> Dict[str, dict]:
         """Forecast from the newest complete window; one dict per horizon.

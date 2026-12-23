@@ -24,6 +24,15 @@ the configured weights are restored and ``None`` is returned.
   chosen weights, plus each measured term's pre- and post-calibration gradient norm and its share
   of the pre-calibration total, are added to the returned dict (and so to ``artifacts/meta.json``,
   via ``TrainResult.calibration_lambdas``).
+
+NT-320, the unsigned head (``Config.UNSIGNED_TARGETS``; ``losses/unsigned.py``): with the head its weight
+``lambda_unsigned`` is calibrated like the direction weight. Value mode measures the per-horizon mean of its BCEs (as
+``dir``), gradient mode its trunk gradient norm as it enters ``total``; it is rescaled with the direction term's
+damping (``CALIB_DAMPING_DIR``) to the same reference ``ref``, so with damping 1 its weighted size equals every other
+rescaled term's. It does **not** enter ``ref``: turning the head on leaves every other weight exactly as it was
+(a cleaner A/B of the head). A configured ``LAMBDA_UNSIGNED`` of 0 stays 0. In gradient mode at initialisation the
+head's deep kernel is 0, so its trunk gradient is 0 and its weight keeps ``LAMBDA_UNSIGNED`` (``rescale_weight``'s
+``measured <= eps`` rule). Without the head nothing here changes.
 """
 from __future__ import annotations
 
@@ -35,6 +44,7 @@ import numpy as np
 import tensorflow as tf
 
 from neural_trade.core.horizons import components_horizons, point_weight_role
+from neural_trade.training.unsigned import batch_labels as _batch_labels
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +99,7 @@ _LAMBDA_NAME_OF = {
     'ext': 'lambda_extended_trend', 'dir': 'lambda_dir', 'var': 'lambda_var', 'vol': 'lambda_vol',
     'crps': 'lambda_crps', 'ece': 'lambda_soft_ece', 't_perp': 'lambda_t_perp',
     'casimir': 'lambda_casimir', 'hd': 'lambda_hd', 'ife': 'lambda_ife',
+    'unsigned': 'lambda_unsigned',   # NT-320: only with the unsigned head
 }
 
 
@@ -189,7 +200,7 @@ def _trunk_variables(custom_model):
     larger per-horizon variable groups out of every gradient-norm measurement. A variable's layer
     name is the part of its TF name before the first ``/`` (or the whole name for an unscoped
     variable)."""
-    head_prefixes = ('price_h', 'direction_h', 'variance_h')
+    head_prefixes = ('price_h', 'direction_h', 'variance_h', 'unsigned_h')   # unsigned_h*: NT-320's head
     indicator_ids = getattr(custom_model, '_indicator_var_ids', set())
     out = []
     for v in custom_model.trainable_variables:
@@ -281,6 +292,13 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
             orig_hd       = float(custom_model.lambda_hd)
             orig_ife      = float(custom_model.lambda_ife)
             _calib_saved.update({_n: float(getattr(custom_model, _n)) for _n in _CALIB_LAMBDA_NAMES})
+            # NT-320: the unsigned head's weight (module docstring), only with the head
+            unsigned_state = getattr(custom_model, '_unsigned', None)
+            unsigned_on = unsigned_state is not None
+            orig_unsigned = float(custom_model.lambda_unsigned) if unsigned_on else 0.0
+            unsigned_active = unsigned_on and orig_unsigned > 0.0
+            if unsigned_on:
+                _calib_saved['lambda_unsigned'] = orig_unsigned
 
             custom_model.lambda_short            = 1.0
             custom_model.lambda_point            = 1.0
@@ -295,6 +313,8 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
             custom_model.lambda_casimir          = 1.0
             custom_model.lambda_hd               = 1.0
             custom_model.lambda_ife              = 1.0
+            if unsigned_on:
+                custom_model.lambda_unsigned     = 1.0
 
             # Whether each config-gated term is active at all (its OWN configured weight is
             # > 0), independent of damping. Needed before Phase 2 in gradient mode (an inactive
@@ -317,7 +337,7 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
             # ----------------------------------------------------------------
             logger.info(f"[calib] Warm-up forward passes over {n_warmup}/{train_batches} batches ({warmup_frac:.0%} of epoch) to build the graph and layer losses before sampling...")
             for batch in train_ds.take(n_warmup):
-                x_batch, _, _, _ = batch
+                x_batch = batch[0]   # (window, y, last close, extended[, unsigned labels, NT-320])
                 _ = custom_model(x_batch, training=True)
 
             # ----------------------------------------------------------------
@@ -350,6 +370,9 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
                     'vol': vol_active, 'crps': crps_active, 'ece': ece_active, 't_perp': t_perp_active,
                     'casimir': casimir_active, 'hd': hd_active, 'ife': ife_active,
                 }
+                if unsigned_on:   # NT-320: the direction term's damping
+                    _damping_of_term['unsigned'] = d_dir
+                    _active_of_term['unsigned'] = unsigned_active
                 to_measure = [name for name, d in _damping_of_term.items()
                              if d != 0.0 and _active_of_term.get(name, True)]
                 logger.info(f"[calib] Sampling the trunk gradient norm of {sorted(to_measure)} "
@@ -363,13 +386,16 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
                                        "(every trainable variable was an indicator or a head)")
                 norm_bufs = {name: [] for name in to_measure}
                 for batch in train_ds.take(n_sample):
-                    x_batch, y_batch, last_batch, ext_batch = batch
+                    x_batch, y_batch, last_batch, ext_batch = batch[:4]
                     with tf.GradientTape(persistent=True) as tape:
                         _y_pred_raw = custom_model(x_batch, training=True)
+                        _unsigned = None
+                        if unsigned_on:   # NT-320: the head's logits leave the outputs by name, with the labels
+                            _y_pred_raw, _unsigned = unsigned_state.split(_y_pred_raw, _batch_labels(batch))
                         (*y_pred_batch, _vac_overflow_batch) = _y_pred_raw
                         loss_components = custom_model.custom_loss(
                             x_batch, y_batch, y_pred_batch, last_batch, ext_batch,
-                            vacuum_overflow=_vac_overflow_batch
+                            vacuum_overflow=_vac_overflow_batch, unsigned=_unsigned
                         )
                         # NT-101 fix (QA of 119319f): the measured tensors must be built INSIDE
                         # the tape's `with` block. Built outside (an earlier version of this
@@ -382,6 +408,9 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
                         # were unaffected, which is what made the bug look like batch noise in a
                         # subset of terms rather than a tape-scope bug in every combined one.
                         terms = _total_term_tensors(custom_model, loss_components)
+                        if unsigned_on:   # NT-320: the head's term at weight 1, as it enters `total`
+                            terms['unsigned'] = _horizon_sum(loss_components, 'unsigned_',
+                                                             components_horizons(loss_components))
                     for name in to_measure:
                         grads = tape.gradient(terms[name], trunk_vars)
                         present = [g for g in grads if g is not None]
@@ -397,6 +426,7 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
                 med_crps, med_ece = _mean(norm_bufs.get('crps', [])), _mean(norm_bufs.get('ece', []))
                 med_t_perp, med_casimir = (_mean(norm_bufs.get(n, [])) for n in ('t_perp', 'casimir'))
                 med_hd, med_ife = (_mean(norm_bufs.get(n, [])) for n in ('hd', 'ife'))
+                med_unsigned = _mean(norm_bufs.get('unsigned', []))   # NT-320 (0 without the head)
                 med_vac = 0.0             # never measured: no weight is ever derived from it
                 med_vac_overflow = 0.0    # never measured: not one of the 13 rescaled lambdas
             else:
@@ -405,15 +435,19 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
                 ext_buf, dir_buf, var_buf, vol_buf = [], [], [], []
                 crps_buf, ece_buf = [], []
                 t_perp_buf, casimir_buf, vac_buf, hd_buf, ife_buf, vac_overflow_buf = [], [], [], [], [], []
+                unsigned_buf = []   # NT-320
 
                 for batch in train_ds.take(n_sample):
-                    x_batch, y_batch, last_batch, ext_batch = batch
+                    x_batch, y_batch, last_batch, ext_batch = batch[:4]
                     _y_pred_raw = custom_model(x_batch, training=True)
+                    _unsigned = None
+                    if unsigned_on:   # NT-320: the head's logits leave the outputs by name, with the labels
+                        _y_pred_raw, _unsigned = unsigned_state.split(_y_pred_raw, _batch_labels(batch))
                     # Strip the last output (vacuum_overflow) before passing to custom_loss
                     (*y_pred_batch, _vac_overflow_batch) = _y_pred_raw
                     lc = custom_model.custom_loss(
                         x_batch, y_batch, y_pred_batch, last_batch, ext_batch,
-                        vacuum_overflow=_vac_overflow_batch
+                        vacuum_overflow=_vac_overflow_batch, unsigned=_unsigned
                     )
                     # By attribute, over the N horizons of the components (NT-042); at N = 3 the
                     # same values as the old positional unpack (point_h0/h1/h2 and the /3.0 means).
@@ -434,6 +468,8 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
                     hd_buf.append(float(tv['hd']))
                     ife_buf.append(float(tv['ife']))
                     vac_overflow_buf.append(float(tv['vac_overflow']))
+                    if unsigned_on:   # NT-320: the per-horizon mean of the head's BCEs, as `dir`
+                        unsigned_buf.append(float(_horizon_mean(lc, 'unsigned_', components_horizons(lc))))
 
                 def _med(buf):
                     return float(np.median(np.array(buf))) if buf else 0.0
@@ -453,6 +489,7 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
                 med_hd      = _med(hd_buf)
                 med_ife     = _med(ife_buf)
                 med_vac_overflow = _med(vac_overflow_buf)
+                med_unsigned = _med(unsigned_buf)   # NT-320 (0 without the head)
 
             # Reference = mean of all active (non-zero) component medians (CALIB_MODE=value) or
             # mean gradient norms (CALIB_MODE=gradient).
@@ -506,6 +543,9 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
             new_casimir = _rescale(orig_casimir, med_casimir, d_physics, 'lambda_casimir') if casimir_active else orig_casimir
             new_hd      = _rescale(orig_hd,      med_hd,      d_physics, 'lambda_hd') if hd_active      else orig_hd
             new_ife     = _rescale(orig_ife,     med_ife,     d_physics, 'lambda_ife') if ife_active     else orig_ife
+            # NT-320: rescaled to ref (which it does not enter), with the direction term's damping
+            new_unsigned = (_rescale(orig_unsigned, med_unsigned, d_dir, 'lambda_unsigned') if unsigned_active
+                            else orig_unsigned)
 
             custom_model.lambda_short          = new_short
             custom_model.lambda_point          = new_point
@@ -520,6 +560,8 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
             custom_model.lambda_casimir        = new_casimir
             custom_model.lambda_hd             = new_hd
             custom_model.lambda_ife            = new_ife
+            if unsigned_on:
+                custom_model.lambda_unsigned   = new_unsigned
 
             # Post-calibration weighted gradient norms (CALIB_MODE=gradient only; NT-101 QA repair
             # round 1, acceptance (1)'s "equal after calibration" check and meta.json's "post"
@@ -534,11 +576,13 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
                     'short': new_short, 'point': new_point, 'long': new_long, 'ext': new_ext,
                     'dir': new_dir, 'var': new_var, 'vol': new_vol, 'crps': new_crps, 'ece': new_ece,
                     't_perp': new_t_perp, 'casimir': new_casimir, 'hd': new_hd, 'ife': new_ife,
+                    'unsigned': new_unsigned,
                 }
                 _pre_of_term = {
                     'short': med_short, 'point': med_point, 'long': med_long, 'ext': med_ext,
                     'dir': med_dir, 'var': med_var, 'vol': med_vol, 'crps': med_crps, 'ece': med_ece,
                     't_perp': med_t_perp, 'casimir': med_casimir, 'hd': med_hd, 'ife': med_ife,
+                    'unsigned': med_unsigned,
                 }
                 post_of_term = {name: _new_of_term[name] * _pre_of_term[name] for name in to_measure}
                 # Caveat: this reflects Phase 3's weights. CALIB_OUTER (Phase 4, below, default
@@ -594,6 +638,9 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
             logger.info('%s', _fmt_row("λ_casimir",orig_casimir, med_casimir, new_casimir, active=casimir_active))
             logger.info('%s', _fmt_row("λ_hd",     orig_hd,      med_hd,      new_hd,      active=hd_active))
             logger.info('%s', _fmt_row("λ_ife",    orig_ife,     med_ife,     new_ife,     active=ife_active))
+            if unsigned_on:
+                logger.info('%s', _fmt_row("λ_unsigned", orig_unsigned, med_unsigned, new_unsigned,
+                                           active=unsigned_active) + "  (NT-320; not in ref_loss)")
             lambda_vac_orig = float(getattr(cfg, 'LAMBDA_VAC', 0.0))
             logger.info('%s', _fmt_row("Λ_vac(thr)", lambda_vac_orig, med_vac, lambda_vac_orig, active=True) + "  (threshold, not rescaled)  # P0-2: default now 0 (opt-in)")
             if calib_outer:
@@ -622,6 +669,8 @@ def calibrate_loss_weights(custom_model, train_ds, cfg, n_train: int) -> Optiona
                 'lambda_ife':            new_ife,
                 'ref_loss':              ref_loss,
             }
+            if unsigned_on:   # NT-320
+                _calib_lambdas['lambda_unsigned'] = new_unsigned
             if calib_mode == 'gradient':
                 # NT-101 acceptance (2): the chosen weights are the lambda_* entries above; also
                 # record the mode plus, for every term this pass actually measured and equalised
