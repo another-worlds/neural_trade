@@ -200,7 +200,7 @@ def cmd_backtest(args) -> int:
     import pandas as pd
 
     from neural_trade.core.costs import cost_profile_of
-    from neural_trade.core.exceptions import InvalidConfigurationError
+    from neural_trade.core.exceptions import InvalidConfigurationError, RegistryError
     from neural_trade.strategy import Bars, SignalFrame, backtest, build_backtest_config, build_strategy, var_scale_from
     from neural_trade.strategy.params import backtest_params, check_strategy_params, load_params, resolve_strategy
 
@@ -212,8 +212,10 @@ def cmd_backtest(args) -> int:
         check_strategy_params(name, strategy_params)
         bt_params = backtest_params(params, random_seeds=args.random_seeds)
         build_backtest_config(bt_params)
-    except InvalidConfigurationError as exc:
-        logger.error("backtest refused, nothing was run: %s", exc)
+    except (InvalidConfigurationError, RegistryError, ValueError, TypeError, OSError) as exc:
+        # NT-500: an unknown strategy, a missing or unreadable params file and a bad backtest value (max_hold 2.5)
+        # end here too, in one line, not in a traceback
+        logger.error("backtest refused, nothing was run: %s", str(exc).strip("'\"") or type(exc).__name__)
         return 2
 
     from neural_trade.serving.predictor import Predictor

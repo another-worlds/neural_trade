@@ -93,6 +93,8 @@ def check_strategy_params(name: str, params: Optional[Mapping[str, Any]] = None)
     refuse_fitted(cls, params)
     try:
         cls(**params)
+    except InvalidConfigurationError:
+        raise                       # already names the strategy and the key
     except (TypeError, ValueError) as exc:
         raise InvalidConfigurationError(f"strategy {name!r}: {exc}") from exc
 

@@ -47,6 +47,14 @@ from neural_trade.strategy.signals import SignalFrame
 from neural_trade.strategy.trades import Order
 
 
+def _refuse_unless(strategy: str, key: str, value, ok, what: str) -> None:
+    """Refuse ``value`` of ``key`` unless it is a finite real number (not a bool) for which ``ok`` holds (NT-500)."""
+    good = (isinstance(value, numbers.Real) and not isinstance(value, (bool, np.bool_))
+            and np.isfinite(float(value)) and ok(float(value)))
+    if not good:
+        raise InvalidConfigurationError(f"strategy {strategy!r}: {key} must be {what}, got {value!r}")
+
+
 class Strategy:
     name: ClassVar[str] = "strategy"
     max_hold: int = 30
@@ -245,6 +253,15 @@ class EnhancedMultiHorizonStrategy(Strategy):
     high_tier_threshold_reduction: float = 0.05
     low_tier_threshold_increase: float = 0.07
 
+    def __post_init__(self):
+        # NT-500: the tier lines compare with the mean confidence and the strength, both in [0, 1], and the offsets
+        # move the threshold down (high) and up (low); a NaN fails every comparison and would silently mean "low"
+        for key in ("high_tier_confidence", "high_tier_strength", "standard_tier_confidence",
+                    "standard_tier_strength"):
+            _refuse_unless(self.name, key, getattr(self, key), lambda v: 0.0 <= v <= 1.0, "a number in [0, 1]")
+        for key in ("high_tier_threshold_reduction", "low_tier_threshold_increase"):
+            _refuse_unless(self.name, key, getattr(self, key), lambda v: v >= 0.0, "a finite number >= 0")
+
     def _tier(self, s, t) -> Tuple[str, float]:
         """The entry tier at bar t and its entry threshold on the weighted direction: "high" (a lower
         threshold, base - ``high_tier_threshold_reduction``), "standard" (base) or "low" (a higher one,
@@ -390,6 +407,11 @@ class QuantileSignalStrategy(Strategy):
         if isinstance(q, bool) or not isinstance(q, numbers.Real) or not 0.5 < float(q) < 1.0:
             raise InvalidConfigurationError(f"strategy 'calibrated_quantile': entry_quantile must be a number in "
                                             f"(0.5, 1), got {q!r}")
+        # NT-500: a NaN, zero or negative size or hold passed the load check and crashed the rescore later
+        _refuse_unless(self.name, "size", self.size, lambda v: v > 0.0, "a finite number > 0")
+        if self.max_hold is not None:
+            _refuse_unless(self.name, "max_hold", self.max_hold, lambda v: v >= 1 and float(v).is_integer(),
+                           "a whole number >= 1")
 
     @classmethod
     def from_calibration(cls, calibration, entry_quantile: float = 0.9, **kwargs) -> "QuantileSignalStrategy":
