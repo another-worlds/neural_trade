@@ -12,8 +12,8 @@ import tensorflow as tf
 from tensorflow.keras import initializers, layers, regularizers
 
 import neural_trade.utils.math as mh
-from neural_trade.indicators import (DERIVED_SERIES, FamilyContext, Indicators,
-                                     indicator_instances)
+from neural_trade.indicators import (DERIVED_SERIES, WARMUP_MODES, FamilyContext, Indicators,
+                                     channel_affine, indicator_instances)
 
 from typing import TYPE_CHECKING
 
@@ -33,6 +33,15 @@ _RATIO_CLIP_MIN = 1e-3  # eps_r: keeps r (and so every ratio-derived period) awa
 _RATIO_CLIP_MAX = 1.0 - 2e-4  # keeps r below 1 by the same margin families._MACD_RATIO_EPS
                               # uses, so a ratio-derived period stays float32-distinguishable
                               # from whatever it is a fraction of (see that module's comment)
+
+
+def _affine(x, center: float, scale: float):
+    """``(x - center) / scale``, without the op that a centre of 0 or a scale of 1 would make an identity (NT-136)."""
+    if center != 0.0:
+        x = x - center
+    if scale != 1.0:
+        x = x / scale
+    return x
 
 
 class LearnableIndicators(layers.Layer):
@@ -78,6 +87,15 @@ class LearnableIndicators(layers.Layer):
         # input's price units; 0, the default, is off: today's graph). Read once here, like the switches
         # above, so a later Config.override (which mutates the object in place) cannot change a built layer.
         self.ratio_floor = float(getattr(config, "INDICATOR_RATIO_FLOOR", 0.0) or 0.0)
+        # NT-392, NT-394, NT-136: the warm-up fill of the zero-started states, the volume floor under MFI's and
+        # VWAP's volume EWMA, and the declared-scale normalisation of every channel (Config.INDICATOR_WARMUP,
+        # INDICATOR_VOLUME_FLOOR, INDICATOR_NORMALIZE; each off by default: today's graph). Read once, as above.
+        self.warmup = str(getattr(config, "INDICATOR_WARMUP", "off") or "off").strip().lower()
+        if self.warmup not in WARMUP_MODES:
+            raise ValueError(f"INDICATOR_WARMUP must be one of {WARMUP_MODES}, got {self.warmup!r} (NT-392)")
+        self.volume_floor = float(getattr(config, "INDICATOR_VOLUME_FLOOR", 0.0) or 0.0)
+        self.normalize = bool(getattr(config, "INDICATOR_NORMALIZE", False))
+        self._affines = {}  # family name -> [(center, scale)] per channel, set in build() when normalize is on
 
     # Period <-> alpha <-> logit transforms: one definition, in neural_trade.utils.math.
     def _logit_from_alpha(self, alpha):
@@ -110,6 +128,8 @@ class LearnableIndicators(layers.Layer):
                     f"indicator family '{name}' reads {missing}, which Config.INPUT_SERIES "
                     f"{sorted(available)} does not carry (NT-047)")
             insts = [family.parse_instance(v) for v in raw]
+            if self.normalize:   # NT-136: a channel without a declared range or scale raises here, at build
+                self._affines[family.name] = [channel_affine(c) for c in family.channels]
             varmaps = []
             for i, inst in enumerate(insts):
                 vm = {}
@@ -233,12 +253,14 @@ class LearnableIndicators(layers.Layer):
     def _context(self, x):
         """The FamilyContext of the input window: ``[B, L]`` is the close sequence alone;
         ``[B, L, C]`` carries Config.INPUT_SERIES in order (NT-047). It carries the layer's
-        ratio floor (NT-369, ``self.ratio_floor``; 0, the default, is off: today's graph)."""
+        ratio floor (NT-369, ``self.ratio_floor``; 0, the default, is off: today's graph), the warm-up fill (NT-392,
+        ``self.warmup``) and the volume floor (NT-394, ``self.volume_floor``), each off by default."""
+        switches = {"ratio_floor": self.ratio_floor, "warmup": self.warmup, "volume_floor": self.volume_floor}
         if x.shape.rank == 2:
-            return FamilyContext(x, ratio_floor=self.ratio_floor)
+            return FamilyContext(x, **switches)
         series = list(getattr(self.config, "INPUT_SERIES", None) or ["close"])
         cols = {name: x[:, :, i] for i, name in enumerate(series)}
-        return FamilyContext(cols.pop("close"), **cols, ratio_floor=self.ratio_floor)
+        return FamilyContext(cols.pop("close"), **cols, **switches)
 
     def _run(self, x, meta_adjust, batched: bool):
         """Assemble every family's channels; ``batched`` batches each EWMA stage into one
@@ -277,7 +299,11 @@ class LearnableIndicators(layers.Layer):
 
         features = []
         for k, (family, alphas) in enumerate(flat):
-            features.extend(family.outputs(ctx, alphas, s1[k], s2[k], caches[k]))
+            channels = family.outputs(ctx, alphas, s1[k], s2[k], caches[k])
+            if self.normalize:   # NT-136: (x - center) / scale by each channel's declaration; no op at (0, 1)
+                channels = [_affine(ch, center, scale)
+                            for ch, (center, scale) in zip(channels, self._affines[family.name])]
+            features.extend(channels)
         features.append(ctx.close)  # raw close as the last "indicator" sequence
         output = tf.stack(features, axis=-1)
         output.set_shape([None, self.config.LOOKBACK, len(features)])

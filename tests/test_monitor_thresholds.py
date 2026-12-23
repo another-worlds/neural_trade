@@ -265,7 +265,7 @@ def test_the_view_rereads_the_thresholds_when_monitor_json_appears(tmp_path):
     run = tmp_path / "late"
     run.mkdir()
     view = RunView(run)
-    assert view.thresholds["loss_spike"]["threshold"] == 15.01          # nothing recorded yet: the fallback
+    assert view.thresholds == {}            # nothing recorded yet: no thresholds, so no lines (NT-366; was v1's)
     mon = TrainingMonitor(run, thresholds_path="v2", run_id="late")
     mon.set_model(_FakeModel())
     mon.on_train_begin()

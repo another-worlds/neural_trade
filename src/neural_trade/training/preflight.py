@@ -101,8 +101,15 @@ _OPT_SEQUENCE = (1.0, -0.5, 2.0)
 #: batch, |price| falling with the horizon; variance heads of 0.8 to 1.2 x ACTIVATED_VARIANCE (below Casimir's v_ref 1)
 ACTIVATED_AMPLITUDE = 3.0
 ACTIVATED_VARIANCE = 0.25
+#: the census's unsigned labels (NT-320, only with Config.UNSIGNED_TARGETS): each event happens with probability
+#: UNSIGNED_RATE on every window and horizon, and a share UNSIGNED_MASKED of the labels is masked (NaN, a label that
+#: cannot be computed), drawn from a stream of their own (the census seed plus UNSIGNED_SEED_OFFSET), so every other
+#: draw of the census is the same with the head on or off
+UNSIGNED_RATE, UNSIGNED_MASKED, UNSIGNED_SEED_OFFSET = 0.3, 1.0 / 16.0, 320
 #: packages of neural_trade whose code the census exercises (the cache key hashes their sources)
 _CODE_PACKAGES = ("core", "models", "losses", "training", "indicators", "registries", "utils", "metrics", "data")
+#: single modules outside those packages whose code the census runs (NT-320: the unsigned head's logistic fit)
+_CODE_FILES = ("evaluation/unsigned.py",)
 
 
 class PreflightError(RuntimeError):
@@ -314,7 +321,7 @@ def _changed_by(model, key: str, value) -> Dict[str, Any]:
 #: three outer multipliers it rescales when CALIB_OUTER is on
 _CALIBRATED = ("LAMBDA_SHORT", "LAMBDA_POINT", "LAMBDA_LONG", "LAMBDA_EXTENDED_TREND", "LAMBDA_DIR", "LAMBDA_VAR",
                "LAMBDA_VOL", "LAMBDA_CRPS", "LAMBDA_SOFT_ECE", "LAMBDA_T_PERP", "LAMBDA_CASIMIR", "LAMBDA_HD",
-               "LAMBDA_IFE")
+               "LAMBDA_IFE", "LAMBDA_UNSIGNED")   # LAMBDA_UNSIGNED: rescaled to the reference, not in it (NT-320)
 _CALIBRATED_OUTER = ("LAMBDA_TREND_OUTER", "LAMBDA_DIR_OUTER", "LAMBDA_NLL_OUTER")
 
 
@@ -400,6 +407,9 @@ def _readers() -> Dict[str, Callable]:
     readers: Dict[str, Callable] = {}
     for key, name in CONFIG_NAME_OF_KEY.items():
         readers[name] = lambda ctx, _k=key: float(getattr(ctx["model"], f"lambda_{_k}"))
+    # NT-320: the unsigned head's weight exists only on a model with the head (Config.UNSIGNED_TARGETS)
+    readers["LAMBDA_UNSIGNED"] = lambda ctx: (float(ctx["model"].lambda_unsigned)
+                                              if getattr(ctx["model"], "_unsigned", None) is not None else None)
     readers["LAMBDA_DIR_ALIGN_OUTER"] = lambda ctx: float(ctx["model"].lambda_dir_align_outer)
     readers["LAMBDA_VAC"] = lambda ctx: float(ctx["model"].config.LAMBDA_VAC)
     readers["OPTIMIZER_NAME"] = _class_reader(0)
@@ -672,6 +682,26 @@ def _recording(cfg: Config, reads: set) -> Config:
     return obj
 
 
+def census_batch(data: Mapping[str, Any], n: Optional[int] = None) -> tuple:
+    """The census batch as a dataset batch: ``(x, y, last_close, ext)``, and the unsigned labels as a fifth element when
+    the census has them (NT-320); the first ``n`` windows when ``n`` is given."""
+    keys = ("x", "y", "last_close", "ext") + (("unsigned",) if "unsigned" in data else ())
+    return tuple(data[k] if n is None else data[k][:n] for k in keys)
+
+
+def split_unsigned(model, pred, data: Mapping[str, Any]) -> Tuple[List[Any], Any]:
+    """``(the 3N + 1 predictive outputs, custom_loss's unsigned= argument)`` of a census forward ``pred`` of ``model``
+    (a ``CustomTrainModel``): with the unsigned head (NT-320) its logits are split off by name, paired with the census's
+    labels ``data["unsigned"]`` (the first windows, as many as ``pred`` has rows); ``(pred, None)`` without it."""
+    state = getattr(model, "_unsigned", None)
+    if state is None:
+        return list(pred), None
+    labels = data.get("unsigned")
+    if labels is not None:
+        labels = labels[:int(pred[0].shape[0])]
+    return state.split(pred, labels)
+
+
 class _Census:
     """One census: the baseline observed once, then every knob's variant, cheapest observable first."""
 
@@ -710,6 +740,7 @@ class _Census:
         from neural_trade.models.layers.trunk_input_norm import fit_trunk_input_norm
         from neural_trade.registries.models import Models
         from neural_trade.training.reset import seeded_stochastic_layers
+        from neural_trade.training.unsigned import fit_unsigned_head
         from neural_trade.utils.seeding import seed_everything
 
         probe = _recording(cfg, self.reads) if record else cfg
@@ -722,10 +753,16 @@ class _Census:
             fit_trunk_input_norm(base, data["windows"], batch_size=_FIT_BATCH)
         fit_direction_skip(base, probe, data["windows"], data["y_raw"], data["last_close_all"],
                            batch_size=_FIT_BATCH)
+        # NT-320: the unsigned head's skip set to the HAR logistic of the census's labels, as the trainer sets it
+        baseline = (fit_unsigned_head(base, probe, data["windows"], data["unsigned_all"], batch_size=_FIT_BATCH)
+                    if "unsigned_all" in data else None)
         pred = self._forward(base, data)
         if record:
             probe.__class__ = type(cfg)  # stop recording
-        return {"model": base, "data": data, "pred": pred}
+        built = {"model": base, "data": data, "pred": pred}
+        if baseline is not None:
+            built["unsigned_baseline"] = baseline
+        return built
 
     def _data(self, base, cfg: Config):
         """Synthetic, seeded windows in the units train_and_evaluate feeds the model: window-relative inputs, targets
@@ -742,11 +779,20 @@ class _Census:
         last_close = ((PRICE + rng.randn(n) * 100.0) * self.price_mult).astype("float32")
         ext = (rng.randn(n, n_ext) * self.pred_scale).astype("float32")
         b = self.batch
-        return {
+        out = {
             "windows": x, "y_raw": y * self.pred_scale + self.pred_mean, "last_close_all": last_close,
             "x": tf.constant(x[:b]), "y": tf.constant(y[:b]), "last_close": tf.constant(last_close[:b].reshape(-1, 1)),
             "ext": tf.constant(ext[:b]),
         }
+        from neural_trade.core.unsigned import events_of
+        events = events_of(cfg)
+        if events:   # NT-320: the unsigned head's labels (UNSIGNED_RATE, UNSIGNED_MASKED), from their own stream
+            u_rng = np.random.RandomState(self.seed + UNSIGNED_SEED_OFFSET)
+            labels = (u_rng.rand(n, n_h, len(events)) < UNSIGNED_RATE).astype("float32")
+            labels[u_rng.rand(n, n_h, len(events)) < UNSIGNED_MASKED] = np.nan
+            out["unsigned_all"] = labels
+            out["unsigned"] = tf.constant(labels[:b])
+        return out
 
     def _forward(self, base, data):
         from neural_trade.training.reset import reset_stateful_rngs
@@ -786,7 +832,7 @@ class _Census:
         saved = [w.numpy() for w in base.weights]
         try:
             model, _pair = self._custom(self.cfg, base, reads=self.step_reads)
-            batch = (d["x"], d["y"], d["last_close"], d["ext"])
+            batch = census_batch(d)
             reset_stateful_rngs(base, self.seed)
             model.train_step(batch)
             model.test_step(batch)
@@ -809,10 +855,11 @@ class _Census:
         """Stage (a): the loss terms at initialisation and the weight signature."""
         from neural_trade.core.horizons import predictive_outputs_type
         model, _pair = self._custom(cfg, built["model"], record=record)
-        d, pred = built["data"], built["pred"]
+        d = built["data"]
+        pred, unsigned = split_unsigned(model, built["pred"], d)
         heads = predictive_outputs_type(model.n_horizons)(*pred)
         comps = model.custom_loss(d["x"], d["y"], pred[:3 * model.n_horizons], d["last_close"], d["ext"],
-                                  vacuum_overflow=heads.vacuum_overflow)
+                                  vacuum_overflow=heads.vacuum_overflow, unsigned=unsigned)
         out = _flat_floats("loss.", comps)
         out.update(self._signature(built["model"]))
         return out
@@ -855,13 +902,14 @@ class _Census:
         model, _pair = self._custom(cfg, built["model"])
         prices, variances = self._activated_heads()
         n = model.n_horizons
-        heads = predictive_outputs_type(n)(*built["pred"])
+        d = built["data"]
+        pred, unsigned = split_unsigned(model, built["pred"], d)
+        heads = predictive_outputs_type(n)(*pred)
         y_pred: List[Any] = []
         for i in range(n):
-            y_pred += [prices[i], built["pred"][3 * i + 1], variances[i]]
-        d = built["data"]
+            y_pred += [prices[i], pred[3 * i + 1], variances[i]]
         comps = model.custom_loss(d["x"], d["y"], y_pred, d["last_close"], d["ext"],
-                                  vacuum_overflow=heads.vacuum_overflow)
+                                  vacuum_overflow=heads.vacuum_overflow, unsigned=unsigned)
         return _flat_floats("activated.", comps)
 
     def _grad_obs(self, cfg: Config, built, *, keep: bool = False) -> Dict[str, float]:
@@ -873,10 +921,10 @@ class _Census:
         d = built["data"]
         reset_stateful_rngs(built["model"], self.seed)
         with tf.GradientTape() as tape:
-            pred = model(d["x"], training=True)
+            pred, unsigned = split_unsigned(model, model(d["x"], training=True), d)
             heads = predictive_outputs_type(model.n_horizons)(*pred)
             comps = model.custom_loss(d["x"], d["y"], pred[:3 * model.n_horizons], d["last_close"], d["ext"],
-                                      vacuum_overflow=heads.vacuum_overflow)
+                                      vacuum_overflow=heads.vacuum_overflow, unsigned=unsigned)
         variables = model.trainable_variables
         grads = tape.gradient(comps.total, variables)
         out: Dict[str, float] = {}
@@ -1065,12 +1113,13 @@ def census(cfg: Config, *, fields: Optional[Sequence[str]] = None, batch: int = 
 # ------------------------------------------------------------------------------------ the cache and the subprocess
 _CODE_HASH: Optional[str] = None
 #: Config fields the census provably never reads (it builds synthetic windows): the seed, the mode itself, the
-#: data layout and selection and the training budget; and SEEDED_STOCHASTIC_LAYERS, which the census sets to true
+#: data layout and selection and the training budget (EPOCH_SELECT_METRIC, NT-103, too: only the fit's callbacks read
+#: it); and SEEDED_STOCHASTIC_LAYERS, which the census sets to true
 #: whatever the run asks. They are left out of the cache keys so that the folds and seeds of a scenario, and the
 #: slices of a screen (DATA_END), share one census. Everything else is in the keys.
 _NO_KEY = {"SEED", "PREFLIGHT", "EPOCHS", "EARLY", "FOLD_INDEX", "N_FOLDS", "FOLD_LAYOUT", "FOLD_STARTS", "TRAIN_MINUTES",
            "VAL_MINUTES", "CAL_MINUTES", "TEST_MINUTES", "MAX_SEQUENCE_COUNT", "SHUFFLE_BUFFER", "CSV_PATH",
-           "DATA_END", "DATA_END_PROTECTED_DAYS", "SEEDED_STOCHASTIC_LAYERS"}
+           "DATA_END", "DATA_END_PROTECTED_DAYS", "SEEDED_STOCHASTIC_LAYERS", "EPOCH_SELECT_METRIC"}
 
 
 def _code_hash() -> str:
@@ -1082,6 +1131,9 @@ def _code_hash() -> str:
             for p in sorted((root / pkg).rglob("*.py")):
                 h.update(p.relative_to(root).as_posix().encode())
                 h.update(p.read_bytes())
+        for rel in _CODE_FILES:
+            h.update(rel.encode())
+            h.update((root / rel).read_bytes())
         _CODE_HASH = h.hexdigest()
     return _CODE_HASH
 
@@ -1636,7 +1688,7 @@ LR_BAND_STEPS_TOL = 1e-9
 #: or they are the two quantities the check compares. The ``paths`` group is left out as well.
 LR_BAND_EXCLUDED = frozenset({
     "SEED", "EPOCHS", "EARLY", "PATIENCE", "SHUFFLE_BUFFER", "TRAIN_METRICS_EVERY", "CALLBACKS",
-    "LR_SCHEDULE_BOTH_OPTIMIZERS",
+    "LR_SCHEDULE_BOTH_OPTIMIZERS", "EPOCH_SELECT_METRIC",
     "CSV_PATH", "SYMBOL", "QUOTE_CURRENCY", "FEE_BPS", "HALF_SPREAD_BPS", "SLIPPAGE_BPS", "WINDOW_STEP",
     "MAX_SEQUENCE_COUNT", "VAL_FRACTION", "CAL_FRACTION", "N_FOLDS", "GAP_POLICY", "FOLD_LAYOUT", "TRAIN_MINUTES",
     "VAL_MINUTES", "CAL_MINUTES", "TEST_MINUTES", "FOLD_STARTS", "FOLD_SPACING_DAYS", "FOLD_INDEX", "DATA_END",
@@ -1655,6 +1707,11 @@ LR_BAND_EXCLUDED = frozenset({
 LR_BAND_OLD_VALUES: Dict[str, Any] = {
     "INDICATOR_RATIO_FLOOR": 0.0,            # NT-369: 0 is off, the graph without the ratio floor
     "WINDOW_NORMALIZER": "window_relative",  # the default normaliser; NT-107 added the window_sigma choice beside it
+    "UNSIGNED_TARGETS": [],                  # NT-320: empty is off, no unsigned head (the network as it was)
+    "LAMBDA_UNSIGNED": 1.0,                  # NT-320: its default; it weighs a term that exists only with the head
+    "INDICATOR_WARMUP": "off",               # NT-392: off, the zero-started states as they were
+    "INDICATOR_VOLUME_FLOOR": 0.0,           # NT-394: 0 is off, the graph without the volume floor
+    "INDICATOR_NORMALIZE": False,            # NT-136: off, the channels in their own units
 }
 
 

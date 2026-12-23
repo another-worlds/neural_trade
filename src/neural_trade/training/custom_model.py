@@ -33,6 +33,9 @@ from neural_trade.registries.metrics import Metrics
 from neural_trade.registries.models import Models
 from neural_trade.training.lambdas import install_lambda_properties
 from neural_trade.training.optim import build_indicator_optimizer
+from neural_trade.losses.unsigned import with_unsigned_term
+from neural_trade.training.unsigned import batch_labels as _unsigned_labels_of
+from neural_trade.training.unsigned import state_of as _unsigned_state_of
 
 logger = logging.getLogger(__name__)
 
@@ -477,7 +480,15 @@ class CustomTrainModel(models.Model):
         # Created with attribute tracking off; the `metrics` property below hands them to
         # Keras so they are reset at every epoch and before every evaluation.
         self._setattr_tracking = False
+        # NT-320 (Config.UNSIGNED_TARGETS): the unsigned head's state (training/unsigned.py), None without the head.
+        # With it the loss gains a term (losses/unsigned.py) and the logs its means (unsigned_loss, unsigned_h*), its
+        # mask counters (masked_unsigned_*), its contrib_unsigned and its probe term; without it nothing below changes.
+        self._unsigned = _unsigned_state_of(self)
+        if self._unsigned is not None:
+            self.lambda_unsigned = float(getattr(self.config, 'LAMBDA_UNSIGNED', 1.0))
         self._step_means = {k: tf.keras.metrics.Mean(name=k) for k in step_mean_keys(self.n_horizons)}
+        if self._unsigned is not None:
+            self._step_means.update({k: tf.keras.metrics.Mean(name=k) for k in self._unsigned.log_keys})
         # Step metrics resolved ONCE from the Metrics registry (TF tier), never inside tf.function.
         self._step_metric_fns = Metrics.tf_functions(getattr(self.config, 'STEP_METRICS', None))
         self._dir_head_acc = DirectionAccumulator(name='dir_head_accumulator', n_horizons=self.n_horizons)
@@ -491,7 +502,8 @@ class CustomTrainModel(models.Model):
         # Variable for all of them (NT-355, _AccumGroup): custom_loss collects the guard sites of one
         # objective call and adds them in one update. Not tf.keras.metrics.Sum: see _Accum's docstring
         # (model.submodules / seed drift).
-        self._mask_counters = _AccumGroup(_losses.mask_term_names(self.n_horizons), "sum")
+        self._mask_counters = _AccumGroup(_losses.mask_term_names(self.n_horizons)
+                                          + (self._unsigned.mask_names if self._unsigned is not None else ()), "sum")
         # Per-group gradient health (NT-037, D-026): train only (test_step never computes
         # gradients). grad_norm_max_* is the epoch maximum of the PRE-CLIP global norm of that
         # group; grad_clip_steps_* counts steps whose pre-clip norm exceeded GRAD_CLIP_NORM. Two
@@ -515,7 +527,10 @@ class CustomTrainModel(models.Model):
         # exactly the same steps, within float precision. One Variable for all of them (NT-355,
         # _AccumGroup: [2, 18], the weighted sums and the weights), updated once per step. Not a
         # tf.keras.metrics.Mean (would shift model.submodules - see _Accum's docstring).
-        self._contrib_means = _AccumGroup(CONTRIB_KEYS, "mean")
+        # NT-320: with the unsigned head its weighted term is one more addend of total, contrib_unsigned (last).
+        self._contrib_keys = CONTRIB_KEYS + (('contrib_unsigned',) if self._unsigned is not None else ())
+        self._contrib_no_own_guard = _CONTRIB_NO_OWN_GUARD + ((False,) if self._unsigned is not None else ())
+        self._contrib_means = _AccumGroup(self._contrib_keys, "mean")
         # Per-loss-term gradient probe (NT-037 acceptance 6; its CPU cost is measured in NT-340, about 1.7-2x a
         # probe-off run of the tiny cell, not D-026's unmeasured "about 10%"): off unless
         # Config.PROBE_GRADIENTS is set, in which case an extra persistent-tape backward pass every
@@ -529,7 +544,7 @@ class CustomTrainModel(models.Model):
         # (a property of the loss, not of a variable group) is reported once, ungrouped.
         self._probe_terms = ('point', 'trend', 'dir', 'dir_align', 'nll', 'crps', 'soft_ece', 'vol',
                              'inter_reg', 't_perp', 'casimir', 'hd', 'ife', 'vac_overflow', 'vac',
-                             'pnl', 'coherence')
+                             'pnl', 'coherence') + (('unsigned',) if self._unsigned is not None else ())  # NT-320
         self._probe_groups = ('trunk', 'head', 'indicator')
         self._probe_means = {}
         for t in self._probe_terms:
@@ -695,13 +710,14 @@ class CustomTrainModel(models.Model):
         model.lambda_* weights; their sum equals `c.total` exactly (to float precision), by
         construction - see tests/test_custom_loss.py. Per-horizon sums run over the N horizons of
         ``c`` (NT-042)."""
-        return dict(zip(CONTRIB_KEYS, tf.unstack(self._contrib_vector(c))))
+        return dict(zip(self._contrib_keys, tf.unstack(self._contrib_vector(c))))
 
     def _contrib_vector(self, c):
-        """``_contrib_terms`` as one vector in ``CONTRIB_KEYS`` order: the form the per-step update takes (NT-385)."""
+        """``_contrib_terms`` as one vector in ``CONTRIB_KEYS`` order (and ``contrib_unsigned`` last with the unsigned
+        head, NT-320): the form the per-step update takes (NT-385)."""
         addends = self._contrib_addends(c)
-        return self._as_entered_total(tf.stack([tf.cast(addends[k], tf.float32) for k in CONTRIB_KEYS]),
-                                      _CONTRIB_NO_OWN_GUARD)
+        return self._as_entered_total(tf.stack([tf.cast(addends[k], tf.float32) for k in self._contrib_keys]),
+                                      self._contrib_no_own_guard)
 
     def _as_entered_total(self, addends, no_own_guard):
         """One step's addends of ``total`` (a vector), as they entered it (NT-385).
@@ -767,7 +783,7 @@ class CustomTrainModel(models.Model):
         """The ``contrib_*`` addends as ``LossComponents`` gives them, before ``_as_entered_total``."""
         hk = self.horizon_keys
         contrib_point = _hsum(c, 'point_', hk)
-        return {
+        addends = {
             'contrib_point': contrib_point,
             'contrib_trend': self.lambda_trend_outer * _hsum(c, 'extended_', hk),
             'contrib_dir': self.lambda_dir_outer * self.lambda_dir * _hsum(c, 'dir_', hk),
@@ -787,6 +803,9 @@ class CustomTrainModel(models.Model):
             'contrib_vac_overflow': c.vac_overflow_val,
             'contrib_pnl': c.pnl_val,
         }
+        if self._unsigned is not None:   # NT-320: the weighted term, guarded, as it entered total
+            addends['contrib_unsigned'] = c.unsigned_val
+        return addends
 
     def _update_epoch_metrics(self, loss_components, y_true, y_pred_9, last_close, training, grad_global_norm=None):
         """Accumulate this batch. The loss and the contrib_* decomposition are always exact
@@ -851,6 +870,10 @@ class CustomTrainModel(models.Model):
             'hd_loss': c.hd_val, 'ife_loss': c.ife_val, 'vac_overflow_loss': c.vac_overflow_val,
             'pnl_val': c.pnl_val,
         })
+        if self._unsigned is not None:   # NT-320: the head's per-horizon BCEs (unweighted, guarded) and their sum
+            u_h = [getattr(c, f'unsigned_{h}') for h in hk]
+            scalars['unsigned_loss'] = _sum_left(u_h)
+            scalars.update({f'unsigned_{h}': u for h, u in zip(hk, u_h)})
         scalars['trend_loss'] = _sum_left([scalars[f'trend_{h}'] for h in hk])
         if training and grad_global_norm is not None:
             scalars['grad_global_norm'] = grad_global_norm
@@ -1030,7 +1053,7 @@ class CustomTrainModel(models.Model):
     # Combined custom loss (NEW: Per-horizon outputs with focal loss)
     # -------------------------
     def custom_loss(self, x_window, y_true, y_pred, last_close, extended_trends,
-                    vacuum_overflow=None):
+                    vacuum_overflow=None, unsigned=None):
         """The configured training objective (Losses registry, objective tier).
 
         With a multi-series input (Config.INPUT_SERIES, NT-047) the objective and every
@@ -1039,19 +1062,33 @@ class CustomTrainModel(models.Model):
 
         The non-finite guards the objective passes through (losses.functions._finite_or_zero) are
         counted into ``_mask_counters`` as one update at the end of the call, not one update per
-        guard site (NT-355, ``_AccumGroup.batch``); the counts are the same."""
+        guard site (NT-355, ``_AccumGroup.batch``); the counts are the same.
+
+        ``unsigned`` (NT-320, the unsigned head only): ``(labels, logits)``, the head's labels and logits split off
+        the model's outputs by ``training.unsigned.UnsignedState.split``; the objective's components then gain the
+        head's term (``losses.unsigned.with_unsigned_term``). None (the default, and always without the head): the
+        objective alone."""
         series = list(getattr(self.config, "INPUT_SERIES", None) or ["close"])
         if len(series) > 1 and x_window.shape.rank == 3:
             x_window = x_window[:, :, series.index("close")]
         counters = getattr(self, "_mask_counters", None)
         with counters.batch() if isinstance(counters, _AccumGroup) else contextlib.nullcontext():
-            return self.objective(self, x_window, y_true, y_pred, last_close, extended_trends,
-                                  vacuum_overflow=vacuum_overflow)
+            components = self.objective(self, x_window, y_true, y_pred, last_close, extended_trends,
+                                        vacuum_overflow=vacuum_overflow)
+            if unsigned is not None:
+                # NT-320: the unsigned head's term, added after the objective as pnl_utility adds its own
+                # (losses/unsigned.py); its guards count in the same update
+                components = with_unsigned_term(self, components, *unsigned)
+            return components
 
     def train_step(self, data):
-        x_window, y_true, last_close, extended_trends = data
+        x_window, y_true, last_close, extended_trends = data[:4]
+        unsigned_labels = _unsigned_labels_of(data)   # NT-320: the batch's fifth element, None without the head
         with tf.GradientTape() as tape:
             y_pred_list = self(x_window, training=True)
+            unsigned = None
+            if self._unsigned is not None:   # NT-320: the head's logits leave the list by name, with their labels
+                y_pred_list, unsigned = self._unsigned.split(y_pred_list, unsigned_labels)
             # Named view for the 3N + 1 outputs (robust to future aux heads / reordering).
             heads = predictive_outputs_type(self.n_horizons)(*y_pred_list)
             # The 3N heads custom_loss reads + the vacuum separately.
@@ -1059,7 +1096,7 @@ class CustomTrainModel(models.Model):
             vac_overflow_pred = heads.vacuum_overflow
             loss_components = self.custom_loss(x_window, y_true, y_pred_9, last_close,
                                                extended_trends,
-                                               vacuum_overflow=vac_overflow_pred)
+                                               vacuum_overflow=vac_overflow_pred, unsigned=unsigned)
 
         # loss_components is the N-horizon LossComponents NamedTuple (core.horizons).
         total_loss_val = loss_components.total
@@ -1107,7 +1144,8 @@ class CustomTrainModel(models.Model):
                 do_probe = tf.equal(tf.math.floormod(self.optimizer.iterations, probe_every), 0)
 
             def _run_probe():
-                self._run_gradient_probe(x_window, y_true, last_close, extended_trends)
+                self._run_gradient_probe(x_window, y_true, last_close, extended_trends,
+                                         unsigned_labels=unsigned_labels)
                 return tf.constant(0.0)
 
             tf.cond(do_probe, _run_probe, lambda: tf.constant(0.0))
@@ -1210,7 +1248,7 @@ class CustomTrainModel(models.Model):
     #: included), as opposed to the shared trunk (indicators, GRU/attention body). Used only to
     #: split the gradient probe's variable groups honestly (QA repair round 1 fix 5); not used
     #: anywhere else (the optimizer split is main vs indicator, unaffected).
-    _PROBE_HEAD_NAME_MARKERS = ('price_h', 'direction_h', 'variance_h')
+    _PROBE_HEAD_NAME_MARKERS = ('price_h', 'direction_h', 'variance_h', 'unsigned_h')   # unsigned_h*: NT-320's head
 
     def _probe_groups_of(self):
         """{'trunk', 'head', 'indicator'} -> that group's trainable variables, this instance."""
@@ -1228,7 +1266,7 @@ class CustomTrainModel(models.Model):
         """The weighted loss terms the gradient probe splits the objective into, from the LossComponents ``c``.
         One definition for the probe and for the training preflight's gradient census (NT-326)."""
         hk = self.horizon_keys
-        return {
+        terms = {
             'point': _hsum(c, 'point_', hk),
             'trend': self.lambda_trend_outer * _hsum(c, 'extended_', hk),
             'dir': self.lambda_dir_outer * self.lambda_dir * _hsum(c, 'dir_', hk),
@@ -1247,6 +1285,9 @@ class CustomTrainModel(models.Model):
             'pnl': c.pnl_val,
             'coherence': self.lambda_coherence_outer * c.coherence_penalty_val,
         }
+        if self._unsigned is not None:   # NT-320: the head's weighted term (guarded), the last probe term
+            terms['unsigned'] = c.unsigned_val
+        return terms
 
     def _probe_update(self, stats, scale):
         """Add one probed step's statistics of one family (the value shares, or one variable group's gradient
@@ -1263,9 +1304,10 @@ class CustomTrainModel(models.Model):
         for key, x in stats.items():
             self._probe_means[key].update_state(tf.where(ok, x, tf.zeros_like(x)), weight=weight)
 
-    def _run_gradient_probe(self, x_window, y_true, last_close, extended_trends):
+    def _run_gradient_probe(self, x_window, y_true, last_close, extended_trends, unsigned_labels=None):
         """One backward pass per loss term (and one for the total), split by variable group
-        afterwards (D-026, NT-037; QA repair round 1 fix 5; NT-340).
+        afterwards (D-026, NT-037; QA repair round 1 fix 5; NT-340). With the unsigned head (NT-320)
+        ``unsigned_labels`` are the batch's labels and ``unsigned`` is one more term.
 
         Recomputes the forward pass and the objective once per row of the Jacobian, inside the row loop
         (NT-354 repair round 1: the comment in the body says why; the training step's own tape is not
@@ -1340,10 +1382,13 @@ class CustomTrainModel(models.Model):
         def _row(i):
             with tf.GradientTape() as tape:
                 y_pred_list = self(x_window, training=False)
+                unsigned = None
+                if self._unsigned is not None:   # NT-320
+                    y_pred_list, unsigned = self._unsigned.split(y_pred_list, unsigned_labels)
                 heads = predictive_outputs_type(self.n_horizons)(*y_pred_list)
                 y_pred_9 = y_pred_list[:3 * self.n_horizons]
                 c = self.custom_loss(x_window, y_true, y_pred_9, last_close, extended_trends,
-                                     vacuum_overflow=heads.vacuum_overflow)
+                                     vacuum_overflow=heads.vacuum_overflow, unsigned=unsigned)
                 terms = self._probe_term_values(c)
                 targets = self._as_entered_total(
                     tf.stack([tf.cast(c.total, tf.float32)] + [tf.cast(terms[k], tf.float32) for k in names]),
@@ -1422,12 +1467,16 @@ class CustomTrainModel(models.Model):
         return metrics
 
     def test_step(self, data):
-        x_window, y_true, last_close, extended_trends = data
+        x_window, y_true, last_close, extended_trends = data[:4]
         y_pred_list = self(x_window, training=False)
+        unsigned = None
+        if self._unsigned is not None:   # NT-320: the head's logits leave the list by name, with their labels
+            y_pred_list, unsigned = self._unsigned.split(y_pred_list, _unsigned_labels_of(data))
         y_pred_9 = y_pred_list[:3 * self.n_horizons]
         loss_components = self.custom_loss(x_window, y_true, y_pred_9, last_close,
                                            extended_trends,
-                                           vacuum_overflow=None)  # identically 0 at eval (tanh^2 < E_max): the term would be a constant lambda in every val_loss
+                                           vacuum_overflow=None,  # identically 0 at eval (tanh^2 < E_max): the term would be a constant lambda in every val_loss
+                                           unsigned=unsigned)
 
         # IMPORTANT: do NOT prefix with "val_" here. Keras automatically prefixes
         # validation metrics with "val_"; adding it ourselves creates "val_val_*" keys.

@@ -12,7 +12,18 @@ from typing import List, Mapping
 
 import tensorflow as tf
 
-from .base import ChannelSpec, FamilyContext, IndicatorFamily, ParamSpec, Stage, m_single_ewma, ratio_slack
+from .base import (
+    ChannelSpec,
+    FamilyContext,
+    IndicatorFamily,
+    ParamSpec,
+    Stage,
+    m_single_ewma,
+    ratio_slack,
+    warmup_level,
+    warmup_mass,
+    warmup_pair,
+)
 from .registry import Indicators
 
 # ------------------------------------------------------------------ MACD ratio mode (NT-106)
@@ -63,7 +74,9 @@ class MovingAverageFamily(IndicatorFamily):
     name = "ma"
     inputs = ("close",)
     params = (ParamSpec("period", default=20.0, minimum=2.0),)
-    channels = (ChannelSpec("ma", draw="price"),)
+    # NT-136: the price channels are in the model input's price unit (window-relative, the target scale), their
+    # natural scale 1 by construction of the normaliser: declared, and left as they are by the normalisation
+    channels = (ChannelSpec("ma", draw="price", scale=1.0),)
     draw = "price"
 
     def logit_name(self, index: int, param: str) -> str:
@@ -87,8 +100,9 @@ class MACDFamily(IndicatorFamily):
     params = (ParamSpec("fast", default=12.0, minimum=2.0),
               ParamSpec("slow", default=26.0, minimum=2.0),
               ParamSpec("signal", default=9.0, minimum=2.0))
-    channels = (ChannelSpec("macd_line"), ChannelSpec("macd_signal"),
-                ChannelSpec("macd_hist"), ChannelSpec("macd_cross"))
+    # NT-136: line, signal and histogram are price differences (input price unit); the soft cross is a tanh
+    channels = (ChannelSpec("macd_line", scale=1.0), ChannelSpec("macd_signal", scale=1.0),
+                ChannelSpec("macd_hist", scale=1.0), ChannelSpec("macd_cross", value_range=(-1.0, 1.0)))
     draw = "panel"
 
     def logit_name(self, index: int, param: str) -> str:
@@ -154,8 +168,9 @@ class MACDRatioFamily(IndicatorFamily):
               ParamSpec("ratio", default=_MACD_RATIO_TEXTBOOK_PSEUDO_PERIOD, minimum=0.0,
                         kind="ratio"),
               ParamSpec("signal", default=9.0, minimum=2.0))
-    channels = (ChannelSpec("macd_line"), ChannelSpec("macd_signal"),
-                ChannelSpec("macd_hist"), ChannelSpec("macd_cross"))
+    # NT-136: line, signal and histogram are price differences (input price unit); the soft cross is a tanh
+    channels = (ChannelSpec("macd_line", scale=1.0), ChannelSpec("macd_signal", scale=1.0),
+                ChannelSpec("macd_hist", scale=1.0), ChannelSpec("macd_cross", value_range=(-1.0, 1.0)))
     draw = "panel"
 
     def logit_name(self, index: int, param: str) -> str:
@@ -226,12 +241,18 @@ class RSIFamily(IndicatorFamily):
     RSI = 100 G / (G + L) (G, L the gain and loss EWMAs; 0 when neither moved, the TA-Lib
     convention). With the ratio floor F on (NT-369, ``FamilyContext.ratio_floor``) the total
     movement G + L is floored at F: below it RSI = 100 G / F, which shrinks continuously to that
-    flat value 0 instead of jumping to 0 or 100 on any sub-tick move."""
+    flat value 0 instead of jumping to 0 or 100 on any sub-tick move.
+
+    With the warm-up fill on (NT-392, ``FamilyContext.warmup_fill``) G and L, which start from the
+    zero-padded first move, get their pre-window mass filled by their level split evenly
+    (``warmup_pair``): RSI = 50 + w_t (RSI_raw - 50), w_t = 1 - (1 - alpha)^t, so the first bars
+    read 50 (1 +- alpha) instead of 0 or 100 after a single move. The floor then compares the
+    filled level with F."""
 
     name = "rsi"
     inputs = ("close", "gains", "losses")
     params = (ParamSpec("period", default=14.0, minimum=2.0),)
-    channels = (ChannelSpec("rsi"),)
+    channels = (ChannelSpec("rsi", value_range=(0.0, 100.0)),)
     draw = "panel"
 
     def logit_name(self, index: int, param: str) -> str:
@@ -241,11 +262,13 @@ class RSIFamily(IndicatorFamily):
         return {"gains": (ctx.gains, alphas["period"]), "losses": (ctx.losses, alphas["period"])}
 
     def outputs(self, ctx, alphas, s1, s2, cache) -> List[tf.Tensor]:
+        gains, losses = s1["gains"], s1["losses"]
+        if ctx.warmup_fill:           # NT-392: the pre-window mass, filled by the level split evenly
+            gains, losses = warmup_pair(gains, losses, warmup_mass(cache, alphas, "period", gains))
         if ctx.ratio_floor is None:   # the floor off: today's ops, bit for bit
-            rs = s1["gains"] / (s1["losses"] + 1e-8)
+            rs = gains / (losses + 1e-8)
         else:                         # G / (L + 1e-8 + relu(F - G - L)): + 0 exactly where G + L >= F
-            rs = s1["gains"] / (s1["losses"] + 1e-8
-                                + ratio_slack(ctx.ratio_floor, s1["gains"] + s1["losses"]))
+            rs = gains / (losses + 1e-8 + ratio_slack(ctx.ratio_floor, gains + losses))
         return [100.0 - (100.0 / (1.0 + rs))]
 
     def m_eps(self, periods, eps=1e-3, logit_shift=-0.5) -> int:
@@ -253,13 +276,18 @@ class RSIFamily(IndicatorFamily):
 
 
 class BollingerFamily(IndicatorFamily):
-    """Learnable Bollinger bands: EWMA mean, EWMA variance, +/- 2 sigma and %B (on price)."""
+    """Learnable Bollinger bands: EWMA mean, EWMA variance, +/- 2 sigma and %B (on price).
+
+    The variance reads the deviation from a mean seeded at the window's first close, so it starts
+    from 0: with the warm-up fill on (NT-392) it is filled by its level (``warmup_level``), and %B
+    after one move is 0.5 +- 0.25 instead of 0.5 +- 1 / (4 sqrt(alpha))."""
 
     name = "bb"
     inputs = ("close",)
     params = (ParamSpec("period", default=20.0, minimum=2.0),)
-    channels = (ChannelSpec("bb_mean", draw="price"), ChannelSpec("bb_upper", draw="price"),
-                ChannelSpec("bb_lower", draw="price"), ChannelSpec("bb_percent"))
+    # NT-136: the bands in the input price unit; %B is 0.5 +- 0.5 between the bands
+    channels = (ChannelSpec("bb_mean", draw="price", scale=1.0), ChannelSpec("bb_upper", draw="price", scale=1.0),
+                ChannelSpec("bb_lower", draw="price", scale=1.0), ChannelSpec("bb_percent", scale=0.5, center=0.5))
     draw = "price"
 
     def logit_name(self, index: int, param: str) -> str:
@@ -275,7 +303,10 @@ class BollingerFamily(IndicatorFamily):
         # channel order AND op creation order match the pre-NT-046 code (upper and lower
         # before %B): creating std's consumers in another order changes the gradient
         # aggregation order (the determinism NOTE in base.py)
-        mean, std = s1["mean"], tf.sqrt(s2["var"] + 1e-8)
+        var = s2["var"]
+        if ctx.warmup_fill:   # NT-392: the zero-started variance filled by its level (no op when off)
+            var = warmup_level(var, warmup_mass(cache, alphas, "period", var))
+        mean, std = s1["mean"], tf.sqrt(var + 1e-8)
         upper = mean + 2.0 * std
         lower = mean - 2.0 * std
         percent_b = (ctx.close - (mean - 2.0 * std)) / (4.0 * std + 1e-8)

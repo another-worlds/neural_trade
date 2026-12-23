@@ -1,0 +1,21 @@
+d99b98c71d2a159c6f5826cfcea2ab98a12839e1
+before: D:\Разобрать\nt\neural_trade\src HEAD 417c46e79fa677f4d83f6830a0f53ba9fdafc3c5
+after:  D:\Разобрать\nt\nt_168\src HEAD d99b98c71d2a159c6f5826cfcea2ab98a12839e1
+
+=== loss_prune_v1
+  ece0.dev.max_drawdown: 0.06829970876765985 -> 0.06923372701817362
+  ece0.dev.n_trades: 1043.4 -> 1050.0
+  ece0.dev.random_percentile_return: 62.8 -> 62.4
+  ece0.dev.sharpe_net: 1.5966975294861299 -> 1.4916123681089437
+  ece0.dev.total_return: 0.030339496734710435 -> 0.02941150308785081
+  ece0.dev_spread.max_drawdown: 0.03162434068321978 -> 0.03026067378302116
+  ece0.dev_spread.n_trades: 174.13586649510202 -> 175.77684716708285
+  ece0.dev_spread.random_percentile_return: 28.9775775385038 -> 28.50087717948344
+  ece0.dev_spread.sharpe_net: 3.557555071176033 -> 3.4111214292678245
+  ece0.dev_spread.total_return: 0.05735034111902074 -> 0.0562493742892573
+  ece0.guard_rails: [['ranking_value', True, 'ok'], ['min_trades', True, '1043.4'], ['beat_buy_and_hold', False, '+3.03% vs +8.05%'], ['beat_random_null', True, '63'], ['fold_coverage', True, '5 of 5 dev folds'], ['cost_profile', True, '0 bps/side (D-044)']]
+      -> [['ranking_value', True, 'ok'], ['min_trades', True, '1050.0'], ['beat_buy_and_hold', False, '+2.94% vs +8.05%'], ['beat_random_null', True, '62'], ['fold_coverage', True, '5 of 5 dev folds'], ['cost_profile', True, '0 bps/side (D-044)']]
+  markdown: 6 changed lines (full text in the dumps)
+
+1 boards changed: ['loss_prune_v1']
+0 boards identical (every number and every text): []

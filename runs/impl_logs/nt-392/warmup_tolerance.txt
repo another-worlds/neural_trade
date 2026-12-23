@@ -1,0 +1,51 @@
+NT-392 criterion 1: the warm-up measurement, written down before any number was measured (committed alone, first).
+
+What is measured
+  For every channel of the default configuration (the 14 indicator families of D-047, 3 default instances each, 81
+  channels), at the default periods (no per-window meta shift), on real windows of the bundled file: how many bars from
+  the window's start the channel needs until it stays within a stated tolerance of its value on a long history.
+
+Windows
+  binance_btcusdt_1min_ccxt.csv (43,500 one-minute bars; no timestamp gap, no zero volume: checked first).
+  512 window ends e, drawn without replacement by numpy.random.default_rng(392) from the bars that have at least
+  H + L - 1 = 459 bars before them (L = 60 = LOOKBACK, H = 400 history bars).
+  Each window is normalised as the model input is (WINDOW_NORMALIZER window_relative, the default): open, high, low,
+  close -> (x - close_e) / s, volume -> v / m, with s the default fold's target scale and m its train-mean volume
+  (data.scaling.WindowNormalizer.fit on the default Config's training block). The long stretch [e - L + 1 - H, e]
+  goes through the same map (close_e, s, m), so its last L bars are the window's bars exactly.
+
+Values compared
+  window value:        the family's channels computed on the L-bar window alone (what the model sees);
+  long-history value:  the same channels computed on the long stretch, its last L bars.
+  Both by neural_trade.indicators.compute_reference (the families' own code, scan EWMAs). The soft-extremum families
+  (stoch, willr, donchian) use a stretch of 64 + L bars: their rolling windows hold at most 56 bars at the default
+  periods, and %D's EWMA (period <= 5) forgets 64 bars to below 1e-11, so the shorter stretch gives the same value.
+  At H = 400 the slowest default EWMA (period 40) keeps (1 - 2/41)^400 = 2e-9 of its start.
+
+Tolerance (primary)
+  tol_c = 0.10 x sd_c, where sd_c is the standard deviation of channel c's long-history values over all
+  (window, bar) cells of the 512 windows. Reason: the channels have no common unit (0-100 oscillators, CCI, %B, price
+  levels in target-scaler units, volume flows), and a warm-up error is negligible when it is small next to the variation
+  the channel carries; a tenth of its spread is the line. sd_c comes from the long-history values, which no fix changes.
+Sensitivity (reported, not used for the choice): 0.05 x sd_c and 0.25 x sd_c.
+
+Reach
+  reach(w, c) = the smallest bar t in [0, L] such that |window - long| <= tol_c at every bar from t to L - 1 of window w;
+  L (60) when the last bar is still outside: "censored", not warmed up within the window.
+  Reported per channel and instance (its period): median, 90th percentile, share censored; also the largest |value| at
+  bar 1 over the windows, beside the long-history 99th percentile of |value|.
+
+Designs compared
+  off       today's graph (every EWMA state starts at the window's first bar; the zero-padded ones at 0);
+  fill      the switch's candidate: the pre-window weight (1 - a)^t of each zero-started state is filled with the window's
+            own causal estimate of that state (its level for a non-negative statistic, the level split evenly for a
+            signed pair such as RSI's gains and losses), worked out in the code's docstrings;
+  fill+     (prototype, in the script) fill extended to the states that start from one observation of a stationary
+            statistic (the true range of ATR, Keltner and ADX; MFI's money flows);
+  burn-in   a masked burn-in to M(1e-3) (each family's own m_eps): reported as the share of the window it would mask; it
+            cannot shorten a reach (a masked bar holds a constant, not the long-history value).
+
+Choice rule (fixed now)
+  A family's repair goes into the switch when, at the primary tolerance, it lowers the median reach of at least one of
+  the family's channels and raises no channel's median or 90th-percentile reach by more than 1 bar. A family the switch
+  leaves alone is listed with the reason.

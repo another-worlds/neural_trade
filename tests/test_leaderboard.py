@@ -9,7 +9,7 @@ import math
 import pytest
 
 from neural_trade.experiments.leaderboard import (
-    DEFAULT_GUARD_RAILS, GuardRailSpec, build_leaderboard, leaderboard_markdown, winner,
+    DEFAULT_GUARD_RAILS, TABLE_HEADER, GuardRailSpec, build_leaderboard, leaderboard_markdown, winner,
 )
 from neural_trade.experiments.store import RunStore
 
@@ -689,7 +689,7 @@ def test_the_figure_shows_the_cost_profile_per_row_and_in_the_header():
     assert "13 bps/side" in fig.layout.yaxis.ticktext[0] and "not comparable" in fig.layout.yaxis.ticktext[0]
     assert "Cost profile" in fig.layout.title.text and "different cost profile" in fig.layout.title.text
     table = next(t for t in fig.data if t.type == "table")
-    col = [h.replace("<br>", " ") for h in table.header.values].index("cost profile of the stored net Sharpe")
+    col = [h.replace("<br>", " ") for h in table.header.values].index(TABLE_HEADER[4])
     assert "13 bps/side" in table.cells.values[col][0].replace("<br>", " ")
 
 
@@ -702,19 +702,38 @@ def test_cli_reads_each_cells_cost_from_its_stored_report(tmp_path, capsys):
     assert "cost_profile FAIL (not comparable: 13 bps/side" in out and "different cost profile" in out
 
 
-def test_the_real_store_reference_board_says_13_bps_per_side():
+def test_the_real_store_reference_board_is_13_bps_stored_and_0_bps_from_its_recorded_rescore():
+    """The stored net Sharpe of reference_default is at 13 bps/side (pre-NT-094); NT-171: the recorded
+    zero_cost_status rescore of the same cells supplies the numbers at the board's 0 bps/side (D-044). The dev mean
+    is recomputed here from the rescore's cells.csv (the scenario's strategy at its defaults: cq, entry 0.9)."""
+    import csv
     from pathlib import Path
 
-    from neural_trade.experiments.leaderboard import find_scenario_spec, leaderboard_for_scenario
+    from neural_trade.experiments.leaderboard import build_leaderboard, cell_cost_profile, find_scenario_spec
+    from neural_trade.experiments.store import read_run
 
     repo = Path(__file__).resolve().parent.parent
-    if not (repo / "runs" / "scenarios" / "reference_default").is_dir():
-        pytest.skip("runs/scenarios/reference_default not present in this checkout")
+    runs = repo / "runs"
+    rescore = runs / "scenarios" / "reference_default" / "rescore" / "zero_cost_status-20260930T080826Z"
+    if not (runs / "scenarios" / "reference_default").is_dir() or not (rescore / "cells.csv").is_file():
+        pytest.skip("runs/scenarios/reference_default or its rescore not present in this checkout")
     spec, where = find_scenario_spec("reference_default", repo / "configs" / "scenarios")
     assert where == "reference.yaml"
-    board = leaderboard_for_scenario(RunStore(root=repo / "runs"), "reference_default", spec=spec)
-    assert board and all(r.cost_text == "13 bps/side (fee 10 + half-spread 1 + slippage 2)" for r in board)
-    assert all(not r.cost_comparable and r.disqualified for r in board)
+    dirs = RunStore(root=runs).run_dirs("reference_default")         # read-only: the repo's index is not written
+    rows = [read_run(d, runs)[0] for d in dirs]
+    assert {cell_cost_profile(d)[0].short() for d in dirs if read_run(d, runs)[0]["status"] == "done"} \
+        == {"13 bps/side"}
+    (row,) = build_leaderboard(rows, store_root=runs)
+    assert row.cost_comparable and row.n_rescored == 9
+    assert row.cost_text.startswith("0 bps/side (D-044); 9 of 9 scored cells from a recorded rescore: "
+                                    "zero_cost_status-20260930T080826Z (cq[entry_quantile=0.9])")
+    with open(rescore / "cells.csv", encoding="utf-8", newline="") as fh:
+        cq = [r for r in csv.DictReader(fh) if r["config_id"] == "cq[entry_quantile=0.9]" and r["role"] == "dev"]
+    by_fold = {}
+    for r in cq:
+        by_fold.setdefault(int(r["fold"]), []).append(float(r["sharpe_net"]))
+    want = sum(sum(v) / len(v) for v in by_fold.values()) / len(by_fold)
+    assert row.dev.values["sharpe_net"] == pytest.approx(want, rel=1e-12)
 
 
 # ------------------------------------------------------------------ repair round 2: spec lookup, fold coverage, status

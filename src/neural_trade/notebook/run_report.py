@@ -154,6 +154,9 @@ def run_overview(run_dir, *, candidate_id: Optional[str] = None, manifest_path=N
         "weights_epoch": status.get("weights_epoch"),
         "weights_val_loss": status.get("weights_val_loss"),
         "weights_source": status.get("weights_source"),
+        # NT-103: the metric that chose the served epoch and its value there (absent before NT-103: val_loss)
+        "weights_select_metric": status.get("weights_select_metric") or "val_loss",
+        "weights_select_value": status.get("weights_select_value"),
         "sec_per_step": status.get("sec_per_step"),
         "epochs_completed": status.get("epochs_completed"),
     }
@@ -168,14 +171,19 @@ def overview_markdown(run_dir, *, candidate_id: Optional[str] = None, manifest_p
     """:func:`run_overview` and :func:`blocks_table` as a markdown block for ``IPython.display.Markdown``."""
     info = run_overview(run_dir, candidate_id=candidate_id, manifest_path=manifest_path)
     steps = "/".join(f"{s}m" for s in info["horizon_steps"])
+    chosen = ""
+    if info.get("weights_select_metric") not in (None, "val_loss"):     # NT-103: name what chose the epoch
+        value = info.get("weights_select_value")
+        chosen = (f"; selected on {info['weights_select_metric']}"
+                  + (f" = {value:.4f}" if isinstance(value, (int, float)) else ""))
     lines = [f"**{info['run_id']}**  (commit `{info['commit']}`, scenario `{info['scenario']}`, "
             f"cell `{info['cell']}`, fold {info['fold']}, seed {info['seed']})",
             "",
             f"- dataset `{info['dataset']}`, {info['bar_minutes']}-minute bars, "
             f"{info['lookback_bars']}-bar window, horizons {steps}",
             f"- served weights: epoch {info['weights_epoch']} (val loss {info['weights_val_loss']:.4f}, "
-            f"{info['weights_source']})" if info.get("weights_val_loss") is not None else
-            f"- served weights: epoch {info['weights_epoch']}",
+            f"{info['weights_source']}{chosen})" if info.get("weights_val_loss") is not None else
+            f"- served weights: epoch {info['weights_epoch']}{f' ({chosen[2:]})' if chosen else ''}",
             f"- {info['epochs_completed']} epochs trained, {info['sec_per_step']:.4f} sec/step"
             if info.get("sec_per_step") is not None else "- training speed not recorded",
             f"- default strategy `{info['strategy']}`"]

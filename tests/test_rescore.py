@@ -26,6 +26,7 @@ from neural_trade.experiments.runner import Runner
 from neural_trade.experiments.scenario import Scenario
 from neural_trade.experiments.scorer import (PREDICTION_FILES, BlockSignals, fit_and_backtest, load_block,
                                              save_predictions, score_result)
+from neural_trade.experiments.leaderboard import SupersedeError
 from neural_trade.experiments.store import RunStore
 from tests.test_experiment_engine import FakeTrainer, fake_result, json_out, spec
 
@@ -447,6 +448,49 @@ def test_a_stored_cell_missing_a_newer_config_field_matches_only_while_it_stays_
     assert d not in [c.run_dir for c in used2]
     reasons = {Path(s["run_dir"]).name: s["reason"] for s in skipped2}
     assert reasons[d.name].startswith("config hash differs")
+
+
+def test_a_supersede_record_puts_the_cells_rerun_from_another_store_in_its_place(tmp_path, stored, capsys):
+    """NT-441: select_cells applies the scenario's supersede record (NT-168) by the leaderboard's one function. The
+    re-run, here in another store and stamped OLDER than the cell it replaces, is re-scored in its place (the record
+    decides, not the stamp); the replaced run is skipped with the record's decision; a record that cannot be applied
+    raises the board's own error before anything is re-scored, and the command refuses it with exit 2."""
+    from neural_trade.cli import main
+
+    st = copy_of(stored, tmp_path)
+    sc = Scenario.from_yaml(st.spec)
+    old = st.store.run_dirs("tiny")[0]
+    rerun = shutil.copytree(old, tmp_path / "rerun_store" / "scenarios" / "tiny" / (old.name + "-rerun"))
+    meta = json.loads((rerun / "meta.json").read_text(encoding="utf-8"))
+    old_id = meta["run_id"]
+    meta.update(run_id=old_id + "-rerun", created_utc="20000101T000000Z")
+    (rerun / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    record = {"schema_version": 1, "supersedes": [{"old_run_id": old_id, "new_run_dir": rerun.as_posix(),
+                                                   "reason": "trained during a mix-up", "decision": "D-999"}]}
+    path = st.store.scenario_dir("tiny") / "supersede.json"
+    path.write_text(json.dumps(record), encoding="utf-8")
+
+    used, skipped, missing = select_cells(sc, st.store)
+    assert sorted(c.cell_key for c in used) == sorted(c.key for c in sc.cells()) and missing == []
+    runs = [c.run_dir.resolve() for c in used]
+    assert rerun.resolve() in runs and old.resolve() not in runs
+    (cell,) = [c for c in used if c.run_dir.resolve() == rerun.resolve()]
+    assert cell.run_id == old_id + "-rerun" and cell.load()[0] is not None
+    reasons = {Path(s["run_dir"]).name: s["reason"] for s in skipped}
+    assert reasons == {old.name: f"superseded by {rerun.as_posix()} (D-999: trained during a mix-up; the "
+                                 "scenario's supersede record, NT-168)"}
+
+    record["supersedes"][0]["new_run_dir"] = (tmp_path / "nowhere").as_posix()
+    path.write_text(json.dumps(record), encoding="utf-8")
+    with pytest.raises(SupersedeError, match="is missing"):
+        select_cells(sc, st.store)
+    before = snapshot(st.store.root)
+    capsys.readouterr()
+    assert main(["scenario", "rescore", str(st.spec), "--study", str(write_study(tmp_path)),
+                 "--store", str(st.store.root)]) == 2
+    err = capsys.readouterr().err
+    assert "rescore refused, nothing was run" in err and "is missing" in err
+    assert snapshot(st.store.root) == before and not (st.store.scenario_dir("tiny") / "rescore").exists()
 
 
 def test_the_rescore_module_does_not_build_on_the_frozen_set():
