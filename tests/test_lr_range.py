@@ -331,7 +331,7 @@ def test_the_command_writes_its_run_directory_and_both_sweeps_start_from_one_sta
     printed = json.loads(capsys.readouterr().out)
     assert len(printed) == 1 and printed[0]["seed"] == 3 and printed[0]["data_end"] == _SLICE
     run_dir = Path(printed[0]["run_dir"])
-    assert run_dir.parent == runs and run_dir.name.endswith("lr-range-20251012T2200-s3")
+    assert run_dir.parent == runs and run_dir.name.endswith("lr-range-20251012T1900-s3")   # _SLICE
     for name in ("config.yaml", "meta.json", "env.json", "status.json", "preflight.json", lr.SUMMARY_FILE,
                  lr.CURVE_FILE):
         assert (run_dir / name).is_file(), name
