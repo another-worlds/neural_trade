@@ -3,6 +3,9 @@
 Funnel stage 3 for the direction formula of the night (NT-520), and the forward count of the crash rule (NT-455). CPU, about two minutes a run. **The commit that adds this file and `forward.py` is the registration.** The project's Binance file ends on 2026-10-12 at
 23:59 UTC. No later minute has been loaded by the session that wrote this, and none was needed to write it.
 
+**Amended on 2026-12-23 at 18:55, before any new minute was loaded or existed in this project:** the rules read the AUC over far pairs instead of the usual one. The candidates, the blocks, the looks and the levels are unchanged. The reason: on 160 invented markets without any signal the usual AUC gave the formula a lead of +0.0029 over the network's start
+(standard error 0.0004) and of +0.0009 (0.0002) over RSI 30, because pairs of near minutes flatter a score that bets on a reversal, the more the further it looks back ([`auc_fair_s1`](../auc_fair_s1/REPORT.md)). With the far pairs the two leads are +0.0006 (0.0004) and -0.0003 (0.0002) there. The usual AUC is printed beside them and decides nothing.
+
 ## Why now
 
 Every block of both price files has been scored many times in the night of 2026-12-23, so nothing on them can confirm the night's leads. Only days that come after the file can. The rules have to stand before those days are downloaded. The download itself is the owner's decision (question B, D-050); after a yes it takes one command:
@@ -22,15 +25,15 @@ Every block of both price files has been scored many times in the night of 2026-
 
 - **New days:** Binance BTC/USDT minutes from 2026-10-13 00:00 UTC. The file must also hold the whole of 2026-10-12 with the prices of the old file; that proves the source and the clock. The old file was made from Binance's public archives by `nt_tactical/runs/tactical/fwdtest/download.py`. Missing minutes are filled with the last price, as everywhere in the project, and counted.
 - **Blocks:** 14,851 minutes (10.3 days) each, one after the other from the first new minute. The tenth ends on 2027-01-24, the twentieth on 2027-05-07.
-- **AUC** on moves beyond 5 bps, mean of 10, 15 and 20 minutes, for today's move (from the last price of the minute) and for the move that starts one minute later. Intervals: t over the blocks.
+- **AUC over far pairs,** on moves beyond 5 bps, mean of 10, 15 and 20 minutes, for today's move (from the last price of the minute) and for the move that starts one minute later. A block is cut into ten equal parts; a rise is compared only with the falls that have at least two whole parts (2,971 minutes) between them and it. Intervals: t over the blocks.
 
 ## Rules
 
 | | when | holds when | chance to hold if the lead is what the night measured |
 |---|---|---|---|
-| **D1** the formula is better than the network's start | once, on the first 10 blocks | 95% interval above zero, both moves | 0.83 (half as large: 0.30) |
-| **D2** by an amount worth having | once, on the first 20 blocks, only if D1 held | 97.5% interval from +0.005 up, both moves | 0.73 |
-| **D3** the formula is better than RSI 30 | the same | 97.5% interval above zero, both moves | 0.72 |
+| **D1** the formula is better than the network's start | once, on the first 10 blocks | 95% interval above zero, both moves | 0.76 (half as large: 0.26) |
+| **D2** by an amount worth having | once, on the first 20 blocks, only if D1 held | 97.5% interval from +0.005 up, both moves | 0.63 |
+| **D3** the formula is better than RSI 30 | the same | 97.5% interval above zero, both moves | 0.64 |
 | **C1** the crash rule pays | once, at 78 purchases | mean gain after 10 bps a side, 95% interval above zero | 0.8, but see below |
 
 - **Nobody looks before.** Below ten blocks the script says how many there are and when the tenth is due, and computes no score. The looks always use the first ten and the first twenty blocks, so running it again changes nothing.
@@ -38,7 +41,8 @@ Every block of both price files has been scored many times in the night of 2026-
 
 ## Known before
 
-- On the 23 Binance blocks: formula - start +0.0179 [+0.0107, +0.0251], 21 of 23; formula - RSI 30 +0.0080 [+0.0040, +0.0121], 18 of 23. On the 160 Bitstamp blocks since 2021: +0.0159 and +0.0075. The formula's form was chosen partly on these blocks, so the true lead is probably smaller.
+- On the 23 Binance blocks, far pairs: formula - start +0.0174 [+0.0098, +0.0249], 21 of 23; formula - RSI 30 +0.0078 [+0.0037, +0.0119], 18 of 23 (all pairs: +0.0179 and +0.0080). On the 160 Bitstamp blocks since 2021: +0.0160 and +0.0078. The formula's form was chosen partly on these blocks, so the true lead is probably smaller.
+- The chances in the table take the mean and the spread of these 23 blocks. With those of the 160 blocks since 2021 they are 0.82, 0.70 and 0.73.
 - The crash rule made +0.3 bps on its 7 purchases of the Binance year.
 - **What the blocks share** (D-090): neighbouring blocks train the start on thirty days of which about twenty are common, and the formula on nearly the same history. `fold_corr_s1` found that common days add little, but that effects drift: an interval over nine neighbours holds the mean of all years in 79% of the cases. So a verdict here speaks for these
   103 or 206 days; its sign is safer than its size.
@@ -53,5 +57,7 @@ Every block of both price files has been scored many times in the night of 2026-
 
 ## Tested before the registration
 
-- `python forward.py rehearse`: the same code on the 23 known blocks and, for the crash rule, on Bitstamp. It has to give the stored AUCs within 0.00005 and the same purchases (`out/rehearsal.json`).
-- `python forward.py fake`: 75 and 210 days of invented prices with a coin for every direction and half an hour missing, from the file to the verdict.
+- `python forward.py rehearse`: the same code on the 23 known blocks and, for the crash rule, on Bitstamp. It has to give the stored AUCs, both kinds, within 0.00005 and the same purchases (`out/rehearsal.json`). Run again after the amendment.
+- `python forward.py fake`: 75 and 210 days of invented prices with a coin for every direction and half an hour missing, from the file to the verdict. Run again after the amendment.
+- **160 invented markets of 206 days** (real sizes of the minutes, a coin for every direction; the formula trained once, at the first new minute). Mean AUC minus 0.5 over far pairs, standard error 0.0003: the formula -0.0002, RSI 30 +0.0001, the network's start -0.0008; over all pairs +0.0025, +0.0016 and -0.0004.
+  By luck D1's interval lay above zero in 3 of the 160 (4 are expected), D3's in 1 (2 are expected; over all pairs it was 6).

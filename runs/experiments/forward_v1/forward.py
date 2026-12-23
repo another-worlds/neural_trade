@@ -34,6 +34,7 @@ minute_of = lambda x: int(np.datetime64(x, "m").astype(np.int64))  # noqa: E731
 FIRST = dict(bit=minute_of("2016-12-31T19:00"), bin=minute_of("2025-10-01T00:00"))
 NEW = minute_of("2026-10-13T00:00")                               # the first minute after the project's Binance file
 LOOKS, TRADES = (10, 20), 78
+PARTS, APART = 10, 3                                              # the rules compare a rise only with the falls that lie at least two whole tenths of the block (2,971 minutes) away
 FROZEN = {"direction_formula.py": "e127237d754f85ec856e4284250a6af647708251a0116a5d97823c71e540c57e", "scale.json": "8fd25957486b7daedab6c8e729f29992f332496dd237a52018d9f7cfae11948a",
           "prices": "80a6694cf7ee14f018cd87de888c3a85d2951f2b1359a50f7af9526f6f63a034"}
 
@@ -42,6 +43,19 @@ def auc(move, z):
     """Chance that the higher score belongs to the rise, moves beyond 5 bps, ties counted half."""
     m = np.abs(move) > F.MOVE
     return float((stats.rankdata(z[m])[move[m] > 0].sum() - (n := int((move[m] > 0).sum())) * (n + 1) / 2) / (n * (int(m.sum()) - n)))
+
+
+def fair(move, z):
+    """The AUC over far pairs only (auc_fair_s1). The past of a minute holds the future of the minutes shortly before it, so near pairs flatter a score that bets on a reversal, on any market."""
+    m = np.abs(move) > F.MOVE
+    o = np.argsort(z[m], kind="stable")
+    up, part = (move[m] > 0)[o], (np.arange(len(move)) * PARTS // len(move))[m][o]
+    falls, won = np.zeros((len(o), PARTS)), np.zeros((PARTS, PARTS))
+    falls[np.arange(len(o)), part] = ~up
+    np.add.at(won, part[up], np.cumsum(falls, 0)[up])              # tenth of the rise x tenth of the fall
+    pairs = np.outer(np.bincount(part[up], minlength=PARTS), np.bincount(part[~up], minlength=PARTS))
+    far = np.abs(np.subtract.outer(np.arange(PARTS), np.arange(PARTS))) >= APART
+    return float(won[far].sum() / pairs[far].sum())
 
 
 def read(path, old):
@@ -113,7 +127,7 @@ def start_scores(c, s):
 
 
 def blocks(M, starts):
-    """AUC (mean of 10, 15, 20 minutes) of the formula, RSI 30 and the network's start on Binance blocks; [today's move, the move from one minute later]."""
+    """AUC (mean of 10, 15, 20 minutes) of the formula, RSI 30 and the network's start on Binance blocks, over far pairs and over all pairs; [today's move, the move from one minute later]."""
     f, used, out = F.Formula(json.load(open(EXP / "direction_formula_s1/scale.json", encoding="utf-8"))), dict(bit=0, bin=0), []
     rows = {}
     for m, q in M.items():
@@ -133,7 +147,7 @@ def blocks(M, starts):
             used[m] = max(e, used[m])
         move = [[F.answer(b["close"], te, h, w) for h in F.HORIZONS] for w in (0, 1)]
         z, rsi, start = f.score(b["A"][te], b["B"][te]), -b["A"][te, F.SIGNED.index("rsi30")].astype(float), start_scores(b["close"], s)
-        out.append({n: [float(np.mean([auc(v[j], q[j]) for j in range(3)])) for v in move] for n, q in (("formula", [z] * 3), ("RSI 30", [rsi] * 3), ("start", start))})
+        out.append({n + w: [float(np.mean([a(v[j], q[j]) for j in range(3)])) for v in move] for w, a in (("", fair), (", all pairs", auc)) for n, q in (("formula", [z] * 3), ("RSI 30", [rsi] * 3), ("start", start))})
     return out
 
 
@@ -227,9 +241,11 @@ def rehearse():
     s = {q["block"]: [float(np.mean(x)) for x in q["R8"]] for q in load("memory_s1/out/blocks.json") if q["market"] == "bin"}
     L = load("length_s1/out/blocks.json")
     r = {q["block"]: [q["auc"][t][L["columns"].index("rsi")] for t in (0, 1)] for q in L["blocks"] if q["market"] == "bin"}
-    G = {n: float(np.abs(np.array([x[n] for x in B]) - np.array(z)).max()) for n, z in (("formula", [q["auc"] for q in old]), ("start", [s[q["block"]] for q in old]), ("RSI 30", [r[q["block"]] for q in old]))}
+    far = {q["block"]: q["auc"] for q in load("auc_fair_s1/out/formula.json") if q["market"] == "bin"}
+    G = {n: float(np.abs(np.array([x[n] for x in B]) - np.array(z)).max()) for n, z in (("formula, all pairs", [q["auc"] for q in old]), ("start, all pairs", [s[q["block"]] for q in old]), ("RSI 30, all pairs", [r[q["block"]] for q in old]),
+                                                                                        *((n, [[w[1] for w in far[q["block"]][k]] for q in old]) for n, k in (("formula", "formula"), ("start", "start"), ("RSI 30", "rsi30"))))}
     T = ["largest difference of a block's AUC from the stored studies, 23 Binance blocks, both moves: " + ", ".join(f"{k} {v:.1e}" for k, v in G.items())]
-    d = {f"formula - {n}": [interval([x["formula"][t] - x[n][t] for x in B], .95) for t in (0, 1)] for n in ("start", "RSI 30")}
+    d = {f"formula - {n}{w}": [interval([x["formula" + w][t] - x[n + w][t] for x in B], .95) for t in (0, 1)] for w in ("", ", all pairs") for n in ("start", "RSI 30")}
     T += [f"{k}: " + "; ".join(f"{x['mean']:+.4f} [{x['lo']:+.4f}, {x['hi']:+.4f}], {x['up']} of {x['n']}" for x in v) for k, v in d.items()]
     assert max(G.values()) < 5e-5, T[0]
     sys.path[:0] = [str(EXP / "deep_history_s1"), str(EXP / "tail_reversal_s1")]

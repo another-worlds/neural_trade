@@ -4,6 +4,9 @@ Stage 1, CPU, linear models, 5 minutes. SPEC and `run.py` were committed before 
 own loops at six minutes agree to 1e-13 and nothing looks ahead; one sentence about the inputs was wrong and is corrected below.
 `python run.py` -> `out/blocks.json`; `python run.py report` -> `out/report.{json,txt}`.
 
+**Judged again with a fair AUC ([`auc_fair_s1`](../auc_fair_s1/REPORT.md), 18:43):** H1 stands, +0.0023 [+0.0010, +0.0038] since 2021 and +0.0041 [+0.0013, +0.0069] on Binance. Periods up to a day against the network's eight inputs: +0.0038 [+0.0010, +0.0068] since 2021.
+Those longer periods against the same averages with periods up to an hour are not shown to add anything: +0.0015 [-0.0013, +0.0042].
+
 ## Answer
 
 1. **Yes, but little.** With the same 19 indicators and the same periods, averages over the whole past instead of the network's 60 minutes give +0.0024 AUC since 2021 (H1 holds), the same when the move is counted from one minute

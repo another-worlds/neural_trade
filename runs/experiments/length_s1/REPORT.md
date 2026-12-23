@@ -12,7 +12,7 @@ This corrects `beyond_rsi_s1`, which said that the formula with the state of the
 2. **More history is worth +0.008.** L2 and L3 hold.
 3. **On Bitstamp since 2021 half a year already passes the RSI, not "years".** The last 180 days give +0.0049 [+0.0023, +0.0078]; 90 days do not show it. **On Binance no fixed length under three years shows it** (180 days: +0.0031 [-0.0033, +0.0095]).
 4. **The best of what was tried is all history with a memory that fades** (weights that halve every 90 or 365 days): +0.0075 and +0.0073 over RSI 30 since 2021, +0.0069 and +0.0081 on Binance. It is shown to be better than all history alike, not than the last 1095 days. These arms stand beside the rules.
-5. **Over today's network: +0.0180 [+0.0103, +0.0258] on the 23 Binance blocks,** better on 21 of them. That is the largest lead in direction of the night, on blocks that have been scored many times today. **More than half of it is the network's weakness:** on these blocks it stands 0.0099 below
+5. **Over today's network: +0.0180 [+0.0103, +0.0258] on the 23 Binance blocks** (with a fair AUC +0.0175 [+0.0092, +0.0258], [`auc_fair_s1`](../auc_fair_s1/REPORT.md))**,** better on 21 of them. That is the largest lead in direction of the night, on blocks that have been scored many times today. **More than half of it is the network's weakness:** on these blocks it stands 0.0099 below
    the untrained RSI 30, and the formula 0.0081 [+0.0040, +0.0122] above it.
 6. **No money:** the surest 5% of the calls earn 2.4 bps in 15 minutes since 2021 and 1.2 on Binance. A round trip costs 20.
 
@@ -63,8 +63,8 @@ This corrects `beyond_rsi_s1`, which said that the formula with the state of the
 - **The penalty was chosen on 2019 and 2020** for each length. With other penalties the picture is the same: since 2021 thirty days are below the RSI with all five, fading memories above it with 0.1, 1, 10 and 100.
 - **Which half-life is best is not settled:** 90 and 365 days are level since 2021. The half-life of 365 that stands against the network has the highest value of the ten on Binance, but the neighbours differ by at most 0.0012.
 - **The inputs were listed after a night of looking at such inputs,** and all these blocks have been scored many times today. The weights and the penalty never saw them.
-- **What would confirm it,** if the lead over the network stays as large as here (+0.0180, and the same between the blocks): ten new blocks of ten days (103 days) show it above zero in 4 cases of 5, seventeen (175 days) above +0.005. Six blocks (62 days) are an even chance, seven (72 days) 6 cases of 10 (`hyp_night_v1/power.py`), and 71 days have passed since our
-  Binance file ends (2026-10-12). Fetching those minutes is the owner's decision (question B).
+- **What would confirm it,** if the lead over the network stays as large as here (+0.0175 with the fair AUC, and the same between the blocks): twelve new blocks of ten days (124 days) show it above zero in 4 cases of 5, twenty-one (217 days) above +0.005. Seven blocks (72 days) are an even chance (`hyp_night_v1/power.py`; until 18:55 this said ten, seventeen and six, by the usual AUC), and 71 days have
+  passed since our Binance file ends (2026-10-12). Fetching those minutes is the owner's decision (question B).
 - **Days of the five closed Binance blocks** are part of the training history of the blocks that come after them, as in the project's own cells. Nothing on them was scored or chosen.
 
 ## What follows

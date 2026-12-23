@@ -171,12 +171,13 @@ def report():
     A = {k: {(x["market"], x["block"]): x[n] for x in json.load(open(HERE / f"out/{k}.json", encoding="utf-8"))} for k, n in (("memory", "arms"), ("formula", "auc"))}
     old = {(x["market"], str(x["block"])): x for x in json.load(open(EXP / "memory_s1/out/blocks.json", encoding="utf-8"))}
     gap = max(abs(np.mean(old[k][a][t]) - v[a][t][0]) for k, v in A["memory"].items() for a in v for t in (0, 1))
-    seen = {(x["market"], str(x["block"])): x["auc"] for x in json.load(open(EXP / "length_s1/out/blocks.json", encoding="utf-8"))["blocks"]}
-    cols = json.load(open(EXP / "length_s1/out/blocks.json", encoding="utf-8"))["columns"]
-    j = cols.index("state | half-life 365 | 1.0")
-    gap2 = max(abs(seen[k][t][j] - v["formula"][t][0]) for k, v in A["formula"].items() for t in (0, 1))
-    assert gap < 1e-6 and gap2 < 1e-4, (gap, gap2)
-    L += ["", f"the old AUCs are those of memory_s1 (largest difference {gap:.0e}) and of length_s1 ({gap2:.0e})", "", "the night's claims, by their old rules: as used so far | far pairs"]
+    seen = {(x["market"], str(x["block"])): x["auc"] for x in json.load(open(EXP / "direction_formula_s1/out/blocks.json", encoding="utf-8"))}
+    first = json.load(open(EXP / "length_s1/out/blocks.json", encoding="utf-8"))
+    j, early = [first["columns"].index(n) for n in ("state | half-life 365 | 1.0", "rsi")], {(x["market"], str(x["block"])): x["auc"] for x in first["blocks"]}
+    gap2 = max(abs(seen[k][t] - v["formula"][t][0]) for k, v in A["formula"].items() for t in (0, 1))
+    gap3 = [max(abs(early[k][t][i] - v[n][t][0]) for k, v in A["formula"].items() for t in (0, 1)) for i, n in zip(j, ("formula", "rsi30"))]
+    assert gap < 1e-6 and gap2 < 1e-6 and gap3[1] < 1e-5 and gap3[0] < .003, (gap, gap2, gap3)      # length_s1 lets old minutes fade in steps of ten days: direction_formula_s1, "The control F0 failed"
+    L += ["", f"the old AUCs are those of memory_s1 (largest difference {gap:.0e}), of direction_formula_s1 ({gap2:.0e}) and, for RSI 30, of length_s1 ({gap3[1]:.0e}); the formula of length_s1 lies up to {gap3[0]:.4f} away, as known", "", "the night's claims, by their old rules: as used so far | far pairs"]
     where = {"since 2021": lambda k: k[0] == "bit", "23 Binance": lambda k: k[0] == "bin", "15 of 2021-25": lambda k: k[0] == "bit"}
     f = lambda b: f"{b['mean']:+.4f} [{b['lo']:+.4f}, {b['hi']:+.4f}] up {b['up']} of {b['n']}"  # noqa: E731
 

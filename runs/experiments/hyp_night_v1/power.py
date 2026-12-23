@@ -29,6 +29,13 @@ def blocks(r, level=.95, least=0.0):
             return n
 
 
+def paired(x, level):
+    """The t interval of paired differences."""
+    x = np.array(x)
+    h = student.ppf((1 + level) / 2, len(x) - 1) * x.std(ddof=1) / len(x) ** .5
+    return dict(n=len(x), mean=float(x.mean()), lo=float(x.mean() - h), hi=float(x.mean() + h))
+
+
 def chance(r, n):
     """How often ``n`` new blocks would show the effect of ``r`` above zero."""
     sd = (r["hi"] - r["lo"]) / 2 / student.ppf(.975, r["n"] - 1) * r["n"] ** .5
@@ -46,9 +53,13 @@ if __name__ == "__main__":
     assert fills["all"]["ci_months"][1] - fills["all"]["ci_months"][0] < fills["all"]["ci_trades"][1] - fills["all"]["ci_trades"][0]
     five = load("slow_money_s1/table.json")["against_hold"]["manual search, best 5"]
     out = {}
-    form = load("length_s1/out/beside.json")["against the network"]["state | half-life 365 - today's network"][0]         # the formula that remembers all days, the old ones less (added 16:40)
+    form = load("auc_fair_s1/out/report.json")["claims"]["C4"]["fair"][0]                                                  # the formula that remembers all days, the old ones less; over far pairs since 18:55 (before: ten blocks by the usual AUC)
     n = blocks(v1, .975, v1["effect"])                                  # since 18:05: by the rule that the stage 3 failed (lower bound of 97.5% at +0.005), with the spread of its fifteen stretches of 2021 to 2025
-    out["HAR - default network, size at 15 min"] = dict(blocks=n, years=n * BLOCK_DAYS / 365.25, blocks_above_zero=blocks(v1, .975), blocks_at_the_spread_of_one_year=blocks(har["har - net"]))
+    old, new = load("deep_history_s1/out/extra.json")["size"], load("unseen_days_s2/out/report.json")["blocks"]      # the same comparison, HAR - the head as served, on the 23 Binance blocks (corrected at 18:40)
+    year = paired([q["HAR"] - q["network as served"] for q in old.values()] + [h - new[k]["size"]["net as served"][1] for k, h in load("unseen_days_s2/out/har.json")["blocks"].items()], .975)
+    rest = paired([q["har"][1] - q["none"][1] for k, q in load("other_years_s3/out/scores.json").items() if k not in ("b119", "b171")], .975)       # without the two blocks that hold half of the gain
+    out["HAR - default network, size at 15 min"] = dict(blocks=n, years=n * BLOCK_DAYS / 365.25, blocks_above_zero=blocks(v1, .975), blocks_at_the_mean_and_spread_of_the_binance_year=blocks(year, .975, v1["effect"]), blocks_at_its_spread_only=blocks(dict(year, mean=v1["mean"]), .975, v1["effect"]),
+                                                         blocks_without_the_two_large_ones=blocks(rest, .975, v1["effect"]))
     for name, r in (("size networks - HAR", har["size - har"]), ("best blend - default network, direction", unseen["U1"]), ("fading formula - default network, direction", form)):
         n = blocks(r)
         out[name] = dict(blocks=n, years=n * BLOCK_DAYS / 365.25)
@@ -59,6 +70,7 @@ if __name__ == "__main__":
     out["five slow rules - buy and hold"] = dict(years=years(*five))
     for k, v in out.items():
         print(f"{k:52s} {v['years']:6.2f} years" + (f" = {v['blocks']} blocks of {BLOCK_DAYS:.1f} days" if "blocks" in v else "") + "".join(f"; {q} {x:.1f}" for q, x in v.items() if q.startswith("years_")))
+    out["fading formula - default network, direction"]["blocks_above_the_effect_worth_having"] = blocks(form, .95, .005)
     few = {n: chance(form, n) for n in range(5, 18)}                     # the direction formula: what waiting for more days buys
     print("the direction formula, chance to show it on n new blocks: " + ", ".join(f"{n}: {q:.2f}" for n, q in few.items()))
     json.dump(dict(block_days=BLOCK_DAYS, years_observed=YEARS, need=out, formula_chance=few), open(HERE / "power.json", "w", encoding="utf-8"), indent=1)

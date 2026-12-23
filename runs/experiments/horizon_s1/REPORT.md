@@ -45,7 +45,7 @@ first look used a formula that calls the direction worse than it could, and a se
 | AUC since 2021 | 0.5445 | 0.5452 | 0.5463 | 0.5462 | 0.5314 | 0.5221 | 0.5070 |
 | RSI 30, reversed | 0.5412 | 0.5339 | 0.5296 | 0.5265 | 0.5220 | 0.5144 | 0.5144 |
 
-**By the mean AUC within months this formula calls two to four hours about as well as a quarter of an hour** (0.546 against 0.5445, no interval). By the correlation of the call with the move since 2021 the call at four hours is not shown to be above zero (+0.014 [-0.004, +0.030], at 15 minutes +0.025 [+0.020, +0.029]).
+**By the mean AUC within months this formula calls two to four hours about as well as a quarter of an hour** (0.546 against 0.5445; with a fair AUC, [`auc_fair_s1`](../auc_fair_s1/REPORT.md), 0.545 [0.538, 0.551] against 0.544 [0.541, 0.548]). By the correlation of the call with the move since 2021 the call at four hours is not shown to be above zero (+0.014 [-0.004, +0.030], at 15 minutes +0.025 [+0.020, +0.029]).
 In any case it is not enough for money.
 
 ## The second look: the sign, on days where these horizons had not been scored

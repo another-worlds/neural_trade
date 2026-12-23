@@ -29,6 +29,7 @@ so it is not an independent confirmation.
 - **On Binance 10 of the 13 stand above the network** (RSI, DMI, volume flow, distance to VWAP, distance to EMA 20, MFI, CCI, Bollinger, SMA 9 - 30, Donchian: 0.5308 to 0.5370); stochastic, rate of change and MACD do not.
 - **Choosing the best of the 13 on thirty days costs** 0.003 to 0.004 against taking RSI 14 every time: a first sign that thirty days are too few to choose from.
 - The network's P(up) and the reversed RSI 14 have a rank correlation of 0.69 (0.40 to 0.89 by block).
+- With a fair AUC ([`auc_fair_s1`](../auc_fair_s1/REPORT.md)) the levels on Binance are 0.5367 for RSI 14, 0.5394 for RSI 30 and 0.5297 for the network. Only periods of two hours and more lose 0.002 to 0.009.
 
 ## How much this says
 
