@@ -492,6 +492,9 @@ changes).
 | [NT-469](#nt-469) | P2 | tooling | implementer | todo | The machine gate knows the light test tier: its real size, and no hold on a GPU cell |
 | [NT-470](#nt-470) | P3 | test | implementer | in-progress | The scoring record does not see costs, the same-bar tie, slippage or the null's size |
 | [NT-471](#nt-471) | P3 | test | implementer | todo | Leftovers of the light test tier: lazy import paths, a subprocess that loads TensorFlow, the pip cache |
+| [NT-472](#nt-472) | P3 | bug | implementer-maths | todo | A loss weight without its head, or an infinite one, passes the config checks in silence |
+| [NT-473](#nt-473) | P3 | infra | implementer | todo | Leftovers of the machine gate and the CI watcher (seven findings of their QA) |
+| [NT-474](#nt-474) | P3 | docs | lead | todo | The fold audit says that set A's last labels reach 20 minutes into never-scored blocks |
 
 ## Items
 
@@ -9285,6 +9288,8 @@ the notebook review rounds (see [STATUS.md](STATUS.md) and `git log`).
   better on 13 of 14 folds; its sigma is too wide on 12 of 14 (mean factor 0.87). HAR's lead over the network falls
   from +0.0158 to +0.0079 [+0.0049, +0.0109] (`runs/experiments/seriesnet_s1/net_scale.py` on `nt-hyp-night`,
   fa7339af). This is the case for `VARIANCE_CALIBRATION: scale`; it is a lead on folds that studies already used.
+  On nine blocks that no size model had been scored on it adds +0.0078 [-0.0007, +0.0163], 7 of 9 (`unseen_days_s2`,
+  checked by qa-deep 07:30): the same size, not distinguishable from zero on these blocks alone.
 - **source:** the second session of 2026-12-23 (D-089), har_anchor_s1; numbers read from its result file by the lead.
 
 ### NT-439
@@ -9893,3 +9898,68 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   7. The list in `tests/tf_tests.txt` can name one parameter of a test: 22 of the 26 cases of
      `test_a_bad_spec_is_refused_before_any_run_starts` need no TensorFlow and stay out of the tier today.
 - **source:** QA of NT-131 (2026-12-23), F6 to F11.
+
+### NT-472
+
+**A loss weight without its head, or an infinite one, passes the config checks in silence**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the QA of NT-320)
+- **priority / type / role:** P3 / bug / implementer-maths; `qa`
+- **area:** `core/config.py` (`validate`), `core/unsigned.py`, `experiments/scenario.py` (`config_identity`), their
+  tests
+- **depends on:** NT-320
+- **why:** D-074 wants a wrong setting to be loud. `LAMBDA_UNSIGNED: 3` without `UNSIGNED_TARGETS` changes no number,
+  yet it gives the run another identity, so a finished cell is trained again. An infinite weight passes `validate` for
+  every loss term.
+- **acceptance:**
+  1. A value of `LAMBDA_UNSIGNED` other than the default is refused while `UNSIGNED_TARGETS` is empty, with the field
+     and the reason named (test).
+  2. Every `LAMBDA_*` field refuses an infinite or NaN value (one parametrised test over the config metadata, so a new
+     weight is covered by itself).
+  3. The stored configs in `tests/fixtures/stored_configs` still load.
+- **source:** QA of NT-320 (2026-12-23).
+
+### NT-473
+
+**Leftovers of the machine gate and the CI watcher (seven findings of their QA)**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the QA of NT-169 and NT-439)
+- **priority / type / role:** P3 / infra / implementer; `qa`
+- **area:** `scripts/actions_watch.py`, `scripts/machine_gate.py`, `tests/test_actions_watch.py`,
+  `tests/test_machine_gate.py`, RUNBOOK
+- **depends on:** NT-169
+- **why:** each of these leaves a watcher dead, a result unknown for ever, or the machine blocked until somebody
+  deletes a file. None happened yet.
+- **acceptance:**
+  1. A reply with status 200 whose JSON is a list or `null` does not end the watcher (test).
+  2. A 403 of the secondary limit with an HTML body backs off like the primary limit, not every 180 seconds (test).
+  3. A finished run whose jobs were not read before it left the newest ten is read later, or `wait` says so; it is not
+     UNKNOWN for ever (test).
+  4. A foreign lock or a holder's child is alive only when its process has the start time that the file records; a
+     reused pid does not block the machine (test).
+  5. `suite_waiting/` markers of dead processes are removed; a marker without a start time does not let a cell start
+     beside a running suite (test).
+  6. A run that started without the gate is not taken for the run of the last GO (test with an ungated run between a
+     GO and its process).
+  7. The rule about disk C: reads the page file of C: alone, so a second page file on another disk does not count as
+     growth (STATUS question M); the status line uses the configured size at rest.
+- **source:** QA of NT-169, NT-428 and NT-439, round 2 (2026-12-23), findings 1 to 7.
+
+### NT-474
+
+**The fold audit says that set A's last labels reach 20 minutes into never-scored blocks**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the check of `freshness_s1`)
+- **priority / type / role:** P3 / docs / lead; lead-verified
+- **area:** the fold table that the next SPEC of a Binance study cites (RUNBOOK "Paired comparator" or a page beside
+  `runs/experiments/nt107_nt395_s2/fold_audit.txt`; the stored evidence file itself is not edited)
+- **depends on:** none
+- **why:** the two grids of folds on the Binance forward file tile without a gap. The last 20 minutes of the blocks
+  A-5 to A-2 have labels that end inside B'(5) to B'(8), which question B keeps for one stage 3. Every study on set A
+  did this, funnel_night_v1 included. It is 20 of 14,851 minutes and no forecast was scored inside, but a SPEC that
+  calls the blocks untouched should say it.
+- **acceptance:**
+  1. The page names the ranges of the five blocks, the 20 minutes, and the studies that read them; it names the
+     self-test of 2026-12-23 02:42 that summed returns over the whole file.
+  2. It says whether the next stage 3 drops the first 20 minutes of those blocks (recommended).
+- **source:** QA of `unseen_days_s2` and `freshness_s1` (2026-12-23), "Protected data".
