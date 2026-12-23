@@ -66,3 +66,11 @@ uses seed 0, the same in both arms.
 ## Budget
 
 16 cells of about 7 GPU minutes (slow regime, question N): 112 minutes, cap 180. One cell at a time (`../hyp_night_v1/gpu_queue.py`).
+
+**Note of 08:05, before any score of the study was read** (5 of 16 cells finished; `report.py` has not run on them).
+
+- The machine is loaded, so a finished cell takes 9.7 to 15.2 minutes, not 7. The memory guard of the queue also stopped four attempts (A-9
+  twice, A-4 twice; 17.8 minutes lost): other programs had filled the page file.
+- The cap of 180 minutes counts the finished cells. The lost minutes are reported beside it.
+- If the cap is reached, the last cell in the queue, `control_B-8`, is left out, and the rule about the re-run controls uses A-6 alone. The
+  tests still need all 14 cells of the arm.
