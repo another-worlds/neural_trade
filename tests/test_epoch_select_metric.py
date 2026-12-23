@@ -630,7 +630,7 @@ def _recomputed_scores(model, val_ds, cfg):
     """``val_dir_loss`` and ``val_crps_loss`` of ``model`` over ``val_ds``, recomputed in NumPy from the loss's formulas
     (losses/functions.py). Direction: the labels of metrics.tf_direction.direction_labels_tf (|return| above
     DIR_DEADBAND_BPS, computed in float32 as the graph does, so a row at the band's edge falls on the same side), the
-    BCE with P(up) clipped to [1e-7, 1 - 1e-7], the masked mean per horizon, summed over the horizons. CRPS:
+    BCE with P(up) clipped to the float32 [1e-7, 1 - 1e-7], the masked mean per horizon, summed over the horizons. CRPS:
     crps_gaussian_loss of the variance head floored at VAR_FLOOR, each row cut to [0, 100], the mean per horizon,
     summed. Each batch is weighted by its size, as the epoch's step means are (CustomTrainModel._update_diagnostics)."""
     from scipy.special import erf
@@ -649,10 +649,10 @@ def _recomputed_scores(model, val_ds, cfg):
             price, prob, var = (heads[3 * i + k].reshape(-1).astype(np.float64) for k in range(3))
             ret = (y[:, i].astype(f32) * scale + mean) / (last_close.astype(f32) + f32(1e-8))
             mask, up = (np.abs(ret) > deadband).astype(np.float64), (ret > deadband).astype(np.float64)
-            p = np.clip(prob, 1e-7, 1.0 - 1e-7)
+            p = np.clip(prob, float(f32(1e-7)), float(f32(1.0 - 1e-7)))          # the graph's float32 bounds
             bce = -(up * np.log(p) + (1.0 - up) * np.log(1.0 - p))
             dir_b += float((bce * mask).sum() / (mask.sum() + 1e-8))
-            sigma = np.sqrt(np.maximum(np.maximum(var, float(cfg.VAR_FLOOR)), 1e-8))
+            sigma = np.sqrt(np.maximum(np.maximum(var, float(f32(cfg.VAR_FLOOR))), 1e-8))
             omega = (y[:, i].astype(np.float64) - price) / (sigma + 1e-8)
             crps = sigma * (omega * (2.0 * 0.5 * (1.0 + erf(omega / np.sqrt(2.0))) - 1.0)
                             + 2.0 * np.exp(-0.5 * omega ** 2) / np.sqrt(2.0 * np.pi) - 1.0 / np.sqrt(np.pi))
