@@ -211,6 +211,21 @@ def mirror():
                 state_note={"ok": "сеть находит", "weak": "сеть находит частично", "no": "сеть не находит"}[mark[q["T1"]]], words=words)
 
 
+def deeper():
+    """mirror_net_s1: does a network find more in the formula's 43 inputs than the formula does? The words for every outcome were written before any number."""
+    w = dict(M1="широкая сеть с зеркалом находит на входах формулы больше неё, Bitstamp с 2021 года", M2="то же, Binance", M3="зеркало помогает такой сети", M4="обученная сеть с зеркалом находит больше формулы, Bitstamp с 2021 года")
+    r = load("mirror_net_s1/out/report.json", need=False)
+    if not r:
+        return dict(cells=[(k, "wait", v, "") for k, v in w.items()], note="считается")
+    q, seen = r["rules"], {x: r["seen"][f"odd, {x}"] for x in ("0.002", "0.005")}
+    least = next((x for x in seen if min(seen[x]["lo"]) > 0), None)
+    limit = f"; подложенное правило ценой {sg(seen[least]['known'], 4)} там же видно" if least else f"; но и подложенное правило ценой {sg(seen['0.005']['known'], 4)} эта проверка не видит"
+    held, big = [k for k in ("M1", "M4") if q[k]["holds"]], [k for k in ("M1", "M4") if q[k]["today"]["lo"] >= .005]
+    small = "; меньше +0,005, с которых эффект заметен"
+    return dict(note="находит больше формулы" if big else "находит немного больше" if held else "больше формулы не нашла",
+                cells=[(k, "no" if not q[k]["holds"] else "ok" if q[k]["today"]["lo"] >= .005 or k == "M3" else "weak", v, f"{ci(q[k]['today'])}, минутой позже {ci(q[k]['later'])}" + (small if q[k]["holds"] and q[k]["today"]["lo"] < .005 and k != "M3" else limit if k == "M1" and not q[k]["holds"] else "")) for k, v in w.items()])
+
+
 def takeover():
     """direction_formula_s1: the formula in one file and what its probability is worth. formula_net_s1: the formula against the network in other years, and both together."""
     r, s = load("direction_formula_s1/out/report.json"), load("formula_net_s1/out/report.json", need=False)
@@ -266,7 +281,7 @@ def years_result():
                 words=f"{one} {two}", direction=" " + three)
 
 
-def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg, pairs, years, blind, form, turned, swap):
+def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg, pairs, years, blind, form, turned, swap, deep):
     """The rows of the overview: every rule that was written before its run. s: ok, weak (held, with a caveat of the check), no, wait."""
     d4 = lambda r, m="diff": ci(r, 4, m)  # noqa: E731
     d2 = lambda r: ci(r, 2, "diff")  # noqa: E731
@@ -382,7 +397,8 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
         row("Сделки длиннее", "от 15 минут до суток", "до двух часов нет, дальше неясно", form["cells"]["hold"]),
         row("Подложенный сигнал", "нынешняя сеть", own["note"], own["cells"]),
         row("Формула вместо сети", "вероятность и другие годы", "её вероятность точнее сетевой", swap["cells"]),
-        row("Рынок в зеркале", "настоящие цены", "связь двух RSI там не нужна", turned["cells"]),
+        row("Рынок в зеркале", "настоящие цены", "связи двух RSI там не видно", turned["cells"]),
+        row("Сеть на входах формулы", "широкая и обученная", deep["note"], deep["cells"]),
         row("Сигнал с состоянием", "искусственный рынок", turned["state_note"], turned["state"])]
 
 
@@ -406,7 +422,7 @@ def main():
     pol = dict(tests=fu["tests"], first=first["tests"])
     yard, rails, seeds, cond = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/rails.json"), load("yardstick_s1/out/seeds.json"), load("shape_s1/out/conditional.json")
     skip, own, years, blind = skip_result(), planted_result(), years_result(), chance()
-    form, turned, swap = formulas(), mirror(), takeover()
+    form, turned, swap, deep = formulas(), mirror(), takeover(), deeper()
     near, wide = load("fold_corr_s1/out/report.json"), load("fold_corr_s1/out/extra.json")      # how far an interval over neighbouring blocks can be trusted
     held, sign = wide["coverage by distance, without the skill itself"], sorted(v[1] for v in wide["a clear result over five folds has the sign of all the other blocks"]["neighbours"]["by_pair"].values())
     cover = [dict(label=w, short=s, v=100 * held[k]["coverage"], far=far) for k, w, s, far in (("5 folds, 1 apart", "5 соседних блоков", "5 соседних", 0), ("9 folds, 1 apart", "9 соседних блоков", "9 соседних", 0),
@@ -435,7 +451,7 @@ def main():
     assert set(stored["rules"].values()) == {"stands"} and stored["break_even_correlation"]["C3"] > stored["shared_training_bars"]["C3"] and all(
         stored["break_even_correlation"][k] < stored["shared_training_bars"][k] for k in ("C1", "C2")), "the overview says: all three stand, two are fragile"
     money, noise = load("size_money_s1/out/report.json"), load("size_money_s1/out/noise.json")["wildest"]
-    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"], load("ensemble_s1/out/report.json"), near, years, blind, form, turned, swap)
+    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"], load("ensemble_s1/out/report.json"), near, years, blind, form, turned, swap, deep)
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
 
     # 1. the size of the move, block by block (CRPSS at 15 minutes: how much smaller the error is than with a constant spread)
