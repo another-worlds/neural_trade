@@ -127,7 +127,11 @@ this machine that takes memory. It imports only the standard library and answers
     5.0 GB; the root cause is NT-440). A run that knows its own size says so: `start --needs 16`, or
     `hold --kind train --needs 16 -- neural-trade scenario run ...`, which reserves the size until the run's process
     tree holds it;
-  - C: has 12 GB free;
+  - C: has room for the page file: its free space plus what the page file has grown above its 16 GB at rest (commit
+    limit minus physical memory, minus 16) is at least 12 GB, and 7 GB are free in any case. Free space alone said BUSY
+    for good after the page file grew from 16 to 18.6 GB at 06:41 on 2026-12-23 and stayed. The BUSY line names both
+    numbers; `--min-disk`, `--pagefile-rest` and `--disk-floor` change them. Where physical memory cannot be read
+    (Linux) the rule is 12 GB free;
   - a reading that fails counts as busy, and so does a holder file that cannot be read (the line names it; remove it
     once its run is over). A file named in `$NT_GATE_FOREIGN_LOCKS` blocks while its `pid=` process lives, or, without
     a pid, for an hour after its last change.
@@ -371,7 +375,8 @@ adds:
   - a pytest run with **more than 4 xdist workers**, even with test paths: such a run commits about a full suite's
     memory;
   - another live GPU cell (one at a time on the Binance timed layout, the note under D-087), a quiet window, the
-    commit charge (under 55 GB plus the reserves) and C: (12 GB free).
+    commit charge (under 55 GB plus the reserves) and C: (12 GB of free space plus the page file's growth,
+    7 GB free in any case).
 
   A targeted run (`pytest <files> -n 2`, 5-6 GB) does not block a launch: the commit line with its reserves covers
   it. A GPU cell never waits for a collect-only run or for an xdist worker by itself. In the other direction, a full

@@ -41,7 +41,10 @@ repository's common git directory (``git rev-parse --git-common-dir``), found fr
    :data:`KNOWN_HEAVY`: a golden run counts 16 GB while its census may still run, its children included, and its own
    tree plus 1 GB after it; ``--needs`` says a run's own size) stays below the kind's limit (:data:`KINDS`;
    :data:`MAX_COMMIT_WITH_CELL_GB` while a cell runs);
-8. the page-file disk has :data:`MIN_DISK_FREE_GB` free.
+8. the page file has room on its disk: the disk's free space plus what the page file has already grown above its size
+   at rest (:data:`PAGEFILE_REST_GB`; grown = commit limit - physical memory - that size) is at least
+   :data:`MIN_DISK_FREE_GB`, and the disk has :data:`DISK_FLOOR_GB` free in any case. Where physical memory cannot be
+   read (Linux), grown is 0 and the rule is free space alone.
 
 A reading that fails counts as busy, and so does a holder file that cannot be read or a state directory that a broken
 worktree link points to (the BUSY line names the file). A holder or a waiter whose process is gone is abandoned and
@@ -88,7 +91,14 @@ HEAVY_GB = 0.7
 #: the cell's own growth is in the reserve. 62 + a targeted run's 6 GB stays under the 82.5 GB commit limit.
 MAX_COMMIT_WITH_CELL_GB = 62.0
 #: The page file grows on C: (C: fell to 0.6 GB at 02:14 on 2026-12-23 and to 0.2 GB three times on 2026-12-04/05).
+#: The disk's free space plus what the page file has already grown must reach this: room the page file has taken
+#: still counts as room. Free space alone said BUSY for good once the page file grew from 16 to 18.6 GB at 06:41 on
+#: 2026-12-23 and stayed (C: then had 10 GB free instead of 13, whatever the load).
 MIN_DISK_FREE_GB = 12.0
+#: The page file's size at rest on this machine (commit limit 82.5 - physical memory 63.9 = 18.6 GB after the growth).
+PAGEFILE_REST_GB = 16.0
+#: The disk keeps this much free in any case, however much the page file has grown.
+DISK_FLOOR_GB = 7.0
 PAGEFILE_DISK = "C:/" if os.name == "nt" else "/"
 #: A pytest run with more xdist workers than this blocks a GPU cell even with test paths (NT-428; targeted runs use
 #: -n 2, the night rules' limit; the fast suite uses -n 8).
@@ -158,6 +168,8 @@ class Limits:
     heavy_gb: float = HEAVY_GB
     max_commit_with_cell_gb: float = MAX_COMMIT_WITH_CELL_GB
     min_disk_free_gb: float = MIN_DISK_FREE_GB
+    pagefile_rest_gb: float = PAGEFILE_REST_GB
+    disk_floor_gb: float = DISK_FLOOR_GB
     max_targeted_workers: int = MAX_TARGETED_WORKERS
     waiter_max_age_s: float = WAITER_MAX_AGE_S
     max_commit_gb: float | None = None      # overrides the kind's line
@@ -324,6 +336,12 @@ class Reading:
     disk_free_gb: float
     procs: tuple = ()
     cmdlines_ok: bool = True
+    #: Commit limit minus physical memory: the page file's present size (None where physical memory is not read).
+    pagefile_gb: float | None = None
+
+    def pagefile_grown_gb(self, rest_gb: float = PAGEFILE_REST_GB) -> float:
+        """How much the page file has grown above its size at rest (0 where it cannot be read)."""
+        return 0.0 if self.pagefile_gb is None else max(0.0, self.pagefile_gb - rest_gb)
 
 
 def _is_python(name: str) -> bool:
@@ -400,7 +418,7 @@ def _read_windows() -> Reading:
                 pass
         procs.append(Proc(pid, ppid, exe, priv, cmd, created))
     return Reading(pi.CommitTotal * g, pi.CommitLimit * g, shutil.disk_usage(PAGEFILE_DISK).free / 2 ** 30,
-                   tuple(procs), cmd_ok)
+                   tuple(procs), cmd_ok, (pi.CommitLimit - pi.PhysicalTotal) * g if pi.PhysicalTotal else None)
 
 
 def _read_posix() -> Reading:
@@ -737,7 +755,7 @@ class Verdict:
             cells = [h for h in self.holders if h.get("kind") == "cell"]
             body = (f"commit {r.commit_gb:.1f} of {r.commit_limit_gb:.1f} GB (+{self.load_gb - r.commit_gb:.1f} "
                     f"reserved), our runs {self.ours_gb:.1f} GB in {self.n_ours}, GPU cells {len(cells)}, holders "
-                    f"{len(self.holders)}, disk free {r.disk_free_gb:.1f} GB, waited {waited:.0f} s")
+                    f"{len(self.holders)}, disk free {r.disk_free_gb:.1f} GB (page file +{r.pagefile_grown_gb():.1f} GB), waited {waited:.0f} s")
         return f"{head} {body}" + (": " + "; ".join(self.reasons) if self.reasons else "")
 
 
@@ -819,8 +837,10 @@ def decide(kind: str, reading: Reading | None, state: State, now: float, limits:
     if load >= top:
         why.append(f"commit {reading.commit_gb:.1f} GB + {load - reading.commit_gb:.1f} reserved = {load:.1f} GB "
                    f"(start below {top:g})")
-    if reading.disk_free_gb < limits.min_disk_free_gb:
-        why.append(f"{PAGEFILE_DISK} has {reading.disk_free_gb:.1f} GB free (needs {limits.min_disk_free_gb:g})")
+    grown = reading.pagefile_grown_gb(limits.pagefile_rest_gb)
+    if reading.disk_free_gb + grown < limits.min_disk_free_gb or reading.disk_free_gb < limits.disk_floor_gb:
+        why.append(f"{PAGEFILE_DISK} has {reading.disk_free_gb:.1f} GB free and the page file has grown by "
+                   f"{grown:.1f} GB (needs {limits.min_disk_free_gb:g} together, {limits.disk_floor_gb:g} free)")
     return Verdict(not why, why, reading, load, ours_total, n_heavy, holders)
 
 
@@ -1244,7 +1264,8 @@ def pytest_suite_lock(config, *, env=None, platform=None, say=None) -> SuiteLock
 
 def _limits_from(a) -> Limits:
     return Limits(spacing_s=a.spacing, ours_max_gb=a.ours_max, max_runs=a.max_runs, max_commit_gb=a.max_commit,
-                  min_disk_free_gb=a.min_disk, max_targeted_workers=a.max_workers, max_cells=a.max_cells)
+                  min_disk_free_gb=a.min_disk, pagefile_rest_gb=a.pagefile_rest, disk_floor_gb=a.disk_floor,
+                  max_targeted_workers=a.max_workers, max_cells=a.max_cells)
 
 
 def _status(gate: Gate, kind: str = "test") -> int:
@@ -1282,7 +1303,10 @@ def main(argv=None) -> int:
         p.add_argument("--ours-max", type=float, default=OURS_MAX_GB)
         p.add_argument("--max-runs", type=int, default=MAX_RUNS, help="start only below this many big runs of ours")
         p.add_argument("--max-commit", type=float, default=None, help="overrides the kind's commit line")
-        p.add_argument("--min-disk", type=float, default=MIN_DISK_FREE_GB)
+        p.add_argument("--min-disk", type=float, default=MIN_DISK_FREE_GB,
+                       help="GB of free disk plus the page file's growth above its size at rest")
+        p.add_argument("--pagefile-rest", type=float, default=PAGEFILE_REST_GB, help="the page file's size at rest")
+        p.add_argument("--disk-floor", type=float, default=DISK_FLOOR_GB, help="GB the disk keeps free in any case")
         p.add_argument("--max-workers", type=int, default=MAX_TARGETED_WORKERS)
         p.add_argument("--max-cells", type=int, default=1)
         p.add_argument("command", nargs=argparse.REMAINDER)

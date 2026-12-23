@@ -2,6 +2,7 @@
 clock, and one real test of several processes asking at once."""
 from __future__ import annotations
 
+import argparse
 import importlib.util
 import json
 import os
@@ -77,7 +78,7 @@ def test_a_free_machine_gives_one_go_and_records_it(tmp_path):
 
 @pytest.mark.parametrize("kw, needle", [
     ({"commit": 55.0}, "commit 55.0 GB"),
-    ({"disk": 11.9}, "GB free (needs 12)"),
+    ({"disk": 11.9}, "has grown by 0.0 GB (needs 12 together, 7 free)"),
 ])
 def test_commit_and_disk_lines_refuse(tmp_path, kw, needle):
     g, _ = gate(tmp_path, reading(**kw))
@@ -88,6 +89,37 @@ def test_commit_and_disk_lines_refuse(tmp_path, kw, needle):
 def test_just_below_every_line_is_go(tmp_path):
     g, _ = gate(tmp_path, reading(commit=54.9, disk=12.0))
     assert g.request("test", timeout=1).go
+
+
+@pytest.mark.parametrize("free, pagefile, go", [
+    (10.1, 18.6, True),      # 06:41 on 2026-12-23: the page file grew by 2.6 GB and stayed; room taken is still room
+    (10.1, 16.0, False),     # the page file at rest: 10.1 GB is all the room there is
+    (6.9, 18.6, False),      # below the floor whatever the page file's size
+    (6.9, 40.0, False),
+    (6.9, None, False),
+])
+def test_the_disk_rule_counts_what_the_page_file_has_grown(free, pagefile, go):
+    r = mg.Reading(30.0, 82.5, free, reading().procs, True, pagefile)
+    v = mg.decide("test", r, mg.State(), 1000.0)
+    assert v.go is go, v.reasons
+    if not go:
+        grown = max(0.0, (pagefile or 16.0) - 16.0)
+        assert any(f"has {free:.1f} GB free and the page file has grown by {grown:.1f} GB" in x for x in v.reasons)
+
+
+def test_without_a_physical_memory_reading_the_disk_rule_is_free_space_alone():
+    assert mg.Reading(30.0, 82.5, 11.9).pagefile_grown_gb() == 0.0
+    assert not mg.decide("test", mg.Reading(30.0, 82.5, 11.9, reading().procs), mg.State(), 1000.0).go
+    assert mg.decide("test", mg.Reading(30.0, 82.5, 12.0, reading().procs), mg.State(), 1000.0).go
+
+
+def test_the_disk_limits_are_options_of_start():
+    lim = mg._limits_from(argparse.Namespace(
+        spacing=60.0, ours_max=13.0, max_runs=2, max_commit=None, min_disk=12.0, pagefile_rest=20.0, disk_floor=5.0,
+        max_workers=4, max_cells=1))
+    assert (lim.pagefile_rest_gb, lim.disk_floor_gb) == (20.0, 5.0)
+    r = mg.Reading(30.0, 82.5, 6.0, reading().procs, True, 26.5)
+    assert mg.decide("test", r, mg.State(), 1000.0, lim).go
 
 
 def test_a_failed_reading_is_busy(tmp_path):
