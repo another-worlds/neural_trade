@@ -43,9 +43,9 @@ _BENCHMARK = "buy_and_hold"
 # Explicit dash patterns: plotly's named "dash" at width 1 is a 9 px dash, so a 30 px legend swatch
 # shows one short bar that looks solid. These read as dashed in the plot and in the keys.
 _REF_DASH = T.REF_DASH           # reference lines: break-even, after costs, time limit, y = x, benchmark
-_SERIES_DASH = "12px,4px"        # a second series (cumulative gross; a repeated strategy colour): long dashes,
+_SERIES_DASH = T.SERIES_DASH     # a second series (cumulative gross; a repeated strategy colour): long dashes,
                                  # never a reference line's pattern (NT-021 (7))
-_ALT_DASH = "8px,3px,2px,3px"    # a third series of the same quantity (cumulative costs)
+_ALT_DASH = T.SERIES2_DASH       # a third series of the same quantity (cumulative costs)
 
 
 # ------------------------------------------------------------------ per-trade quantities
@@ -551,7 +551,7 @@ def trade_analytics_figure(result, bars=None, *, signals=None, horizon_steps: Op
             # with the raw head, say first why it is not the served prediction (as the evaluation report does)
             why = f"served delta = 0{' (β = 0)' if beta1 == 0.0 else ''} · " if use_raw else ""
             fig.layout.annotations[8].text = _title(
-                head, f"{why}ρ {_signed(rho2)} (chance ±{band2:.2f}) · sign right {right_txt}{med}"
+                head, f"{why}ρ {_signed(rho2)} (chance ±{band2:.2f}){med}<br>sign right {right_txt}"
                       + (f" · {late} too late to score" if late else ""))
     else:
         x9_title, y9_title = f"predicted {pk} move, in the trade's direction ({L.quote()})", f"realised move ({L.quote()})"

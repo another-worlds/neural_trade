@@ -18,118 +18,106 @@ from tests._colour_vision import delta_e00, min_distance
 
 VIZ = Path(T.__file__).parent
 _PATTERN = re.compile(r"^\s*\d+(\.\d+)?(px|%)?(\s*,\s*\d+(\.\d+)?(px|%)?)+\s*$")
+_FRAGMENT = re.compile(r"px\s*,|,\s*\d+(\.\d+)?px")      # part of a pattern built in an f-string
 _NAMED = {"dash", "dot", "dashdot", "longdash", "longdashdot"}
-_THEME_DASHES = {"REF_DASH", "REF2_DASH"}
 
-# Modules that still draw reference lines with dashes of their own. Each is owned by an open branch or
-# outside NT-023's files, and is listed in NT-023's report for its owner; the test fails on any NEW one,
-# and on any module that leaves this list's file without being removed from it (so the list only shrinks).
+# The scan looks from the dash side (NT-023, after QA of f78e832f): every dash literal in visualization/ outside
+# theme.py is a violation, whatever colour, variable, dict, **kw or update_* call carries it, unless
+# - its module is PENDING (it still draws reference lines with dashes of its own; the list only shrinks), or
+# - (module, literal) is on ALLOWED: a pattern that encodes a series, not a reference line, with its reason.
 PENDING = {
-    "analytics_common.py": "the realised up-rate line '6px,3px' (NT-020's area)",
-    "analytics_delta.py": "DIAG_DASH '6px,3px' for y = x (NT-020's branch)",
-    "discovered_indicators.py": "BOUND_LINE '5px,4px' (open branch)",
-    "indicator_evolution.py": "zero / textbook lines 'dash' (open branch)",
-    "leaderboard_fig.py": "the zero line '6px,3px' (open branch)",
-    "live_training.py": "every reference line 'dash' (its legend says 'dashed: the baseline')",
-    "training_dashboard.py": "reference lines 'dash' (outside NT-023's files; NT-020's area)",
+    "analytics_common.py": "the realised up-rate line '6px,3px' (nt-020 / nt-446 have the file open)",
+    "analytics_delta.py": "DIAG_DASH '6px,3px' for y = x (nt-020 / nt-446 have the file open)",
+    "discovered_indicators.py": "the textbook and bound lines (nt-403 has the file open)",
+    "indicator_evolution.py": "zero / textbook lines and the MACD roles (nt-403 has the file open)",
+    "leaderboard_fig.py": "the zero line '6px,3px' (nt-343 / nt-445 have the file open)",
+    "live_training.py": "every reference line 'dash' (outside NT-023's files; no branch has it open: a backlog item)",
+    "training_dashboard.py": "reference lines 'dash' (outside NT-023's files; only the lead's nt-batch trees touch it)",
 }
-# Lines in NEUTRAL that are not reference lines: (module, constant) with the reason.
-NOT_REFERENCE = {("analytics_variance.py", "_BAND_EDGE_DASH"): "the edges of a noise band, not a reference line"}
+ALLOWED = {
+    ("analytics_variance.py", "dash"): "the two edges of the noise band over the bars, not a reference line",
+    ("calibration_plots.py", "dash"): "RAW_DASH: the raw P(up) series in its horizon colour",
+    ("trading_dashboard.py", "8px,2px,2px,2px"): "the TP1 level of a trade (a series of levels)",
+    ("trading_dashboard.py", "14px,4px"): "the take-profit level of a trade",
+    ("trading_dashboard.py", "6px,6px"): "the stop level of a trade",
+}
 
 
-def _is_dash_literal(node) -> bool:
-    return (isinstance(node, ast.Constant) and isinstance(node.value, str)
-            and (node.value.strip() in _NAMED or bool(_PATTERN.match(node.value))))
-
-
-def _is_neutral(node) -> bool:
-    return isinstance(node, ast.Attribute) and node.attr == "NEUTRAL"
-
-
-def _module_names(tree) -> dict:
-    out = {}
-    for node in tree.body:
-        if isinstance(node, ast.Assign):
-            for t in node.targets:
-                if isinstance(t, ast.Name):
-                    out[t.id] = node.value
-    return out
-
-
-def _resolve(node, names, depth=0):
-    """A Name bound at module level is followed to its value (a theme attribute or a literal)."""
-    if isinstance(node, ast.Name) and node.id in names and depth < 5:
-        target, _ = _resolve(names[node.id], names, depth + 1)
-        return target, node.id
-    return node, None
+def _literals(path: Path) -> list:
+    """(line, literal) of every dash literal in a module: a string that is a plotly dash name or a dash
+    pattern, or an f-string piece of a pattern."""
+    tree = ast.parse(path.read_text(encoding="utf-8"))
+    in_fstring = {id(v) for n in ast.walk(tree) if isinstance(n, ast.JoinedStr) for v in n.values}
+    out = []
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Constant) and isinstance(n.value, str):
+            v = n.value
+            if v.strip() in _NAMED or _PATTERN.match(v) or (id(n) in in_fstring and _FRAGMENT.search(v)):
+                out.append((n.lineno, v))
+    return sorted(set(out))
 
 
 def _violations(path: Path) -> list:
-    """(line, what) of every reference line - a call or dict that sets the NEUTRAL colour - whose dash is
-    a literal pattern (directly or through a module constant) instead of the theme's REF_DASH / REF2_DASH;
-    and every module constant named *REF*_DASH that is a literal."""
-    tree = ast.parse(path.read_text(encoding="utf-8"))
-    names = _module_names(tree)
-    out = []
-    for name, value in names.items():
-        if "REF" in name and name.endswith("_DASH") and _is_dash_literal(value):
-            out.append((value.lineno, f"{name} = {value.value!r}"))
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Call):
-            values = list(node.args) + [k.value for k in node.keywords]
-            if not any(_is_neutral(v) for v in values):
-                continue
-            dashes = [k.value for k in node.keywords if k.arg in ("dash", "line_dash")]
-            dashes += [a for a in node.args if _is_dash_literal(a) or isinstance(a, ast.Name)]
-        elif isinstance(node, ast.FunctionDef):        # def f(..., color=T.NEUTRAL, dash=<literal>)
-            args = node.args.args[-len(node.args.defaults):] if node.args.defaults else []
-            kw = dict(zip([a.arg for a in args], node.args.defaults))
-            kw.update({a.arg: d for a, d in zip(node.args.kwonlyargs, node.args.kw_defaults) if d is not None})
-            if not _is_neutral(kw.get("color")):
-                continue
-            dashes = [kw["dash"]] if "dash" in kw else []
-        else:
-            continue
-        for d in dashes:
-            target, via = _resolve(d, names)
-            if via is not None and (path.name, via) in NOT_REFERENCE:
-                continue
-            if _is_dash_literal(target):
-                out.append((getattr(d, "lineno", node.lineno), f"{via or 'literal'} = {target.value!r}"))
-    return sorted(set(out))
+    if path.name in PENDING:
+        return []
+    return [(ln, v) for ln, v in _literals(path) if (path.name, v.strip()) not in ALLOWED]
 
 
 def test_ref_dash_is_defined_once_in_the_theme():
     assert T.REF_DASH == "6px,3px" and T.REF2_DASH not in (T.REF_DASH, T.TRAIN_DASH, T.VAL_DASH)
+    assert T.SERIES_DASH not in (T.REF_DASH, T.REF2_DASH) and T.SERIES2_DASH not in (T.REF_DASH, T.REF2_DASH)
     src = (VIZ / "theme.py").read_text(encoding="utf-8")
     assert len(re.findall(r"^REF_DASH\s*=", src, re.M)) == 1
 
 
-def test_no_visualization_module_gives_a_reference_line_a_dash_of_its_own():
-    """NT-023 (1): every reference line takes theme.REF_DASH (or REF2_DASH for a second one in a panel)."""
-    found = {p.name: _violations(p) for p in sorted(VIZ.glob("*.py")) if p.name != "theme.py"}
+def test_no_visualization_module_has_a_dash_literal_of_its_own():
+    """NT-023 (1): every dash comes from the theme (REF_DASH, REF2_DASH, SERIES_DASH, TRAIN_DASH, ...)."""
+    files = [p for p in sorted(VIZ.glob("*.py")) if p.name != "theme.py"]
+    found = {p.name: _violations(p) for p in files}
     found = {k: v for k, v in found.items() if v}
-    new = {k: v for k, v in found.items() if k not in PENDING}
-    assert not new, f"reference lines with their own dash (use theme.REF_DASH): {new}"
-    fixed = sorted(set(PENDING) - set(found))
-    assert not fixed, f"these modules no longer define their own reference dash: drop them from PENDING: {fixed}"
+    assert not found, f"dash literals outside the theme (use theme.REF_DASH or a theme series dash): {found}"
+    clean = sorted(k for k in PENDING if not _literals(VIZ / k))
+    assert not clean, f"these modules no longer have a dash literal: drop them from PENDING: {clean}"
+    unused = sorted(k for k in ALLOWED if not any(v.strip() == k[1] for _, v in _literals(VIZ / k[0])))
+    assert not unused, f"ALLOWED entries no module uses any more: {unused}"
 
 
-def test_the_scan_catches_a_literal_reference_dash(tmp_path):
-    """The scan is not vacuous: each way a module can set its own reference dash is caught."""
+# QA's attack shapes (qa023/scan_attack.py): each hides a literal dash from a colour-side scan.
+_ATTACKS = {
+    "dict_literal": "D = {'color': T.NEUTRAL, 'dash': '5px,4px'}\n",
+    "fstring": "def f(fig):\n    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash=f'{5}px,4px'))\n",
+    "neutral_via_local": "def f(fig):\n    c = T.NEUTRAL\n    fig.add_hline(y=0, line=dict(color=c, dash='dash'))\n",
+    "dash_via_local": "def f(fig):\n    d = '5px,4px'\n    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash=d))\n",
+    "neutral_module_const": "C = T.NEUTRAL\ndef f(fig):\n    fig.add_hline(y=0, line=dict(color=C, dash='dash'))\n",
+    "kwargs_passed_on": "def f(fig, **kw):\n    fig.add_hline(y=0, line_color=T.NEUTRAL, **kw)\nf(None, line_dash='dash')\n",
+    "line_dict_elsewhere": "L = dict(width=1, dash='5px,4px')\ndef f(fig):\n    fig.add_hline(y=0, line=L, line_color=T.NEUTRAL)\n",
+    "update_shapes": "def f(fig):\n    fig.add_hline(y=0, line_color=T.NEUTRAL)\n    fig.update_shapes(line_dash='dash')\n",
+    "named_neutral_import": "from neural_trade.visualization.theme import NEUTRAL\n"
+                            "def f(fig):\n    fig.add_hline(y=0, line=dict(color=NEUTRAL, dash='dash'))\n",
+    "line_dash_kw": "def f(fig):\n    fig.add_hline(y=0, line_color=T.NEUTRAL, line_dash='dash')\n",
+    "grey_hex_ref": "def f(fig):\n    fig.add_hline(y=0, line=dict(color='#888888', dash='dot'))\n",
+    "class_attr": "class K:\n    D = '5px,4px'\n    def f(self, fig):\n"
+                  "        fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash=self.D))\n",
+    "func_default_positional_color": "def g(fig, y, color=T.NEUTRAL, dash='dash'):\n    pass\n",
+    "dash_from_dict_lookup": "DASHES = {'ref': '5px,4px'}\n"
+                             "def f(fig):\n    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash=DASHES['ref']))\n",
+}
+
+
+@pytest.mark.parametrize("name", sorted(_ATTACKS))
+def test_the_scan_catches_every_way_of_hiding_a_literal_dash(tmp_path, name):
+    body = "from neural_trade.visualization import theme as T\n" + _ATTACKS[name]
     p = tmp_path / "m.py"
-    p.write_text("from neural_trade.visualization import theme as T\n"
-                 "_REF_DASH = '5px,4px'\n"
-                 "OTHER = '6px,3px'\n"
-                 "def f(fig):\n"
-                 "    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash='dash'))\n"
-                 "    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash=OTHER))\n"
-                 "    _h(fig, 'y', 0.0, T.NEUTRAL, '4px,3px')\n"
-                 "    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash=T.REF_DASH))\n"
-                 "def g(x, color=T.NEUTRAL, dash='8px,4px'):\n"
-                 "    pass\n", encoding="utf-8")
-    lines = [ln for ln, _ in _violations(p)]
-    assert lines == [2, 5, 6, 7, 9], _violations(p)
+    p.write_text(body, encoding="utf-8")
+    found = _violations(p)
+    lines = body.splitlines()
+    assert found, name
+    assert all(v in lines[ln - 1] for ln, v in found), (name, found)        # it fails at the literal
+    clean = tmp_path / "ok.py"
+    clean.write_text("from neural_trade.visualization import theme as T\n"
+                     "def f(fig):\n    fig.add_hline(y=0, line=dict(color=T.NEUTRAL, dash=T.REF_DASH))\n",
+                     encoding="utf-8")
+    assert _violations(clean) == []
 
 
 @pytest.mark.parametrize("module, use", [
@@ -137,18 +125,20 @@ def test_the_scan_catches_a_literal_reference_dash(tmp_path):
     ("calibration_plots.py", "line=dict(color=T.NEUTRAL, dash=REF_DASH, width=1)"),
     ("trade_analytics.py", "line=dict(color=T.NEUTRAL, width=1, dash=_REF_DASH)"),
     ("comparison.py", "line=dict(color=T.NEUTRAL, dash=_REF_DASH, width=1)"),
+    ("eval_report.py", "line_dash=T.REF_DASH"),
 ])
 def test_a_literal_dash_put_into_a_scanned_module_fails_the_scan(tmp_path, module, use):
     """Mutation: the real module passes the scan; the same module with one reference line given a literal
-    dash (the old pattern, so the value alone cannot tell) fails it at that line."""
+    dash (the theme's own pattern, so the value alone cannot tell) fails it at that line."""
     src = (VIZ / module).read_text(encoding="utf-8")
     assert module not in PENDING and use in src
     clean = tmp_path / module
     clean.write_text(src, encoding="utf-8")
     assert _violations(clean) == []
-    mutated = tmp_path / ("mutated_" + module)
-    mutated.write_text(src.replace(use, use.replace("dash=_REF_DASH", "dash='6px,3px'")
-                                   .replace("dash=REF_DASH", "dash='6px,3px'"), 1), encoding="utf-8")
+    (tmp_path / "mutated").mkdir()
+    mutated = tmp_path / "mutated" / module                 # same name: its ALLOWED entries still apply
+    lit = use.replace("_REF_DASH", "'6px,3px'").replace("T.REF_DASH", "'6px,3px'").replace("REF_DASH", "'6px,3px'")
+    mutated.write_text(src.replace(use, lit, 1), encoding="utf-8")
     line = src[:src.index(use)].count("\n") + 1
     assert [ln for ln, _ in _violations(mutated)] == [line]
 
@@ -252,6 +242,8 @@ def test_a_panel_with_no_trace_is_empty_even_with_a_note_and_a_subplot_title_is_
     for c in (2, 3):
         fig.add_trace(go.Scatter(x=[None], y=[None]), 1, c)
     assert sorted(T.empty_panels(fig)) == ["y", "y2", "y3"]
+    fig.add_annotation(x=0.5, y=1.08, xref="x2 domain", yref="y2 domain", text="a heading above panel 2")
+    assert sorted(T.empty_panels(fig)) == ["y", "y2", "y3"]            # outside its panel: not a note
     fig.add_annotation(x=0.5, y=0.5, xref="x3 domain", yref="y3 domain", text="not logged: why")
     assert sorted(T.empty_panels(fig)) == ["y", "y2"]
     sp = fig.get_subplot(1, 1)

@@ -4,6 +4,8 @@ from __future__ import annotations
 
 import numpy as np
 
+from neural_trade.visualization import theme as T
+
 
 def plotly_trading(data, config=None, *, bars=None, title=None, **_):
     """``data``: a BacktestResult; ``bars``: the Bars it ran on (for the price panel)."""
@@ -30,7 +32,7 @@ def plotly_trading(data, config=None, *, bars=None, title=None, **_):
                 hovertext=[f"{t.exit_reason} net {t.net_pnl:+,.2f}" for t in tr]), 1, 1)
     fig.add_trace(go.Scatter(x=np.arange(-1, n), y=res.equity, name="equity (net)", line=dict(width=2)), 2, 1)
     fig.add_trace(go.Scatter(x=np.arange(-1, n), y=res.equity_gross, name="equity (gross)",
-                             line=dict(width=1, dash="dot")), 2, 1)
+                             line=dict(width=1, dash=T.SERIES_DASH)), 2, 1)
     fig.add_trace(go.Scatter(x=x, y=res.position, name="position", line=dict(width=1), fill="tozeroy"), 3, 1)
     s = res.summary
     fig.update_layout(
