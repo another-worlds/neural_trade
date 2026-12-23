@@ -331,7 +331,7 @@ def planted():
     P = module(EXP / "planted_state_s2/run.py", "planted_state")
     R.ME.setup()
     pool, out, M = ThreadPoolExecutor(6), {}, {}
-    jobs = [(mk, f) for mk, fs in (("S20", (-9, -7, -5, -3)), ("X20", (-9, -7, -5, -3)), ("R10", None), ("N0", None)) for f in (fs or sorted(int(q.stem.split("_f")[1]) for q in (EXP / "planted_indicator_v1/ref_scores").glob(f"{mk}_f*.npz")))]
+    jobs = [(mk, f) for mk, fs in (("S20", (-9, -7, -5, -3)), ("X20", (-9, -7, -5, -3)), ("R10", None), ("N0", None)) for f in (fs or sorted(int(q.name.split("__f")[1].split("__")[0]) for q in (HERE.parents[2] / "runs/scenarios/planted_indicator_v1").glob(f"*default_{mk}__f*")))]
     for mk, f in jobs:
         if mk not in M:
             t = pd.read_csv(f"D:/Разобрать/nt/nt_hyp_data/planted/{mk}.csv")

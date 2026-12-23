@@ -10,7 +10,7 @@ it stands in. Studies that still run are drawn as such. The style comes from ../
 import csv
 import json
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 from pathlib import Path
 
 import numpy as np
@@ -624,9 +624,11 @@ def main():
     assert len(FOLDS) + len(G) + Y["V1"]["n"] == 38 and N["N1"]["holds"] and N["N2"]["holds"] and not N["N4"]["holds"] and N["N4"]["nothing_that_matters"], "chapter 2 says: the network adds nothing to the formula"
     words.update(size_up=f"{better} из 38", dir_up=both("N1"), rsi_all=both("N2"), n1_up=f"{N['N1']['today']['up']} из {N['N1']['today']['n']}", scale_up=f"{Y['scale - none']['up']} из {Y['scale - none']['n']}",
                  v1_blocks=str(need["need"]["HAR - default network, size at 15 min"]["blocks"]))
-    end = datetime(2026, 10, 12)                                                          # the last day of the project's Binance file (nt_fwd_data, D-069)
-    new = (datetime.now() - end).days - 1
-    words.update(bin_end="12 октября", since_end=str(new), form_now=f"{10 * need['formula_chance'][str(int(new // need['block_days']))]:.0f}", form_days=f"{round(need['need']['fading formula - default network, direction']['blocks'] * need['block_days'], -1):.0f}")
+    frozen = (EXP / "forward_v1/forward.py").read_text(encoding="utf-8")                    # the test of the direction formula on new days: its first minute, the length of a block, the first look
+    first, oos, look = (re.search(x, frozen)[1] for x in (r'NEW = minute_of\("([^"]+)"\)', r"OOS, STEP, WARM = F\.DAY, (\d+)", r"LOOKS, TRADES = \((\d+)"))
+    due = datetime.fromisoformat(first) + timedelta(minutes=int(oos) * int(look))
+    assert first == "2026-10-13T00:00" and int(look) == need["need"]["fading formula - default network, direction"]["blocks"] and .75 < need["formula_chance"][look] < .85, "question B says: in eight cases of ten"
+    words.update(bin_end="12 октября", look_day=f"{due.day} {('января', 'февраля', 'марта')[due.month - 1]}", form_days=f"{round(need['need']['fading formula - default network, direction']['blocks'] * need['block_days'], -1):.0f}")
     gone_old = [100 * (1 - stored["findings"][k][h]["l"]["mean"] / stored["findings"][k][h]["t"]["mean"]) for k in ("network - 0.5", "logistic - 0.5") for h in ("15", "all")]
     words["old_jump"] = f"{int(min(gone_old))}–{int(max(gone_old)) + 1}"                      # what one minute of waiting costs in the project's own cells of early 2023 and the winter of 2023/24: the jump is at most that
 

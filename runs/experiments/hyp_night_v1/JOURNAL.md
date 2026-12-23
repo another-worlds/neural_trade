@@ -58,10 +58,13 @@ One study went through a stage 3 (`other_years_s3`): its first rule, HAR against
 
 ## What to repair now
 
-1. **One sigma scale per horizon, fitted on the calibration block.** It returns 55% of the gap between the default network as served and HAR. No training. The scaled number is good
+1. **One sigma scale per horizon, fitted on the calibration block.** It returns 55% of the gap between the default network as served and HAR on Binance. No training. In 2021 to 2025 it helped
+   on 8 of 15 blocks only (+0.0128 CRPSS [+0.0001, +0.0256], `other_years_s3`), so alone it is the weaker of the two repairs. The scaled number is good
    for CRPS only: it is about 15% below the standard deviation, so it must not set sizes, stops or probabilities of large moves (`shape_s1`).
-2. **HAR in the place of the variance head.** At the same scale HAR is better than the network on 23 of 23 blocks, +0.0073 CRPSS [+0.0054, +0.0092]. Both
-   are in NT-438 (`VARIANCE_CALIBRATION`), on branch `nt-438`; the head to merge since 09:10 is 0a35af0a.
+2. **HAR in the place of the variance head.** At the same scale HAR is better than the network on 23 of 23 blocks, +0.0073 CRPSS [+0.0054, +0.0092], and in 2021 to 2025 on 15 of 15, +0.0074
+   [+0.0036, +0.0112] (V2 of `other_years_s3`, confirmed). Against the head as served it is better on 14 of 15, +0.0202 [+0.0032, +0.0372], but the rule written before the run asked the lower
+   bound to reach +0.005 (V1, not confirmed): two blocks hold half of the sum. By the words of the SPEC the default stays; what follows is the next lead's decision, NT-438 (6). Both repairs
+   are merged and off by default (`VARIANCE_CALIBRATION`).
 3. **The rank among random trades** (`strategy/backtest.py`, `null_size_s1`): where it is read as a test, use the Sharpe ratio before costs for strategies with single trades, and the mean
    return for slow strategies that scale with volatility. The leaderboard's guard-rail only asks to beat the median random strategy, which 54% of the strategies without skill do over five
    blocks. A line of 75 lets 5% through and still passes 97% of the strategies with a true edge of 2 bps per trade (61% at 1 bps). Which of the two it should do is a decision. NT-458.
@@ -73,7 +76,7 @@ size is probably smaller and more data will probably be needed. Checked at 10:36
 
 | lead | new data needed |
 |---|---|
-| HAR in the place of the variance head | 5 blocks of 10 days (7 weeks): exactly the five blocks that no choice has used |
+| HAR in the place of the variance head as served | 31 blocks of 10 days (0.88 years) to pass the rule that `other_years_s3` missed (lower bound at least +0.005), if they differ as much as its 15 blocks; 19 to tell it from zero. If they are as alike as the 23 blocks of the one Binance year, 5: this table said 5 until 18:00, from that year alone |
 | the direction formula with a fading memory (`length_s1`), over the default network | 10 blocks (about 100 days). 71 days have passed since our Binance file ends (2026-10-12) |
 | size networks trained on eight years, over HAR | 18 blocks (half a year) |
 | the best blend for direction | 80 blocks (2.3 years), to tell it from zero; at the measured +0.006 it can pass its own minimum effect of +0.010 with no amount of data |
@@ -132,8 +135,12 @@ its three seeds differ much (Sharpe 9.3, 5.0, 4.2).
 
 ## For the next lead session
 
-- **Merge** the head of `nt-hyp-night` once `other_years_s3/REPORT.md` is there (D-033). The records of 14:51 (NT-450, NT-520, NT-524, the notes to D-082 and D-090) already carry the corrected numbers.
-- **NT-438 (6):** `other_years_s3` is the stage 3 for HAR in the variance head's place; its rules V1 and V2 say what follows for the default.
+- **Merge** the head of `nt-hyp-night` (D-033): the REPORT of `other_years_s3` is there, and the GPU queue is empty. The records of 14:51 (NT-450, NT-520, NT-524, the notes to D-082 and D-090) already carry the corrected numbers.
+- **NT-438 (6):** `other_years_s3` is the stage 3 for HAR in the variance head's place. V1 is not confirmed, V2 is, the guard-rail holds; by the words of its SPEC the default stays as it is. What speaks for a change all
+  the same: HAR is better than the head as served on 37 of the 38 blocks that were scored, and costs no training. What speaks against it: half of the gain in 2021 to 2025 comes from two blocks, and a rule written
+  before the run is not to be bent after it. The clean way is a new SPEC on days nobody has scored (question B: about 31 blocks for the same rule).
+- **NT-520:** both candidates for the direction are measured against the network in 2021 to 2025 too (`formula_net_s1`): the formula +0.0187 AUC on 13 of 15 blocks, RSI 30 +0.0119 on 12 of 15, and the network adds
+  nothing to the formula on 38 blocks (-0.0001 [-0.0003, +0.0001]). None of these blocks is new to the night, so a confirmation needs new days (question B).
 - **NT-050:** change the design first (`luck_line_s1`, "What follows"): more development days, networks searched by AUC or CRPS skill, no reading of the order of the arms on the development days. **NT-523:** the line of luck can stand beside the break-even cost.
 - **D-092's note** says the gain of the learned periods "holds only for a move counted from the last traded price". Better: "is shown only for". Since 2021 the move from one minute later gives +0.0025, not shown (seventh check).
 - **A small thing in two scripts:** `ref = c.mean()` in `ind_skip_s2/features.py` and `memory_s1/run.py` reads the whole price series. It is an offset that cancels out of a
