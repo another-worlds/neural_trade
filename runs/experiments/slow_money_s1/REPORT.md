@@ -95,3 +95,13 @@ over its bars, which hid the falls inside a trade: it reported drawdowns of 36% 
 - Use the best-five row and the random choice of five as the two benchmarks for any trading network (policynet_s1 does the first).
 - The crash purchases need better fills or a second history before they can be added ([tail_reversal_s1](../tail_reversal_s1/REPORT.md),
   "Next").
+
+## Material line (D-084)
+
+Net Sharpe ratio (daily) and mean P&L of a 10-day block, 2019-01-01 to 2025-07-20, for an account that holds its coins; 95% intervals, blocks of
+20 days resampled (`../hyp_night_v1/cards.py`, `material.json`; picture: `slow_money_s1.png`). The arm is the five rules with the best past. The study has no pass rule, so its card says "stopped": no advantage over holding is shown.
+
+| | Sharpe, 0 bps | Sharpe, 10 bps per side | P&L per 10-day block, 0 bps | 10 bps per side |
+|---|---|---|---|---|
+| `best5` | +1.46 [+0.57, +2.22] | +1.37 [+0.47, +2.14] | +1.33% [+0.47, +2.19] | +1.26% [+0.39, +2.11] |
+| buy and hold | +1.16 [+0.30, +2.02] | +1.16 [+0.30, +2.02] | +2.10% [+0.51, +3.58] | +2.10% [+0.51, +3.58] |

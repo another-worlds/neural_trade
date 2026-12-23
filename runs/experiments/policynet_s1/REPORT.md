@@ -101,3 +101,13 @@ that products are "the part worth moving into the default network" is gone. `see
 **Protected data.** At 02:42 the self-test at the end of `data.py` summed the returns of a random position over the whole Binance file, the five blocks
 that no study may score and the days after 2026-10-01 included. No forecast was scored and nothing was chosen on it; the bank's Binance half was never
 used. The self-test now runs on Bitstamp only.
+
+## Material line (D-084)
+
+Net Sharpe ratio (daily) and mean P&L of a 10-day block, 2019-01-01 to 2025-07-20, for an account that holds its coins; 95% intervals, blocks of
+20 days resampled (`../hyp_night_v1/cards.py`, `material.json`; picture: `policynet_s1.png`). The arm is `prod`, the one the rules F1, F2 and F4 were written for, not `prodf`, which turned out best on the same years.
+
+| | Sharpe, 0 bps | Sharpe, 10 bps per side | P&L per 10-day block, 0 bps | 10 bps per side |
+|---|---|---|---|---|
+| `prod` | +1.80 [+0.89, +2.66] | +1.14 [+0.23, +1.99] | +1.42% [+0.66, +2.17] | +0.90% [+0.17, +1.60] |
+| buy and hold | +1.16 [+0.30, +2.02] | +1.16 [+0.30, +2.02] | +2.10% [+0.51, +3.58] | +2.10% [+0.51, +3.58] |

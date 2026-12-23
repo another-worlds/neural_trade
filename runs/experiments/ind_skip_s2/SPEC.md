@@ -67,7 +67,7 @@ uses seed 0, the same in both arms.
 
 16 cells of about 7 GPU minutes (slow regime, question N): 112 minutes, cap 180. One cell at a time (`../hyp_night_v1/gpu_queue.py`).
 
-**Note of 08:05, before any score of the study was read** (5 of 16 cells finished; `report.py` has not run on them).
+**Note of 08:03, before any score of the study was read** (5 of 16 cells finished; `report.py` has not run on them).
 
 - The machine is loaded, so a finished cell takes 9.7 to 15.2 minutes, not 7. The memory guard of the queue also stopped four attempts (A-9
   twice, A-4 twice; 17.8 minutes lost): other programs had filled the page file.

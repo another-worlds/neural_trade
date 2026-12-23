@@ -172,3 +172,13 @@ waiting orders use no future price. What changed:
 
 The test that would decide it needs a second history: Binance 2017 to 2025 (question B), or the same rule on other coins, scored once, at the
 worst prices and with waiting orders. Both are free public files; downloading them is the owner's decision (D-050).
+
+## Material line (D-084)
+
+Net Sharpe ratio (daily) and mean P&L of a 10-day block, 2019-01-01 to 2025-07-20, for an account that holds its coins; 95% intervals, blocks of
+20 days resampled (`../hyp_night_v1/cards.py`, `material.json`; picture: `tail_reversal_s1.png`). The arm `crash` is the 78 purchases alone (no short sales), filled at the next minute's open, all free cash in each; at the worst prices of the two minutes it earns about half (above).
+
+| | Sharpe, 0 bps | Sharpe, 10 bps per side | P&L per 10-day block, 0 bps | 10 bps per side |
+|---|---|---|---|---|
+| `crash` | +1.42 [+0.86, +2.04] | +1.27 [+0.71, +1.91] | +0.51% [+0.26, +0.82] | +0.44% [+0.20, +0.74] |
+| buy and hold | +1.16 [+0.30, +2.02] | +1.16 [+0.30, +2.02] | +2.10% [+0.51, +3.58] | +2.10% [+0.51, +3.58] |
