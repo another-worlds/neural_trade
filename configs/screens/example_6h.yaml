@@ -48,6 +48,6 @@ run:
 rules:
   finite: true
   max_nonfinite_grad_steps: 0
-  max_clipped_share: 0.5        # the larger of the two clip groups' shares of the judged updates (NT-444)
+  max_clipped_share: 0.5        # the larger of the two clip groups' shares of the finite judged updates (NT-444)
   min_train_loss_drop: -1.0     # 6 epochs on a tiny block rarely drops much; a real campaign tightens this
   max_term_share: 0.95
