@@ -16,8 +16,9 @@ Two tiers in one registry:
   ``(model, x_window, y_true, y_pred, last_close, extended_trends, vacuum_overflow=None)``.
   ``CustomTrainModel`` resolves ``Config.LOSS_NAME`` to an objective once, at construction.
 
-The implementations live in :mod:`neural_trade.losses.functions`, imported at the bottom
-of this module so that importing the registry always yields a populated registry.
+The implementations live in :mod:`neural_trade.losses.functions` and, for the unsigned head's term (NT-320),
+:mod:`neural_trade.losses.unsigned`, imported at the bottom of this module so that importing the registry always
+yields a populated registry.
 """
 from __future__ import annotations
 
@@ -44,7 +45,7 @@ class Losses(BaseRegistry):
     registry = {}
     strict = True
     default = "custom_loss"
-    discovery_modules: ClassVar[Tuple[str, ...]] = ("neural_trade.losses.functions",)
+    discovery_modules: ClassVar[Tuple[str, ...]] = ("neural_trade.losses.functions", "neural_trade.losses.unsigned")
 
     @classmethod
     def validate_component(cls, component: Any) -> bool:
@@ -136,5 +137,6 @@ class Losses(BaseRegistry):
 
 # Populate the registry (the functions module decorates itself with Losses.register*).
 from neural_trade.losses import functions as _functions  # noqa: E402,F401
+from neural_trade.losses import unsigned as _unsigned  # noqa: E402,F401  (NT-320: unsigned_event_bce)
 
 Losses._initialized = True

@@ -1,0 +1,67 @@
+
+## capacity_v1_gru_small_vs_control (nested blocks): verdict inconclusive; 5 folds, 5 pairs
+  A: mean 0.6863, max 0.8932
+    fold  -96: 2022-11-22T12:18:00 .. 2022-12-02T06:41:00  (14064 bars)
+    fold  -95: 2022-11-22T12:18:00 .. 2022-12-12T14:12:00  (28915 bars)
+    fold  -94: 2022-11-22T12:18:00 .. 2022-12-22T21:43:00  (43766 bars)
+    fold  -93: 2022-11-22T12:18:00 .. 2023-01-02T05:14:00  (58617 bars)
+    fold  -92: 2022-11-22T12:18:00 .. 2023-01-12T12:45:00  (73468 bars)
+  B: mean 0.6863, max 0.8932
+    fold  -96: 2022-11-22T12:18:00 .. 2022-12-02T06:41:00  (14064 bars)
+    fold  -95: 2022-11-22T12:18:00 .. 2022-12-12T14:12:00  (28915 bars)
+    fold  -94: 2022-11-22T12:18:00 .. 2022-12-22T21:43:00  (43766 bars)
+    fold  -93: 2022-11-22T12:18:00 .. 2023-01-02T05:14:00  (58617 bars)
+    fold  -92: 2022-11-22T12:18:00 .. 2023-01-12T12:45:00  (73468 bars)
+  same blocks on A and B: True
+  pairs (A): folds, shared bars, bars, share, share of the smaller, by hand
+    [-96, -95]:  14064 [14064, 28915]  0.6974  1.0000  0.6974
+    [-96, -94]:  14064 [14064, 43766]  0.5669  1.0000  0.5669
+    [-96, -93]:  14064 [14064, 58617]  0.4898  1.0000  0.4898
+    [-96, -92]:  14064 [14064, 73468]  0.4375  1.0000  0.4375
+    [-95, -94]:  28915 [28915, 43766]  0.8128  1.0000  0.8128
+    [-95, -93]:  28915 [28915, 58617]  0.7023  1.0000  0.7023
+    [-95, -92]:  28915 [28915, 73468]  0.6274  1.0000  0.6274
+    [-94, -93]:  43766 [43766, 58617]  0.8641  1.0000  0.8641
+    [-94, -92]:  43766 [43766, 73468]  0.7718  1.0000  0.7718
+    [-93, -92]:  58617 [58617, 73468]  0.8932  1.0000  0.8932
+  largest difference from the hand computation: 0.00e+00
+  seeds by fold: [(-96, [0]), (-95, [0]), (-94, [0]), (-93, [0]), (-92, [0])]; reused: [0]
+  minutes between consecutive fold starts: [0, 0, 0, 0]
+  break-even primary h1/direction/auc inconclusive: n/a, fragile None
+  break-even non_inferiority h1/direction/auc undecided: n/a, fragile None
+  break-even guard_rail h1/variance/crpss undecided: n/a, fragile None
+  break-even guard_rail h0/variance/crpss undecided: n/a, fragile None
+  break-even guard_rail h2/variance/crpss undecided: n/a, fragile None
+  break-even guard_rail h0/direction/auc pass: 0.0363, fragile True
+  break-even guard_rail h2/direction/auc pass: 0.0471, fragile True
+  break-even guard_rail h1/direction/brier undecided: n/a, fragile None
+
+## funnel_night_v1 stage 3 (funnel_night_v1_confirm, hygiene vs control; the metric is only a carrier here): verdict A beats B; 5 folds, 15 pairs
+  A: mean 0.0000, max 0.0000
+    fold  -10: 2025-11-07T00:17:00 .. 2025-12-07T00:16:00  (43200 bars)
+    fold   -9: 2025-12-07T22:50:00 .. 2026-01-06T22:49:00  (43200 bars)
+    fold   -8: 2026-01-07T21:23:00 .. 2026-02-06T21:22:00  (43200 bars)
+    fold   -7: 2026-02-07T19:56:00 .. 2026-03-09T19:55:00  (43200 bars)
+    fold   -6: 2026-03-10T18:29:00 .. 2026-04-09T18:28:00  (43200 bars)
+  B: mean 0.0000, max 0.0000
+    fold  -10: 2025-11-07T00:17:00 .. 2025-12-07T00:16:00  (43200 bars)
+    fold   -9: 2025-12-07T22:50:00 .. 2026-01-06T22:49:00  (43200 bars)
+    fold   -8: 2026-01-07T21:23:00 .. 2026-02-06T21:22:00  (43200 bars)
+    fold   -7: 2026-02-07T19:56:00 .. 2026-03-09T19:55:00  (43200 bars)
+    fold   -6: 2026-03-10T18:29:00 .. 2026-04-09T18:28:00  (43200 bars)
+  same blocks on A and B: True
+  pairs (A): folds, shared bars, bars, share, share of the smaller, by hand
+    [-10, -9]:      0 [43200, 43200]  0.0000  0.0000  0.0000
+    [-10, -8]:      0 [43200, 43200]  0.0000  0.0000  0.0000
+    [-10, -7]:      0 [43200, 43200]  0.0000  0.0000  0.0000
+    [-10, -6]:      0 [43200, 43200]  0.0000  0.0000  0.0000
+    [-9, -8]:      0 [43200, 43200]  0.0000  0.0000  0.0000
+    [-9, -7]:      0 [43200, 43200]  0.0000  0.0000  0.0000
+    [-9, -6]:      0 [43200, 43200]  0.0000  0.0000  0.0000
+    [-8, -7]:      0 [43200, 43200]  0.0000  0.0000  0.0000
+    [-8, -6]:      0 [43200, 43200]  0.0000  0.0000  0.0000
+    [-7, -6]:      0 [43200, 43200]  0.0000  0.0000  0.0000
+  largest difference from the hand computation: 0.00e+00
+  seeds by fold: [(-10, [0, 1, 2]), (-9, [0, 1, 2]), (-8, [0, 1, 2]), (-7, [0, 1, 2]), (-6, [0, 1, 2])]; reused: [0, 1, 2]
+  minutes between consecutive fold starts: [44553, 44553, 44553, 44553]
+  break-even primary h1/variance/corr_var_err2_spearman A beats B: 0.1998, fragile False

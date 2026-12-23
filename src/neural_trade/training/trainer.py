@@ -7,9 +7,11 @@ stopping on the VALIDATION block -> the best-validation weights put back (see
 CALIBRATION block and applied to test -> TrainResult.
 
 The served epoch (1-based, the weights that are evaluated, calibrated and bundled) is recorded on
-the TrainResult (``weights_epoch``, ``weights_val_loss``), in ``artifacts/meta.json`` and in the
-run's ``status.json``. Every epoch's logs carry the learning rates it trained with (``lr_used``,
-``lr_indicator_used``; :class:`LearningRateInEffect`), whatever the callback order.
+the TrainResult (``weights_epoch``, ``weights_val_loss``, and the metric that chose it with its value
+there: ``weights_select_metric``, ``weights_select_value``; ``Config.EPOCH_SELECT_METRIC``, NT-103), in
+``artifacts/meta.json`` and in the run's ``status.json``. Every epoch's logs carry the learning rates
+it trained with (``lr_used``, ``lr_indicator_used``; :class:`LearningRateInEffect`), whatever the
+callback order.
 """
 from __future__ import annotations
 
@@ -26,7 +28,7 @@ import numpy as np
 import tensorflow as tf
 from sklearn.preprocessing import StandardScaler
 
-from neural_trade.core.config import Config
+from neural_trade.core.config import Config, epoch_select_key
 from neural_trade.core.horizons import keys_for, keys_of
 from neural_trade.data.datasets import create_datasets
 from neural_trade.data.processor import DataProcessor
@@ -37,13 +39,14 @@ from neural_trade.models.layers.direction_skip import fit_direction_skip
 from neural_trade.models.layers.trunk_input_norm import fit_trunk_input_norm
 from neural_trade.core.postprocess import heads_to_predictions
 from neural_trade.registries.callbacks import build_callbacks
-from neural_trade.training.callbacks import TrainContext
+from neural_trade.training.callbacks import ProperScores, TrainContext
 from neural_trade.training.custom_model import CustomTrainModel
 from neural_trade.training.lambda_calibration import calibrate_loss_weights
 from neural_trade.training.lambdas import ablate
 from neural_trade.training.monitor import HardAlarmError, TrainingMonitor, build_monitor, monitor_thresholds_of
 from neural_trade.training.optim import build_optimizers
 from neural_trade.training import preflight
+from neural_trade.training.unsigned import fit_unsigned_head, split_model_outputs, unsigned_outputs
 
 try:
     from neural_trade.calibration import CalibrationPipeline as _CalibrationPipeline
@@ -89,6 +92,14 @@ class TrainResult:
     weights_epoch: Optional[int] = None
     weights_val_loss: Optional[float] = None   # validation loss of that epoch
     weights_source: Optional[str] = None       # how that epoch was chosen (for the logs and the dashboard)
+    # The metric that chose it (Config.EPOCH_SELECT_METRIC, NT-103: 'val_loss' or 'proper_scores') and its value at
+    # that epoch (val_loss, or val_proper_scores). None when no training ran.
+    weights_select_metric: Optional[str] = None
+    weights_select_value: Optional[float] = None
+    # NT-320 (Config.UNSIGNED_TARGETS): the unsigned head's record (training.unsigned.unsigned_outputs: the events,
+    # the fitted baseline, and per block "test" / "cal" the head's and the baseline's probabilities and the labels);
+    # None without the head
+    unsigned: Optional[Dict[str, Any]] = None
     # NT-438: the HAR context (calibration.har.har_context) of the calibration (with the fit targets) and test
     # decision bars, when VARIANCE_CALIBRATION or CONFORMAL_SCALE is 'har'; None otherwise
     har_context_cal: Optional[Dict[str, np.ndarray]] = None
@@ -193,6 +204,7 @@ def _predict_heads(model, X, n, target_scaler, cfg, batch_size=None):
     bs = int(batch_size or getattr(cfg, 'BATCH_SIZE', 64))
     ds = tf.data.Dataset.from_tensor_slices(np.asarray(X, dtype='float32')).batch(bs)
     heads = model.predict(ds, verbose=0)
+    heads, _ = split_model_outputs(model, heads)   # NT-320: the unsigned head's logits are not a predictive head
     return heads_to_predictions(heads, n, float(target_scaler.scale_[0]), float(target_scaler.mean_[0]), cfg)
 
 
@@ -204,8 +216,9 @@ def _finite_or_none(v) -> Optional[float]:
     return v if math.isfinite(v) else None
 
 
-def _serve_best_weights(model, callbacks_list, history) -> Tuple[Optional[int], Optional[float], str]:
-    """Put the best-validation weights back into ``model`` and say which epoch is served.
+def _serve_best_weights(model, callbacks_list, history, *,
+                        monitor: str = "val_loss") -> Tuple[Optional[int], Optional[float], str]:
+    """Put the best weights by ``monitor`` back into ``model`` and say which epoch is served.
 
     Keras 2.10 ``EarlyStopping(restore_best_weights=True)`` restores the best weights only when it
     stops training itself (``set_weights`` sits inside its ``wait >= patience`` branch; its
@@ -214,33 +227,44 @@ def _serve_best_weights(model, callbacks_list, history) -> Tuple[Optional[int], 
     model other than the best-validation one. This restores the stopper's ``best_weights`` whenever
     it did not stop the run (``stopped_epoch == 0``), which is the Keras 3 behaviour.
 
-    Returns ``(epoch, val_loss, source)``: the 1-based epoch whose weights ``model`` now holds, its
-    validation loss, and a short description of how it was chosen. Without a restoring stopper on
-    val_loss the last epoch is served.
+    ``monitor`` is the epoch-log key the run selects on (``Config.EPOCH_SELECT_METRIC``, NT-103): the
+    restoring stopper that watches it is the one served. Returns ``(epoch, val_loss, source)``: the
+    1-based epoch whose weights ``model`` now holds, its validation loss, and a short description of
+    how it was chosen. Without a restoring stopper on ``monitor`` the last epoch is served.
     """
-    val = list((getattr(history, "history", None) or {}).get("val_loss", []) or [])
+    hist = getattr(history, "history", None) or {}
+    val = list(hist.get("val_loss", []) or [])
+    sel = val if monitor == "val_loss" else list(hist.get(monitor, []) or [])
+    what = "best validation epoch" if monitor == "val_loss" else f"best epoch by {monitor}"
     es = next((c for c in callbacks_list or []
                if isinstance(c, tf.keras.callbacks.EarlyStopping) and getattr(c, "restore_best_weights", False)
-               and getattr(c, "monitor", None) == "val_loss"), None)
+               and getattr(c, "monitor", None) == monitor), None)
     if es is not None and getattr(es, "best_weights", None) is not None:
         best_epoch = getattr(es, "best_epoch", None)
         if best_epoch is None:  # older Keras: the stopper does not record it
-            finite = [(v, i) for i, v in enumerate(val) if _finite_or_none(v) is not None]
+            finite = [(v, i) for i, v in enumerate(sel) if _finite_or_none(v) is not None]
             best_epoch = min(finite)[1] if finite else 0
         epoch = int(best_epoch) + 1
         if not getattr(es, "stopped_epoch", 0):
             model.set_weights(es.best_weights)
-            source = (f"best validation epoch, restored after training "
+            source = (f"{what}, restored after training "
                       f"(EarlyStopping did not stop the run: {len(val)} epochs ran)")
         else:
-            source = f"best validation epoch, restored by EarlyStopping (stopped at epoch {int(es.stopped_epoch) + 1})"
-        vl = _finite_or_none(getattr(es, "best", None))
+            source = f"{what}, restored by EarlyStopping (stopped at epoch {int(es.stopped_epoch) + 1})"
+        # the stopper's best is val_loss itself only when it watches val_loss
+        vl = _finite_or_none(getattr(es, "best", None)) if monitor == "val_loss" else None
         if vl is None and 0 < epoch <= len(val):
             vl = _finite_or_none(val[epoch - 1])
         return epoch, vl, source
     if val:
-        return len(val), _finite_or_none(val[-1]), "last epoch (no EarlyStopping restoring the best val_loss)"
+        return len(val), _finite_or_none(val[-1]), f"last epoch (no EarlyStopping restoring the best {monitor})"
     return None, None, "unknown (no validation history)"
+
+
+def _logged_at(history, key: str, epoch: Optional[int]) -> Optional[float]:
+    """The finite value of ``key`` that epoch ``epoch`` (1-based) logged, else None."""
+    values = list((getattr(history, "history", None) or {}).get(key, []) or [])
+    return _finite_or_none(values[epoch - 1]) if epoch is not None and 0 < epoch <= len(values) else None
 
 
 def _record_monitor_mode_in_status(run_context, mode: str) -> None:
@@ -259,15 +283,18 @@ def _record_monitor_mode_in_status(run_context, mode: str) -> None:
         logger.warning("could not record the monitor mode in %s", path, exc_info=True)
 
 
-def _record_served_epoch_in_status(run_context, epoch, val_loss, source) -> None:
-    """Add the served epoch to the run's status.json (telemetry: never raises)."""
+def _record_served_epoch_in_status(run_context, epoch, val_loss, source, select_metric=None,
+                                   select_value=None) -> None:
+    """Add the served epoch, and the metric that chose it with its value there (NT-103), to the run's status.json
+    (telemetry: never raises)."""
     run_dir = getattr(run_context, "run_dir", None)
     if run_dir is None:
         return
     path = Path(run_dir) / "status.json"
     try:
         status = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
-        status.update(weights_epoch=epoch, weights_val_loss=val_loss, weights_source=source)
+        status.update(weights_epoch=epoch, weights_val_loss=val_loss, weights_source=source,
+                      weights_select_metric=select_metric, weights_select_value=select_value)
         path.write_text(json.dumps(status, indent=2), encoding="utf-8")
     except Exception:
         logger.warning("could not record the served epoch in %s", path, exc_info=True)
@@ -403,6 +430,10 @@ def train_and_evaluate(
     # statistics and the fitted logistic start, from the TRAINING windows and their labels only.
     # Off (the defaults): nothing runs.
     fit_direction_skip(base_model, cfg, X_train_seq, y_train, last_close_train)
+    # UNSIGNED_TARGETS (NT-320): the unsigned head's skip set to the HAR logistic fitted on the TRAINING windows and
+    # their labels only. Off (the default): nothing runs, and no labels exist.
+    unsigned_labels = getattr(data_processor, 'unsigned_labels', None) or {}
+    unsigned_baseline = fit_unsigned_head(base_model, cfg, X_train_seq, unsigned_labels.get('train'))
     optimizer_pair = build_optimizers(cfg)  # Optimizers registry: OPTIMIZER_NAME, INDICATOR_OPTIMIZER_NAME
     pred_scale = np.std(y_train) if np.std(y_train) > 0 else 1.0
     pred_mean = np.mean(y_train)
@@ -425,6 +456,9 @@ def train_and_evaluate(
     train_ds, val_ds = create_datasets(cfg,
         X_train_seq, y_train_scaled, last_close_train, extended_trends_train,
         _vb["X"], _vb["y_scaled"], _vb["last_close"], _vb["extended_trends"],
+        # NT-320: with the unsigned head every batch carries its labels as a fifth element
+        **({"unsigned_train": unsigned_labels["train"], "unsigned_test": unsigned_labels["val"]}
+           if unsigned_labels else {}),
     )
 
     # Pre-training loss-weight calibration (training.lambda_calibration); restores on failure.
@@ -457,7 +491,12 @@ def train_and_evaluate(
     if getattr(cfg, 'LOSS_WEIGHT_SCHEDULE', None) and 'lambda_schedule' not in names:
         names.append('lambda_schedule')
     # First: the learning rates of each epoch, read before any callback can change them (LearningRateInEffect).
-    callbacks_list = [LearningRateInEffect()] + build_callbacks(cfg, context, names)
+    # NT-103: with EPOCH_SELECT_METRIC 'proper_scores', ProperScores comes next, so every callback after it (the
+    # stopper and the checkpoint that monitor its value, the loggers, History) reads val_proper_scores, whatever
+    # Config.CALLBACKS lists and in whatever order. With 'val_loss' the list is exactly what it was.
+    select_key = epoch_select_key(cfg)
+    callbacks_list = ([LearningRateInEffect()] + ([ProperScores()] if select_key != "val_loss" else [])
+                      + build_callbacks(cfg, context, names))
     # NT-327 (D-074): the detectors watch the signals the run logs and raise alarms (alarms.jsonl in a run
     # directory); a hard alarm stops the run. Thresholds and cadence live in the frozen file that
     # Config.MONITOR_THRESHOLDS names (NT-333), and monitor.json records which file it was and its sha256;
@@ -491,6 +530,8 @@ def train_and_evaluate(
     weights_epoch: Optional[int] = None
     weights_val_loss: Optional[float] = None
     weights_source: Optional[str] = None
+    weights_select_metric: Optional[str] = None
+    weights_select_value: Optional[float] = None
     if os.path.exists(cfg.MODEL_PATH) and not force:
         logger.info(f"Loading existing model weights from {cfg.MODEL_PATH}...")
         try:
@@ -517,15 +558,25 @@ def train_and_evaluate(
         except HardAlarmError:
             _record_monitor_mode_in_status(run_context, monitor_mode)
             raise
-        # Before anything is predicted, calibrated or saved: serve the best-validation weights.
-        weights_epoch, weights_val_loss, weights_source = _serve_best_weights(custom_model, callbacks_list, history)
+        # Before anything is predicted, calibrated or saved: serve the best weights by the selection metric.
+        weights_epoch, weights_val_loss, weights_source = _serve_best_weights(custom_model, callbacks_list, history,
+                                                                              monitor=select_key)
+        weights_select_metric = cfg.EPOCH_SELECT_METRIC
+        weights_select_value = (weights_val_loss if select_key == "val_loss"
+                                else _logged_at(history, select_key, weights_epoch))
         n_run = len((getattr(history, "history", None) or {}).get("val_loss", []) or [])
         logger.info("Serving the weights of epoch %s of %d (val_loss %s): %s", weights_epoch, n_run,
                     f"{weights_val_loss:.4f}" if weights_val_loss is not None else "n/a", weights_source)
+        if select_key != "val_loss":
+            logger.info("Epoch selected on %s (EPOCH_SELECT_METRIC %s): %s at the served epoch", select_key,
+                        weights_select_metric,
+                        f"{weights_select_value:.4f}" if weights_select_value is not None else "n/a")
         if any(isinstance(c, tf.keras.callbacks.ModelCheckpoint) for c in callbacks_list):
-            logger.info("model_checkpoint wrote the best-on-validation weights to %s", cfg.MODEL_PATH)
+            logger.info("model_checkpoint wrote the %s weights to %s",
+                        "best-on-validation" if select_key == "val_loss" else f"best {select_key}", cfg.MODEL_PATH)
         if run_context is not None:
-            _record_served_epoch_in_status(run_context, weights_epoch, weights_val_loss, weights_source)
+            _record_served_epoch_in_status(run_context, weights_epoch, weights_val_loss, weights_source,
+                                           weights_select_metric, weights_select_value)
             # Second write: the per-epoch logger rewrites status.json wholesale on every epoch
             # (and once more on_train_end), which would otherwise erase the first write above.
             _record_calib_failure_in_status(run_context, _calib_lambdas)
@@ -635,6 +686,11 @@ def train_and_evaluate(
             cal_pipeline = None
             predictions_calibrated = None
 
+    # NT-320: the unsigned head's probabilities, the baseline's and the labels on the test and calibration blocks
+    unsigned_record = unsigned_outputs(custom_model, cfg, unsigned_baseline, {
+        "test": (X_test_seq, unsigned_labels.get('test')),
+        "cal": ((_cb['X'], unsigned_labels.get('cal')) if _cb is not None else (None, None))})
+
     result = TrainResult(
         config=cfg,
         model=custom_model,
@@ -661,6 +717,9 @@ def train_and_evaluate(
         weights_epoch=weights_epoch,
         weights_val_loss=weights_val_loss,
         weights_source=weights_source,
+        weights_select_metric=weights_select_metric,
+        weights_select_value=weights_select_value,
+        unsigned=unsigned_record,
         har_context_cal=har_ctx_cal,
         har_context_test=har_ctx_test,
     )

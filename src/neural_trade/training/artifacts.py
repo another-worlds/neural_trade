@@ -5,7 +5,8 @@
       config.yaml         the exact training configuration
       meta.json           target scale/mean, window normaliser, loss weights (configured,
                           calibrated, final), fold sizes, the served epoch (weights_epoch,
-                          weights_val_loss), versions, git sha
+                          weights_val_loss, and weights_select_metric / weights_select_value:
+                          what chose it, NT-103), versions, git sha
       calibration/        the fitted CalibrationPipeline (temperature + conformal), if any
 
 Before this, training persisted only the weights and the target scaler: pred_scale and
@@ -57,11 +58,19 @@ class ArtifactBundle:
             "weights_epoch": getattr(result, "weights_epoch", None),
             "weights_val_loss": getattr(result, "weights_val_loss", None),
             "weights_source": getattr(result, "weights_source", None),
+            # The metric that chose that epoch (Config.EPOCH_SELECT_METRIC, NT-103) and its value there; absent in
+            # bundles written before NT-103, which all selected on val_loss.
+            "weights_select_metric": getattr(result, "weights_select_metric", None),
+            "weights_select_value": getattr(result, "weights_select_value", None),
             # Strategy confidence scale from the CALIBRATION block (never the data being traded), on the served
             # variance (NT-438), as var_scale_from(cal frame) computes it on the evaluation path.
             "var_scale": _var_scale(_served_cal_predictions(result)),
             "weighted_direction_quantiles": _direction_quantiles(result),
         }
+        unsigned = getattr(result, "unsigned", None)
+        if unsigned:   # NT-320: the unsigned head's events and its HAR logistic baseline (evaluation.unsigned)
+            meta["unsigned"] = {"events": list(unsigned["events"]), "horizon_steps": list(unsigned["horizon_steps"]),
+                                "baseline": unsigned["baseline"]}
         bundle = cls(result.config, scale, mean, normalizer, calibration_pipeline=result.calibration_pipeline,
                      meta=meta)
         bundle._model = result.model

@@ -179,6 +179,51 @@ def test_liberal_has_no_low_tier_knob():
         build_strategy("liberal", {"low_quality_threshold_increase": 0.1})
 
 
+def test_the_removed_low_tier_knob_is_named_as_removed_not_matched_to_the_opposite_knob():
+    with pytest.raises(InvalidConfigurationError) as err:
+        build_strategy("liberal", {"low_quality_threshold_increase": 0.1})
+    msg = str(err.value)
+    assert "removed" in msg and "NT-016" in msg
+    assert "high_quality_threshold_reduction" not in msg       # it lowers the threshold; the removed knob raised it
+    # a typo still gets its suggestion
+    with pytest.raises(InvalidConfigurationError, match="did you mean 'min_confidence'"):
+        build_strategy("liberal", {"min_confidense": 0.1})
+
+
+# NT-129: liberal's three minimum gates at the default parameters. At bar T every other condition passes with
+# room to spare (aligned, consensus up, weighted direction 0.9 above the 0.35 line), so only the gate under test
+# decides; the other two quality numbers sit at 0.5.
+T = 50
+GATES = [("strength", "min_signal_strength", 0.10), ("avg_confidence", "min_confidence", 0.10),
+         ("agreement", "min_agreement", 0.40)]
+
+
+def _liberal_bar(field, value):
+    s, _ = _signals(12)
+    s.direction_aligned[T], s.consensus[T], s.weighted_direction[T] = True, 1, 0.9
+    s.strength[T] = s.avg_confidence[T] = s.agreement[T] = 0.5
+    getattr(s, field)[T] = value
+    return LiberalStrategy().decide(s, T)
+
+
+@pytest.mark.parametrize("field, knob, default", GATES)
+def test_liberal_refuses_just_below_each_minimum_gate_and_trades_at_and_above_it(field, knob, default):
+    assert getattr(LiberalStrategy(), knob) == default                 # the defaults the pins are for
+    assert _liberal_bar(field, default - 1e-6) is None                 # just below: refused
+    for ok in (default, default + 1e-6):                               # at the line (>=) and just above: trades
+        order = _liberal_bar(field, ok)
+        assert order is not None and order.side == "LONG" and order.info["tier"] == "standard"
+
+
+def test_liberal_with_every_gate_at_its_line_still_trades_and_one_below_refuses():
+    s, _ = _signals(12)
+    s.direction_aligned[T], s.consensus[T], s.weighted_direction[T] = True, 1, 0.9
+    s.strength[T], s.avg_confidence[T], s.agreement[T] = 0.10, 0.10, 0.40
+    assert LiberalStrategy().decide(s, T) is not None
+    s.agreement[T] = 0.40 - 1e-6
+    assert LiberalStrategy().decide(s, T) is None
+
+
 # ------------------------------------------------------------------ (3) per-trade summary figures
 def test_summary_has_the_nine_per_trade_keys_equal_to_the_old_trade_stats():
     s, bars = _signals(10, n=900)
@@ -214,7 +259,7 @@ def test_exposure_mode_reports_the_per_trade_figures_as_nan():
 
 
 # ------------------------------------------------------------------ NT-409: gross at a cost
-def test_gross_equals_net_at_cost_zero_and_differs_from_the_cost_zero_run_at_a_fee():
+def test_gross_equals_net_at_cost_zero_and_the_trades_gross_is_net_sized_at_a_fee():
     s, bars = _signals(12, n=900)
     strat = lambda: build_strategy("liberal")  # noqa: E731
     zero = run_backtest(s, bars, strat(), BacktestConfig())
@@ -225,14 +270,16 @@ def test_gross_equals_net_at_cost_zero_and_differs_from_the_cost_zero_run_at_a_f
     assert zero.summary["sharpe_gross"] == zero.summary["sharpe_net"]
     assert zero.summary["gross_pnl"] == zero.summary["net_pnl"]
     assert zero.summary["gross_long"] == zero.summary["net_long"]
-    # at a fee the same trades are taken, but on positions sized on the net equity: the gross figures are the
-    # fee added back on that path, not the cost-0 result
+    # at a fee the same trades are taken, but on positions sized on the net equity: the trades' gross figures are
+    # the fee added back on that path, not the cost-0 result
     assert [(t.side, t.entry_bar, t.exit_bar) for t in fee.trades] == [(t.side, t.entry_bar, t.exit_bar)
                                                                        for t in zero.trades]
     assert fee.summary["gross_pnl"] == pytest.approx(fee.summary["net_pnl"] + fee.summary["costs_paid"], rel=1e-9)
     assert fee.summary["gross_pnl"] != pytest.approx(zero.summary["gross_pnl"], rel=1e-6)
-    assert fee.summary["sharpe_gross"] != pytest.approx(zero.summary["sharpe_gross"], rel=1e-6)
-    assert not np.allclose(fee.equity_gross, zero.equity_gross, rtol=1e-9)
+    # the gross book is the same decisions at zero cost (NT-145): the cost-0 run's
+    assert fee.summary["sharpe_gross"] == pytest.approx(zero.summary["sharpe_net"], rel=1e-12)
+    assert fee.summary["gross_return"] == pytest.approx(zero.summary["total_return"], rel=1e-12)
+    np.testing.assert_allclose(fee.equity_gross, zero.equity, rtol=1e-12)
     # per-trade ratios and signs do not depend on the size
     assert fee.summary["gross_edge_per_trade_bps"] == pytest.approx(zero.summary["gross_edge_per_trade_bps"],
                                                                     rel=1e-9)

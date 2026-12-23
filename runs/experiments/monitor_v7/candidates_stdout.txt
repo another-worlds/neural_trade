@@ -1,0 +1,117 @@
+runs: 367
+config errors: 0
+used by (counts): {'v3_reference_calibration': 54, 'v1_calibration': 166, 'nt357_overfit_or_calibration': 1, 'v4_calibration': 42, 'nt370_held_out': 24, 'v2_calibration': 18, 'nt356_v5_cells': 19, 'nt421_v6_cells': 16}
+
+unused runs by (layout, bundle, store, scenario):
+- ('binance_timed', True, 'neural_trade', 'nt107_nt395_s2'): 21 runs; healthy 21; injected 0; status {'done': 21}
+    folds [(-10, 3), (-2, 3), (-4, 3), (-5, 3), (-6, 3), (-8, 3), (-9, 3)]; seeds [(0, 21)]
+    epochs {14: 21}; logged [7, 7, 7, 7, 7, 7, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 8, 9, 9]
+    EARLY {6: 21}; early_stopping {True: 21}; det GRU {False: 21}
+    thresholds {'v2': 21}; mode {'on': 21}; files {('alarms.jsonl', 'monitor.json', 'probe.jsonl', 'result.json', 'status.json', 'steps.jsonl'): 21}
+    fold starts [('2025-10-27T16:46:00', 3), ('2025-11-27T15:19:00', 3), ('2025-12-28T13:52:00', 3), ('2026-02-28T10:58:00', 3), ('2026-03-31T09:31:00', 3), ('2026-05-01T08:04:00', 3), ('2026-07-02T05:10:00', 3)]
+    csv {'BTCUSDT_1m_2025-10_onward.csv': 21}; train min {43200.0: 21}; stamps 20261205T052733Z..20261205T074854Z
+    net diff vs a v4 cell (14): ['FOLD_STARTS', 'INDICATOR_RATIO_FLOOR', 'WINDOW_SIGMA_FLOOR']
+    net diff vs a v4 cell (7): ['FOLD_STARTS', 'INDICATOR_RATIO_FLOOR', 'WINDOW_NORMALIZER', 'WINDOW_SIGMA_FLOOR']
+    e.g. scenarios/nt107_nt395_s2/20261205T052733Z-c0d9ba12-7b8b9aab-control__f-10__s0-0e7188
+- ('binance_timed', True, 'neural_trade', 'nt312_determinism'): 6 runs; healthy 6; injected 0; status {'done': 6}
+    folds [(-10, 6)]; seeds [(0, 6)]
+    epochs {14: 6}; logged [8, 8, 8, 8, 8, 8]
+    EARLY {6: 6}; early_stopping {True: 6}; det GRU {True: 3, False: 3}
+    thresholds {'v1': 6}; mode {'on': 6}; files {('alarms.jsonl', 'monitor.json', 'probe.jsonl', 'result.json', 'status.json', 'steps.jsonl'): 6}
+    fold starts [('2025-10-17T09:15:00', 6)]
+    csv {'BTCUSDT_1m_2025-10_onward.csv': 6}; train min {43200.0: 6}; stamps 20261203T204552Z..20261203T213630Z
+    net diff vs a v4 cell (6): []
+    e.g. experiments/nt312_determinism/store_D1/scenarios/nt312_det/20261203T204552Z-1211d6bd-596a9328-noprobe_det__f-10__s0-8d190f
+- ('binance_timed', True, 'neural_trade', 'nt354_gpu'): 1 runs; healthy 1; injected 0; status {'failed': 1}
+    folds [(-10, 1)]; seeds [(0, 1)]
+    epochs {14: 1}; logged [1]
+    EARLY {6: 1}; early_stopping {True: 1}; det GRU {False: 1}
+    thresholds {'v1': 1}; mode {'on': 1}; files {('monitor.json', 'probe.jsonl', 'result.json', 'status.json', 'steps.jsonl'): 1}
+    fold starts [('2025-10-17T09:15:00', 1)]
+    csv {'BTCUSDT_1m_2025-10_onward.csv': 1}; train min {43200.0: 1}; stamps 20261203T200836Z..20261203T200836Z
+    net diff vs a v4 cell (1): []
+    e.g. experiments/nt354_gpu/store/scenarios/monitor_v2/20261203T200836Z-7bb657d0-47581946-probe__f-10__s0-c0b84c
+- ('binance_timed', True, 'neural_trade', 'nt354_gpu_r1'): 2 runs; healthy 2; injected 0; status {'failed': 1, 'done': 1}
+    folds [(-10, 2)]; seeds [(0, 2)]
+    epochs {4: 2}; logged [1, 4]
+    EARLY {6: 2}; early_stopping {True: 2}; det GRU {False: 2}
+    thresholds {'v1': 2}; mode {'on': 2}; files {('monitor.json', 'probe.jsonl', 'result.json', 'status.json', 'steps.jsonl'): 1, ('alarms.jsonl', 'monitor.json', 'probe.jsonl', 'result.json', 'status.json', 'steps.jsonl'): 1}
+    fold starts [('2025-10-17T09:15:00', 2)]
+    csv {'BTCUSDT_1m_2025-10_onward.csv': 2}; train min {43200.0: 2}; stamps 20261204T013036Z..20261204T013307Z
+    net diff vs a v4 cell (2): ['WINDOW_SIGMA_FLOOR']
+    e.g. experiments/nt354_gpu_r1/store/scenarios/monitor_v2/20261204T013036Z-a5771e4e-7c4ce3e6-probe__f-10__s0-c0b84c
+- ('binance_timed', True, 'neural_trade', 'nt354_gpu_r2'): 2 runs; healthy 2; injected 0; status {'done': 2}
+    folds [(-10, 2)]; seeds [(0, 2)]
+    epochs {4: 2}; logged [4, 4]
+    EARLY {6: 2}; early_stopping {True: 2}; det GRU {False: 2}
+    thresholds {'v1': 2}; mode {'on': 2}; files {('monitor.json', 'probe.jsonl', 'result.json', 'status.json', 'steps.jsonl'): 1, ('alarms.jsonl', 'monitor.json', 'probe.jsonl', 'result.json', 'status.json', 'steps.jsonl'): 1}
+    fold starts [('2025-10-17T09:15:00', 2)]
+    csv {'BTCUSDT_1m_2025-10_onward.csv': 2}; train min {43200.0: 2}; stamps 20261204T015547Z..20261204T020241Z
+    net diff vs a v4 cell (2): ['WINDOW_SIGMA_FLOOR']
+    e.g. experiments/nt354_gpu_r2/store/scenarios/monitor_v2/20261204T015547Z-e5a3b8ff-7c4ce3e6-probe__f-10__s0-c0b84c
+- ('binance_timed', True, 'neural_trade', 'nt408_arm_lr_s2'): 20 runs; healthy 20; injected 0; status {'done': 20}
+    folds [(-10, 4), (-2, 4), (-4, 4), (-6, 4), (-8, 4)]; seeds [(0, 20)]
+    epochs {14: 20}; logged [8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 9, 9, 9, 10, 10, 10, 11, 11, 11, 11]
+    EARLY {6: 20}; early_stopping {True: 20}; det GRU {False: 20}
+    thresholds {'v2': 20}; mode {'on': 20}; files {('alarms.jsonl', 'monitor.json', 'probe.jsonl', 'result.json', 'status.json', 'steps.jsonl'): 20}
+    fold starts [('2025-10-27T16:46:00', 4), ('2025-12-28T13:52:00', 4), ('2026-02-28T10:58:00', 4), ('2026-05-01T08:04:00', 4), ('2026-07-02T05:10:00', 4)]
+    csv {'BTCUSDT_1m_2025-10_onward.csv': 20}; train min {43200.0: 20}; stamps 20261205T154005Z..20261205T175029Z
+    net diff vs a v4 cell (10): ['FOLD_STARTS', 'INDICATOR_RATIO_FLOOR', 'LR', 'WINDOW_SIGMA_FLOOR']
+    net diff vs a v4 cell (10): ['FOLD_STARTS', 'INDICATOR_RATIO_FLOOR', 'LR', 'WINDOW_NORMALIZER', 'WINDOW_SIGMA_FLOOR']
+    e.g. scenarios/nt408_arm_lr_s2/20261205T154005Z-ff120b48-7c924bad-control_lr5e4__f-10__s0-b57d1c
+- ('binance_timed', True, 'neural_trade', 'nt415_epoch_time'): 6 runs; healthy 6; injected 0; status {'done': 6}
+    folds [(-4, 6)]; seeds [(0, 6)]
+    epochs {6: 6}; logged [6, 6, 6, 6, 6, 6]
+    EARLY {99: 6}; early_stopping {True: 6}; det GRU {False: 6}
+    thresholds {'v2': 4, 'v1': 2}; mode {'on': 4, 'off': 2}; files {('alarms.jsonl', 'monitor.json', 'probe.jsonl', 'result.json', 'status.json', 'steps.jsonl'): 2, ('result.json', 'status.json'): 4}
+    fold starts [('2026-05-01T08:04:00', 6)]
+    csv {'BTCUSDT_1m_2025-10_onward.csv': 6}; train min {43200.0: 6}; stamps 20261205T182033Z..20261205T185122Z
+    net diff vs a v4 cell (4): ['FOLD_STARTS', 'INDICATOR_RATIO_FLOOR', 'WINDOW_SIGMA_FLOOR']
+    net diff vs a v4 cell (2): ['FOLD_STARTS']
+    e.g. experiments/nt415_epoch_time/stores/A1/scenarios/nt415_A/20261205T182033Z-c72b368d-d09ddca7-control__f-4__s0-faf2cd
+- ('binance_timed', True, 'neural_trade', 'nt417_overfit_s2'): 11 runs; healthy 11; injected 0; status {'done': 11}
+    folds [(-10, 1), (-2, 1), (-3, 2), (-4, 1), (-5, 1), (-6, 1), (-7, 2), (-8, 1), (-9, 1)]; seeds [(0, 11)]
+    epochs {14: 11}; logged [8, 8, 8, 8, 8, 8, 9, 9, 9, 9, 11]
+    EARLY {6: 11}; early_stopping {True: 11}; det GRU {False: 11}
+    thresholds {'v2': 11}; mode {'on': 11}; files {('alarms.jsonl', 'monitor.json', 'probe.jsonl', 'result.json', 'status.json', 'steps.jsonl'): 11}
+    fold starts [('2025-10-27T16:46:00', 1), ('2025-11-27T15:19:00', 1), ('2025-12-28T13:52:00', 1), ('2026-01-28T12:25:00', 2), ('2026-02-28T10:58:00', 1), ('2026-03-31T09:31:00', 1), ('2026-05-01T08:04:00', 1), ('2026-06-01T06:37:00', 2), ('2026-07-02T05:10:00', 1)]
+    csv {'BTCUSDT_1m_2025-10_onward.csv': 11}; train min {43200.0: 11}; stamps 20261208T202318Z..20261209T000533Z
+    net diff vs a v4 cell (9): ['ATTENTION_MODE', 'FOLD_STARTS', 'HEAD_POOL', 'INDICATOR_RATIO_FLOOR', 'WINDOW_SIGMA_FLOOR']
+    net diff vs a v4 cell (2): ['FOLD_STARTS', 'INDICATOR_RATIO_FLOOR', 'WINDOW_SIGMA_FLOOR']
+    e.g. scenarios/nt417_overfit_s2/20261208T202318Z-1ba20f8e-d7c6e0eb-compact__f-8__s0-538e63
+- ('reference', True, 'neural_trade', 'gpu_measurements_v1'): 3 runs; healthy 3; injected 0; status {None: 3}
+    folds [(-1, 3)]; seeds [(42, 3)]
+    epochs {20: 3}; logged [4, 4, 4]
+    EARLY {6: 3}; early_stopping {True: 3}; det GRU {False: 3}
+    thresholds {'v2': 3}; mode {'on': 3}; files {('alarms.jsonl', 'monitor.json', 'probe.jsonl', 'status.json', 'steps.jsonl'): 3}
+    fold starts [('None', 3)]
+    csv {'binance_btcusdt_1min_ccxt.csv': 3}; train min {10080.0: 3}; stamps 20261209T003311Z..20261209T004111Z
+    net diff vs a v4 cell (3): ['BATCH_SIZE', 'CAL_MINUTES', 'FOLD_LAYOUT', 'FOLD_STARTS', 'INDICATOR_RATIO_FLOOR', 'N_FOLDS', 'SHUFFLE_BUFFER', 'TEST_MINUTES', 'TRAIN_MINUTES', 'VAL_MINUTES', 'WINDOW_SIGMA_FLOOR']
+    e.g. experiments/gpu_measurements_v1/nt424m/cells/20261209T003311Z-c2aeef06-95df26da-nt424m_lone
+- ('reference', True, 'neural_trade', 'impl_logs'): 2 runs; healthy 2; injected 2; status {None: 2}
+    folds [(-1, 2)]; seeds [(42, 2)]
+    epochs {30: 2}; logged [30, 30]
+    EARLY {30: 2}; early_stopping {True: 2}; det GRU {False: 2}
+    thresholds {'v3': 2}; mode {'on': 2}; files {('alarms.jsonl', 'monitor.json', 'probe.jsonl', 'status.json'): 2}
+    fold starts [('None', 2)]
+    csv {'binance_btcusdt_1min_ccxt.csv': 2}; train min {10080.0: 2}; stamps 20261203T220531Z..20261203T222914Z
+    net diff vs a v4 cell (2): ['BATCH_SIZE', 'CAL_MINUTES', 'FOLD_LAYOUT', 'FOLD_STARTS', 'N_FOLDS', 'SHUFFLE_BUFFER', 'TEST_MINUTES', 'TRAIN_MINUTES', 'VAL_MINUTES']
+    e.g. impl_logs/nt-357/inject/20261203T220531Z-43c375b7-b000307b-short2048
+- (None, False, 'neural_trade', 'impl_logs'): 1 runs; healthy 1; injected 0; status {None: 1}
+    folds [(-1, 1)]; seeds [(42, 1)]
+    epochs {4: 1}; logged [4]
+    EARLY {6: 1}; early_stopping {True: 1}; det GRU {False: 1}
+    thresholds {'v1': 1}; mode {'on': 1}; files {('alarms.jsonl', 'monitor.json', 'probe.jsonl', 'status.json', 'steps.jsonl'): 1}
+    fold starts [('None', 1)]
+    csv {'D:\\Разобрать\\nt\\nt_328\\binance_btcusdt_1min_ccxt.csv': 1}; train min {10080.0: 1}; stamps ..
+    net diff vs a v4 cell (1): ['BATCH_SIZE', 'BB_PERIODS', 'CALLBACKS', 'CAL_MINUTES', 'FOLD_LAYOUT', 'FOLD_STARTS', 'INDICATOR_FAMILIES', 'INPUT_SERIES', 'MACD_SETTINGS', 'MAX_SEQUENCE_COUNT', 'MA_SPANS', 'N_FOLDS'] ...
+    e.g. impl_logs/nt-328/round1/tiny_live_run
+- (None, True, 'neural_trade', 'nt417_overfit_s2'): 7 runs; healthy 7; injected 0; status {'done': 7}
+    folds [(-2, 1), (-3, 1), (-4, 1), (-5, 1), (-6, 1), (-7, 1), (-8, 1)]; seeds [(0, 7)]
+    epochs {14: 7}; logged [7, 7, 7, 8, 8, 8, 8]
+    EARLY {6: 7}; early_stopping {True: 7}; det GRU {False: 7}
+    thresholds {'v2': 7}; mode {'on': 7}; files {('alarms.jsonl', 'monitor.json', 'probe.jsonl', 'result.json', 'status.json', 'steps.jsonl'): 7}
+    fold starts [('2025-10-29T13:52:00', 1), ('2025-11-29T12:25:00', 1), ('2025-12-30T10:58:00', 1), ('2026-01-30T09:31:00', 1), ('2026-03-02T08:04:00', 1), ('2026-04-02T06:37:00', 1), ('2026-05-03T05:10:00', 1)]
+    csv {'BTCUSDT_1m_2025-10_onward.csv': 7}; train min {129600.0: 7}; stamps 20261208T200506Z..20261208T235151Z
+    net diff vs a v4 cell (7): ['FOLD_STARTS', 'INDICATOR_RATIO_FLOOR', 'TRAIN_MINUTES', 'WINDOW_SIGMA_FLOOR']
+    e.g. scenarios/nt417_overfit_s2/20261208T200506Z-1ba20f8e-d6cbbe7d-train90__f-8__s0-538e63

@@ -1,0 +1,71 @@
+start 2026-12-23 01:41:00
+GO commit 33.4 GB (limit 82.5, max 60), C: free 15.8 GB, locks held: none, waited 166 s
+timestamp, pcie.link.gen.current, pcie.link.width.current, pstate, utilization.gpu [%], memory.used [MiB]
+2026/12/23 01:43:46.627, 1, 8, P5, 1 %, 776 MiB
+2026-12-23 01:43:53.242177: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+2026-12-23 01:43:56.368417: W tensorflow/core/common_runtime/gpu/gpu_bfc_allocator.cc:42] Overriding orig_value setting because the TF_FORCE_GPU_ALLOW_GROWTH environment variable is set. Original config value was 0.
+2026-12-23 01:43:56.368700: I tensorflow/core/common_runtime/gpu/gpu_device.cc:1616] Created device /job:localhost/replica:0/task:0/device:GPU:0 with 9404 MB memory:  -> device: 0, name: NVIDIA GeForce RTX 4070 Ti, pci bus id: 0000:01:00.0, compute capability: 8.9
+TF 2.10.0  GPUs 1  calibrate False  overrides {'N_FOLDS': 2, 'VAL_FRACTION': 0.1, 'CAL_FRACTION': 0.1, 'MAX_SEQUENCE_COUNT': 4500, 'DATA_END_PROTECTED_DAYS': 2.0, 'TRAIN_METRICS_EVERY': 1, 'FOLD_INDEX': -2}  trials [0, 4, 8, 12] of 16
+Dataset length after cleaning: 12811
+Date range after cleaning: 2025-10-11 02:30:00+00:00 to 2025-10-20 00:00:00+00:00
+Sequences with extended trends: (4500, 60), (4500, 3), Extended: (4500, 3)
+[OK] Limited sequence set from 12732 to 4500 (most recent window)
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+2026-12-23 01:44:05.862962: I tensorflow/stream_executor/cuda/cuda_blas.cc:1614] TensorFloat-32 will be used for the matrix multiplication. This will only be logged once.
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+2026-12-23 01:44:07.238630: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+2026-12-23 01:44:08.638011: I tensorflow/stream_executor/cuda/cuda_dnn.cc:384] Loaded cuDNN version 8100
+WARNING:tensorflow:Callback method `on_train_batch_end` is slow compared to the batch time (batch time: 0.4435s vs `on_train_batch_end` time: 0.6093s). Check your callbacks.
+trial 0 {'LR': 0.0001, 'BATCH_SIZE': 64} 2025-10-20T00:00:00 seed 0: clipped_share 1.0 norm max 27.740102767944336 mean 23.39884516398112; steps 12; main med 23.2 ind med 13; passed False ['clipped_share 1.0000 > 0.5']; wall 120.0 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 2)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+preflight: 1 advisory finding(s), recorded in preflight.json and not blocking (the gradient share bounds are advisory until the owner decides their design, NT-326; the LR band check only warns, NT-329):
+  - [lr_band] the main LR (LR) = 0.0001 lies 16.00 grid steps below the lower-edge bound L* = 0.000631 of its band, by a factor of 6.31 (the margin is 1.5 grid steps): at least 10 of 12 tests put the edge more than 1.5 grid steps beyond it (L* is the 3rd smallest lower edge of the n = 12 tests, j = 3; the median lower edge 0.00106, for reading only). The run may barely move these weights at this LR. (band 'configs/default.yaml' in lr_bands_v2.yaml, runs/experiments/lr_range_v3/SPEC.md section 5)
+2026-12-23 01:46:04.241268: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+trial 4 {'LR': 0.0001, 'BATCH_SIZE': 256} 2025-10-20T00:00:00 seed 0: clipped_share 1.0 norm max 36.54147573617789 mean 32.11230967595027; steps 4; main med 46.6 ind med 25.65; passed False ['clipped_share 1.0000 > 0.5']; wall 137.9 s
+[INFO] Dataset Statistics:
+   Total sequences: 4500
+   Train sequences: 360 (batches/epoch: 6)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 24)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+2026-12-23 01:48:21.244290: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+WARNING:tensorflow:Callback method `on_train_batch_end` is slow compared to the batch time (batch time: 0.4242s vs `on_train_batch_end` time: 0.4921s). Check your callbacks.
+trial 8 {'LR': 0.001, 'BATCH_SIZE': 64} 2025-10-20T00:00:00 seed 0: clipped_share 0.16666666666666666 norm max 20.059736251831055 mean 12.698698552449544; steps 12; main med 11.67 ind med 3.608; passed True []; wall 145.6 s
+Ошибка: Не удается найти процесс "3751554".
+s: 4500
+   Train sequences: 360 (batches/epoch: 2)
+   Val sequences:   450   Cal sequences: 450   (purge gap: 80 sequences, fold 1)
+   Test sequences:  1500 (batches: 6)
+Variance context (NT-306): sequences with missing history per block {'train': 0, 'val': 0, 'cal': 0, 'test': 0}
+TRUNK_INPUT_NORM: statistics of 82 channels from 360 training windows (std 0.04161..332.7, 0 at the floor 1e-03)
+DIRECTION_SKIP_STANDARDIZE: statistics of 8 features from 360 training windows (std 0.1728..2.035)
+DIRECTION_SKIP_INIT logistic: h0 fitted on 279 masked training windows (154 up), |w| 1.396, b 0.2578
+DIRECTION_SKIP_INIT logistic: h1 fitted on 294 masked training windows (171 up), |w| 1.562, b 0.5218
+DIRECTION_SKIP_INIT logistic: h2 fitted on 315 masked training windows (187 up), |w| 1.541, b 0.5905
+2026-12-23 01:50:46.458283: W tensorflow/core/data/root_dataset.cc:266] Optimization loop failed: CANCELLED: Operation was cancelled
+GPU run 1 stopped by hand after trial 8 at 2026-12-23 01:51:23 (GPU budget; trial 12 runs on the CPU)

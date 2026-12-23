@@ -4,7 +4,8 @@ A bare ``pytest`` from the repository root works because ``pyproject.toml`` sets
 ``pythonpath = ["src", "."]``; no test module should touch ``sys.path``.
 
 Markers (declared in pyproject.toml):
-  tf        auto-applied to every test in a module that imports tensorflow
+  tf        auto-applied to every test that reaches tensorflow (NT-131: tests/tf_free.py has the rule and the check
+            that fails when the rule misses a test)
   slow      trains a model / takes more than ~30 s
   gpu       needs a GPU; never selected in CI
   data      needs the bundled binance_btcusdt_1min_ccxt.csv (skipped if absent)
@@ -16,13 +17,19 @@ import functools
 import importlib.util
 import os
 import re
+import sys
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 import pytest
 
+from tests import tf_free as _tf_free
 from tests.pre_d073 import PRE_D073
+
+# NT-131: NT_BLOCK_TF=1 makes TensorFlow look uninstalled in this process (the TF-free health tier, locally).
+if _tf_free.block_requested():
+    _tf_free.block_tensorflow()
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BUNDLED_CSV = REPO_ROOT / "binance_btcusdt_1min_ccxt.csv"
@@ -49,6 +56,47 @@ if importlib.util.find_spec("nicegui"):
     pytest_plugins = ["nicegui.testing.user_plugin"]
 
 
+def _machine_gate():
+    """scripts/machine_gate.py (stdlib only), loaded by path once."""
+    import importlib.util as _ilu
+    import sys as _sys
+
+    mod = _sys.modules.get("machine_gate")
+    if mod is None:
+        path = REPO_ROOT / "scripts" / "machine_gate.py"
+        if not path.is_file():
+            return None
+        spec = _ilu.spec_from_file_location("machine_gate", path)
+        mod = _ilu.module_from_spec(spec)
+        _sys.modules["machine_gate"] = mod
+        spec.loader.exec_module(mod)
+    return mod
+
+
+def pytest_configure(config):
+    """NT-169 (D-048): a full suite on this machine (no test file, node or sub-folder argument, no -k) takes the suite
+    lock and waits for it, printing who holds it, then for the machine gate. A targeted run, an xdist worker, CI and
+    Linux skip it, and only Windows (or ``NT_SUITE_LOCK=force``) loads the gate at all. ``NT_SUITE_LOCK=off`` turns it
+    off, ``lock`` keeps the lock without the machine gate (scripts/machine_gate.py, RUNBOOK "Tests")."""
+    if hasattr(config, "workerinput"):
+        return
+    want = os.environ.get("NT_SUITE_LOCK", "").lower()
+    if os.name != "nt" and not want.startswith("force"):
+        return
+    gate = _machine_gate()
+    if gate is None:
+        sys.stderr.write("suite lock: scripts/machine_gate.py is missing in this checkout; no suite lock taken\n")
+        return
+    config._nt_suite_lock = gate.pytest_suite_lock(config)
+
+
+def pytest_unconfigure(config):
+    lock = getattr(config, "_nt_suite_lock", None)
+    if lock is not None:
+        lock.release()
+        config._nt_suite_lock = None
+
+
 @functools.lru_cache(maxsize=None)
 def _module_imports_tensorflow(path: str) -> bool:
     try:
@@ -66,7 +114,7 @@ def pytest_ignore_collect(collection_path, config):
     if _TF_AVAILABLE:
         return None
     p = Path(str(collection_path))
-    if p.suffix == ".py" and _module_imports_tensorflow(str(p)):
+    if p.suffix == ".py" and _tf_free.module_file_needs_tf(str(p)):
         return True
     return None
 
@@ -74,10 +122,19 @@ def pytest_ignore_collect(collection_path, config):
 def pytest_collection_modifyitems(config, items):
     """Auto-mark ``tf`` tests and skip ``data`` tests when the CSV is missing."""
     for item in items:
-        if _module_imports_tensorflow(str(item.fspath)) and "tf" not in item.keywords:
+        if "tf" not in item.keywords and _tf_free.item_needs_tf(item):
             item.add_marker(pytest.mark.tf)
         if "data" in item.keywords and not BUNDLED_CSV.exists():
             item.add_marker(pytest.mark.skip(reason=f"{BUNDLED_CSV.name} is not present"))
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    """NT-131: where TensorFlow is absent (or blocked), a failure because a test reached it names the cause."""
+    outcome = yield
+    report = outcome.get_result()
+    if report.failed and not _TF_AVAILABLE and call.excinfo is not None and _tf_free.is_blocked_error(call.excinfo.value):
+        report.sections.append(("NT-131 tf marker", _tf_free.BLOCKED_HINT))
 
 
 # --------------------------------------------------------------------------- fixtures

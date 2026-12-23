@@ -30,7 +30,8 @@ evaluation report) and are withheld below 10 effective samples.
 
 The SERVED epoch is the one whose weights were evaluated on TEST, calibrated and bundled
 (``artifacts/meta.json`` ``weights_epoch``; see :func:`served_epoch` for runs saved before it
-was recorded).
+was recorded). "The best epoch" is the lowest value of what the run selects on
+(``Config.EPOCH_SELECT_METRIC``, NT-103: ``val_loss``, or ``val_proper_scores``; :func:`selection_key`).
 
 ``history``: a list of epoch dicts (metrics.jsonl rows or Keras epoch logs), a Keras History,
 a {key: [values]} dict, a DataFrame, or a path to metrics.jsonl (whose run directory is then read
@@ -209,6 +210,33 @@ def _older_logger_rows(df: pd.DataFrame) -> bool:
     return bool(cols & {"run_id", "sec_per_step"}) and not (cols & {"lr_used", "lr_next"})
 
 
+def selection_key(history=None, config=None, *, meta: Optional[dict] = None) -> str:
+    """The epoch-log key the run's served epoch minimises (NT-103): the bundle's ``weights_select_metric``, else the
+    config's ``EPOCH_SELECT_METRIC``, else ``val_proper_scores`` when the history logged it (only a run that selects on
+    it does), else ``val_loss`` (every run before NT-103)."""
+    from neural_trade.core.config import EPOCH_SELECT_KEYS
+
+    name = (meta or {}).get("weights_select_metric")
+    if name is None and config is not None:
+        name = getattr(config, "EPOCH_SELECT_METRIC", None)
+    if name is None:
+        if history is None:
+            return "val_loss"
+        frame = history if isinstance(history, pd.DataFrame) else history_frame(history)
+        return "val_proper_scores" if "val_proper_scores" in frame.columns else "val_loss"
+    return EPOCH_SELECT_KEYS.get(name, "val_loss")
+
+
+def _selected(df, config=None, meta=None) -> Tuple[str, Optional[np.ndarray]]:
+    """``(key, values)`` of what the run selects on (:func:`selection_key`); val_loss when that key has no finite
+    value in ``df``."""
+    key = selection_key(df, config, meta=meta)
+    vals = _col(df, key)
+    if vals is None and key != "val_loss":
+        key, vals = "val_loss", _col(df, "val_loss")
+    return key, vals
+
+
 def served_epoch(history, config=None, *, meta: Optional[dict] = None) -> Tuple[Optional[int], str]:
     """The 1-based epoch whose weights were evaluated on TEST, calibrated and bundled, and how it is known.
 
@@ -219,7 +247,8 @@ def served_epoch(history, config=None, *, meta: Optional[dict] = None) -> Tuple[
        the best weights ONLY when it stopped the run: the best epoch if it fired (``epochs since the
        best >= EARLY``), otherwise the last epoch.
     3. No bundle (a live run or a bare history): the best validation epoch when early_stopping is
-       configured (the trainer restores it when training ends), else the last epoch.
+       configured (the trainer restores it when training ends), else the last epoch. "Best" is by what
+       the run selects on (:func:`selection_key`, NT-103).
     """
     if meta and meta.get("weights_epoch") is not None:
         return int(meta["weights_epoch"]), "recorded in artifacts/meta.json"
@@ -230,7 +259,8 @@ def served_epoch(history, config=None, *, meta: Optional[dict] = None) -> Tuple[
     n = len(df)
     if n == 0 or val is None:
         return None, "unknown (no validation loss)"
-    best = int(np.nanargmin(val))
+    key, sel = _selected(df, config, meta)
+    best = int(np.nanargmin(sel))
     es = _early_stopping_configured(config)
     if meta is not None or _older_logger_rows(df):
         what = "older bundle" if meta is not None else "older run"
@@ -240,7 +270,8 @@ def served_epoch(history, config=None, *, meta: Optional[dict] = None) -> Tuple[
         return n, (f"{what}: EarlyStopping did not stop the run and Keras 2.10 then keeps the last "
                    "epoch's weights")
     if es:
-        return best + 1, "best validation epoch (restored when training ends)"
+        what = "best validation epoch" if key == "val_loss" else f"best epoch by {key}"
+        return best + 1, f"{what} (restored when training ends)"
     return n, "last epoch (no early_stopping callback)"
 
 
@@ -251,7 +282,7 @@ class _Ctx:
     n: int
     val: Optional[np.ndarray]
     loss: Optional[np.ndarray]
-    best: Optional[int]          # 0-based row of the lowest val loss
+    best: Optional[int]          # 0-based row of the lowest value of select_key (val loss by default)
     served: Optional[int]        # 0-based row of the served epoch
     served_epoch: Optional[int]  # 1-based
     served_note: str
@@ -259,6 +290,8 @@ class _Ctx:
     meta: Optional[dict]
     config: Any
     horizons: Tuple[str, ...] = T.HORIZONS   # the run's horizon keys (NT-042): its config's, else its logged ones
+    select_key: str = "val_loss"            # what the served epoch minimises (NT-103, selection_key)
+    sel: Optional[np.ndarray] = None        # its values (val when select_key is val_loss)
 
 
 def history_horizons(df, config=None) -> Tuple[str, ...]:
@@ -280,7 +313,8 @@ def _resolve(history, config, weights_epoch=None, n_val=None, meta=None, run_dir
         meta = run_meta(src)
     x = (df["epoch"].to_numpy() + 1).astype(int).tolist()
     val, loss = _col(df, "val_loss"), _col(df, "loss")
-    best = int(np.nanargmin(val)) if val is not None else None
+    key, sel = _selected(df, config, meta)
+    best = int(np.nanargmin(sel)) if sel is not None else None
     if weights_epoch is not None:
         ep = int(weights_epoch)
         note = ("recorded in artifacts/meta.json" if meta and meta.get("weights_epoch") == ep
@@ -293,7 +327,7 @@ def _resolve(history, config, weights_epoch=None, n_val=None, meta=None, run_dir
     if n_val is None and meta:
         n_val = ((meta.get("fold") or {}).get("val"))
     return _Ctx(df, x, len(df), val, loss, best, served, ep, note, int(n_val) if n_val else None, meta, config,
-                history_horizons(df, config))
+                history_horizons(df, config), key, sel)
 
 
 def _n_eff(ctx: _Ctx, h: str) -> Optional[int]:
@@ -663,15 +697,19 @@ def _health(ctx: _Ctx) -> Dict[str, dict]:
         out["divergence"] = dict(value="; ".join(parts), status="critical",
                                  detail="a non-finite loss: the run diverged (the checks below use finite epochs only)")
     b = ctx.best
+    by_loss = ctx.select_key == "val_loss"
+    lowest = ("lowest validation loss" if by_loss else
+              f"lowest {ctx.select_key} (direction BCE + CRPS, each over its first epoch; the run selects on it)")
     if ctx.served is None:
-        best_detail = "lowest validation loss"
+        best_detail = lowest
     elif ctx.served == b:
-        best_detail = "lowest validation loss; the served weights are this epoch's"
+        best_detail = f"{lowest}; the served weights are this epoch's"
     else:
-        best_detail = (f"lowest validation loss; NOT the served weights, which are epoch {ctx.served_epoch} "
+        best_detail = (f"{lowest}; NOT the served weights, which are epoch {ctx.served_epoch} "
                        "(see 'served weights')")
-    out["best"] = dict(label="best validation loss", value=f"{val[b]:.4f} @ epoch {ctx.x[b]}", status="info",
-                       detail=best_detail)
+    sel = val if by_loss or ctx.sel is None else ctx.sel
+    out["best"] = dict(label="best validation loss" if by_loss else "best proper scores",
+                       value=f"{sel[b]:.4f} @ epoch {ctx.x[b]}", status="info", detail=best_detail)
     if ctx.served is not None:
         s = ctx.served
         same = s == b
@@ -691,7 +729,8 @@ def _health(ctx: _Ctx) -> Dict[str, dict]:
         frac = since / patience
         out["patience"] = dict(value=f"{since} / {patience}",
                                status="good" if frac < 0.5 else ("warning" if frac < 1 else "critical"),
-                               detail="epochs since the best val loss / early-stopping patience")
+                               detail=f"epochs since the best {'val loss' if by_loss else ctx.select_key} / "
+                                      "early-stopping patience")
     k = min(n, 8)
     fit = _ols(val[-k:])
     if last_bad:
@@ -1398,10 +1437,15 @@ def training_dashboard_figure(history, config=None, *, title: Optional[str] = No
     _line(fig, x, val, row=1, col=1, name="validation", color=T.INK, group="total-val", legend="legend2")
     if val is not None:
         b = ctx.best
-        fig.add_trace(go.Scatter(x=[x[b]], y=[val[b]], mode="markers", name=f"best val (epoch {x[b]})", legend="legend2",
+        if ctx.select_key == "val_loss" or ctx.sel is None:
+            star, tip = f"best val (epoch {x[b]})", f"best val loss {val[b]:.4f} at epoch {x[b]}"
+        else:   # NT-103: the best epoch by what the run selects on, drawn on the validation-loss curve
+            star = f"best proper scores (epoch {x[b]})"
+            tip = f"best {ctx.select_key} {ctx.sel[b]:.4f} at epoch {x[b]} (val loss {_fmt(val[b], '.4f')})"
+        fig.add_trace(go.Scatter(x=[x[b]], y=[val[b]], mode="markers", name=star, legend="legend2",
                                  legendgroup="best", marker=dict(symbol="star", size=13, color=T.INK,
                                                                  line=dict(color=T.PAPER, width=1)),
-                                 hovertemplate=f"best val loss {val[b]:.4f} at epoch {x[b]}<extra></extra>"), 1, 1)
+                                 hovertemplate=f"{tip}<extra></extra>"), 1, 1)
         if ctx.served is not None and np.isfinite(val[ctx.served]):
             s = ctx.served
             fig.add_trace(go.Scatter(
@@ -1643,7 +1687,8 @@ def _title_lines(ctx: _Ctx) -> List[str]:
     checks = _health(ctx)
     parts = [f"epoch {checks['epochs']['value']}"]
     if "best" in checks:
-        parts.append(f"best val {checks['best']['value']}")
+        parts.append(f"{'best val' if ctx.select_key == 'val_loss' else 'best proper scores'} "
+                     f"{checks['best']['value']}")
     if "served" in checks:
         parts.append(f"served weights: {checks['served']['value']}")
     if ctx.val is not None:

@@ -8,6 +8,7 @@ from typing import Any, Dict, Mapping, Optional, Tuple
 import numpy as np
 
 from neural_trade.core.horizons import REFERENCE_HORIZONS, keys_of
+from neural_trade.evaluation.unsigned import BLOCK_ARRAYS as UNSIGNED_BLOCK_ARRAYS
 
 #: The reference three keys (old importers). A frame's own keys are ``frame.horizons`` (NT-042):
 #: h0 .. h{H-1}, read from its prediction dicts, so a stored three-horizon frame reads back as h0-h2.
@@ -175,6 +176,9 @@ class PredictionFrame:
         betas = getattr(result.calibration_pipeline, "delta_scale", None)
         if cal.get("delta") is not None and betas:
             frame.meta["delta_scale"] = {h: float(betas[h]) for h in frame.horizons if h in betas}
+        unsigned = getattr(result, "unsigned", None) or {}
+        if unsigned.get(split) is not None:   # NT-320: the unsigned head's block (training.unsigned.block_outputs)
+            frame.meta["unsigned"] = _unsigned_meta(unsigned["events"], unsigned[split], len(frame), split)
         return frame
 
     @classmethod
@@ -234,6 +238,12 @@ class PredictionFrame:
                 arrays[f"variance_raw__{h}"] = np.asarray(var_raw[h])
             if h in (self.meta.get("direction_signal") or {}):
                 arrays[f"direction_signal__{h}"] = np.asarray(str(self.meta["direction_signal"][h]))
+        unsigned = self.meta.get("unsigned")
+        if unsigned:   # NT-320: the unsigned head's events and [n, N, E] arrays
+            arrays["unsigned_events"] = np.asarray(list(unsigned["events"]), dtype=str)
+            for name in UNSIGNED_BLOCK_ARRAYS:
+                if unsigned.get(name) is not None:
+                    arrays[f"unsigned_{name}"] = np.asarray(unsigned[name], dtype=np.float64)
         for name, value in dict(extra or {}).items():
             arrays[f"{NPZ_EXTRA_PREFIX}{name}"] = np.asarray(value)
         path = Path(path)
@@ -269,13 +279,32 @@ class PredictionFrame:
             dsig = per("direction_signal")
             if dsig:
                 frame.meta["direction_signal"] = {h: str(v) for h, v in dsig.items()}
-            var_raw = per("variance_raw")
+            if "unsigned_events" in files:   # NT-320
+                frame.meta["unsigned"] = {"events": [str(e) for e in z["unsigned_events"]],
+                                          **{name: np.asarray(z[f"unsigned_{name}"], dtype=np.float64)
+                                             for name in UNSIGNED_BLOCK_ARRAYS if f"unsigned_{name}" in files}}
+            var_raw = per("variance_raw")   # NT-438
             if var_raw:
                 frame.meta["variance_raw"] = {h: np.asarray(v, float) for h, v in var_raw.items()}
             if "variance_calibration" in files:
                 frame.meta["variance_calibration"] = str(z["variance_calibration"])
             frame.meta["extra"] = {k[len(NPZ_EXTRA_PREFIX):]: z[k] for k in z.files if k.startswith(NPZ_EXTRA_PREFIX)}
         return frame
+
+
+def _unsigned_meta(events, block: Mapping[str, Any], n: int, split: str) -> Dict[str, Any]:
+    """A frame's ``meta["unsigned"]`` (NT-320): ``events`` and the block's ``[n, N, E]`` arrays, which must have one row
+    per window of the frame."""
+    out: Dict[str, Any] = {"events": [str(e) for e in events]}
+    for name in UNSIGNED_BLOCK_ARRAYS:
+        if block.get(name) is None:
+            continue
+        arr = np.asarray(block[name], dtype=np.float64)
+        if arr.ndim != 3 or len(arr) != n or arr.shape[2] != len(out["events"]):
+            raise ValueError(f"unsigned {name} of the {split} block has shape {arr.shape}, expected [{n}, N, "
+                             f"{len(out['events'])}]")
+        out[name] = arr
+    return out
 
 
 # ---------------------------------------------------------------------- alignment and leak guards (NT-310)

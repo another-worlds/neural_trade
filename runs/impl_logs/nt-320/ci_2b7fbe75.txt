@@ -1,0 +1,20 @@
+run 51192539833 branch nt-320 head 2b7fbe75c7: failure
+  lint: success (0.3 min)
+  unit (shard 4): failure (14.6 min)
+    [failure] tests.test_lr_band_identity::test_every_config_field_added_after_nt407_is_classified_for_the_band_identity | tests.test_lr_band_identity::test_every_config_field_added_after_nt407_is_classified_for_the_band_identity - AssertionError: Config field(s) ['LAMBDA_UNSIGNED', 'UNSIGNED_TARGETS'] were added after NT-407 and are in the LR-band identity, so they change the identity of every configuration and every measured band goes silent (training/preflight.py lr_band_identity). Classify each: add it to LR_BAND_OLD_VALUE
+    [failure]  | Process completed with exit code 1.
+  unit (shard 5): success (12.3 min)
+  cli-smoke: success (2.6 min)
+  unit (shard 1): failure (7.6 min)
+    [failure] tests.test_statistics_module::test_no_other_auc_implementation_in_src | tests.test_statistics_module::test_no_other_auc_implementation_in_src - AssertionError: AUC computed outside metrics/statistics.py: evaluation/unsigned.py: imports/uses roc_auc_score directly assert not ['evaluation/unsigned.py: imports/uses roc_auc_score directly']
+    [failure] tests.test_direction_signal_surfaces::test_served_batch_and_its_frame_carry_the_signal_flag | tests.test_direction_signal_surfaces::test_served_batch_and_its_frame_carry_the_signal_flag - TypeError: 'NoneType' object is not iterable
+    [failure] tests.test_config_metadata::test_the_committed_config_reference_is_generated_from_the_metadata | tests.test_config_metadata::test_the_committed_config_reference_is_generated_from_the_metadata - AssertionError: stale: run python scripts/gen_config_reference.py assert '# Config ref..._evaluate |\n' == '# Config ref..._evaluate |\n' Skipping 246 identical leading characters in diff, use -v to show - onfig`: 169 fields, 39 tunable, 8 deprecated. Keys are flat (`configs/default.yaml`, `--set KE
+    [failure]  | Process completed with exit code 1.
+  unit (shard 2): success (6.4 min)
+  unit (shard 3): failure (9.6 min)
+    [failure] tests.test_nt205_nt204::test_predict_last_carries_direction_signal_per_horizon | tests.test_nt205_nt204::test_predict_last_carries_direction_signal_per_horizon - TypeError: 'NoneType' object is not iterable
+    [failure] tests.test_nt205_nt204::test_batch_frame_has_a_direction_signal_column_per_horizon | tests.test_nt205_nt204::test_batch_frame_has_a_direction_signal_column_per_horizon - TypeError: 'NoneType' object is not iterable
+    [failure]  | Process completed with exit code 1.
+  coverage: skipped (-0.0 min)
+
+exit 1
