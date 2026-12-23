@@ -332,7 +332,7 @@ def test_direction_figure_says_its_reliability_bars_are_too_narrow_under_7236_sa
     from neural_trade.visualization.analytics_direction import direction_analytics_figure
 
     fig = direction_analytics_figure(_rule4_frame(n))
-    bars = [t for t in fig.data if t.legendgroup == "cal" and t.error_y.array is not None]
+    bars = [t for t in fig.data if t.type == "scatter" and t.legendgroup == "cal" and t.error_y.array is not None]
     assert len(bars) == 3
     assert all((ST.short_block_note("reliability bars", 7235) in t.hovertemplate) is says for t in bars)
 
