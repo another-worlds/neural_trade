@@ -1086,17 +1086,13 @@ _OLD_NAMES = {"macd": {"line": "macd_line", "signal": "macd_signal", "hist": "ma
 #: view from the reported period, each through the straight-through scaling (x INDICATOR_GRAD_MULT and back). So the two
 #: alphas differ in their last bits, about 1e-6 of alpha, and an EWMA moves by at most range(x) |d alpha| / alpha.
 _F32_REL = 2e-5
-#: %K, %D and %R (soft rolling extrema, indicators/base.soft_rolling_extremum): an extremum weighs its window's edge bar
-#: by the fraction of the period p = 2 / alpha - 1, and the alphas' last-bit difference above moves p by (p + 1) x 1e-6
-#: bars, so these ratios to the soft range move by up to that share of their range. p counts up to the 60-bar window:
-#: twice (60 + 1) x 1e-6. Measured, up to 3.3e-5 (%R, window_sigma; runs/impl_logs/nt-403/channels.txt).
-_SOFT = ("stoch_k", "stoch_d", "willr")
-_SOFT_REL = 2 * (60 + 1) * 1e-6
-
-
-def _tol(ch):
-    """A channel's float32 tolerance, relative to :func:`_ref`."""
-    return _SOFT_REL if ch in _SOFT else _F32_REL
+#: Built on soft rolling extrema (indicators/base.soft_rolling_extremum): %K, %D, %R and Donchian. Such an extremum S
+#: weighs its window's edge bar by the fraction of the period p = 2 / alpha - 1, and its derivative in p is
+#: (x_edge - S) exp(30 d_edge / r) / sum(w): up to the window's range divided by that fraction. Where a window's extreme
+#: is the edge bar and the fraction is small, the alphas' last-bit difference above moves these channels by much more
+#: than float32 rounding, in the view as in any other run of the model at a period read back from its report
+#: (runs/impl_logs/nt-403/channels.txt). So step 2 holds them to float32 rounding at the view's own period logits.
+_SOFT = ("stoch_k", "stoch_d", "willr", "don_upper", "don_lower", "don_mid")
 #: NT-403's ratio floor "on": the largest Config allows (INDICATOR_RATIO_FLOOR's range is [0, 0.01]; model price
 #: units, about $3 at the bundled file's scale, times u under window_sigma). Where it binds on the test's windows:
 #: runs/impl_logs/nt-403/channels.txt.
@@ -1166,6 +1162,27 @@ def _nt403_case(tf, repo_root, kind, floor, n_windows=4, seed=3):
     return cfg, dp.normalizer, X, lc, len(X) - 1, model
 
 
+def _at_logits(layer, view_layer, x):
+    """The model's own indicator layer on one input ``x`` at the period logits of the view's layer (matched by name;
+    meta_adjust 0), as the view runs its copy of the layer; the model layer's logits are restored after."""
+    import tensorflow as tf
+
+    def name(v):
+        return v.name.split("/")[-1].split(":")[0]
+
+    variables = list(layer.get_indicator_trainable_variables())
+    theirs = list(view_layer.get_indicator_trainable_variables())
+    assert [name(v) for v in variables] == [name(v) for v in theirs]
+    keep = [v.numpy() for v in variables]
+    try:
+        for v, w in zip(variables, theirs):
+            v.assign(w.numpy())
+        return layer([tf.constant(x[None]), tf.zeros((1, len(variables)))]).numpy()[0]
+    finally:
+        for v, value in zip(variables, keep):
+            v.assign(value)
+
+
 def _drawn(fig, fam, i, ch):
     """The y of the learned line the view draws for channel ``ch`` of copy ``i`` of ``fam``."""
     if fam in ("ma", "rsi"):
@@ -1191,8 +1208,10 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
        of the window's largest value (window_sigma: u is computed on one window, not on the batch, so u, 1/u and
        each product x/u may each round apart);
     2. the same input: every channel the view computes, mapped into the panel's units with the model's price unit
-       (scale; window_sigma: scale x u) and volume unit, is the model's layer output on that input with the window's
-       meta_adjust, within float32 rounding (:func:`_tol` of :func:`_ref`);
+       (scale; window_sigma: scale x u) and volume unit, is the model's own layer on that input at the view's period
+       logits, within float32 rounding (:data:`_F32_REL` of :func:`_ref`); and at the model's own logits with the
+       window's meta_adjust, every channel but those on soft rolling extrema, which are ill-conditioned in the period
+       where a window's extreme is the fractional edge bar (:data:`_SOFT`);
     3. end to end, against the model's own forward pass: ADX, +DI, -DI, MFI and OBV within float32 rounding, and RSI,
        CCI, %K, ATR and the moving averages no further from it than the old path drew them. (A ratio of price
        differences, as %K and %R, carries step 1's last-bit input differences up by its window's price span over its
@@ -1222,7 +1241,7 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
     cols = [(name, i, spec.name) for name, raw in indicator_instances(cfg).items() for i in range(len(raw))
             for spec in Indicators.get(name).channels]
     assert chans.shape[-1] == len(cols) + 1
-    after, e2e, before, binds, same_q = {}, {}, {}, {}, None
+    after, own, e2e, before, binds, own_q = {}, {}, {}, {}, {}, None
     for k in range(len(Xm)):
         P, last, vol = float(norm.scale) * u[k], float(Xm[k, -1, ci]), float(norm.vol_scale)
         x_view, units = model_input(Xm[k], cfg, normalizer=norm)
@@ -1230,9 +1249,11 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
         assert ulps <= 4.0, (kind, floor, k, ulps)                                                   # step 1
         assert units.price == pytest.approx(P, rel=1e-6) and units.volume == vol
         same = layer([tf.constant(x_view[None]), tf.constant(meta[k:k + 1])]).numpy()[0]
-        same_q = same if k == quiet else same_q
         periods = app.iloc[k].to_dict()
-        view = WindowIndicators(Xm[k], cfg, normalizer=norm).lines(periods)
+        win = WindowIndicators(Xm[k], cfg, normalizer=norm)
+        view = win.lines(periods)
+        at_view = _at_logits(layer, win.layer, x_view)                # the model's layer at the view's periods
+        own_q = at_view if k == quiet else own_q
         unit, _ = DI.input_price_unit(cfg, Xm[k, :, ci], target_scale=float(norm.scale))      # the old path
         old = DI.family_lines(Xm[k], periods, cfg, price_unit=unit)
         old.update({key: {_OLD_NAMES.get(key[:-2], {}).get(n, n): v for n, v in d.items()} for key, d in
@@ -1244,6 +1265,7 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
             mag = _ref(ch, c, close_in[k])
             drawn = _model_units(ch, view[f"{name}_{i}"][ch], P, last, vol)
             after[ch] = max(after.get(ch, 0.0), float(np.abs(drawn - same[:, j]).max()) / mag)
+            own[ch] = max(own.get(ch, 0.0), float(np.abs(drawn - at_view[:, j]).max()) / mag)
             e2e[ch] = max(e2e.get(ch, 0.0), float(np.abs(drawn - c).max()) / mag)
             if ch in old.get(f"{name}_{i}", {}):
                 was = float(np.abs(_model_units(ch, old[f"{name}_{i}"][ch], P, last, vol) - c).max()) / mag
@@ -1251,21 +1273,23 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
             if bare is not None and ch in _FLOORED:
                 off_floor = _model_units(ch, bare[f"{name}_{i}"][ch], P, last, vol)
                 binds[ch] = max(binds.get(ch, 0.0), float(np.abs(drawn - off_floor).max()) / mag)
-    table = ", ".join(f"{ch} {after[ch]:.1e}/{e2e[ch]:.1e}" for ch in sorted(after))
-    off = {ch: e for ch, e in after.items() if not e <= _tol(ch)}                                   # step 2
-    assert not off, (f"{kind}, ratio floor {floor:g}: on the model's input the view's channels differ from the "
-                     f"model's layer by more than float32 rounding ({_F32_REL:g} of _ref, %K, %D and %R "
-                     f"{_SOFT_REL:g}): {off}; every channel "
-                     f"(same input / end to end): {table}")
+    table = ", ".join(f"{ch} {own[ch]:.1e}/{after[ch]:.1e}/{e2e[ch]:.1e}" for ch in sorted(after))
+    off = {ch: e for ch, e in own.items() if not e <= _F32_REL}                                      # step 2
+    assert not off, (f"{kind}, ratio floor {floor:g}: on the model's input and at the view's period logits, the view's "
+                     f"channels differ from the model's layer by more than float32 rounding ({_F32_REL:g} of _ref): "
+                     f"{off}; every channel (view's logits / model's / end to end): {table}")
+    off = {ch: e for ch, e in after.items() if ch not in _SOFT and not e <= _F32_REL}
+    assert not off, (f"{kind}, ratio floor {floor:g}: on the model's input and at the model's own logits, the view's "
+                     f"channels differ from the model's layer by more than float32 rounding: {off}; {table}")
     off = {ch: e2e[ch] for ch in _GATED if not e2e[ch] <= _F32_REL}                                  # step 3
     assert not off, f"{kind}, ratio floor {floor:g}: end to end, the gated channels differ: {off}; {table}"
-    worse = {ch: (e2e[ch], before[ch]) for ch in _NOT_WORSE if e2e[ch] > max(before[ch], _tol(ch))}
+    worse = {ch: (e2e[ch], before[ch]) for ch in _NOT_WORSE if e2e[ch] > max(before[ch], _F32_REL)}
     assert not worse, f"{kind}, ratio floor {floor:g}: got worse than the old path (new, old): {worse}"
     assert max(before[ch] for ch in _GATED) > 100 * _F32_REL         # the old path's defect, which this test catches
     if floor:                                                        # the floor binds on these windows
         assert max(binds.values()) > 100 * _F32_REL, (kind, floor, binds)
 
-    # the figure draws exactly these lines (float32 values), from the normaliser the applied periods record
+    # the figure draws exactly the view's lines (float32 values), from the normaliser the applied periods record
     fig = DI.discovered_indicators(Xm[..., ci], cfg, applied=app, ohlcv=Xm, window=quiet)
     assert "not at the model's scale" not in fig.layout.title.text
     P, last, vol = float(norm.scale) * u[quiet], float(Xm[quiet, -1, ci]), float(norm.vol_scale)
@@ -1273,11 +1297,11 @@ def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_r
         if ch not in _GATED + _NOT_WORSE:
             continue
         y = _drawn(fig, name, i, ch)
-        c = same_q[:, j]
+        c = own_q[:, j]
         unit_of = P if ch in _LEVELS | _CHANGES else vol if ch == "obv_osc" else 1.0
         slack = 2.0 * float(np.spacing(np.float32(np.abs(y).max()))) / unit_of      # the trace's float32 storage
         err = float(np.abs(_model_units(ch, y, P, last, vol) - c).max())
-        assert err <= _tol(ch) * _ref(ch, chans[quiet, :, j], close_in[quiet]) + slack, (kind, floor, name, i, ch, err)
+        assert err <= _F32_REL * _ref(ch, chans[quiet, :, j], close_in[quiet]) + slack, (kind, floor, name, i, ch, err)
 
 
 def test_every_registered_channel_has_a_unit_and_every_layer_setting_is_listed_nt403():

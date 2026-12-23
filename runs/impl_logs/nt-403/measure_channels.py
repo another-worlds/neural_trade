@@ -10,9 +10,13 @@ window_sigma, and INDICATOR_RATIO_FLOOR 0, 1e-4 (NT-369's value) and 0.01 (the l
   ``DataProcessor.prepare_datasets`` builds it), at each window's applied periods (meta_adjust as built). Its channels
   are mapped into the panel's units with the model's own price unit (``scale``; window_sigma: ``scale * u``, u from
   the graph's ``window_sigma_scale`` layer) and volume unit (``vol_scale``);
-* after: ``indicator_channels.WindowIndicators`` (what the figure draws since NT-403), compared two ways:
-  - "same input": with the model's layer run on the very input the view builds (``model_input``), with the window's
-    meta_adjust: what the view computes, apart from the input;
+* after: ``indicator_channels.WindowIndicators`` (what the figure draws since NT-403), compared three ways:
+  - "own logits": with the model's own layer object run on the very input the view builds (``model_input``) at the
+    view's period logits (meta_adjust 0): the view's input, units and channel map, apart from the period;
+  - "same input": the same, at the model's own logits and the window's meta_adjust: what the view computes, apart
+    from the input. The view's period is the model's float32 report read back, so its alpha differs from the model's
+    in the last bits; the channels on soft rolling extrema (%K, %D, %R, Donchian) are ill-conditioned in the period
+    where a window's extreme is the fractional edge bar, and there they move by more than float32 rounding;
   - "end to end": with the model's own forward pass. The view builds its input from the raw window itself; for
     window_sigma it computes u on one window rather than on the batch, so its input differs from the model's in the
     last bits ("input ulps": the largest difference in float32 spacings of the window's largest value). A ratio of
@@ -71,6 +75,27 @@ def _ref(ch, c, close_in):
     if ch in LEVEL or ch in CHANGE:
         return max(own, move, 1e-6)
     return max(own, 10.0 * move if ch == "macd_cross" else 0.0, 1e-6)
+
+
+def at_logits(layer, view_layer, x):
+    """The model's own layer on one input ``x`` at the period logits of the view's layer (matched by name; meta_adjust
+    0); the model layer's logits restored after."""
+    import tensorflow as tf
+
+    def name(v):
+        return v.name.split("/")[-1].split(":")[0]
+
+    variables = list(layer.get_indicator_trainable_variables())
+    theirs = list(view_layer.get_indicator_trainable_variables())
+    assert [name(v) for v in variables] == [name(v) for v in theirs]
+    keep = [v.numpy() for v in variables]
+    try:
+        for v, w in zip(variables, theirs):
+            v.assign(w.numpy())
+        return layer([tf.constant(x[None]), tf.zeros((1, len(variables)))]).numpy()[0]
+    finally:
+        for v, value in zip(variables, keep):
+            v.assign(value)
 
 
 def _setting(kind: str, floor: float, n_windows: int, seed: int):
@@ -170,7 +195,9 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
         ulps = max(ulps, float(np.abs(x_view - x_model[k]).max()) / float(np.spacing(np.abs(x_model[k]).max())))
         same = np.asarray(layer([tf.constant(x_view[None]), tf.constant(meta[k:k + 1])]).numpy()[0], np.float64)
         periods = {c: float(v) for c, v in app.iloc[k].items()}
-        after = WindowIndicators(win, cfg, normalizer=norm).lines(periods)
+        view = WindowIndicators(win, cfg, normalizer=norm)
+        after = view.lines(periods)
+        own = np.asarray(at_logits(layer, view.layer, x_view), np.float64)
         bare = WindowIndicators(win, bare_cfg, normalizer=norm).lines(periods) if floor else None
         unit, _ = DI.input_price_unit(cfg, win[:, ci], target_scale=float(norm.scale))
         old4 = DI.indicator_lines(win[:, ci].astype(float), periods, ratio_floor=floor * unit if (floor and unit) else None)
@@ -179,8 +206,9 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
             c = chans[k, :, j]
             ref = _ref(ch, c, close_in[k]) * unit_of.get(ch, 1.0)                 # in the panel's units
             rec = errs.setdefault(ch, {"same": [], "e2e": [], "before": [], "rel_same": [], "rel_e2e": [],
-                                       "rel_before": []})
+                                       "rel_before": [], "rel_own": []})
             drawn = after[f"{name}_{i}"][ch]
+            rec["rel_own"].append(float(np.abs(drawn - panel(ch, own[:, j])).max()) / ref)
             d_same = float(np.abs(drawn - panel(ch, same[:, j])).max())
             d_e2e = float(np.abs(drawn - panel(ch, c)).max())
             rec["same"].append(d_same)
@@ -204,7 +232,7 @@ def _setting(kind: str, floor: float, n_windows: int, seed: int):
         v = np.asarray(values, float)
         return float(np.nanmax(v)) if np.isfinite(v).any() else None
 
-    summary = {ch: {"windows_x_copies": len(rec["e2e"]), "rel_same": top(rec["rel_same"]),
+    summary = {ch: {"windows_x_copies": len(rec["e2e"]), "rel_own": top(rec["rel_own"]), "rel_same": top(rec["rel_same"]),
                     "max_abs_same": top(rec["same"]), "max_abs_e2e": top(rec["e2e"]), "rel_e2e": top(rec["rel_e2e"]),
                     "max_abs_before": top(rec["before"]), "rel_before": top(rec["rel_before"])}
                for ch, rec in errs.items()}
@@ -248,14 +276,14 @@ def main(argv=None):
                   f"{meta['vol_scale']:.3f}, windows {meta['windows']} of {meta['n_test_windows']} "
                   f"(quietest {meta['quietest_window']}), u {meta['u_min_max']}; input: the view's differs from the "
                   f"model's by at most {meta['input_ulps']:g} float32 spacings of the window's largest value{binds}")
-            print(f"{'channel':<12} {'n':>3} {'same input rel':>15} {'end to end: max|d| (panel)':>27} {'rel':>9} "
-                  f"{'before: max|d| (panel)':>23} {'rel':>9}")
+            print(f"{'channel':<12} {'n':>3} {'own logits rel':>15} {'same input rel':>15} "
+                  f"{'end to end: max|d| (panel)':>27} {'rel':>9} {'before: max|d| (panel)':>23} {'rel':>9}")
             for ch, s in summary.items():
                 mark = " *" if ch in GATED else ""
                 rb = f"{s['rel_before']:9.2e}" if s["rel_before"] is not None else f"{'n/a':>9}"
                 mb = f"{s['max_abs_before']:23.6g}" if s["max_abs_before"] is not None else f"{'n/a':>23}"
-                print(f"{ch:<12} {s['windows_x_copies']:>3} {s['rel_same']:15.2e} {s['max_abs_e2e']:27.6g} "
-                      f"{s['rel_e2e']:9.2e} {mb} {rb}{mark}")
+                print(f"{ch:<12} {s['windows_x_copies']:>3} {s['rel_own']:15.2e} {s['rel_same']:15.2e} "
+                      f"{s['max_abs_e2e']:27.6g} {s['rel_e2e']:9.2e} {mb} {rb}{mark}")
     Path(a.out).write_text(json.dumps(report, indent=1), encoding="utf-8")
     print(f"\nwrote {a.out}; * = a channel behind a soft gate (NT-403's five); rel = relative to the test's _ref")
 
