@@ -175,7 +175,7 @@ def test_auc_titles_carry_the_effective_sample_interval(viz_frame, viz_config):
     assert len(titles) == 3
     labels = _labels(viz_frame, viz_config)
     for i, (h, text) in enumerate(zip(H, titles)):
-        m = re.match(r"AUC head (\d\.\d{3}) \[(\d\.\d\d), (\d\.\d\d)\] · Gaussian (\d\.\d{3}) \[", text)
+        m = re.match(r"AUC head (\d\.\d{3}) \[(\d\.\d\d), (\d\.\d\d)\]<br>Gaussian (\d\.\d{3}) \[", text)
         assert m, text
         lab, mask = labels[h]
         auc = roc_auc_score(lab[mask], viz_frame.prob(h)[mask])
@@ -245,11 +245,12 @@ def test_titles_state_labelled_and_effective_n(viz_frame, viz_config):
 
     fig = direction_analytics_figure(viz_frame, viz_config)
     labels = _labels(viz_frame, viz_config)
-    titles = [a.text for a in fig.layout.annotations if a.text and "labelled (≈" in a.text]
+    titles = [a.text for a in fig.layout.annotations if a.text and " labelled<br>" in a.text]
     assert len(titles) == 3
     for i, (h, text) in enumerate(zip(H, titles)):
         n = int(labels[h][1].sum())
-        assert f"n {n:,} labelled (≈{n // viz_frame.horizon_steps[i]:,} effective)" in text
+        assert f" · n {n:,} labelled<br>" in text
+        assert f"≈{n // viz_frame.horizon_steps[i]:,} effective · " in _plain(text)
 
 
 # ------------------------------------------------------------------ the figure: readability
@@ -322,7 +323,7 @@ def test_histogram_row_folds_the_tails_into_the_end_bins_and_labels_its_axes():
     assert "tail above the axis" in tr.customdata[-2] and "tail below the axis" in tr.customdata[1]
     assert "calibrated P(up)" in fig.get_subplot(1, 1).xaxis.title.text
     assert fig.get_subplot(1, 1).yaxis.title.text == "density"
-    assert "beyond the axis, in end bins" in _row_titles(fig, "<span")[0]
+    assert "beyond the axis, in the end bins" in _row_titles(fig, "<span")[0]
 
 
 def test_histogram_axis_is_shared_and_not_stretched_by_one_heavy_tail():
@@ -537,8 +538,10 @@ def test_constant_gaussian_readout_is_not_given_intervals_or_verdicts(viz_config
     assert all(np.ptp(fr.gauss_prob(h, 5.0)) == 0 for h in H)
     fig = direction_analytics_figure(fr, viz_config)
     for j, text in enumerate(_row_titles(fig, "AUC head"), start=1):
-        first, second = text.split("<br>")
-        assert re.match(r"AUC head \d\.\d{3} \[\d\.\d\d, \d\.\d\d\] · Gaussian ≡ 0\.5, not drawn$", first), first
+        first, gauss, *rest = text.split("<br>")
+        second = "<br>".join(rest)
+        assert re.match(r"AUC head \d\.\d{3} \[\d\.\d\d, \d\.\d\d\]$", first), first
+        assert gauss == "Gaussian ≡ 0.5, not drawn", gauss
         assert "Gaussian at chance" not in second and "both" not in second
         assert "β = 0: served delta ≡ 0" in second and "(95% CI vs 0.5)" in second
         assert not [t for t in fig.select_traces(row=2, col=j) if t.legendgroup == "roc_gauss"]
@@ -571,12 +574,13 @@ def test_constant_gaussian_readout_is_replaced_by_the_raw_price_head(viz_config)
                                            viz_config.DIR_DEADBAND_BPS, fr.pred_scale)[mask]
         auc = roc_auc_score(lab[mask], g)
         assert abs(auc - 0.5) > 0.01                                           # the raw readout ranks
-        first, second = text.split("<br>")
-        m = re.search(r"· Gaussian (\d\.\d{3}) \[(\d\.\d\d), (\d\.\d\d)\]$", first)
+        _, first, *rest = text.split("<br>")
+        m = re.match(r"Gaussian (\d\.\d{3}) \[(\d\.\d\d), (\d\.\d\d)\]$", first)
         assert m and float(m.group(1)) == pytest.approx(auc, abs=5e-4), first
         lo, hi = S.auc_ci(auc, int(lab[mask].sum()), int((1 - lab[mask]).sum()), steps=fr.horizon_steps[j - 1])
         assert (float(m.group(2)), float(m.group(3))) == pytest.approx((lo, hi), abs=5e-3)
-        assert _plain(second).startswith("Gaussian of the raw price head · ")
+        src_line, verdict = [_plain(t) for t in rest]
+        assert src_line == "Gaussian of the raw price head" and "chance" in verdict and "95% CI" in verdict
         (curve,) = _named(fig, 2, j, "Gaussian readout (raw price head)")
         assert curve.line.dash == T.ALT_DASH and np.ptp(np.asarray(curve.y, float)) > 0
         d, dlo, dhi = auc_difference(lab[mask], fr.prob(h)[mask], g, steps=fr.horizon_steps[j - 1])
@@ -688,3 +692,42 @@ def test_notebook_call_without_raw_delta_reads_the_raw_heads_of_a_from_result_fr
     assert _row(fig, "raw delta sign") == [f"{coh[f'delta_dir_align_{h}']:.1%}" for h in H]
     assert all("Gaussian of the raw price head" in t for t in _row_titles(fig, "AUC head"))
     assert all(c.endswith("(raw)") for c in _row(fig, "AUC head − Gaussian"))
+
+
+# ------------------------------------------------------------------ NT-443 (4)
+def test_roc_hover_names_no_threshold_at_the_curve_start(viz_frame, viz_config):
+    """NT-443 (4): the first ROC point has threshold +inf; its hover read "up when the score ≥ NaN"."""
+    from neural_trade.metrics.statistics import roc_points
+    from neural_trade.visualization.analytics_direction import direction_analytics_figure
+
+    fig = direction_analytics_figure(viz_frame, viz_config)
+    roc = [t for t in fig.data if t.name == "direction head" and t.customdata is not None and len(t.x) > 1]
+    assert len(roc) == 3
+    for t in roc:
+        assert "%{customdata[0]}" in t.hovertemplate and "≥ %{customdata" not in t.hovertemplate
+        first, rest = t.customdata[0][0], [row[0] for row in t.customdata[1:]]
+        assert "≥" not in first and "nan" not in first.lower() and "nothing called up" in first
+        assert all(s.startswith("up when the score ≥ ") and "nan" not in s.lower() for s in rest)
+        tpr = np.array([row[1] for row in t.customdata], float)
+        assert np.isfinite(tpr).all() and np.allclose(tpr, np.asarray(t.y, float) + np.asarray(t.x, float), atol=1e-4)
+    # the thresholds printed are the curve's own
+    _, _, thr, _ = roc_points(np.array([0, 1, 1, 0, 1]), np.array([0.1, 0.9, 0.6, 0.4, 0.8]), 400)
+    from neural_trade.visualization.analytics_direction import _roc_customdata
+    cd = _roc_customdata(thr, np.zeros(len(thr)))
+    assert [r[0] for r in cd[1:]] == [f"up when the score ≥ {v:.3f}" for v in np.asarray(thr[1:], np.float32)]
+
+
+def test_auc_interval_stays_within_the_unit_range_on_few_samples(viz_config):
+    """NT-443 (4): at 7 samples the AUC interval printed -0.38 to 1.55."""
+    from neural_trade.visualization.analytics_direction import direction_analytics_figure
+
+    up = np.array([1, 0, 1, 1, 0, 1, 0], bool)
+    p = np.array([0.7, 0.4, 0.6, 0.55, 0.45, 0.65, 0.62])          # AUC 10/12, Hanley-McNeil above 1
+    fig = direction_analytics_figure(_frame(p, up), viz_config)
+    printed = [a.text for a in fig.layout.annotations] + [str(getattr(t, "hovertemplate", "")) for t in fig.data]
+    num = r"(−?-?\d+\.\d+)"
+    pairs = [m for s in printed for m in re.findall(r"AUC \w+ \S+ \[" + num + ", " + num + r"\]", s)]
+    pairs += [m for s in printed for m in re.findall(r"AUC \S+ \(95% CI " + num + " to " + num + r"\)", s)]
+    vals = [float(v.replace("−", "-")) for pair in pairs for v in pair]
+    assert len(pairs) >= 3, printed[:6]
+    assert all(0.0 <= v <= 1.0 for v in vals), pairs

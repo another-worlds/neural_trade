@@ -108,8 +108,15 @@ def _corr(a, b) -> float:
     return float(np.corrcoef(a, b)[0, 1])
 
 
-def _raw_or(frame, raw_delta):
-    return {h: np.asarray(raw_delta[h], float).reshape(-1)[:len(frame)] for h in _hs(frame)} if raw_delta else None
+def _raw_or(frame, raw_delta, delta_scale=None):
+    """The raw price heads {h: [N]}, or None: ``raw_delta``, else the frame's ``meta["delta_raw"]``, else served /
+    beta when every beta (``delta_scale`` or the frame's) is above 0; the figures' one resolver (NT-020)."""
+    from neural_trade.visualization.analytics_common import resolve_raw_heads
+
+    if isinstance(raw_delta, Mapping) and not raw_delta:
+        raw_delta = None
+    raw, _ = resolve_raw_heads(frame, raw_delta, delta_scale)
+    return None if raw is None else {h: raw[h] for h in _hs(frame)}
 
 
 def _zero_columns(arr) -> list:
@@ -225,7 +232,7 @@ def delta_quality_table(frame, config=None, *, raw_delta: Optional[Dict[str, np.
     unconstrained least-squares slope of the realised move on the head; the calibration fits
     clip(slope, 0, 1) on the calibration block, shown next to it.
     """
-    raw = _raw_or(frame, raw_delta)
+    raw = _raw_or(frame, raw_delta, delta_scale)
     sv = "served" if raw is not None or delta_scale else "model"
     rw = ", raw heads" if raw is not None else f", {sv}"
     cols: Dict[str, Dict[str, Any]] = {}
@@ -802,7 +809,7 @@ def delta_summary_text(frame, h: str = "h1", *, raw_delta: Optional[Dict[str, np
     i = horizon_index(h)
     y = frame.y[:, i]
     bs = delta_block(y, frame.delta[h])
-    raw = _raw_or(frame, raw_delta)
+    raw = _raw_or(frame, raw_delta, delta_scale)
     br = delta_block(y, raw[h]) if raw is not None else None
     sv = "served" if raw is not None or delta_scale else "model"
     rmse = ([f"raw {br['rmse']:.2f}"] if br else []) + [f"{sv} {bs['rmse']:.2f}", f"zero {bs['rmse_zero']:.2f}"]
