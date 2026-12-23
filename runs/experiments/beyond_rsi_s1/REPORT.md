@@ -64,7 +64,7 @@ The check redid 90 days with penalty 10 on 2022 and 2024: +0.0026 and +0.0015 ov
 
 - **For the direction part of the network (NT-520).** Two candidates are fixed now: RSI 30 (one number, no training), and this formula with weights learned on years of minutes. Both start the direction better than a logistic on 30 days. On the last thirty days alone the second one does not reach the first (-0.0040, `length_s1`); seven days, the reference set-up, were not tried.
 - **For the length of the training block (NT-417, NT-452):** `length_s1` measured it for a linear direction formula: more than thirty days, best all minutes with a fading memory. The network's block length was not tested.
-- **For the search for indicators:** products of signed indicators with the state of the market are where something is left. Products of two signed indicators, or of two state inputs, add nothing (`even_s1`).
+- **For the search for indicators:** products of signed indicators with the state of the market are where something is left. Products of two signed indicators, or of two state inputs, add nothing that can be measured (`even_s1`: one of two RSIs worth +0.002 AUC would have been seen).
 - **A stage 3** needs days nobody has used (question B): 23 blocks had a spread of 0.0175 between blocks for the lead over the network.
 
 ## Limits

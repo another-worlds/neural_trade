@@ -3,7 +3,7 @@
     P(up at t) = 0.5 + kappa * w[t-1],   w = tanh(g15 / 0.33) * (z - c),   z = tanh(log(m10 / m50) / s)
 
 g15 is the RSI of 15 minutes on a scale from -1 to 1; m10 and m50 are the mean sizes of the last 10 and 50 one-minute moves, which the redrawing of the directions leaves as they are; s is the spread of
-log(m10 / m50) over the file; c makes w uncorrelated with g15, so that no signed indicator carries the rule by itself. In words: when the last ten minutes were livelier than the last fifty, follow the
+log(m10 / m50) over the file; c makes w uncorrelated with g15 itself (not with its sign: -0.18), and the 29 signed indicators together do carry half of the rule (out/refs.json). In words: when the last ten minutes were livelier than the last fifty, follow the
 RSI, when they were calmer, go against it. Turn the market over and w turns over too.
 
     python market.py try              the ceiling at a few strengths, on a draw of its own (seed 100)

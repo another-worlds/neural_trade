@@ -170,7 +170,7 @@ def report(check=False):
             J["rules"]["N4"] = dict(x, holds=x["worth"]["lo"] > 0, nothing_that_matters=x["auc"]["hi"] < .005)
         else:
             J["beside"][f"N4, {w}"] = dict(x, weights=np.mean([P[k]["weights"] for k in K], 0).tolist())
-        L.append(f"{'N4' if w == 'all 38' else 'beside, N4'} the network added to the formula, {w}: cross-entropy {f(x['worth'], 2)}, AUC {f(x['auc'])}" + (f" -> {'the network adds something' if x['worth']['lo'] > 0 else 'not shown'}{', nothing that matters' if x['auc']['hi'] < .005 else ''}" if w == "all 38" else ""))
+        L.append(f"{'N4' if w == 'all 38' else 'beside, N4'} the network added to the formula, {w}: cross-entropy {f(x['worth'], 2)}, AUC {f(x['auc'])}" + (f" -> {'the network adds something' if x['worth']['lo'] > 0 else 'not shown'}{', nothing that matters in AUC' if x['auc']['hi'] < .005 else ''}" if w == "all 38" else ""))
         L.append(f"   the formula added to the network, {w}: cross-entropy {f(x['formula_adds'], 2)}, AUC {f(x['formula_adds_auc'])}")
     for w in W:
         L.append(f"   weights of the formula's and the network's log-odds, {w}: " + "; ".join(f"{h} min {a:.2f} and {b:.2f}" for h, (a, b) in zip(F.HORIZONS, J["beside"][f"N4, {w}"]["weights"])))

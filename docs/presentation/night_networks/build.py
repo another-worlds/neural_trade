@@ -179,21 +179,25 @@ def planted_result():
     assert days == {30.0}
     return dict(bars=bars, words=dict(own_strong=num(100 * bars["X35"][2]["v"], 0), start_strong=num(100 * bars["X35"][3]["v"], 0), own_found=num(100 * bars["X20"][2]["v"], 0), start_found=num(100 * bars["X20"][3]["v"], 0), prod_found=num(100 * bars["X20"][0]["v"], 0), per_n=str(next(iter(load("planted_indicator_v1/periods.json").values()))["periods"]),
                                       per_move=f"{100 * min(moved):.0f}–{100 * max(moved):.0f}", net_days=f"{days.pop():.0f}"),
-                note="слабую связь не видит, сильную частично",
+                note="слабую связь не находит",
                 cells=[(m, s[r[m]["verdict"]], w, kept(m) if m != "N0" else f"AUC {num(r[m]['auc']['net'], 3)}, монета 0,5") for m, w in (
                     ("X20", "слабая связь двух индикаторов"), ("X35", "та же связь, сильнее"), ("R10", "один простой индикатор"), ("N0", "где сигнала нет, ничего не выдумывает"))])
 
 
 def mirror():
     """even_s1: is there a part of the direction that stays when the market is turned over? And planted_state_s2: does the network find an indicator that must be read together with the state of the market?"""
-    r = load("even_s1/out/report.json")
-    V, Z = r["rules"], r["planted"]
+    r, two = load("even_s1/out/report.json"), load("even_s1/out/second.json")
+    V, Z, U, seen = r["rules"], r["planted"], two["rules"], two["seen"]["rsis, 0.002"]
+    assert not U["W1"]["holds"] and not U["W2"]["holds"] and U["W3"]["holds"] and U["W2"]["today"]["hi"] < min(seen["lo"]) and .0018 < seen["known"] < .0026, "chapter 3 says: a product of two RSIs worth +0.002 would have been seen, and none was"
     assert not any(V[k]["holds"] for k in ("V1", "V2", "V3")) and V["V1"]["today"]["hi"] < .001 and Z["X20"]["R"]["even"] > .9 and Z["X35"]["R"]["even"] > .9 and Z["R10"]["R"]["both"] < .5 < Z["R10"]["R"]["odd"], "chapter 3 says: nothing of the kind on real prices, a formula finds it where it was planted"
     cells = [("V1", "no", "у направления есть часть, которая не переворачивается вместе с ценой, Bitstamp с 2021 года", ci(V["V1"]["today"])), ("V2", "no", "то же, Binance", ci(V["V2"]["today"])),
+             ("W1", "no", "то же, вес этой части подобран по прошлым блокам", ci(U["W1"]["today"])),
+             ("W2", "no", "произведения RSI с подобранным весом добавляют точности", f"{ci(U['W2']['today'])}; подложенное произведение ценой {sg(seen['known'], 4)} там же видно: {' и '.join(sg(x, 4) for x in seen['found'])}"),
+             ("W3", "weak", "сама по себе такая часть лучше монеты", f"с 2021 года да: AUC 0,5 {ci(U['W3']['today'])}; на Binance не показано"),
              ("V3", "no", "формула с обеими частями находит всё подложенное", f"связь двух RSI находит ({num(100 * Z['X20']['R']['both'], 0)} и {num(100 * Z['X35']['R']['both'], 0)} %), а один простой индикатор теряет ({num(100 * Z['R10']['R']['both'], 0)} %)")]
     s = load("planted_state_s2/out/report.json", need=False)
     w = dict(T1="сеть находит индикатор, который надо читать вместе с состоянием рынка", T2="формула с состоянием рынка находит его на тех же днях", T3="формула находит больше сети")
-    words = dict(even=ci(V["V1"]["today"]), state_words="")
+    words = dict(even=ci(U["W2"]["today"]), even_seen=sg(round(seen["known"], 3), 3), state_words="")
     if not s:
         return dict(cells=cells, state=[(k, "wait", v, "") for k, v in w.items()], state_note="обучения идут", words=words)
     q, L = s["rules"], s["levels"]
