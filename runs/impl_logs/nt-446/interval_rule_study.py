@@ -71,9 +71,14 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
+import pickle
 import sys
 import time
 from pathlib import Path
+
+for _v in ("OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "OMP_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")   # (operational) one BLAS thread per process: memory, not numbers
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent / "nt-127"))
@@ -89,6 +94,8 @@ PHI, K_SIG = 0.995, 0.25
 NS = (1500, 3000, 7236, 14851)
 CSV = "D:/Разобрать/nt/neural_trade/Bitcoin_BTCUSDT.csv"
 CACHE = Path("D:/Разобрать/nt/nt_scratch_1223/nt446/long_file_2018.npz")
+PARTIAL = Path("D:/Разобрать/nt/nt_scratch_1223/nt446/partial")   # (operational) one file per finished task
+ROWS = 100                       # (operational) bootstrap rows per call: the same numbers, a third of the memory
 NB = 300                         # bootstrap resamples
 WINDOW = 500                     # the variance figure's trailing window
 Z = 1.959964
@@ -115,8 +122,12 @@ def load_real():
         mins = ts[keep].to_numpy("datetime64[m]").astype("int64")
         CACHE.parent.mkdir(parents=True, exist_ok=True)
         np.savez(CACHE, close=close, mins=mins)
-    d = np.load(CACHE)
-    return d["close"], d["mins"]
+    npy = [CACHE.with_name(f"long_file_2018_{k}.npy") for k in ("close", "mins")]
+    if not all(p.exists() for p in npy):
+        d = np.load(CACHE)
+        for p, k in zip(npy, ("close", "mins")):
+            np.save(p, d[k])
+    return tuple(np.load(p, mmap_mode="r") for p in npy)
 
 
 def real_starts(n, close, mins, rng, max_draws):
@@ -175,6 +186,13 @@ def pearson(a, b):
     return float(a @ b) / den if den > 0 else float("nan")
 
 
+def boot_rows(fn, W, *args):
+    """``fn(..., W)`` computed on slices of ROWS rows of W and joined: each row's value depends on that row only."""
+    if W.shape[0] <= ROWS:
+        return fn(*args, W)
+    return np.concatenate([fn(*args, W[i:i + ROWS]) for i in range(0, W.shape[0], ROWS)])
+
+
 def one_draw(y, s_rv, r1, rng, seed):
     """Every candidate's (estimate, lo, hi) or (z) for one block; the misses are counted after the pooled truths."""
     from neural_trade.evaluation.report import _boot_metric, confidence_gap
@@ -221,8 +239,8 @@ def one_draw(y, s_rv, r1, rng, seed):
             margin = float(oriented(sign, va, vb))
             zs = {}
             for name, W in (("MBB 80", W80), ("MBB 720", W720)):
-                d = oriented(sign, _boot_metric(fa_, 0, group, metric, labels, W),
-                             _boot_metric(fb_, 0, group, metric, labels, W))
+                d = oriented(sign, boot_rows(_boot_metric, W, fa_, 0, group, metric, labels),
+                             boot_rows(_boot_metric, W, fb_, 0, group, metric, labels))
                 d = d[np.isfinite(d)]
                 se = float(d.std(ddof=1)) if len(d) > 20 else float("nan")
                 zs[name] = margin / se if se > 0 else float("nan")
@@ -399,6 +417,10 @@ def run_task(args):
     """One slice [a, b) of the draws of one design and length (the draws are split over the processes)."""
     design, n, a, b, draws, seed = args
     t0 = time.time()
+    part = PARTIAL / f"{design}_{n}_{a}_{b}_{draws}_{seed}.pkl"
+    if part.exists():
+        with open(part, "rb") as fh:
+            return pickle.load(fh)
     rng = np.random.default_rng([seed, n, 0 if design == "sim" else 1, a])
     res = []
     if design == "real":
@@ -413,8 +435,19 @@ def run_task(args):
         for j in range(a, b):
             y, s_rv, r1 = sim_block(rng, n)
             res.append(one_draw(y, s_rv, r1, rng, seed + j))
-    print(f"{design} {n} draws {a}-{b}: {len(res)} in {time.time() - t0:.0f} s", flush=True)
-    return design, n, res, time.time() - t0
+    import psutil
+
+    mem = psutil.Process().memory_info()
+    print(f"{design} {n} draws {a}-{b}: {len(res)} in {time.time() - t0:.0f} s; peak commit "
+          f"{getattr(mem, 'peak_pagefile', 0) / 2**30:.2f} GB; tensorflow loaded: {'tensorflow' in sys.modules}",
+          flush=True)
+    out = (design, n, res, time.time() - t0)
+    PARTIAL.mkdir(parents=True, exist_ok=True)
+    tmp = part.with_suffix(".tmp")
+    with open(tmp, "wb") as fh:
+        pickle.dump(out, fh)
+    os.replace(tmp, part)
+    return out
 
 
 # ------------------------------------------------------------------------------------------------ the tables
@@ -422,7 +455,7 @@ def misses(rows, truth):
     """(misses, total, median half-width) over (estimate, lo, hi) rows against a scalar or per-row truth."""
     tot = mis = 0
     hw = []
-    for i, (est, lo, hi) in enumerate(rows):
+    for i, (_est, lo, hi) in enumerate(rows):
         tr = truth[i] if isinstance(truth, (list, tuple, np.ndarray)) else truth
         if not (math.isfinite(lo) and math.isfinite(hi)):
             continue
@@ -482,6 +515,9 @@ def main():
     ap.add_argument("--split", type=int, default=4, help="slices of the draws per design and length")
     ap.add_argument("--out", default=str(HERE))
     ap.add_argument("--seed", type=int, default=446)
+    ap.add_argument("--probe", action="store_true", help="(operational) two draws of the largest real block, here")
+    ap.add_argument("--collect", action="store_true",
+                    help="(operational) no new draws: the tables from the finished tasks' partial files")
     a = ap.parse_args()
     t0 = time.time()
     load_real()
@@ -493,8 +529,21 @@ def main():
             tasks += [(d, n, lo, min(lo + step, draws), draws, a.seed) for lo in range(0, draws, step)]
     from multiprocessing import Pool
 
-    with Pool(a.procs) as pool:
-        results = pool.map(run_task, tasks, chunksize=1)
+    if a.probe:                                   # (operational) one task in this process: its memory, then stop
+        d_, n_, lo_, _hi, dr_, sd_ = next(t for t in tasks if t[0] == "real")
+        print(run_task((d_, n_, lo_, lo_ + 2, dr_, sd_))[:2])
+        return
+    if a.collect:                                 # (operational) a stopped run's finished tasks, nothing new
+        results = []
+        for t in tasks:
+            part = PARTIAL / f"{t[0]}_{t[1]}_{t[2]}_{t[3]}_{t[4]}_{t[5]}.pkl"
+            if part.exists():
+                with open(part, "rb") as fh:
+                    results.append(pickle.load(fh))
+        print(f"collected {len(results)} of {len(tasks)} tasks", flush=True)
+    else:
+        with Pool(a.procs) as pool:
+            results = list(pool.imap_unordered(run_task, tasks, chunksize=1))
     merged = {}
     for design, n, res, secs in results:
         m = merged.setdefault((design, n), [[], 0.0])
