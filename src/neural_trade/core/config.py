@@ -69,6 +69,9 @@ MONITOR_THRESHOLDS_FILES = {"v1": "configs/monitor_thresholds_v1.yaml", "v2": "c
 _STORED_MISSING_THRESHOLDS: set = set()
 
 
+_DATA_END_FIELDS = frozenset({"DATA_END", "DATA_END_PROTECTED_DAYS"})   # NT-091: a change drops the stored mark
+
+
 def _note_stored_missing_thresholds(value) -> None:
     """Record ``value`` in :data:`_STORED_MISSING_THRESHOLDS`, with one warning, when it is a ``.yaml`` path (not a
     version) whose file does not exist (NT-366)."""
@@ -1554,13 +1557,19 @@ class Config:
                 "unknown Config field(s): " + "; ".join(
                     f"{k}" + (f" (did you mean {', '.join(v)}?)" if v else "") for k, v in hints.items()))
         hints = typing.get_type_hints(type(self))
+        before = {k: getattr(self, k) for k in _DATA_END_FIELDS}
         for k, v in changes.items():
             setattr(self, k, _coerce(v, hints[k], k))
+        if any(getattr(self, k) != before[k] for k in _DATA_END_FIELDS):
+            # NT-091: a stored record moved to another end of data is a new run's choice, so today's protected-span
+            # rule applies to it (data.processor.apply_data_end refuses instead of warning)
+            self._stored_record = False
         self.validate()
         return self
 
     def copy(self, **changes) -> "Config":
-        """A deep copy, optionally overridden. A copy of a stored record stays one (NT-091, ``from_stored_dict``)."""
+        """A deep copy, optionally overridden. A copy of a stored record stays one (NT-091, ``from_stored_dict``),
+        unless it changes ``DATA_END`` or ``DATA_END_PROTECTED_DAYS`` (:meth:`override`)."""
         new = type(self).from_dict(self.to_dict())
         if getattr(self, "_stored_record", False):
             new._stored_record = True

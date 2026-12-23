@@ -1754,16 +1754,9 @@ def _result_paths(out_dir: Path) -> List[Path]:
     return paths + sorted(out_dir.glob("results.shard-*-of-*.jsonl"))
 
 
-def _config_part(record: Mapping[str, Any]) -> str:
-    """What of a spec record decides its trials' configurations besides each row's own values: the base config file
-    and the overrides (NT-093)."""
-    return json.dumps({"base_config": record.get("base_config"), "overrides": record.get("overrides") or {}},
-                      sort_keys=True, default=str)
-
-
 def _row_identity(row: Mapping[str, Any], base: Config) -> Optional[str]:
     """The identity (:func:`config_hash`) of the configuration a row records, recomputed with today's rule (NT-093):
-    ``base`` (the spec's base Config) with the row's ``config_diff``, ``seed`` and ``data_end``, as
+    ``base`` (the base Config the row trained on, :func:`_recorded_base`) with the row's ``config_diff``, ``seed`` and ``data_end``, as
     :func:`build_trials` builds a trial. None when the row lacks them or they no longer make a valid Config (a field
     removed or tightened since: the trial then runs again)."""
     diff, seed = row.get("config_diff"), row.get("seed")
@@ -1780,41 +1773,88 @@ def _row_identity(row: Mapping[str, Any], base: Config) -> Optional[str]:
         return None
 
 
+BASE_RECORD = "base-{}.json"   # NT-093: the resolved base configuration a screen's rows trained with, by its hash
+
+
+def _resolved_base(base: Config) -> Dict[str, Any]:
+    """Every field of a spec's resolved base Config (base file, overrides, ``run.epochs``, the forced fields), in its
+    JSON form: what a row's configuration is built on besides its own values (NT-093)."""
+    return json.loads(json.dumps(base.to_dict(), sort_keys=True, default=str))
+
+
+def _write_base_record(out_dir: Path, base: Config) -> str:
+    """Store the resolved base under its hash (once) and return the hash; each new row names it (``base_hash``)."""
+    resolved = _resolved_base(base)
+    digest = short_hash(resolved)
+    path = out_dir / BASE_RECORD.format(digest)
+    if not path.exists():
+        path.write_text(json.dumps(resolved, indent=1, sort_keys=True), encoding="utf-8")
+    return digest
+
+
+def _recorded_base(out_dir: Path, digest: str, today: Dict[str, Any]) -> Optional[Config]:
+    """The base Config a row trained with, rebuilt from its directory's ``base-<hash>.json``, when it equals ``today``
+    (the spec's resolved base) field by field; None when the file is missing, no longer makes a Config, or differs.
+    The record is read as a stored record (``Config.from_stored_dict``): a field added since takes its default, and a
+    default changed since its old value (``STORED_CONFIG_FILL``), so a changed default makes the bases differ."""
+    try:
+        data = json.loads((out_dir / BASE_RECORD.format(digest)).read_text(encoding="utf-8"))
+        if not isinstance(data, Mapping):
+            return None
+        recorded = Config.from_stored_dict(dict(data))
+    except (OSError, ValueError, TypeError, InvalidConfigurationError):
+        return None
+    return recorded if _resolved_base(recorded) == today else None
+
+
 def _finished_keys(out_dir: Path, spec: Optional["ScreenSpec"] = None) -> set:
     """The keys of the trials the screen directory already holds a result for (a resume skips them, NT-091, NT-093):
-    every row of every results file (:func:`_result_paths`, any shard count), except a row the machine blocked
-    (NT-401, :func:`_blocked_by_machine`).
+    rows of every results file (:func:`_result_paths`, any shard count), except a row the machine blocked (NT-401,
+    :func:`_blocked_by_machine`). A row counts as done only when its own configuration is shown to equal a trial's:
 
-    Each row counts under its recorded ``trial_key`` and, when ``spec`` is given, also under the identity recomputed
-    from the configuration it records (:func:`_row_identity`), so a row recorded under an older identity rule (NT-083
-    moved every key once) is still found. The recomputation uses ``spec``'s base, so it is done only for a row whose
-    spec record has the same base config and overrides as ``spec`` (the row's ``spec_hash``; a row written before it
-    had one belongs to the directory's only record, or to its records when they all agree). The caveats of
-    :func:`neural_trade.experiments.scenario.config_identity` apply: a default changed since the row was written does
-    not move the identity, so such a row still counts as done (``_check_recorded_variance_context`` refuses the one
-    such change a record shows)."""
+    * a row that names the base it trained with (``base_hash``, written since NT-093): its base is rebuilt from the
+      directory's ``base-<hash>.json`` (:func:`_recorded_base`), never taken from ``spec``. When it equals ``spec``'s
+      resolved base field by field, the row counts under the identity recomputed from its own values
+      (:func:`_row_identity`), so a row recorded under an older identity rule is still found; when it differs (the
+      epochs, the base file's content, an override, a default changed since), the row is not done and the trial
+      runs again;
+    * a row written before NT-093 (no ``base_hash``): its record holds the base file's path but not its content, so
+      its base cannot be shown; it counts under its recorded ``trial_key`` only, with
+      :func:`neural_trade.experiments.scenario.config_identity`'s caveats (a default changed since does not move the
+      key; ``_check_recorded_variance_context`` refuses the one such change a record shows).
+
+    Without ``spec`` every row counts under its recorded key."""
     rows = [row for path in _result_paths(out_dir) for row in _read_jsonl(path) if not _blocked_by_machine(row)]
-    keys = {row["trial_key"] for row in rows if row.get("trial_key") is not None}
-    if spec is None or not rows:
-        return keys
-    records: Dict[str, str] = {}
-    for path in sorted(out_dir.glob("spec-*.json")):
-        try:
-            record = json.loads(path.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            continue
-        if isinstance(record, Mapping):
-            records[path.stem[len("spec-"):]] = _config_part(record)
-    current = _config_part(spec.to_dict())
-    unnamed_ok = bool(records) and all(part == current for part in records.values())
-    base = spec.base()
+    if spec is None:
+        return {row["trial_key"] for row in rows if row.get("trial_key") is not None}
+    today = _resolved_base(spec.base())
+    bases: Dict[str, Optional[Config]] = {}
+    keys: set = set()
+    legacy = differs = 0
     for row in rows:
-        named = row.get("spec_hash")
-        same = records.get(named) == current if named is not None else unnamed_ok
-        if same:
-            key = _row_identity(row, base)
-            if key is not None:
-                keys.add(key)
+        digest = row.get("base_hash")
+        if digest is None:
+            if row.get("trial_key") is not None:
+                keys.add(row["trial_key"])
+                legacy += 1
+            continue
+        if digest not in bases:
+            bases[digest] = _recorded_base(out_dir, str(digest), today)
+        recorded = bases[digest]
+        if recorded is None:
+            differs += 1
+            continue
+        key = _row_identity(row, recorded)
+        if key is not None:
+            keys.add(key)
+    if differs:
+        logger.warning("[screen %s] %d stored rows trained on another base configuration than this spec's (base file, "
+                       "overrides, epochs or a default changed): they count as not done and run again (NT-093)",
+                       spec.name, differs)
+    if legacy:
+        logger.info("[screen %s] %d stored rows predate the recorded base (NT-093): they count as done only under "
+                    "their recorded trial keys, since their record holds the base file's path, not its content (RUNBOOK, "
+                    "screen mode)", spec.name, legacy)
     return keys
 
 
@@ -1957,6 +1997,7 @@ def run_screen(spec: ScreenSpec, *, store="runs", shard: Optional[Tuple[int, int
     if not spec_path.exists():
         record = dict(spec.to_dict(), effective={"VARIANCE_CONTEXT": variance_context})
         spec_path.write_text(json.dumps(record, indent=2, default=str), encoding="utf-8")
+    base_hash = _write_base_record(out_dir, spec.base())   # NT-093: what the new rows trained on
     results_path = _shard_result_path(out_dir, shard)
     done_keys = _finished_keys(out_dir, spec)
     cache: Dict[str, Any] = {}
@@ -1991,6 +2032,7 @@ def run_screen(spec: ScreenSpec, *, store="runs", shard: Optional[Tuple[int, int
             # own default branch computes clip_skip_epochs from spec, identically to the group branch.
             row = run_trial(trial, spec, cache, trainer=trainer)
         row["spec_hash"] = spec.spec_hash   # NT-093: the spec record whose base this row's configuration used
+        row["base_hash"] = base_hash        # NT-093: the resolved base it trained on (base-<hash>.json)
         _append_jsonl(results_path, row)
         done_keys.add(trial.key)
         report.count(row)
