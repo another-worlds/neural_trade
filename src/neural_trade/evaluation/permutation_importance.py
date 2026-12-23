@@ -227,12 +227,18 @@ def _probe_and_tail(model, layer):
     """
     import tensorflow as tf
 
+    from neural_trade.core.unsigned import output_index, split_outputs
+
     probe = tf.keras.Model(model.inputs, layer.output)
+    outputs = model.output
+    names = list(getattr(model, "output_names", None) or [])
+    if isinstance(outputs, (list, tuple)) and output_index(names) is not None:
+        outputs, _ = split_outputs(names, outputs)   # NT-320: the unsigned head's logits are not scored here
     try:
-        tail = tf.keras.Model(layer.output, model.output)
+        tail = tf.keras.Model(layer.output, outputs)
         return probe, tail, False
     except ValueError:
-        tail = tf.keras.Model([*model.inputs, layer.output], model.output)
+        tail = tf.keras.Model([*model.inputs, layer.output], outputs)
         return probe, tail, True
 
 

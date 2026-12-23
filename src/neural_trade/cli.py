@@ -8,7 +8,7 @@
     neural-trade scenario rescore configs/scenarios/<name>.yaml --study configs/strategy_studies/<study>.yaml
                                   [--store runs] [--random-seeds N]
     neural-trade screen configs/screens/<name>.yaml [--shard i/N] [--store runs] [--max-trials N]
-    neural-trade stability [--profile tiny|reference] [--csv FILE] [--store runs] [--cases a,b] [--seeds 0,1,2] [--probe off|on|failed] [--max-probe-reruns K] [--retry-non-verdict [ID]]
+    neural-trade stability [--profile tiny|reference] [--csv FILE] [--store runs] [--cases a,b] [--seeds 0,1,2] [--probe off|on|failed] [--max-probe-reruns K] [--retry-non-verdict [ID]] [--config YAML] [--set KEY=VALUE ...] [--report-only [ID]]
     neural-trade compare configs/compares/<name>.yaml [--out DIR] [--simulate] [--n-sim N]
     neural-trade lr-range CONFIG [--set KEY=VALUE ...] [--data-end TS ...] [--seeds N ...] [--pair-seeds]
                              [--groups main indicator] [--lr-min 1e-6] [--lr-max 1] [--runs-dir runs]
@@ -254,6 +254,8 @@ def cmd_scenario(args) -> int:
         raise SystemExit(f"usage: neural-trade scenario {args.action} SPEC (a scenario YAML, see configs/scenarios/)")
     if args.action == "rescore":
         return _scenario_rescore(args, store)
+    if args.action == "ensemble":
+        return _scenario_ensemble(args, store)
     try:
         runner = Runner.from_spec(args.spec, store=store, claim_cells=bool(args.claim_cells))
         if args.action == "plan":
@@ -267,7 +269,7 @@ def cmd_scenario(args) -> int:
         logger.error("scenario refused, nothing was run: %s", exc)
         return 2
     print(json.dumps(report.to_dict(), indent=2))  # noqa: T201 - the command's result, for scripting
-    return 1 if report.failed else 0
+    return 1 if report.failed or (report.ensembles or {}).get("failed") else 0
 
 
 def cmd_sweep(args) -> int:
@@ -294,6 +296,26 @@ def cmd_sweep(args) -> int:
     return 0 if result.state in ("complete", "quick_complete", "dry_run") else 1
 
 
+def _scenario_ensemble(args, store) -> int:
+    """Score a scenario's seed ensembles from its stored cells (NT-315), on the CPU without training: the spec's
+    ``ensemble:`` option, or every seed of every configuration when it has none."""
+    from neural_trade.core.exceptions import InvalidConfigurationError
+    from neural_trade.experiments.ensemble import score_ensembles
+    from neural_trade.experiments.scenario import Scenario
+
+    try:
+        sc = Scenario.from_yaml(args.spec)
+        report = score_ensembles(sc, store, out_store=args.out_store, retry_failed=args.retry_failed,
+                                 option=None if sc.ensemble else True)
+    except InvalidConfigurationError as exc:
+        logger.error("ensemble refused, nothing was scored: %s", exc)
+        return 2
+    for p in report.pending:
+        logger.warning("ensemble %s waits for its cells %s", p["cell_key"], p["missing"])
+    print(json.dumps(report.to_dict(), indent=2, default=str))  # noqa: T201 - the command's result
+    return 1 if report.failed else 0
+
+
 def _scenario_rescore(args, store) -> int:
     from neural_trade.core.exceptions import InvalidConfigurationError
     from neural_trade.experiments.rescore import RescoreError, StrategyStudy, rescore
@@ -318,6 +340,17 @@ def _scenario_rescore(args, store) -> int:
 
 
 def cmd_leaderboard(args) -> int:
+    from neural_trade.experiments.leaderboard import SupersedeError
+
+    try:
+        return _leaderboard(args)
+    except SupersedeError as exc:
+        # NT-168: a supersede record that cannot be applied exactly stops the board; it never falls back silently
+        logger.error("leaderboard refused: %s", exc)
+        return 2
+
+
+def _leaderboard(args) -> int:
     from neural_trade.experiments.leaderboard import (
         build_leaderboard, find_scenario_spec, leaderboard_markdown, scenario_cost_profile, scenario_guard_rails,
         spec_parts,
@@ -445,18 +478,26 @@ def cmd_lr_range(args) -> int:
 
 
 def cmd_stability(args) -> int:
-    from neural_trade.experiments.stability import EXIT_REFUSED, dry_run, run_harness
+    from neural_trade.experiments.stability import (EXIT_REFUSED, dry_run, load_dataset_spec, report_partial,
+                                                    run_harness)
 
     cases = [c for c in args.cases.split(",") if c] if args.cases else None
     seeds = [int(x) for x in args.seeds.split(",") if x] if args.seeds else None
     try:
-        if args.dry_run:
+        dataset = load_dataset_spec(args.config, _parse_sets(args.set))       # NT-209: the setup the cases run on
+        if args.report_only is not None:                                    # NT-208: a launch that stopped early
+            if dataset or cases or seeds or args.dry_run or args.retry_non_verdict:
+                raise ValueError("--report-only takes only the launch id (and --store)")
+            res = report_partial(store=args.store, harness_id=args.report_only)
+        elif args.dry_run:
             print(json.dumps(dry_run(profile=args.profile, csv=args.csv, case_ids=cases, seeds=seeds,  # noqa: T201
-                                     thresholds_path=args.thresholds, probe=args.probe), indent=2))
+                                     thresholds_path=args.thresholds, probe=args.probe, dataset=dataset), indent=2))
             return 0
-        res = run_harness(profile=args.profile, csv=args.csv, store=args.store, case_ids=cases, seeds=seeds,
-                          thresholds_path=args.thresholds, probe=args.probe,
-                          retry_non_verdict_of=args.retry_non_verdict, max_probe_reruns=args.max_probe_reruns)
+        else:
+            res = run_harness(profile=args.profile, csv=args.csv, store=args.store, case_ids=cases, seeds=seeds,
+                              thresholds_path=args.thresholds, probe=args.probe,
+                              retry_non_verdict_of=args.retry_non_verdict, max_probe_reruns=args.max_probe_reruns,
+                              dataset=dataset)
     except ValueError as exc:
         logger.error("stability harness refused, nothing was run: %s", exc)
         return EXIT_REFUSED
@@ -466,7 +507,10 @@ def cmd_stability(args) -> int:
                       "non_verdict_cells": res.non_verdict_cells, "probe": res.probe_mode,
                       "probe_reruns": [v.run_id for v in res.reruns],
                       "not_rerun_cap": [v.run_id for v in res.not_rerun], "retry_of": res.retry_of,
-                      "not_run": [c.id for c in res.not_run]}, indent=2))
+                      "not_run": [c.id for c in res.not_run],
+                      **({"dataset_spec": res.dataset_spec["setup"]} if res.dataset_spec else {}),
+                      **({"repeats": sorted(res.repeats)} if res.repeats else {}),
+                      **({"reported_from_partial": res.partial_note} if res.partial_note else {})}, indent=2))
     return res.exit_code
 
 
@@ -590,19 +634,26 @@ def build_parser() -> argparse.ArgumentParser:
     b.set_defaults(func=cmd_backtest)
 
     s = sub.add_parser("scenario", help="run or resume a scenario (the experiment engine), plan it, rebuild "
-                                        "the run index, or re-score its stored cells with a strategy study",
+                                        "the run index, re-score its stored cells with a strategy study, or score "
+                                        "its seed ensembles",
                        description="run: train and score every pending cell of a scenario spec (resumable: "
                                    "finished cells are skipped). plan: validate the spec and list each cell's state "
                                    "without training. reindex: rebuild the sqlite index from the run directories. "
                                    "rescore: backtest every configuration of a strategy study (--study) on the "
-                                   "scenario's stored cells, on CPU without retraining.")
-    s.add_argument("action", choices=["run", "plan", "reindex", "rescore"])
+                                   "scenario's stored cells, on CPU without retraining. ensemble: score each "
+                                   "configuration x fold's seeds as one forecaster from their stored predictions "
+                                   "(NT-315; the spec's ensemble: option, or every seed), on CPU without retraining, "
+                                   "into <store or --out-store>/scenarios/<name>/ensembles/.")
+    s.add_argument("action", choices=["run", "plan", "reindex", "rescore", "ensemble"])
     s.add_argument("spec", nargs="?", help="scenario YAML (configs/scenarios/*.yaml); not used by reindex")
     s.add_argument("--store", default="runs", help="run store root; engine runs go to <store>/scenarios/<name>/")
     s.add_argument("--index", default=None, help="sqlite index (default <store>/index.sqlite)")
     s.add_argument("--max-cells", type=int, default=None,
                    help="train at most N pending cells, then stop (the same command resumes)")
-    s.add_argument("--retry-failed", action="store_true", help="train failed cells again (into new directories)")
+    s.add_argument("--retry-failed", action="store_true",
+                   help="train failed cells again (into new directories); ensemble: score failed ensembles again")
+    s.add_argument("--out-store", default=None,
+                   help="ensemble: the store the ensemble records go to (default: --store; the cells are only read)")
     s.add_argument("--claim-cells", action="store_true",
                    help="take a lock file per cell before training it, so two processes on one scenario never train "
                         "the same cell (a sweep's parallel trials use it)")
@@ -741,6 +792,19 @@ def build_parser() -> argparse.ArgumentParser:
                                                            "per horizon, the probe mode, steps per epoch and epochs")
     sb.add_argument("--thresholds", default=None, help="a thresholds file or a name in configs/ such as v2 (default "
                     "configs/stability_thresholds.yaml, v1; the report carries the sha256 of the file used)")
+    sb.add_argument("--config", default=None, metavar="YAML",
+                    help="the dataset spec from a config YAML or a scenario YAML's overrides (NT-209): SYMBOL, "
+                         "QUOTE_CURRENCY, BAR_MINUTES (= RESAMPLE_MINUTES), WINDOW_MINUTES or LOOKBACK, "
+                         "HORIZON_MINUTES or HORIZON_STEPS, EXTENDED_TREND_MINUTES or EXTENDED_TREND_PERIODS, "
+                         "CSV_PATH; any other field must keep its default")
+    sb.add_argument("--set", action="append", metavar="KEY=VALUE",
+                    help="one dataset-spec field (the keys of --config; YAML values, e.g. --set BAR_MINUTES=5 "
+                         "--set HORIZON_MINUTES=[10,15,20]); wins over --config. Horizons without trend lags get "
+                         "lags equal to the horizons. A retry keeps its launch's spec")
+    sb.add_argument("--report-only", nargs="?", const="latest", default=None, metavar="HARNESS_ID",
+                    help="report a launch that stopped before its verdicts.json (killed, timed out) from its "
+                         "verdicts_partial.json (default the newest such launch): REPORT.md and verdicts.json, the "
+                         "unfinished cells listed as not a verdict for --retry-non-verdict (NT-208)")
     sb.set_defaults(func=cmd_stability)
 
     cp = sub.add_parser("compare", help="a pre-registered paired \"A beats B\" verdict over two scenarios "

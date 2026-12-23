@@ -67,15 +67,82 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 | Task | Command | Time |
 |---|---|---|
 | Tests for what changed (tier 1, D-060) | `$PY scripts/test_changed.py --run` (list only without `--run`; `--base <ref>`) | under a minute |
-| Fast suite | `PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8` (the `PYTHONPATH` prefix is needed while the editable install points at the old path) | about 8.5 min at 8 workers on 2026-12-03 (504 s, `nt_qa/night_1203/fast_suite.log`); 3 min 26 s on 2026-10-01 with a smaller suite. Never two full suites at once (D-048) |
 | TF-free tier (NT-131): the tests that need no TensorFlow, with TensorFlow made unimportable | `NT_BLOCK_TF=1 PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not gpu and not slow and not tf" -n 4`. Use it for a change outside the model, training and the preflight (strategies, scoring, calibration, metrics, scripts, docs, CI) when memory is short: no worker loads TensorFlow. It is not a replacement for the fast suite before a merge. A test the `tf` marker missed fails with the section "NT-131 tf marker"; add it with `$PY tests/tf_free.py add-from-log <log>` (it appends to `tests/tf_tests.txt`), or mark it `@pytest.mark.tf`. `tests/tf_free.py` has the rule. The block covers the test processes, not a Python process that a test starts: a test whose subprocess imports TensorFlow passes here and fails only in CI. CI runs the same selection without TensorFlow installed (job `health`) | 2,720 tests on 2026-12-23 (420 of 3,140 deselected). Round 1 (before `tests/tf_tests.txt`): 19 min 27 s at `-n 4` on a machine loaded by a GPU cell and other agents, peak 3.0 GB resident and 14.2 GB committed over the whole process tree (32 processes, subprocesses included), 2026-12-23 (`runs/impl_logs/nt-131/`). CI job `health` (no TensorFlow installed): 3.9 min in run 51215380082, beside unit shards of 7.2-12.9 min, so it does not lengthen the run |
+| Fast suite | `PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8` (the `PYTHONPATH` prefix is needed while the editable install points at the old path) | about 8.5 min at 8 workers on 2026-12-03 (504 s, `nt_qa/night_1203/fast_suite.log`); 3 min 26 s on 2026-10-01 with a smaller suite. Never two full suites at once (D-048; the suite lock in `tests/conftest.py` enforces it, NT-169) |
 | Slow suite (training, CLI and predictor round trips, reproducibility, notebook execution on synthetic bars) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m slow -n 8` | ~4 min serial on an idle machine; 38 min seen when three suites ran at once (2026-10-01) |
 | Stability invariants (NT-036) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m stability` | not measured |
+| Unseeded TF random ops (NT-376) | add `-p tests.tools.seed_reset` to a pytest run, always as `$PY -m pytest` (plain `pytest` cannot import it): every test starts with TensorFlow's global seed cleared, as first in a fresh process, so a test that runs a TF random op before seeding fails with "Random ops require a seed to be set when determinism is enabled" instead of passing on an earlier test's seed. A seed set at a module's import is cleared too: check a listed test alone. Under xdist the plugin loads in every worker | as the suite it runs with |
 | Lint | `$PY -m ruff check src tests scripts` (CI lints the same three with ruff 0.6.9, NT-056; locally 0.16.8) | seconds |
 | Coverage and per-package gates | `COVERAGE_FILE=<scratch>/.coverage CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" --cov=neural_trade --cov-report=json:<scratch>/coverage.json` then `$PY scripts/check_coverage.py <scratch>/coverage.json` | ~6 min |
 | Refactor guard: a small deterministic CPU run (D-023: every module move) | `$PY scripts/golden_run.py record OUT.npz --setup wide` on the base commit, `$PY scripts/golden_run.py verify OUT.npz` after each move (verify reads the record's setup). A refactor verifies against the **wide** setup (NT-312: the timed walk-forward fold, the purge gaps, OHLCV with all 14 families); the committed wide record for the shipped defaults is `tests/fixtures/golden_nt312.npz` (see `tests/fixtures/golden_nt312.md`). The tiny setup (`--setup tiny`, the default of `record`) stays for the older records | wide: 168-416 s on 2026-12-04 (CPU, the machine loaded by other sessions); tiny: about 4 min 17 s the same night. Older tiny records: `tests/fixtures/golden_nt323.npz` (NT-323; pre-D-073 records need `--set` of the six old values, see `tests/fixtures/golden_nt323.md`) |
-| Scoring golden record (NT-128): the scorer without training or TensorFlow | `$PY scripts/golden_run.py verify tests/fixtures/golden_scoring.npz` (the record says its tier); after an intended change of a scoring number, re-record with `$PY scripts/golden_run.py record tests/fixtures/golden_scoring.npz --tier scoring` and commit the file. It scores seeded synthetic raw heads on the bundled CSV's real blocks through the calibration pipeline, every registered strategy with its random-entry null, and `evaluate(...).flat()`; verify prints each failing key with its difference. `tests/test_golden_scoring.py` checks it in the fast suite and, under `-m slow`, that four mutants of the scoring code fail it | record 15.6 s, verify 7-15 s, CPU, about 0.15 MB (`tests/fixtures/golden_scoring.npz`, 372 arrays; 2026-12-23) |
+| Scoring golden record (NT-128): the scorer without training or TensorFlow | `$PY scripts/golden_run.py verify tests/fixtures/golden_scoring.npz` (the record says its tier); after an intended change of a scoring number, re-record with `$PY scripts/golden_run.py record tests/fixtures/golden_scoring.npz --tier scoring` and commit the file. It scores seeded synthetic raw heads on the bundled CSV's real blocks through the calibration pipeline, every registered strategy with its random-entry null, and `evaluate(...).flat()`; NT-470 added a book at 10 bps per side with slippage, every fill (the exposure strategies' too), same-bar stop-and-target ties, `score_result` itself and the edge states (NaN heads, beta 0, the temperature at its bounds, two horizons). verify prints each failing key with its difference. `tests/test_golden_scoring.py` checks it in the fast suite with `--strict` and, under `-m slow`, that 14 mutants of the scoring code fail it. **A new key** (a report field, a strategy) fails `--strict`: run `verify` without it to see that every old key is equal, then re-record and commit the file | record and verify about 30 s each, CPU, about 0.31 MB (`tests/fixtures/golden_scoring.npz`, 3,090 arrays, the new one-number keys packed by group; 2026-12-23) |
 | Regenerate TESTING_DOCUMENTATION.md | `CUDA_VISIBLE_DEVICES=-1 $PY scripts/test_inventory.py` | seconds |
+
+**The machine gate and the suite lock (NT-169, NT-428).** `scripts/machine_gate.py` is the one gate for every run on
+this machine that takes memory. It imports only the standard library and answers in about 0.2 s.
+
+- **Before a targeted test run, a golden run, a census or a CPU script:** run, for example,
+  `$PY scripts/machine_gate.py start --kind test --label "nt-123 tests of the indicator layer"`.
+  - `--kind` is one word: `test` for tests, `golden` for `scripts/golden_run.py`, `census` for a preflight census,
+    `train` for a CPU training or measurement script.
+  - A worktree branched before this script was merged has no `scripts/machine_gate.py`: run the main checkout's copy
+    by its full path, `$PY D:/Разобрать/nt/neural_trade/scripts/machine_gate.py start --kind test ...`. The state
+    directory is the same. A worktree whose `.git` link is broken (moved with the repository) gets `BUSY` naming the
+    link: use the main checkout's copy.
+  - Start only on `GO` (exit 0). One GO is one start, within a minute.
+  - It waits up to 9 minutes (`--timeout`; give the Bash tool `timeout: 600000`). `BUSY` (exit 1) prints the reasons.
+  - `status` (or `--timeout 0`) gives a reading, `FREE` or `BUSY`, and is never a permission. It also lists the
+    holders, the recent starts and who holds the suite lock.
+  - The limits are named constants at the top of the script, each with its reason. Options override them; agents do
+    not pass their own.
+- **A full suite takes the suite lock by itself.** `tests/conftest.py` does it on Windows outside CI for a full run:
+  no test file, node or sub-folder argument and no `-k`, so `-m "not slow"`, `-m slow` and a bare `pytest` all count.
+  - It waits for the lock and prints who holds it (pid, command, since when). It then waits for the machine gate as a
+    full suite (commit under 35 GB, no GPU cell running or waiting), printing the reasons every 30 s and the way out:
+    Ctrl-C, then a targeted run, or the whole suite on GitHub with `[ci]` (D-091).
+  - While it waits it does not block GPU cells; once it has the lock and its GO it does. When a cell and a suite both
+    wait, the cell goes first.
+  - `--markers`, `--fixtures`, `--fixtures-per-test` and `--collect-only` take no lock. A checkout without
+    `scripts/machine_gate.py` takes none and says so in one line.
+  - The lock is an OS file lock. It is freed when the run ends, is interrupted or is killed.
+  - A targeted run, an xdist worker, CI, Linux and a pytest started inside a suite never take it.
+  - `NT_SUITE_LOCK=lock` keeps the lock without the machine gate; `NT_SUITE_LOCK=off` turns both off.
+- **The state** is in one directory for every worktree: `nt-machine/` in the repository's common git directory
+  (`git rev-parse --git-common-dir`), or `$NT_MACHINE_STATE`. It holds `gate.log` (every decision), `starts.jsonl`,
+  `holders/`, `waiters/`, `suite.lock` with `suite.owner.json`, and `ci/` (the CI watcher, below). A holder or a
+  waiter whose process is gone is abandoned: the next reading removes it.
+- **What a GO needs** (the script's docstring has the full list):
+  - no quiet window, and no lock file named in `$NT_GATE_FOREIGN_LOCKS`;
+  - no GO in the last 60 s; and a start of ours counts as a big run (below) from its GO until a run of ours created
+    after it reaches 3 GB, or for 180 s, so a run whose memory shows late does not let a third one in;
+  - fewer than two big runs of ours, and under 13 GB in all our heavy Python processes together. A run is a Python
+    process with its Python descendants, outside the GPU cells and the suite; big is 3 GB or more, and a golden
+    run always is. This is the rule "at most two agents with TensorFlow work at once", measured directly
+    (2026-12-23, 03:33: a 9 GB total counted one test run and three light mutation loops as full, and nothing
+    could start);
+  - the commit charge, plus what recent starts and running cells will still take, stays below the kind's line:
+    55 GB for tests and cells, 62 GB for tests while a cell runs, 35 GB for a suite;
+  - a running `golden_run.py` counts 16 GB from its start, its children included, while its census may run: while
+    it is younger than 7 minutes, has a Python child, or names no `--setup` (a second census follows). After that
+    it counts its own tree plus 1 GB (2026-12-23, 03:22: two golden runs past their census, 3.5 GB each, counted
+    as 32 GB and kept eleven requests waiting). So a second golden run waits
+    before the first one's census exists (2026-12-23, 03:01: two golden runs 14 s apart took 28 GB and C: fell to
+    5.0 GB; the root cause is NT-440). A run that knows its own size says so: `start --needs 16`, or
+    `hold --kind train --needs 16 -- neural-trade scenario run ...`, which reserves the size until the run's process
+    tree holds it;
+  - C: has room for the page file: its free space plus what the page file has grown above its 16 GB at rest (commit
+    limit minus physical memory, minus 16) is at least 12 GB, and 7 GB are free in any case. Free space alone said BUSY
+    for good after the page file grew from 16 to 18.6 GB at 06:41 on 2026-12-23 and stayed. The BUSY line names both
+    numbers; `--min-disk`, `--pagefile-rest` and `--disk-floor` change them. Where physical memory cannot be read
+    (Linux) the rule is 12 GB free;
+  - a reading that fails counts as busy, and so does a holder file that cannot be read (the line names it; remove it
+    once its run is over). A file named in `$NT_GATE_FOREIGN_LOCKS` blocks while its `pid=` process lives, or, without
+    a pid, for an hour after its last change.
+  - The decision runs under an OS lock, so processes that ask at once get one GO between them. The night of
+    2026-12-23 at 02:14 shows why: several test runs started in the same seconds beside a GPU cell that was still
+    growing to 25 GB. The commit charge reached 94.7 GB and C: fell to 0.6 GB.
+- **Another driver's cell lock** in the scratch format of 2026-12-23 (a `pid=<n>` line) counts as a running cell when it
+  is named in `$NT_GATE_FOREIGN_CELL_LOCKS`.
 
 **CI.** GitHub Actions `ci` (lint + unit on Linux CPU, `requirements-ci.txt`).
 
@@ -121,18 +188,37 @@ CI pins the local
 env's versions of plotly, narwhals, pandas, scikit-learn, scipy and jinja2 (NT-001: CI tests what
 the owner runs; the size budgets stay version-specific). The other pins still differ from the local
 env (for example numpy 1.23.5, matplotlib 3.7.5, ruff 0.6.9), so green locally does not guarantee
-green on CI. After every push, check the branch head (the GitHub CLI is not installed; job logs
-need auth, the run list does not):
+green on CI. After every push, check the branch head through the machine's one CI watcher (NT-439), never with your
+own API calls (the 60 requests an hour are shared; "Rate limit" below):
 
 ```bash
-curl -s "https://api.github.com/repos/another-worlds/neural_trade/actions/runs?branch=remediation/plan&per_page=5" \
-  | $PY -c "import json,sys; [print(r['head_sha'][:7], r['name'], r['status'], r['conclusion']) for r in json.load(sys.stdin)['workflow_runs']]"
+$PY scripts/actions_watch.py wait <sha>          # waits up to 45 min on the watcher's files; --now for one look
 ```
 
-For one run's jobs (public, no auth): `curl -s https://api.github.com/repos/another-worlds/neural_trade/actions/runs/<run id>/jobs`.
-Job logs need auth. Failing test names do not: each `unit (shard n)` job writes each failed test as an
-annotation (NT-001), readable at `curl -s https://api.github.com/repos/another-worlds/neural_trade/check-runs/<job id>/annotations`
-(the job id from the jobs call above).
+- **The outcome.** The first word and the exit code give it:
+  - `GREEN` 0;
+  - `RED` 1, with the failed jobs and the failing tests' names (the shards' annotations, NT-001);
+  - `UNKNOWN` 2: no result yet, or no run for the commit;
+  - `CANCELLED` 3: a later push to the branch cancelled it;
+  - `SKIPPED` 4: a work branch's head without `[ci]`.
+  - It also says when the watcher's last reading is more than 15 minutes old.
+- **One watcher per machine,** started by the lead (it refuses to start beside a live one):
+  `$PY scripts/actions_watch.py run --until 11:30` (local time).
+  - It reads the run list at most every 3 minutes, and each finished run's jobs and failed jobs' annotations once.
+  - It keeps 10 requests in reserve and sleeps until the limit's reset when 15 or fewer are left.
+  - Network errors and rate-limit answers go to `errors.log`.
+  - Its requests carry only a generic user agent (`ci-watcher`): no name, address or token. The repository comes from
+    the `origin` remote.
+- **Its files** are in the machine gate's state directory under `ci/` (`--dir` overrides it):
+  - `runs.json`: the last 40 runs;
+  - `<sha>.json` and `<sha7>.txt` per finished head: its jobs with their minutes and the failed jobs' annotations;
+  - `errors.log`.
+- **By hand, when no watcher runs** (public, no auth, each call is one of the 60):
+  - the run list: `curl -s "https://api.github.com/repos/another-worlds/neural_trade/actions/runs?branch=remediation/plan&per_page=5"`;
+  - one run's jobs: `.../actions/runs/<run id>/jobs`;
+  - a job's annotations: `.../check-runs/<job id>/annotations`.
+  - Job logs need auth.
+
 Wait at most 30 minutes for a run (OPERATING_MODEL, definition of done).
 
 **CI on request for a work branch (D-091).** A push to `nt-*` starts a run whose jobs are all skipped, unless the
@@ -145,7 +231,8 @@ git commit --allow-empty -m "NT-<id>: full suite on GitHub [ci]"      # or put [
 git push origin nt-<id>
 ```
 
-Push once per finished state and wait for the result: a later push to the same branch cancels the run. The marker
+Push once per finished state and wait for the result (`$PY scripts/actions_watch.py wait <sha>`): a later push to
+the same branch cancels the run. The marker
 counts only in the head commit of the push. A push that changes nothing outside the workflow's `paths-ignore` list
 (for example only `runs/**`) starts no run at all, with or without the marker. **An empty commit pushed on its own is
 such a push** (2026-12-23: a trial merge waited 35 minutes for a run that never started): push the marker together with
@@ -188,7 +275,8 @@ Open pull requests (remote sessions open them into `remediation/plan`; D-033):
 session and agent on this machine shares them: a 30-second poll loop plus a few agents' checks used them
 all within the hour, and every call then returns `403 rate limit exceeded` until the `X-RateLimit-Reset`
 time (`curl -s -i ... | grep -i x-ratelimit`). Poll a run at most every 3 minutes, and prefer one check
-after the run's usual duration (about 10 minutes for `ci`). The web page
+after the run's usual duration (about 10 minutes for `ci`). Since NT-439 one watcher (`actions_watch.py run`)
+spends them for everybody, and every agent reads its files. The web page
 `https://github.com/another-worlds/neural_trade/actions/runs/<run id>` is not under that limit and says
 "In progress" while a run is going, but its job results are not reliably readable without a browser.
 
@@ -299,6 +387,30 @@ adds:
 
 - **Default: one GPU job at a time.** The lead's notebook routine (01 trains about 5 minutes) is one
   GPU job like any other.
+- **The launch gate for a GPU cell** (NT-428; `scripts/machine_gate.py`, "Tests, lint, coverage, docs"). A study
+  driver checks that the GPU is free (above) and then asks the machine gate for each cell:
+  - in Python: `with machine_gate.hold("cell", expect_gb=25, label="<study> <cell>") as h:`, start the cell, then
+    `h.add_pid(proc.pid)`;
+  - from a shell: `$PY scripts/machine_gate.py hold --kind cell --label "<study> <cell>" -- <command>`.
+
+  The driver imports the script by path (`sys.path.insert(0, "<repo>/scripts")`, then `import machine_gate`); it
+  imports neither TensorFlow nor `neural_trade`. While the cell waits for memory, the gate holds back other starts.
+  While the cell runs, it is marked as a holder (pid, start, expected memory). Later requests reserve the memory the
+  cell will still take: about 25 GB over its first 4 minutes on the Binance timed layout.
+- **Which test runs block a cell's launch, and why** (NT-428). NT-417's driver waited 83.5 of its 252 minutes for
+  `pytest -n` runs, every one of them targeted, and never for the commit charge. A cell now waits for:
+  - a **full suite**: a pytest run with no test file, node or sub-folder argument (`-m "not slow" -n 8`, `-m slow`,
+    `tests`), or the suite lock held. A full suite at `-n 8` commits 20-40 GB and grows for minutes; next to a 25 GB
+    cell that passes the commit limit (2026-12-05: 84.6 and 90 GB);
+  - a pytest run with **more than 4 xdist workers**, even with test paths: such a run commits about a full suite's
+    memory;
+  - another live GPU cell (one at a time on the Binance timed layout, the note under D-087), a quiet window, the
+    commit charge (under 55 GB plus the reserves) and C: (12 GB of free space plus the page file's growth,
+    7 GB free in any case).
+
+  A targeted run (`pytest <files> -n 2`, 5-6 GB) does not block a launch: the commit line with its reserves covers
+  it. A GPU cell never waits for a collect-only run or for an xdist worker by itself. In the other direction, a full
+  suite does not start while a cell runs.
 - **The tactical session (D-063):** runs its ultra-short screen trials (at most 2 minutes each) in
   parallel with the MVP session's GPU job; neither waits for the other. A slower MVP `sec_per_step`
   measured while tactical trials ran is not evidence for D-018: re-measure with the GPU otherwise idle.
@@ -414,8 +526,8 @@ adds:
 
 One scenario spec, one resumable runner, one run store with an sqlite index, one scorer (NT-026;
 code in `src/neural_trade/experiments/`: `scenario.py`, `runner.py`, `store.py`, `scorer.py`,
-`dataset.py`; strategy studies on stored cells: `rescore.py`, NT-076). New experiments go here, not
-into the frozen set.
+`dataset.py`; strategy studies on stored cells: `rescore.py`, NT-076; seed ensembles: `ensemble.py`, NT-315).
+New experiments go here, not into the frozen set.
 
 | Task | Command |
 |---|---|
@@ -423,6 +535,7 @@ into the frozen set.
 | Run or resume a scenario (GPU unless `CUDA_VISIBLE_DEVICES=-1`; GPU rules above) | `$PY -m neural_trade.cli scenario run configs/scenarios/reference.yaml [--max-cells N] [--retry-failed]` |
 | Rebuild the index from the run directories | `$PY -m neural_trade.cli scenario reindex [--store runs]` |
 | Re-score a strategy study on the scenario's stored cells (CPU, no training) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario rescore configs/scenarios/reference.yaml --study configs/strategy_studies/example.yaml [--store runs] [--random-seeds N]` |
+| Score the scenario's seed ensembles from its stored cells (CPU, no training; NT-315, "Seed ensembles" below) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario ensemble configs/scenarios/reference.yaml [--store runs] [--out-store DIR]` |
 
 - **Re-running one cell from a checkout whose tracked `runs/` holds that scenario's cells (trap, NT-354, 2026-12-04):**
   the engine skips done and failed cells and resumes the rest. So `--max-cells 1` runs the next unfinished cell, not the
@@ -508,9 +621,71 @@ into the frozen set.
   spec) and `meta.json` (git sha, scenario spec hash, cells used and skipped, configurations). Cost:
   about 2 s per configuration and cell with 100 random-null seeds on the reference setup (measured
   once on fake cells, CPU; an estimate for other machines).
+- **The leaderboard's records** (`neural-trade leaderboard`, the control panel, notebook 06; module docstring of
+  `experiments/leaderboard.py`):
+  - **Supersede a cell by its re-run (NT-168):** add `runs/scenarios/<name>/supersede.json` (tracked) with
+    `{"schema_version": 1, "supersedes": [{"old_run_id", "new_run_dir", "reason", "decision"}]}`. `new_run_dir` is
+    relative to the directory holding the store (the repository for `runs/`) and may lie in another store. The old
+    cell is never deleted; the board leaves it out and names both cells in its notes. A record whose new run is
+    missing, unscored, or of another configuration, fold, seed, role or config hash, or whose old run id the
+    scenario does not hold, stops the board (`leaderboard refused: ...`, exit 2). In the control panel the "Refresh
+    now" button, the sweep selector and auto-refresh write the refusal into the board's status line (the board below
+    stays the last good one, with its time) and try again at the next refresh; `board()` in a cell raises. Example:
+    `runs/scenarios/loss_prune_v1/supersede.json` (D-057's f-39 re-run).
+  - **Duplicate (fold, seed) cells** of one configuration are never averaged as seeds: both leave the numbers and
+    the row fails `duplicate_cells` until a supersede chooses one.
+  - **Recorded rescores (NT-171):** a cell whose stored net Sharpe was computed at another cost profile than the
+    board's (13 bps/side before NT-094) takes its numbers from the newest rescore under `rescore/` (by the rescore's
+    own `created_utc`) that re-backtested this very run at the board's profile with the cell's own strategy,
+    parameters and other backtest settings (a different random-null seed count is accepted and stated). The cost
+    column and the header name the rescore, the ranking value and the bar carry `[r]` (explained in the notes), and
+    the random-null percentile says when the rescore's null drew fewer seeds than the cells'. A rescore of another run
+    or run directory, made before the cell was scored, without its own `created_utc` (or of a cell without
+    `finished_utc`), or with other settings is refused and the header gives the reason. The board's profile itself
+    does not change (D-044).
+  - **Stored specs:** with no spec file in `configs/scenarios/`, the newest stored spec is the one whose hash the
+    newest run recorded (`meta.json` `engine.spec_hash`), then by hash; never by file time.
+  - **Thresholds (NT-364):** the "training alarms" column names the monitor thresholds file of each row's cells
+    (`v1`, `v2`, a path, `not recorded`), and a board whose cells were watched by different files says so in its
+    notes.
 - **Long runs:** launch detached like any long job (next section) and resume with the same command.
 - Notebooks 02-05 never pick an engine run by default (`pick_run` skips `runs/scenarios/` and any
   run whose meta.json has an `engine` section).
+
+### Seed ensembles (NT-315)
+
+An ensemble scores the k single-seed cells of one configuration and fold as one forecaster, from their stored
+predictions (`experiments/ensemble.py`; the maths is in the docstring of `serving/ensemble.py`). It takes the mean of
+the raw P(up) logits, the mean of the raw deltas and the mixture variance. It then fits its own calibration pipeline
+on its calibration block. Nothing trains, and it runs on the CPU.
+
+| Task | How |
+|---|---|
+| Score a scenario's ensembles after its cells | `ensemble: true` (every seed and configuration) or `ensemble: {seeds: [0, 1, 2], configurations: [control]}` in the spec; `scenario run` scores them after the cells |
+| Score a finished scenario (CPU, no training) | `CUDA_VISIBLE_DEVICES=-1 $PY -m neural_trade.cli scenario ensemble configs/scenarios/<s>.yaml [--store runs] [--out-store DIR] [--retry-failed]` (the spec's option, or every seed) |
+| Explicit members, for example from two stores | `experiments.ensemble.score_members([run_dir, ...], out_store=DIR, scenario=..., settings=...)` |
+| Serve one | `EnsemblePredictor(EnsembleBundle.from_record("<ensemble dir>")).predict(windows)`; the members must be trained with `run: {save_artifacts: true}` |
+
+- **Identity.** The option is outside every hash. A spec with it keeps its spec hash, settings hash, cells and run ids.
+- **Record.** `<store>/scenarios/<name>/ensembles/<ensemble id>/` holds:
+  - `ensemble.json`: the members' run ids, seeds and directories, and k;
+  - the scorer's files: `eval_report_<role>.json/.md`, `predictions_oos.npz`, `predictions_cal.npz`;
+  - `calibration/` and `result.json`.
+
+  The id `ens-<configuration>__f<fold>__k<k>-<8 hex>-<6 hex>` never equals a run id.
+- **Readers.** `RunStore.run_dirs`, the index, the leaderboard, the comparator, `scenario rescore` and the sweeps never
+  see ensembles. `RunStore.ensemble_rows` reads them by name, as configuration `<configuration>@ens<k>` with seed None.
+- **Refusals.** The ensemble is refused, with the member's run id, when a member:
+  - is missing or not done, or has no stored predictions;
+  - has a non-finite head;
+  - belongs to another fold, configuration or dataset, or repeats a seed.
+
+  `scenario run` and `scenario ensemble` record the refusal as a failed ensemble; `--retry-failed` tries again into
+  `-r2`. A group with a missing cell is listed as pending.
+- **Cost.** Scoring costs about one cell's scoring on the CPU, plus reading k members' blocks. Measured on a loaded
+  machine with k = 3 (`runs/impl_logs/nt-315/`): about 52 s per ensemble on the Binance timed layout, 38-43 s of it
+  scoring. The long file's folds took about 140 s, most of it rebuilding the 4.6-million-bar file. Serving costs k
+  trained networks (k trainings), and k forward passes and k models in memory for every prediction.
 
 ### Scale-free inputs: the `window_sigma` arm (NT-107)
 
@@ -605,6 +780,31 @@ value is in the model input's price units: target-scaler units, or the window's 
   or the window's own u in quote currency with `window_sigma` (`input_price_unit`). It does so for the learned and
   the textbook lines alike. When it cannot find the scale, it draws the ratios without the floor and says so in the
   subtitle.
+
+### Epoch selection on proper scores (NT-103, D-053)
+
+An A/B arm sets `EPOCH_SELECT_METRIC: proper_scores` (default `val_loss`: D-011's rule, today's code path, the golden
+run bit for bit).
+
+- **The score.** Every epoch logs `val_proper_scores = val_dir_loss / val_dir_loss(first epoch) + val_crps_loss /
+  val_crps_loss(first epoch)`: the direction BCE and the Gaussian CRPS, each summed over horizons, before their loss
+  weights. The first epoch is the first of this fit, so it always scores 2.0, and a warm start normalises by its own
+  first epoch. `training/callbacks.py` `ProperScores` computes it right after `LearningRateInEffect`, before every
+  callback `CALLBACKS` lists, from the epoch's logged values: no cost per training step (D-018).
+- **What follows it.** EarlyStopping (`EARLY`) and `model_checkpoint` monitor `val_proper_scores`, and the trainer
+  serves its argmin however the run ends: the stopper fires, the run reaches `EPOCHS`, or the notebook's Stop ends it.
+  `ReduceLROnPlateau` stays on `val_loss` (`PATIENCE`).
+- **The record.** `status.json`, `artifacts/meta.json` and the TrainResult carry `weights_select_metric` and
+  `weights_select_value` (the score at the served epoch); `weights_val_loss` stays that epoch's validation loss. Runs
+  before NT-103 lack both keys and selected on `val_loss`. The training dashboard, `notebook/longrun.py` and the run
+  report mark the best epoch by the run's own metric.
+- **Refused by `Config.validate`:** `DIRECTION_LOSS` other than `bce` (focal + dice is not a proper score, D-006), and a
+  `LOSS_NAME` other than `custom_loss` or `pnl_utility`. A zero loss weight is not refused: both terms are computed on
+  every validation step whatever their weights.
+- **Fails loudly.** If the first epoch's `val_dir_loss` or `val_crps_loss` is missing, non-finite, zero or negative,
+  or its validation pass masked a non-finite head or loss term (`val_masked_*`), the run stops with
+  `ProperScoresUnusable`. A later epoch with such a mask scores NaN: it is never selected and counts towards the
+  patience.
 
 ### Paired comparator ("A beats B", NT-032, D-025, D-046)
 
@@ -1078,13 +1278,56 @@ $PY -m neural_trade.cli sweep configs/scenarios/reference.yaml --mode optuna --n
 ### Stability harness and config guard (NT-038, D-026)
 
 `neural-trade stability --profile tiny|reference [--csv FILE] [--store runs] [--cases a,b] [--seeds 0,1,2]
-[--probe off|on|failed] [--max-probe-reruns K] [--retry-non-verdict [ID]] [--thresholds v2] [--dry-run]` (`experiments/stability.py`). On demand, not in CI. It runs the cases as an engine scenario into the run store
+[--probe off|on|failed] [--max-probe-reruns K] [--retry-non-verdict [ID]] [--thresholds v2] [--dry-run]
+[--config YAML] [--set KEY=VALUE ...] [--report-only [ID]]` (`experiments/stability.py`). On demand, not in CI. It runs the cases as an engine scenario into the run store
 (index rows, `stability/*` scores) and writes `<store>/stability/<id>/REPORT.md` (pass or fail per case, the loss
 term blamed, the thresholds file's sha256), `verdicts.json` and `failing_regions.json`. Exit codes (NT-191): 1 when a
 case fails its verdict, 2 when no case failed but cells that are not a verdict are left (below), 64 when the
 arguments were refused and nothing ran (an unknown case, a missing `--csv` file, a bad retry, a launch with nothing to
 retry; no run directory is created), else 0.
 
+- **A new setup: the dataset spec (NT-209)**. D-026 asks every new setup to pass the harness, so the cases can run on
+  another instrument, bar size, window or horizons: `--set KEY=VALUE` (repeatable, the `train` parser) or `--config`
+  a config YAML or a scenario YAML (its `overrides`). The keys: SYMBOL, QUOTE_CURRENCY, BAR_MINUTES (read as
+  RESAMPLE_MINUTES), WINDOW_MINUTES or LOOKBACK, HORIZON_MINUTES or HORIZON_STEPS, EXTENDED_TREND_MINUTES or
+  EXTENDED_TREND_PERIODS, CSV_PATH (the bars when `--csv` is not given). Any other field is refused (exit 64) unless the
+  file sets it to its default: the harness stresses a dataset setup on the default network. Minutes become bars by the
+  bar size (`core/dataset_spec.py`; a length that is not a whole number of bars is refused); bars stay bars; horizons
+  without trend lags get lags equal to the horizons. Example, the reference lengths on 5-minute bars:
+  `neural-trade stability --csv bars_5min.csv --set BAR_MINUTES=5 --set WINDOW_MINUTES=60
+  --set HORIZON_MINUTES=[10,15,20] --dry-run` (window 12 bars, horizons 2/3/4 bars). The scenario carries the bars
+  (`scenario.json` `overrides`), so every cell, probe re-run and retry trains on the spec (a retry takes it from the
+  stored launch and refuses `--set`); a configuration case's own lengths in bars still win (`horizons_5_60_240` stays
+  5/60/240 bars, on the spec's bar size). The fuzz transforms are placed by the spec's window and horizons. REPORT.md,
+  `verdicts.json` (`dataset_spec`: what was given, the overrides, the setup in minutes and bars) and the dry run record
+  it. The thresholds file is unchanged; its n_eff gates apply to the n_eff of the spec's own horizons and scored block,
+  and the dry run lists, per cell, the horizons each gate judges. v2's expected n_eff table was planned on the reference
+  setup and is not applied to another one ("not applicable" in the dry run): **a SPEC for a new setup names its dataset
+  spec and states the dry run's n_eff per case.** Without a spec, or with one that resolves to the defaults, every
+  number and file is what it was (`tests/test_stability_dataset_spec.py` against `tests/data/stability_no_spec_baseline.json`,
+  recorded before NT-209). Evidence of a real tiny run on 5-minute bars: `runs/impl_logs/nt-209/`.
+- **Verdicts as cells finish; a stopped launch (NT-208)**. Each cell's verdict goes into
+  `<id>/verdicts_partial.json` as the cell finishes (the header of `verdicts.json`, the verdicts and re-runs so far,
+  `phase` primary / probe re-runs / done, `complete`). Every file the harness writes (`scenario.json`, the partial file,
+  each `stability_verdict.json`, `verdicts.json`, `failing_regions.json`, `REPORT.md`) is replaced atomically through
+  `utils/atomic.py` (D-065), so a reader never sees half a file. **Reporting a killed or timed-out launch:**
+  `neural-trade stability --store runs --report-only [ID]` (default: the newest launch with a partial file and no
+  `verdicts.json`) writes its REPORT.md, `verdicts.json` (with `reported_from_partial`) and `failing_regions.json` from
+  the partial file. Every verdict there counts as written; a (case, seed) that never finished is listed NOT A VERDICT
+  (run id `not-run:<case>:s<seed>`), so the exit code is 2 unless a case failed, and `--retry-non-verdict ID` then runs
+  exactly those cells. A failed cell whose probe re-run never ran says so and blames nothing. `--retry-non-verdict` on
+  a stopped launch that was not reported yet is refused with that instruction. `--report-only` on a finished launch
+  is refused (its REPORT.md is final).
+- **A failure the re-run did not reproduce (NT-206)**. When the probe re-run of a failed cell passes, no loss term is
+  blamed: the cell's `blamed` is `null` in `verdicts.json` and its verdict file, and the REPORT says "failure not
+  reproduced on the re-run; no blame" (the first run's FAIL still counts). A re-run that also fails blames its probe
+  sample as before.
+- **A repeated cell (NT-207 (5))**. A launch that judges a (case, seed) that already holds a verdict in an earlier
+  launch of the same store, on the same profile and dataset spec, logs a warning, lists the earlier launch, run and
+  verdict in a REPORT section "Cells judged in an earlier launch", and records them in `verdicts.json` `repeats`. It is
+  not refused: a re-test after a fix or on a new commit is legitimate, and the harness cannot tell it from a second
+  draw. The first verdict of a pre-registered launch is the one that counts; a SPEC that re-runs a cell says why. A
+  cell that was not a verdict holds none, and its retry is not a repeat.
 - **Cases**: price level and volatility x0.1 / x10; extreme inputs (a constant block, spikes and a level jump,
   prices x1e4 and x1e-4: the bars are rewritten into `<id>/data/<case>.csv`, 3 MB each, ignored by git
   (`runs/stability/*/data/`); the sha256 of each file is the cell's `meta.json` `dataset.sha256`); fault injection (a NaN in the input,
@@ -1213,6 +1456,10 @@ learning-rate change (what an autopilot may do is STATUS question F).
   pass over at most 256 fixed validation windows (spread of P(up), sigma against the target's spread, Bi-GRU output
   saturation). With `PROBE_GRADIENTS: true` the per-term gradient shares feed `grad_share_low/high`; without it they
   are recorded as skipped.
+- **When the output probe runs (NT-429).** When the epoch's validation pass ends (`on_test_end`), so its row describes
+  the weights that epoch trained. Early stopping restores the best weights in its own `on_epoch_end` at the stopping
+  epoch; a probe there read the restored epoch under the last epoch's label. A fit without validation probes at the
+  epoch end, and an `evaluate` outside `fit` adds no row. The epoch's cost (`seconds_epoch`) still counts the probe.
 - **Masked steps (NT-385, NT-387).** A masked step is one where a loss-term guard fired (`masked_<term>` > 0; the
   default, non-strict mode): the term's value was not finite and entered `total` as the guard's fallback, 0.
   - `contrib_*` (training and `val_`) is the batch-weighted mean over every step of each addend as it entered
@@ -1236,7 +1483,9 @@ learning-rate change (what an autopilot may do is STATUS question F).
     proportion to its masked steps, so a core term masked on nearly every step fires `value_share_low`; an alarm's
     detail names the guards that fired that epoch. An epoch with a non-finite `contrib_*` (strict mode, or a run
     logged before NT-385) has no shares and is not evaluated; the detectors used to share the loss among the finite
-    terms, which inflated the others.
+    terms, which inflated the others. An epoch whose every `contrib_*` is 0 has no shares either. Its skip reason says
+    why (NT-391): an all-masked epoch, with the guards' counts and its step count, or, when no guard counted a masked
+    step, a weighted loss of 0 on every step (are all the loss weights 0?).
   - Strict mode (`STRICT_LOSS_MASKS`) masks nothing: a non-finite term reaches `total`, the epoch's `loss`, its
     `contrib_*` and its step means, and `StabilityGuard` stops the run.
 - **Where it writes.** `<run dir>/alarms.jsonl` (one JSON line per alarm: `time`, `step`, `epoch`, `detector`,
@@ -1245,15 +1494,24 @@ learning-rate change (what an autopilot may do is STATUS question F).
   file relative to the checkout, `thresholds_path`, `thresholds_sha256`; NT-333). A hard alarm raises `HardAlarmError`
   naming the detector, so the cell fails with that text; soft alarms never stop a run. The run report's "Training
   health" section lists them (`EvalReport.health["alarms"]`) under a caption that names the file the run's Config chose,
-  and the leaderboard has a column "training alarms" (cells with soft and hard alarms, detector counts; `n/a` where the
-  monitor did not run).
+  and the leaderboard has a column "training alarms" (cells with soft and hard alarms, detector counts, the thresholds
+  file of the cells, NT-364; `n/a` where the monitor did not run).
 - **Thresholds: `MONITOR_THRESHOLDS`** (NT-333, D-081; a Config field beside `MONITOR_MODE`, so a scenario arm can set
   it). `v2` (the default), `v1`, or the path of another frozen `.yaml` file (read as given when it exists, else relative
   to the checkout); anything else, a missing file included, is refused by `Config.validate`. A stored config without the
   key reads as `v1` (`STORED_CONFIG_FILL`): every run before NT-333 was watched with v1. The trainer passes the field to
-  `build_monitor`, and the Callbacks registry entry reads it too. It is not part of a cell's resume identity
-  (`experiments/scenario.py`, NT-083): the monitor changes no trained number and v1 and v2 have the same hard alarms, so a
-  stored cell watched with v1 still counts as done for a spec cell that would use v2. The scenarios `monitor_v2` and
+  `build_monitor`, and the Callbacks registry entry reads it too.
+  - **Resume identity (NT-083, NT-366).** A registered version whose hard alarms and cadence equal v1's (v1, v2 and v3
+    today) is not part of a cell's resume identity (`experiments/scenario.py`): the monitor changes no trained number
+    and only a hard alarm stops a cell, so a stored cell watched with v1 still counts as done for a spec cell that
+    would use v2. A path is part of it: its file may stop a cell where another would not.
+  - **A stored config whose file is gone (NT-366).** A path that no longer exists loads from a stored config with a
+    warning and stays as text, so the run's config hash and identity still work; building a monitor from it fails. A
+    hand-written config with a missing file is still refused.
+  - **The live panel's lines (NT-366).** The panel draws threshold lines only from the file the run's `monitor.json`
+    records (its `thresholds_path`, or its `thresholds_file` for a record before NT-333). A run with no file recorded,
+    or no `monitor.json`, gets no lines, and the subtitle says the thresholds were not recorded.
+  - The scenarios `monitor_v2` and
   `monitor_v2_noprobe` pin `v1` (their study compares v1's live alarms with v2). A frozen file holds every severity,
   operator, threshold, the cadence and the on/off switch, with the rule that produced each value in its header; never
   edit one (D-064), a different set is a new file. `training.monitor.FROZEN_SHA256` holds each version's sha256 and
@@ -1302,8 +1560,40 @@ learning-rate change (what an autopilot may do is STATUS question F).
     stopped it. **`val_far_below_baseline` fired on neither:** when the direction head memorises a small block, it
     stays within 0.04 nats of the base rate on validation, below the healthy full-length runs' 0.085-0.099. So its
     sensitivity on the reference layout is not shown.
-  - **A new layout or a new detector calibration is a new file** (v4, ...): copy v3, keep its layouts, and add the
-    layout's keys and thresholds from its healthy runs by the same rule. NT-356's v4 (`grad_share_*`) starts from v3.
+  - **A new layout or a new detector calibration is a new file** (v4, ...): copy the newest file, keep its layouts, and
+    add the layout's keys and thresholds from its healthy runs by the file's rule.
+- **v4** (NT-370; by path only, not registered by name): `configs/monitor_thresholds_v4.yaml`, sha256
+  `e142fbc174dc68b8ec9fda1518f447372ed556905c5b6f616e4240a06dbb181d`. v3 with the `binance_timed` values of the two
+  overfitting detectors set by rule R_W (2.331 and 0.6737) on 42 healthy cells of the default network on 23 fold
+  windows. It stays opt-in (D-083): on the reference layout its values (v3's) fired on 4 and 2 of 6 held-out cells,
+  every alarm in the patience epochs (NT-382 below). Evidence: `runs/experiments/monitor_oos_v1/REPORT.md`.
+- **v5** (NT-356; by path only): `configs/monitor_thresholds_v5.yaml`, sha256
+  `44707b23e527cf75276925a2bf7a671f3a58a67eea61c7ea73452491ebdcafcc`. v2 plus the `binance_timed` layout and per-layout
+  values of `grad_share_low/high` on it, by R_W on 15 healthy probe-on cells (`PROBE_GRADIENTS: true`). v3's and v4's
+  overfitting values are not in it (D-083). Evidence: `runs/experiments/monitor_v5/REPORT.md`.
+- **v6** (NT-421; by path only): `configs/monitor_thresholds_v6.yaml`, sha256
+  `7d35a7685266ae1bb95264a107bc96fada7e2544419156228b7fcbecc9eef622`. v5 with the LR-clock gate (`min_lr_sum` 0.125,
+  below) on `grad_share_*` and their `binance_timed` values set on the judged epochs. Evidence:
+  `runs/experiments/monitor_v6/REPORT.md`.
+- **v7** (NT-382): pre-registered in `runs/experiments/monitor_v7/SPEC.md` (v6 plus v4's reference layout, the grace
+  below and R_W values of the two overfitting detectors); not written yet, because its held-out cells need the GPU.
+- **The served-epoch grace of `gap_growth` and `val_far_below_baseline`** (NT-382). Each takes an optional param
+  `grace_epochs`, a whole number of epochs, 0 or more. Absent or null, as in every file up to v6, they judge every
+  epoch, as before.
+  - **The rule.** Set, they judge the epochs up to the one the run serves and the epochs more than `grace_epochs` after
+    it, not the ones between: early stopping with that patience stops there, and their weights are never served
+    (D-011). The served epoch comes from `training.monitor.served_epoch_rule`: when `CALLBACKS` holds
+    `early_stopping`, the best epoch (the first strict minimum) of the run's `EPOCH_SELECT_METRIC` key, `val_loss` or
+    `val_proper_scores` (NT-103); else the last epoch, and every epoch is judged. The trainer's monitor takes the rule from the run's Config when `build_monitor` builds it, before `fit`, so `fit` reads no more Config
+    fields than the preflight's rows cover (NT-325); a monitor built otherwise reads the model's Config when training
+    begins.
+  - **Live.** At each epoch the detector reports the worst value among the epochs it newly judges, each the detector's
+    value on the history up to that epoch. A new best epoch judges the earlier grace epochs at once; the alarm's detail
+    names the epoch it judged. At the run's end the judged set is the one above, so a replay gives the same worst value.
+    Rows without the served metric record the detector once as skipped.
+  - **Evidence.** `tests/test_monitor_grace_nt382.py` pins the rule. It also replays v1-v6 on 102 development cells
+    against a record that the code before the change made (`tests/fixtures/nt382_replay_before.json.gz`): every value
+    and every alarm is identical.
 - **The LR-clock gate of `grad_share_low/high`** (NT-426, for NT-421's v6). Each takes an optional param `min_lr_sum`,
   a summed learning rate. Absent or 0, as in every file up to v5, the detectors judge every probed epoch, as before.
   - **The rule.** Above 0, an epoch is judged only when its LR clock is at least the param. The clock is the sum over
@@ -1317,10 +1607,12 @@ learning-rate change (what an autopilot may do is STATUS question F).
   - **The keys.** The live epoch row carries both: `n_steps` from the monitor's own step count, and `lr_used` from
     `trainer.LearningRateInEffect`, the first callback of every fit. If an earlier row lacks either (a monitor fed by a
     loop without `LearningRateInEffect`), a gated detector records itself once as skipped and the detail names the key.
-    A malformed param (negative, not finite, a bool, not a number) raises `ValueError` when a detector first reads
-    it (the first epoch with a probe step), and that stops the run in every `MONITOR_MODE` but `off`.
-  - **Where it is set.** Only a new frozen file sets it. `tests/test_monitor_lr_clock_nt426.py` pins the rule. It also
-    shows that v1-v5, replayed on NT-356's 19 done cells, give the values and alarms they gave before the change.
+  - **A malformed param is refused when the file loads** (`load_thresholds`, NT-431), before any training: a
+    `min_lr_sum` that is negative, not finite, a bool or not a number, and a `grace_epochs` that is also a fraction or
+    text. The error names the file and the detector.
+  - **Where it is set.** Only a new frozen file sets it; `scripts/calibrate_monitor.py --min-lr-sum <x>` writes it into
+    both `grad_share_*` params (NT-431). `tests/test_monitor_lr_clock_nt426.py` pins the rule. It also shows that v1-v5,
+    replayed on NT-356's 19 done cells, give the values and alarms they gave before the change.
 - **The cause of `val_far_below_baseline`** quotes the healthy levels of the file in use, both nats above the base-rate
   BCE: a typical epoch (the median over every evaluated epoch) and the median run's worst epoch. v1: +0.06 and +0.19
   (NT-327's 157 runs that evaluate it); v2: +0.03 and +0.29 (its 18 cells). They live in
@@ -1332,8 +1624,13 @@ learning-rate change (what an autopilot may do is STATUS question F).
   `PYTHONPATH=<checkout>/src CUDA_VISIBLE_DEVICES=-1 python scripts/calibrate_monitor.py --runs runs --out <dir>` replays
   every healthy stored `metrics.jsonl` through the same detector code (all of them are the calibration set), writes the file rounded outward, replays it, and prints each detector's false-alarm rate per population (control-like, hygiene, all; `false_alarm_rates_replayed.md`).
   `--tiny <json>` records the probe and step statistics stored runs lack on tiny healthy CPU trainings; `--write-yaml <file> --tiny-json <json>` writes the thresholds file.
-- **Cost.** The step hook reads one scalar every 10 batches; the epoch hook costs one probe forward pass per epoch.
-  Measured numbers: `runs/impl_logs/nt-327/cost.md`.
+  - **Rule R_W** (NT-370's, in the script since NT-383): `rw_rule` takes one statistic per fold window, the most
+    extreme over the window's runs (`per_window_worst`; windows by `fold_window`: the timed fold start, or the tscv
+    fold), and returns the threshold, k and the rate bound (k + 1)/(W + 1). `per_window_worst(..., params=...)` replays
+    with other params, such as `grace_epochs`. `tests/test_calibrate_monitor_rw_nt383.py` reproduces v4's `binance_timed`
+    values from NT-370's 42 calibration cells.
+- **Cost.** The step hook reads one scalar every 10 batches; the epoch hook costs one probe forward pass per epoch, and
+  `grace_epochs` a few microseconds of Python per epoch. Measured numbers: `runs/impl_logs/nt-327/cost.md`.
 
 ### Live training panel (NT-328, D-074)
 
@@ -2020,8 +2317,13 @@ included.
   - Such a failure is infrastructure, not a result: re-run the test alone. The training preflight classifies these
     failures itself, retries the census once and never caches them (NT-365, NT-381; "When the machine kills the
     census").
-  - Before a suite, check the commit charge: `$o=Get-CimInstance Win32_OperatingSystem;
-    ($o.TotalVirtualMemorySize-$o.FreeVirtualMemory)/1MB` gives GB used.
+  - **The check is a tool now (NT-169, NT-428).** Before a test run, a golden run, a census or a GPU cell, ask
+    `scripts/machine_gate.py` ("Tests, lint, coverage, docs"; GPU rules, "The launch gate for a GPU cell"). It reads
+    the commit charge, C:, our heavy processes and the running cells, and counts what recent starts will still take.
+    A full suite takes the suite lock by itself. The hand checks below are the incident history; the numbers they
+    gave are the gate's constants.
+  - By hand, only when the gate cannot run: `$o=Get-CimInstance Win32_OperatingSystem;
+    ($o.TotalVirtualMemorySize-$o.FreeVirtualMemory)/1MB` gives the GB used.
   - Under load, run the census tests apart from the suite at `-n 2`.
   - `scripts/golden_run.py` runs the preflight, which starts about 6 census subprocesses of about 2 GB each. Four golden
     verifies at once hit the limit (QA of NT-355, 2026-12-04): run golden verifies one at a time.
@@ -2044,12 +2346,20 @@ included.
     - **Since then:** start a full suite (fast or slow, `-n 8`) only when the commit is under **35 GB**, C: has at least
       10 GB free and no other `pytest ... -n` run is on the machine. Run the slow suite at `-n 8` only when no GPU
       training runs, otherwise at `-n 3`. An experimenter launches a GPU cell only while no full suite runs. The 45 GB
-      figure above still applies to a single census or golden run.
+      figure above still applies to a single census or golden run. (Since NT-169 the gate applies these rules: a
+      suite starts below 35 GB, a census or a golden run below 55 GB with its own memory reserved.)
   - **A quiet window needs a gate that sees the job (2026-12-05).** During NT-329's GPU timing, another agent's fast suite
     ran for about 75 s. Its gate looked for processes matching `lr-range`, while the measurement ran in process under
     `runs/experiments/lr_range_v2/driver.py`, and a quoting bug made the failed query count as "none running". Gate a
     quiet window on a lock file that the job writes or on GPU use (`nvidia-smi` sm and fb), not on a process name, and
-    treat a failed check as "busy".
+    treat a failed check as "busy". (Since NT-169: hold the window with `machine_gate.py hold --kind quiet -- <command>`;
+    while it is held the gate refuses every other start.)
+  - **Starts in the same seconds (2026-12-23, 02:01-02:03 and 02:13-02:15).** A scratch gate checked the commit charge
+    before each start. Several test runs asked within the same seconds, beside a GPU cell that had started less than 4
+    minutes before and was still growing to about 25 GB. Each run read the commit before the others had taken memory.
+    The commit reached 90 and then 94.7 GB, and C: fell to 2.7 and then 0.6 GB free. Since then the gate decides under
+    an OS lock, gives one GO per 60 s and reserves what each recent start and each running cell will still take
+    (`scripts/machine_gate.py`, `tests/test_machine_gate.py`).
   - GPU studies are hit too: 3 of NT-370's 24 GPU runs trained to the end and then failed in scoring with a
     MemoryError while other agents' suites ran (2026-12-04). A memory guard before each launch (50 GB) reduced
     this but did not prevent it.
@@ -2062,7 +2372,8 @@ included.
   speed. The sweep refuses N cells that do not fit the card and watches the step rate while they run (GPU rules,
   "Parallel sweep trials" points 4-6); a study driver of its own that runs cells in parallel must apply the same two
   checks (`experiments/gpu_parallel.py`: `memory_check`, `StepRateWatch`), not only error signatures, and start each
-  cell with `NT_PARALLEL_CELLS=<cells at once>` so its run record carries the mark (NT-425, point 6).
+  cell with `NT_PARALLEL_CELLS=<cells at once>` so its run record carries the mark (NT-425, point 6). Each launch goes
+  through the machine gate's cell hold (GPU rules, "The launch gate for a GPU cell", NT-428).
 - **Determinism:** `TF_DETERMINISTIC_OPS=1`, set by `import neural_trade`, already enables op determinism in TF 2.10 (`enable_op_determinism()` adds nothing); same-seed GPU runs still differ (NT-074). A GPU-free check can read a median sm of about 40% from the desktop alone: judge by fb (memory).
 
 - **CUDA on Windows.** TF 2.10 finds CUDA 11.2 / cuDNN 8.1 only through PATH. `import

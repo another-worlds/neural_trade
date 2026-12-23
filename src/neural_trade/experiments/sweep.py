@@ -1108,7 +1108,7 @@ class Sweep:
         each dev fold's training size."""
         sc = self.scenario
         probe = dataclasses.replace(sc, name=self.sweep_id, variants={"probe": {}}, axes={}, search={},
-                                    seeds=[int(sc.seeds[0])])
+                                    seeds=[int(sc.seeds[0])], ensemble={})
         planned = self._factory(probe).plan()
         self.dev_folds = [pc.cell.fold for pc in planned if pc.role == "dev"]
         self.test_folds = [pc.cell.fold for pc in planned if pc.role == "test"]
@@ -1385,7 +1385,8 @@ class Sweep:
         return dataclasses.replace(sc, name=self.sweep_id, description=desc,
                                    variants={self._variant(number): config_params}, strategy=strategy,
                                    axes={}, search={}, folds=[int(f) for f in folds], seeds=[int(s) for s in seeds],
-                                   overrides={**sc.overrides, **self._extra_overrides})
+                                   overrides={**sc.overrides, **self._extra_overrides},
+                                   ensemble={})       # NT-315: a sweep ranks single-seed trials, never ensembles
 
     def _prior_runs(self, log: Optional[Mapping[str, Any]]) -> int:
         """The most cells a logged trial may already have trained beside (NT-425), before a new launch records its

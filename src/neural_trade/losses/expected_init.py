@@ -63,6 +63,11 @@ DERIVATIONS: Dict[str, str] = {
                         "with no gradient, when the overflow is 0 on every window",
     "coherence_penalty_val": "(mean sign disagreement + s_N mean(sum_pairs relu(|p_a| - |p_b|)) + target sign "
                              "smoothness) / 3; only the magnitude hinge (the middle part) has a gradient",
+    "unsigned_{h}": "mean over the events with a labelled window of the masked mean BCE(label, q), q the HAR "
+                    "logistic's probability on the window's 7 variance-context features (at initialisation the "
+                    "unsigned head's logits are the logistic's, its deep part 0: NT-320); below ln 2 by what the "
+                    "features predict",
+    "unsigned_val": "w_u * sum_h unsigned_{h}: the unsigned head's term as it enters the total (NT-320)",
     "total": "the weighted sum of the above exactly as the objective adds them (a term that never enters the total "
              "shows here)",
 }
@@ -103,12 +108,14 @@ def _w(model, name: str) -> float:
 
 def expected_terms(*, model, cfg, x_window, y_scaled, y_raw, last_close, extended, heads: Sequence[np.ndarray],
                    overflow: Optional[np.ndarray], reg_loss: float,
-                   pred_scale: float, pred_mean: float) -> Dict[str, Expected]:
+                   pred_scale: float, pred_mean: float, unsigned=None) -> Dict[str, Expected]:
     """The expectation of every component of ``custom_loss`` for one batch.
 
     ``heads`` are the 3N head outputs in ``PredictiveOutputs`` order (price, direction probability, variance per
     horizon); arrays of shape ``[B]`` or ``[B, 1]``. ``y_scaled`` is ``[B, N]``, ``y_raw`` the same in quote units,
-    ``last_close`` ``[B]``, ``extended`` ``[B, n_ext]``.
+    ``last_close`` ``[B]``, ``extended`` ``[B, n_ext]``. ``unsigned`` (NT-320, a model with the unsigned head):
+    ``(labels, q)``, each ``[B, N, E]``, the batch's unsigned labels (NaN masked) and the HAR logistic's probabilities
+    on its features, which the head's are at initialisation; it adds ``unsigned_{h}`` and ``unsigned_val``.
     """
     from neural_trade.metrics.direction_labels import direction_labels_np
 
@@ -269,7 +276,30 @@ def expected_terms(*, model, cfg, x_window, y_scaled, y_raw, last_close, extende
     # structural terms (no independent formula)
     add("reg_loss", reg_loss, 0.0, kind="structural")
     add("inter_reg", float(getattr(cfg, "LAMBDA_INTER", 1.0)) * reg_loss, float(getattr(cfg, "LAMBDA_INTER", 1.0)), kind="structural")
+    if unsigned is not None:
+        w_u = _w(model, "lambda_unsigned")
+        u_h = unsigned_bce(*unsigned)
+        for i, h in enumerate(keys):
+            add(f"unsigned_{h}", u_h[i], w_u, "unsigned_{h}")
+        add("unsigned_val", w_u * float(np.sum(u_h)), w_u, "unsigned_val")
     return out
+
+
+def unsigned_bce(labels, q) -> np.ndarray:
+    """``[N]``: the unsigned head's per-horizon BCE (``losses/unsigned.py``) of probabilities ``q`` against ``labels``
+    (each ``[B, N, E]``, NaN masked), in float64: per event the mean over its labelled windows (q clipped to
+    [1e-12, 1 - 1e-12]), per horizon the mean over the events with at least one labelled window (0 when none has)."""
+    y = np.asarray(labels, dtype=np.float64)
+    q = np.clip(np.asarray(q, dtype=np.float64), 1e-12, 1.0 - 1e-12)
+    m = np.isfinite(y)
+    y0 = np.where(m, y, 0.0)
+    ce = np.where(m, -(y0 * np.log(q) + (1.0 - y0) * np.log1p(-q)), 0.0)
+    count = m.sum(axis=0)                                            # [N, E]
+    per_event = np.divide(ce.sum(axis=0), count, out=np.zeros(count.shape), where=count > 0)
+    present = count > 0
+    n_present = present.sum(axis=1)
+    return np.divide((per_event * present).sum(axis=1), n_present, out=np.zeros(len(n_present)),
+                     where=n_present > 0)
 
 
 def expected_total(model, exp: Dict[str, Expected], measured: Dict[str, float], n: int) -> float:
@@ -294,7 +324,8 @@ def expected_total(model, exp: Dict[str, Expected], measured: Dict[str, float], 
         + _w(model, "lambda_crps") * hs("crps")
         + _w(model, "lambda_soft_ece") * hs("soft_ece")
         + exp["t_perp_total"].value + exp["casimir_val"].value + exp["vac_val"].value
-        + exp["hd_val"].value + exp["ife_val"].value + exp["vac_overflow_val"].value)
+        + exp["hd_val"].value + exp["ife_val"].value + exp["vac_overflow_val"].value
+        + (exp["unsigned_val"].value if "unsigned_val" in exp else 0.0))   # NT-320, added after the objective
 
 
 def tolerance(expected: float, measured: float, rel_tol: float, abs_tol: float) -> Dict[str, float]:
@@ -304,11 +335,12 @@ def tolerance(expected: float, measured: float, rel_tol: float, abs_tol: float) 
     return {"err": float(err), "allowed": float(allowed), "ok": bool(err <= allowed)}
 
 
-def term_names(n: int) -> List[str]:
-    """The component names this module tabulates, for N horizons."""
+def term_names(n: int, *, unsigned: bool = False) -> List[str]:
+    """The component names this module tabulates, for N horizons (with ``unsigned``, the unsigned head's: NT-320)."""
     keys = horizon_keys(n)
     names: List[str] = []
     for prefix in ("point", "extended", "dir", "nll", "crps", "soft_ece"):
         names += [f"{prefix}_{h}" for h in keys]
-    return names + ["vol_loss", "t_perp_total", "casimir_val", "vac_val", "hd_val", "ife_val",
-                    "vac_overflow_val", "coherence_penalty_val", "reg_loss", "inter_reg"]
+    names += ["vol_loss", "t_perp_total", "casimir_val", "vac_val", "hd_val", "ife_val",
+              "vac_overflow_val", "coherence_penalty_val", "reg_loss", "inter_reg"]
+    return names + ([f"unsigned_{h}" for h in keys] + ["unsigned_val"] if unsigned else [])

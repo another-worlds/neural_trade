@@ -958,7 +958,8 @@ class _ModelSweep:
             raise ValueError(f"curve must be one of {CURVE_MODES}, got {curve!r}")
         self.tf, self.cfg, self.model, self.pair, self.seed = tf, cfg, model, pair, int(seed)
         self.other_group, self.curve = other_group, curve
-        self.x, self.y, self.lc, self.ext = arrays
+        self.x, self.y, self.lc, self.ext = arrays[:4]
+        self._arrays = tuple(arrays)   # NT-320: a fifth, the unsigned labels, with the unsigned head
         n = int(self.x.shape[0])
         self.batch = min(int(cfg.BATCH_SIZE), n)
         ind_ids = set(getattr(model, "_indicator_var_ids", set()))
@@ -990,17 +991,17 @@ class _ModelSweep:
             self._block = tuple(tf.constant(a) for a in arrays)
             self._eval_fn = tf.function(self._eval_graph)
 
-    def _step_graph(self, x, y, lc, ext):
+    def _step_graph(self, x, y, lc, ext, *unsigned):
         m = self.model
         # the step's own loss and pre-clip group norms: the accumulators restart before the step
         m._step_means["loss"].reset_state()
         m._grad_health["grad_norm_max_main"].reset_state()
         m._grad_health["grad_norm_max_indicator"].reset_state()
-        logs = m.train_step((x, y, lc, ext))
+        logs = m.train_step((x, y, lc, ext) + tuple(unsigned))   # NT-320: the unsigned labels, with the head
         return (logs["loss"], m._grad_health["grad_norm_max_main"].result(),
                 m._grad_health["grad_norm_max_indicator"].result())
 
-    def _eval_graph(self, x, y, lc, ext):
+    def _eval_graph(self, x, y, lc, ext, *unsigned):
         """The evaluation after a step (v3 SPEC section 2): the objective's ``total`` on the whole training block in
         inference mode, the number of loss terms whose non-finite mask fired in it, and the largest absolute change of
         any indicator logit since the sweep's start (``ind_logit_move``, logit units).
@@ -1017,8 +1018,10 @@ class _ModelSweep:
         m = self.model
         counters = m._mask_counters._state
         before = tf.identity(counters.read_value())
-        y_pred = m(x, training=False)
-        c = m.custom_loss(x, y, y_pred[:3 * m.n_horizons], lc, ext, vacuum_overflow=None)
+        y_pred, u = m(x, training=False), None
+        if m._unsigned is not None:   # NT-320: the unsigned head's logits split off by name, its term included
+            y_pred, u = m._unsigned.split(y_pred, unsigned[0] if unsigned else None)
+        c = m.custom_loss(x, y, y_pred[:3 * m.n_horizons], lc, ext, vacuum_overflow=None, unsigned=u)
         after = tf.identity(counters.read_value())
         counters.assign(before)
         # a float32 count (exact for these small whole numbers): no integer reduction in the graph, whose GPU kernels
@@ -1096,14 +1099,12 @@ class _ModelSweep:
             self.pair.indicator.learning_rate = lr_ind
             idx = self._batches[k]
             if not evaluate:
-                loss, g_main, g_ind = self._fn(tf.constant(self.x[idx]), tf.constant(self.y[idx]),
-                                               tf.constant(self.lc[idx]), tf.constant(self.ext[idx]))
+                loss, g_main, g_ind = self._fn(*(tf.constant(a[idx]) for a in self._arrays))
                 return {"loss": float(loss), "lr_main": lr_main, "lr_indicator": lr_ind,
                         "grad_norm_main": float(g_main), "grad_norm_indicator": float(g_ind)}
             counts0 = self._mask_counts()
             t0 = time.perf_counter()
-            loss, g_main, g_ind = self._fn(tf.constant(self.x[idx]), tf.constant(self.y[idx]),
-                                           tf.constant(self.lc[idx]), tf.constant(self.ext[idx]))
+            loss, g_main, g_ind = self._fn(*(tf.constant(a[idx]) for a in self._arrays))
             row = {"loss": float(loss), "lr_main": lr_main, "lr_indicator": lr_ind,
                    "grad_norm_main": float(g_main), "grad_norm_indicator": float(g_ind)}
             seconds = time.perf_counter() - t0
@@ -1117,9 +1118,10 @@ class _ModelSweep:
 
 
 def _training_arrays(train_ds) -> Tuple[np.ndarray, ...]:
-    """The training block's windows, scaled targets, last closes and past deltas, read from the screen path's
-    ``train_ds`` (one pass; its order does not matter, the sweep draws its own batches)."""
-    parts: List[List[np.ndarray]] = [[], [], [], []]
+    """The training block's windows, scaled targets, last closes and past deltas, and with the unsigned head (NT-320)
+    its labels, read from the screen path's ``train_ds`` (one pass; its order does not matter, the sweep draws its own
+    batches)."""
+    parts: List[List[np.ndarray]] = [[] for _ in train_ds.element_spec]
     for batch in train_ds:
         for i, t in enumerate(batch):
             parts[i].append(np.asarray(t))
@@ -1133,7 +1135,8 @@ def _build_model(cfg: Config, seed: int, *, calibrate: bool = True,
     direction-skip fits, both optimizers, the training model with its noise streams reset from ``seed``, the
     loss-weight calibration pass (``calibrate``), ``ABLATE_LAMBDAS`` and ``compile``. Returns ``prepared``, ``model``,
     ``pair``, ``calib`` and ``timing`` (``load_s``, ``prep_s``, ``build_s``, ``calib_s``)."""
-    from neural_trade.experiments.screen import _fit_direction_skip, _fit_trunk_norm, _prepare_trial_data
+    from neural_trade.experiments.screen import (_fit_direction_skip, _fit_trunk_norm, _fit_unsigned_head,
+                                                 _prepare_trial_data)
     from neural_trade.registries.models import Models
     from neural_trade.training.custom_model import CustomTrainModel
     from neural_trade.training.lambda_calibration import calibrate_loss_weights
@@ -1154,6 +1157,7 @@ def _build_model(cfg: Config, seed: int, *, calibrate: bool = True,
         base_model = Models.build(cfg.MODEL_NAME, cfg)
     _fit_trunk_norm(cfg, base_model, prepared)
     _fit_direction_skip(cfg, base_model, prepared)
+    _fit_unsigned_head(cfg, base_model, prepared)   # NT-320; nothing runs without the head
     pair = build_optimizers(cfg)
     pred_scale = float(np.std(prepared.y_train)) if np.std(prepared.y_train) > 0 else 1.0
     model = CustomTrainModel(base_model=base_model, pred_scale=pred_scale, pred_mean=float(np.mean(prepared.y_train)),
