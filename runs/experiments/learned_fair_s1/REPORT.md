@@ -3,6 +3,10 @@
 **Checked independently at 10:03** (`qa-deep`: P1 to P3, `multi_train` and the intervals recomputed, PASS; one sentence corrected). Rules: [SPEC.md](SPEC.md), committed before any score. Numbers: `out/report.txt`, `out/report.json`, one file per quarter in `out/`.
 Bitstamp BTC/USD minutes, 26 quarters from 2019 to 2025-06, a linear model of direction on indicators; AUC of moves beyond 5 bps, mean of 10, 15 and 20 minutes.
 
+**Later the same day** ([bounce_audit_s1](../bounce_audit_s1/REPORT.md), 12:50): the metric here counts the jump of the last price to the next trade, which nobody can take. Counted from one minute
+later, **the gain over the textbook periods is no longer shown:** `multi` - `textbook` +0.0013 [-0.0006, +0.0033]. Since 2021, where the jump is small, it is +0.0025 [-0.0000, +0.0050], in 2019 and
+2020 -0.0012. Point 1 stands: +0.0001 [-0.0009, +0.0011]. The text below is about today's metric.
+
 ## Answer
 
 1. **With the same number of fits the gradient and the random search give the same.** `multi` - `search`: +0.0002 [-0.0009, +0.0013]. Differences outside that
@@ -41,8 +45,8 @@ Bitstamp BTC/USD minutes, 26 quarters from 2019 to 2025-06, a linear model of di
 
 ## What it means for the project
 
-- VISION asks the learned indicators to beat (a) the same network with textbook periods and (b) a manual search with the same budget. In this small linear model (a) is met by a hair, as a
-  lead, and (b) is not: level.
+- VISION asks the learned indicators to beat (a) the same network with textbook periods and (b) a manual search with the same budget. In this small linear model (a) is met by a hair on
+  today's metric and not without the jump of the last price, and (b) is not: level.
 - **The size of the gain:** 0.555 to 0.557 AUC. On `unseen_days_s2` a gain of that size in direction is worth far less than the cost of a trade.
 - **For the default network:** it learns its periods in one run from the textbook start and stops early, the setting that gained least here. Several starts, or no early stop for the
   periods, is what this study would change first (NT-453 asks for the random search beside every such claim).

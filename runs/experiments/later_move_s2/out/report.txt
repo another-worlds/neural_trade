@@ -1,0 +1,39 @@
+23 Binance blocks, 13 s. AUC by where the move starts
+  later                    close 0.5415 open 0.5415 +1 0.5400 +2 0.5381 +5 0.5344 | kept after 1 minute 96%, after 5 83% | confident 5%, bps in 30 minutes: +2.93
+  today                    close 0.5396 open 0.5397 +1 0.5389 +2 0.5365 +5 0.5322 | kept after 1 minute 98%, after 5 81% | confident 5%, bps in 30 minutes: +1.61
+  linear, later            close 0.5417 open 0.5417 +1 0.5402 +2 0.5382 +5 0.5343 | kept after 1 minute 97%, after 5 82% | confident 5%, bps in 30 minutes: +3.20
+  linear, today            close 0.5394 open 0.5394 +1 0.5382 +2 0.5359 +5 0.5318 | kept after 1 minute 97%, after 5 81% | confident 5%, bps in 30 minutes: +2.99
+  network                  close 0.5304 open 0.5304 +1 0.5290 +2 0.5273 +5 0.5234 | kept after 1 minute 95%, after 5 77% | confident 5%, bps in 30 minutes: +0.96
+  later, mean of logits    close 0.5433 open 0.5434 +1 0.5418 +2 0.5399 +5 0.5360 | kept after 1 minute 96%, after 5 83% | confident 5%, bps in 30 minutes: +3.47
+  today, mean of logits    close 0.5410 open 0.5410 +1 0.5404 +2 0.5378 +5 0.5333 | kept after 1 minute 98%, after 5 81% | confident 5%, bps in 30 minutes: +1.72
+  later + linear, later    close 0.5438 open 0.5438 +1 0.5423 +2 0.5403 +5 0.5362 | kept after 1 minute 96%, after 5 83% | confident 5%, bps in 30 minutes: +3.35
+L1 later - today: +0.0018 [+0.0008, +0.0028] up in 17 of 23, break-even correlation 0.08 / None -> fails
+L2 later - linear, later: -0.0002 [-0.0023, +0.0019] up in 9 of 23, break-even correlation None / None -> fails
+L1 by seed: +0.0006 +0.0016 +0.0019 +0.0031 +0.0019 | over the five seeds +0.0018 [+0.0007, +0.0029] up in 5 of 5 | AUC of the seeds: {'later': [0.54122, 0.54044, 0.54099, 0.54316, 0.54148], 'today': [0.54063, 0.53886, 0.5391, 0.54004, 0.53959]}
+  all       later - today: +0.0018 [+0.0008, +0.0028] up in 17 of 23
+  all       later - linear, later: -0.0002 [-0.0023, +0.0019] up in 9 of 23
+  all       later - network: +0.0111 [+0.0045, +0.0177] up in 21 of 23
+  all       today - network: +0.0093 [+0.0028, +0.0158] up in 18 of 23
+  all       linear, later - network: +0.0113 [+0.0055, +0.0172] up in 18 of 23
+  all       later, mean of logits - today, mean of logits: +0.0023 [+0.0012, +0.0034] up in 17 of 23
+  all       later, mean of logits - linear, later: +0.0017 [-0.0007, +0.0040] up in 16 of 23
+  all       later + linear, later - linear, later: +0.0021 [+0.0007, +0.0035] up in 19 of 23
+  all       later + linear, later - network: +0.0135 [+0.0071, +0.0198] up in 21 of 23
+  14 older  later - today: +0.0022 [+0.0007, +0.0036] up in 11 of 14
+  14 older  later - linear, later: -0.0003 [-0.0027, +0.0022] up in 4 of 14
+  14 older  later - network: +0.0148 [+0.0086, +0.0210] up in 14 of 14
+  14 older  today - network: +0.0126 [+0.0070, +0.0183] up in 13 of 14
+  14 older  linear, later - network: +0.0151 [+0.0090, +0.0211] up in 13 of 14
+  14 older  later, mean of logits - today, mean of logits: +0.0028 [+0.0012, +0.0045] up in 11 of 14
+  14 older  later, mean of logits - linear, later: +0.0019 [-0.0010, +0.0048] up in 9 of 14
+  14 older  later + linear, later - linear, later: +0.0024 [+0.0006, +0.0041] up in 12 of 14
+  14 older  later + linear, later - network: +0.0174 [+0.0113, +0.0236] up in 14 of 14
+  9 newer   later - today: +0.0013 [-0.0004, +0.0030] up in 6 of 9
+  9 newer   later - linear, later: -0.0002 [-0.0046, +0.0042] up in 5 of 9
+  9 newer   later - network: +0.0054 [-0.0098, +0.0205] up in 7 of 9
+  9 newer   today - network: +0.0041 [-0.0115, +0.0197] up in 5 of 9
+  9 newer   linear, later - network: +0.0055 [-0.0069, +0.0179] up in 5 of 9
+  9 newer   later, mean of logits - today, mean of logits: +0.0015 [+0.0000, +0.0030] up in 6 of 9
+  9 newer   later, mean of logits - linear, later: +0.0013 [-0.0035, +0.0062] up in 7 of 9
+  9 newer   later + linear, later - linear, later: +0.0018 [-0.0010, +0.0046] up in 7 of 9
+  9 newer   later + linear, later - network: +0.0073 [-0.0067, +0.0213] up in 7 of 9

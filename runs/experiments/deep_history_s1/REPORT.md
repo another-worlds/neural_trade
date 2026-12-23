@@ -3,6 +3,8 @@
 **Answer.** Eight years of minutes and a deep network do not give the project what thirty days and a linear model miss. The network is a little better
 than a linear layer on the same data, and the difference is too small for every test that was written down:
 
+- **Most of the network's lead in direction was the jump of the last price to the next trade** ([bounce_audit_s1](../bounce_audit_s1/REPORT.md), written later the same day). Counted from one minute
+  later, network minus linear layer is +0.0017 [-0.0003, +0.0037] instead of +0.0047: not shown. The gain from longer training stands, +0.0036 [+0.0021, +0.0053]. The numbers below are today's metric.
 - **Direction, 2020 to 2025-07:** AUC 0.5502 against 0.5455, **+0.0047 [+0.0022, +0.0074]** with the fairer stop rule. The test asked for +0.005. The
   linear reference also stopped at step 24 in 2022; against a logistic fitted to convergence the difference is +0.0042 [+0.0017, +0.0065] (independent
   check). Since 2023 it is +0.0011 [-0.0007, +0.0030]: nothing shown.
