@@ -207,6 +207,27 @@ def mirror():
                 state_note={"ok": "сеть находит", "weak": "сеть находит частично", "no": "сеть не находит"}[mark[q["T1"]]], words=words)
 
 
+def takeover():
+    """direction_formula_s1: the formula in one file and what its probability is worth. formula_net_s1: the formula against the network in other years, and both together."""
+    r, s = load("direction_formula_s1/out/report.json"), load("formula_net_s1/out/report.json", need=False)
+    q, L = r["rules"], load("direction_formula_s1/out/parity.json")
+    same = max(abs(x["steps"][0] - x["length_s1"][0]) for x in L)
+    assert not q["F0"]["holds"] and same < 1e-4 and q["F1"]["holds"] and q["F2"]["holds"] and r["beside"]["network, 23 Binance"]["lo"] < 0
+    d2 = lambda x: ci(x, 2)  # noqa: E731
+    cells = [("F0", "weak", "формула, собранная в одном файле, повторяет прежнюю", f"с первого раза нет: разница до {num(q['F0']['largest'], 3)} AUC; с прежним способом забывать старые дни совпадает до {num(same, 5)}"),
+             ("F1", "weak", "её вероятности честны в среднем, Bitstamp с 2021 года", f"да: наклон {num(min(h['mean'] for h in q['F1']['horizons']), 2)}, честный равен 1; на Binance она слишком осторожна, {num(min(h['mean'] for h in r['beside']['honest, 23 Binance']), 1)}–{num(max(h['mean'] for h in r['beside']['honest, 23 Binance']), 1)}"),
+             ("F2", "ok", "её вероятность точнее вероятности сети, Binance", f"{d2(q['F2'])} тысячных энтропии, лучше на {q['F2']['up']} блоках из {q['F2']['n']}; у сети против монеты {d2(r['beside']['network, 23 Binance'])}")]
+    if s:
+        n = s["rules"]
+        a = lambda k: f"{ci(n[k]['today'], 2 if k == 'N3' else 4)}, лучше на {n[k]['today']['up']} блоках из {n[k]['today']['n']}"  # noqa: E731
+        cells += [("N1", "ok" if n["N1"]["holds"] else "no", "формула точнее сети в 2021–2025 годах, Bitstamp", a("N1")), ("N2", "ok" if n["N2"]["holds"] else "no", "RSI 30 без обучения точнее сети там же", a("N2")),
+                  ("N3", "ok" if n["N3"]["holds"] else "no", "вероятность формулы точнее вероятности сети там же", a("N3") + " тысячных энтропии"),
+                  ("N4", "ok" if n["N4"]["holds"] else "no", "сеть знает то, чего не знает формула, все 38 блоков", f"вместе с сетью формула точнее на {ci(n['N4']['auc'])} AUC")]
+    else:
+        cells += [(k, "wait", w, "") for k, w in (("N1", "формула точнее сети в 2021–2025 годах, Bitstamp"), ("N2", "RSI 30 без обучения точнее сети там же"), ("N3", "вероятность формулы точнее вероятности сети там же"), ("N4", "сеть знает то, чего не знает формула, все 38 блоков"))]
+    return dict(cells=cells, read=s)
+
+
 def years_result():
     """other_years_s3: HAR in the place of the network's forecast of the size, and what training adds to the direction, on 15 stretches of 2021 to 2025. The words for every outcome were written before any score was read."""
     w = dict(V1="размер движения: формула против прогноза нынешней сети", V2="формула против прогноза сети с поправкой масштаба", D1="обучение ничего не добавляет к простой формуле направления")
@@ -241,7 +262,7 @@ def years_result():
                 words=f"{one} {two}", direction=" " + three)
 
 
-def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg, pairs, years, blind, form, turned):
+def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg, pairs, years, blind, form, turned, swap):
     """The rows of the overview: every rule that was written before its run. s: ok, weak (held, with a caveat of the check), no, wait."""
     d4 = lambda r, m="diff": ci(r, 4, m)  # noqa: E731
     d2 = lambda r: ci(r, 2, "diff")  # noqa: E731
@@ -356,6 +377,7 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
         row("Длина истории", "формула направления", "30 дней ей мало", form["cells"]["long"]),
         row("Сделки длиннее", "от 15 минут до суток", "до двух часов нет, дальше неясно", form["cells"]["hold"]),
         row("Подложенный сигнал", "нынешняя сеть", own["note"], own["cells"]),
+        row("Формула вместо сети", "вероятность и другие годы", "её вероятность точнее сетевой", swap["cells"]),
         row("Рынок в зеркале", "настоящие цены", "связь двух RSI там не нужна", turned["cells"]),
         row("Сигнал с состоянием", "искусственный рынок", turned["state_note"], turned["state"])]
 
@@ -380,7 +402,7 @@ def main():
     pol = dict(tests=fu["tests"], first=first["tests"])
     yard, rails, seeds, cond = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/rails.json"), load("yardstick_s1/out/seeds.json"), load("shape_s1/out/conditional.json")
     skip, own, years, blind = skip_result(), planted_result(), years_result(), chance()
-    form, turned = formulas(), mirror()
+    form, turned, swap = formulas(), mirror(), takeover()
     near, wide = load("fold_corr_s1/out/report.json"), load("fold_corr_s1/out/extra.json")      # how far an interval over neighbouring blocks can be trusted
     held, sign = wide["coverage by distance, without the skill itself"], sorted(v[1] for v in wide["a clear result over five folds has the sign of all the other blocks"]["neighbours"]["by_pair"].values())
     cover = [dict(label=w, short=s, v=100 * held[k]["coverage"], far=far) for k, w, s, far in (("5 folds, 1 apart", "5 соседних блоков", "5 соседних", 0), ("9 folds, 1 apart", "9 соседних блоков", "9 соседних", 0),
@@ -409,7 +431,7 @@ def main():
     assert set(stored["rules"].values()) == {"stands"} and stored["break_even_correlation"]["C3"] > stored["shared_training_bars"]["C3"] and all(
         stored["break_even_correlation"][k] < stored["shared_training_bars"][k] for k in ("C1", "C2")), "the overview says: all three stand, two are fragile"
     money, noise = load("size_money_s1/out/report.json"), load("size_money_s1/out/noise.json")["wildest"]
-    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"], load("ensemble_s1/out/report.json"), near, years, blind, form, turned)
+    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"], load("ensemble_s1/out/report.json"), near, years, blind, form, turned, swap)
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
 
     # 1. the size of the move, block by block (CRPSS at 15 minutes: how much smaller the error is than with a constant spread)

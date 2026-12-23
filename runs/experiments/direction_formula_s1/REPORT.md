@@ -40,6 +40,8 @@ Beside them, thousandths of a nat below a coin's cross-entropy, moves beyond 5 b
 ## What it says
 
 - **The network's probability is worth little on most blocks (median +1.0) and is badly wrong on a few.** On block A-3 it costs 10.2 thousandths. Without that block F2 is still +2.23 [+1.52, +2.93], and the network alone +0.68 [-0.01, +1.37].
+- **Most of its deficit is ranking, a part is a wrong constant and too much boldness** (`constant.py`, first training of each block, made after the rules). As served it is worth +0.41 [-0.76, +1.59]; without its mean and half as bold +0.74 [+0.39, +1.09]; the formula has +2.88. A temperature, the project's calibration, cannot remove a constant: on A-3 the served
+  P(up) averaged 0.476 while 52.7% of the moves were up.
 - **"Honest" is an average.** By year the slope runs from 0.77 to 0.86 in 2021 and 2025 (too bold) to 1.15 in 2022 (too timid). **On the 23 Binance blocks the formula is much too timid:** slopes of 1.68, 1.80 and 1.87. Its scale comes from the last year of Bitstamp (2024-07 to 2025-07), when its calls were nearly the weakest of all years (AUC 0.536, against
   0.552 since 2021), and on Binance they were better again (0.548). So the ranking survives a change of year and exchange, the scale does not. No Binance minute was allowed to set a scale here.
 - **The size of the thing:** 2.9 thousandths of a nat are what a call of 54 to 46 is worth, if every call were of that strength.
@@ -52,5 +54,5 @@ Beside them, thousandths of a nat below a coin's cross-entropy, moves beyond 5 b
 ## Limits
 
 - The 23 blocks have been scored many times today, and the formula's form was chosen on Bitstamp days that end before them (`length_s1`). F2 is no new evidence that it ranks better.
-- Minutes of the five closed Binance blocks are in the training history of blocks that come after them, as in the project's own cells; nothing on them was scored.
+- Minutes of the five closed Binance blocks are in the training history of blocks that come after them, as days of them are in the calibration blocks of the project's own cells; nothing on them was scored. They do not matter: trained without a single one of them the formula has 0.5485 on the 23 blocks instead of 0.5484, by block at most 0.005 apart (`closed.py`).
 - F1's interval draws runs of twelve blocks with replacement; it speaks for the average since 2021, not for a year.
