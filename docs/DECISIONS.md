@@ -1509,3 +1509,7 @@ that extend or partly replace an entry.
   changes. The repository is public, so its Actions minutes cost nothing. **The owner may revoke it.**
 - **Consequence:** `.github/workflows/ci.yml` (the trigger and a condition on `lint`, `unit` and `cli-smoke`);
   OPERATING_MODEL "Test tiers"; RUNBOOK "CI".
+- **Note (2026-12-23, the lead; NT-461):** the slow suite runs on request the same way, with the marker `[slow]`
+  (`.github/workflows/slow.yml`). Its first whole run was green: 125 tests in 23 minutes of wall time (run 51216700035).
+  D-059 stands, one slow suite per merge batch; a green `[slow]` run on the merged head replaces the local one, which
+  took 72 minutes here on 2026-12-09 and needs a machine without a GPU training. **The owner may revoke it.**

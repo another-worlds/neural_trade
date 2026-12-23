@@ -146,6 +146,27 @@ Push once per finished state and wait for the result: a later push to the same b
 counts only in the head commit of the push. A push that changes nothing outside the workflow's `paths-ignore` list
 (for example only `runs/**`) starts no run at all, with or without the marker.
 
+**The slow suite on request (NT-461, D-091).** The same push with `[slow]` in the head commit's message runs every
+slow-marked test exactly once on GitHub (`.github/workflows/slow.yml`); a message may hold both markers:
+
+```bash
+git commit --allow-empty -m "<the batch>: the slow suite on GitHub [slow]"
+```
+
+- **Layout.** 12 jobs; each runs its part of the sorted list one test at a time, with one census process per preflight
+  and 8 GB of extra swap. Two tests at a time filled the 16 GB runners, and four of six jobs lost their machine (run
+  51206527313).
+- **Measured** on 2026-12-23 (run 51216700035): 125 tests, all green on Linux; the longest job took 23 minutes, all
+  jobs together 144. The peaks were 20.0 and 18.9 GB of memory and swap (the graph-reuse tests of `test_screen.py`, the
+  censuses of the 240-bar scenarios), the other jobs' 6.6 to 10.5 GB.
+- **Reading it:** each failed test with its message, the seconds per test and the memory peak are annotations, as for
+  `ci`.
+- **When.** Once per merge batch (D-059), by whoever merges: the account runs about 20 jobs at a time for everybody, so
+  a run per branch would hold up the others' `[ci]` runs. A green run on the head that is merged replaces the local slow
+  suite; run the local one only when GitHub is out of reach.
+- **What it does not judge:** tests marked `gpu`, and bit equality on this machine's Windows build of TensorFlow, which is
+  the golden record's work (`scripts/golden_run.py verify`). No slow test is skipped on Linux because of the platform.
+
 **A push cancels the running run (trap, 2026-12-05).** The workflow has `concurrency: cancel-in-progress` per branch,
 and its `paths-ignore` covers `docs/*.md`, `runs/**` and `*.md` but not `docs/hub/**`. A push that changes only the
 hub's data (`content.py`, `data/model.json`, `out/hub.html`) therefore starts a new run and cancels the one still

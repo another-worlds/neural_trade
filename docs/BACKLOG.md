@@ -9578,6 +9578,10 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The slow suite on GitHub on request, off this machine**
 
+- **status:** in-progress (2026-12-23 06:52, D-088: the second whole run is green (51216700035: 125 tests in 12 jobs,
+  23 min; the first, 51206527313, ran out of memory at two tests at a time). No test fails on Linux, so criterion 3
+  needs no list. Merged locally in 5b65be09 with the texts; QA: `qa`, with NT-131's batch).
+- **priority / type / role:** P2 / infra / lead
 - **area:** `.github/workflows/slow.yml`, RUNBOOK "CI", OPERATING_MODEL "Test tiers"; lead-verified by its own runs
 - **depends on:** nothing (D-091)
 - **why:** the slow suite runs once per merge batch (D-059). On 2026-12-09 it took 72 minutes here at eight workers,
