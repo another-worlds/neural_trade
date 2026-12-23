@@ -100,6 +100,7 @@ from neural_trade.metrics.statistics import chunk_jackknife_weights, jackknife_s
 from neural_trade.metrics.statistics import block_bootstrap_counts, bootstrap_block, dm_z  # noqa: F401  (re-exported)
 from neural_trade.metrics.statistics import DM_LAG_PER_STEP, long_run_variance  # noqa: F401  (re-exported: callers used them here)
 from neural_trade.metrics.statistics import ties, w_group_midranks, w_pearson, w_spearman
+from neural_trade.metrics.statistics import short_block_note
 
 # precision / recall / specificity / f1 are deliberately NOT here: a constant baseline (class_prior
 # calls one side only) has recall 0 or 1 and an undefined precision, so a "beats" on them is empty.
@@ -121,7 +122,9 @@ NOISE_TESTS = {"dm_z": f"Diebold-Mariano, batch means: the mean loss difference 
                          f"at least {DM_MIN_CHUNK} bars, the model and the baseline rescored with each chunk left out, "
                          "margin / its jackknife standard error as a t on chunks - 1 degrees of freedom, shown as the "
                          f"normal z with the same p-value (no z on a block under {2 * DM_MIN_CHUNK} bars; none for ECE, a "
-                         "sum of absolute values, which the jackknife cannot test)"}
+                         "sum of absolute values, which the jackknife cannot test). It has less power than the "
+                         "bootstrap it replaced: NT-446's simulation tells a real margin apart in 0.16 of the draws "
+                         "instead of 0.735 for Spearman at 1,500 bars, and 0.16 instead of 0.90 for PIT KS at 7,236"}
 #: The rule of the ranked metrics before NT-446 (moving-block bootstrap on a normal reference): the name a report
 #: scored with it carries in meta["noise_tests"]["boot_z"] (kept here for tests and re-scoring).
 BOOT_Z_MBB_RULE = (f"paired moving-block bootstrap, block max({BLOCK}, {BLOCK_PER_HORIZON} x the longest horizon) bars, "
@@ -684,11 +687,15 @@ class EvalReport:
              f"{self.deadband_bps:g} bps (the neutral mask). Consecutive samples share most of their target "
              "window, so n_eff = n // bars ahead counts the non-overlapping outcomes.", ""]
         L += self._md_direction(head) + self._md_delta(head) + self._md_variance(head)
+        short = short_block_note("confidence gap", self.n)        # NT-446 rule 4: '' from 3,000 bars on
         L += ["## Confidence gap (accuracy of the more confident half minus the less confident half)", "",
+              f"95% CI: paired moving-block bootstrap, blocks of max({BLOCK}, {BLOCK_PER_HORIZON} x the horizon) "
+              "bars." + (f" The {short}." if short else ""), "",
               "| horizon | gap | 95% CI | verdict |", "|---|---|---|---|"]
         for h in self.horizons:
             g = self.model["horizons"][h]["confidence_gap"]
-            L.append(f"| {h} | {_fmt(g['gap'])} | [{_fmt(g['ci'][0])}, {_fmt(g['ci'][1])}] | {g['verdict']} |")
+            v = f"{g['verdict']} (not established: under 3,000 bars)" if short else g["verdict"]
+            L.append(f"| {h} | {_fmt(g['gap'])} | [{_fmt(g['ci'][0])}, {_fmt(g['ci'][1])}] | {v} |")
         L += [""] + self._md_coherence()
         if self.beats_baseline:
             L += self._md_baselines(head)

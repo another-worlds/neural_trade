@@ -112,7 +112,7 @@ def reliability_figure(labels, p_raw, p_cal=None, *, n_bins: int = 10, title: Op
                        ref_rate: Optional[float] = None, ref_label: str = "cal-block up-rate",
                        p_saved=None, saved_label: str = "saved", subtitle: Optional[str] = None,
                        note: Optional[str] = None, block: str = "test", height: Optional[int] = None,
-                       ece_na: Sequence[str] = ()):
+                       ece_na: Sequence[str] = (), n_bars: Optional[int] = None):
     """Reliability diagram (equal-count bins) of the raw and, if given, calibrated P(up), with the
     distribution of the predictions underneath.
 
@@ -125,6 +125,8 @@ def reliability_figure(labels, p_raw, p_cal=None, *, n_bins: int = 10, title: Op
     the subtitle says how many predictions lie outside. ``ece_na`` names curves ("calibrated",
     "saved") whose ECE the subtitle gives as "n/a (no direction signal)" instead of a number: a
     temperature fit at a bound flattens P(up) (D-066), and its small ECE is not a calibration result.
+    ``n_bars``: the block's length in bars, which decides NT-446's short-block note (the labelled samples outside
+    the deadband are fewer; without it their count stands in, which can only add the note).
     """
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
@@ -204,9 +206,10 @@ def reliability_figure(labels, p_raw, p_cal=None, *, n_bins: int = 10, title: Op
             band = "bars: 95% binomial band (samples treated as independent)"
         lines = [f"{block} block: {n:,} samples outside the deadband, {n_bins} equal-count bins of ~{n // max(n_bins, 1):,}",
                  band + ("; raw and calibrated P(up) share their bins, so the bars are drawn once" if same_bins else "")]
-        rel_note = short_block_note("reliability bars", n) if lag else ""     # NT-446 rule 4 (the clustered band)
+        held_n = n if n_bars is None else int(n_bars)                    # NT-446 rule 4: a length in bars
+        rel_note = short_block_note("reliability bars", held_n, sep="<br>") if lag else ""  # the clustered band
         if rel_note:
-            lines.append(rel_note)
+            lines += rel_note.split("<br>")
         short = [nm.split(" P(up)")[0] for nm, _, _, _ in series]
         means = [f"{s} {float(np.mean(p)):.3f}" for s, (_, p, _, _) in zip(short, series)]
         eces = [f"{s} n/a (no direction signal)" if s in ece_na else f"{s} {ece_pos(labels, p):.3f}"
@@ -379,6 +382,8 @@ def reliability(data, config=None, **kw):
     kw = _steps_from(config, kw)
     if data.get("p_saved") is not None:
         kw.setdefault("p_saved", data["p_saved"])
+    if data.get("n_bars") is not None:
+        kw.setdefault("n_bars", data["n_bars"])
     return reliability_figure(data["labels"], data["p_raw"], data.get("p_cal"), **kw)
 
 

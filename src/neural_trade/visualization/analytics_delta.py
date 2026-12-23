@@ -557,7 +557,7 @@ def _binned_panel(fig, j, h, q, ctx, first):
     if not (np.std(d) > 0 and ctx["n"] >= 2 * ctx["n_bins"]):   # too few samples: EMPTY_NOTE says so
         return
     t = binned_means(d, y, ctx["n_bins"], steps=q["steps"])
-    short = short_block_note("decile bars", ctx["n"])              # NT-446 rule 4: '' from 7,236 samples on
+    short = short_block_note("decile bars", ctx["n"], sep="<br>")  # NT-446 rule 4: '' from 7,236 bars on
     if first("binned"):
         _proxy(fig, 3, "legend3", "binned", BINNED_NAME, mode="lines+markers",
                line=dict(color=T.INK_2, width=2), marker=dict(size=6, color=T.INK_2))

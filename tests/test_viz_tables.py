@@ -112,7 +112,7 @@ def test_delta_quality_table_raw_served_and_zero(viz_frame, viz_config):
         assert math.isclose(col["corr, Pearson, raw heads"], np.corrcoef(y, raw[h])[0, 1])
         # the delta figure's band: N / deff effective samples, deff the Bartlett design effect
         steps = S.horizon_steps(viz_frame, h)
-        assert math.isclose(col["corr noise band +/- (95%, N / deff, Bartlett)"],
+        assert math.isclose(col["corr noise band +/- (95%, N / deff, Bartlett; too narrow when vol regimes last, NT-446)"],
                             corr_band(len(y), design_effect(raw[h], y, steps)))
         assert math.isclose(col["mean predicted (USDT), raw heads"], raw[h].mean())
         assert math.isclose(col["mean predicted (USDT), served"], BETAS[h] * raw[h].mean())
@@ -168,7 +168,7 @@ def test_delta_quality_table_at_beta_zero_shows_the_raw_heads_correlations_not_t
     assert "beta = 0 for h0, h1, h2" in df.attrs["caption"] and "no correlation" in df.attrs["caption"]
     # without the raw heads the served rows say why they are empty, and 0 x a negative head prints as 0.00
     bare = AT.delta_quality_table(served, viz_config, delta_scale=ZERO, digits=None, usd_digits=None)
-    for label in ("corr, Pearson, served", "corr, Spearman, served", "corr noise band +/- (95%, N / deff, Bartlett)",
+    for label in ("corr, Pearson, served", "corr, Spearman, served", "corr noise band +/- (95%, N / deff, Bartlett; too narrow when vol regimes last, NT-446)",
                   "corr without the 0.5% largest |prediction|, served", "share predicted up (delta > 0), served"):
         assert bare.loc[label].tolist() == [ZERO_BETA_NA] * 3, label
     assert all(math.copysign(1.0, v) == 1.0 for v in bare.loc["min predicted (USDT), served"])

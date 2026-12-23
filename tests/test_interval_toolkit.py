@@ -302,8 +302,11 @@ def test_short_block_note_is_given_just_under_the_held_length_and_not_at_it(inte
     """NT-446 rule 4: one helper decides, from the lengths at which the study measured each rule-2 interval holding
     its size (runs/impl_logs/nt-446/interval_rule_study.md, "The selection rule applied")."""
     assert ST.SIZE_HELD_FROM[interval] == length
-    assert ST.short_block_note(interval, length - 1) == (
-        f"{interval} too narrow when vol regimes last at this length (under {length:,} samples; NT-446)")
+    note = ST.short_block_note(interval, length - 1)
+    assert note.startswith(f"{interval} too narrow at this length when vol regimes last (NT-446): do not read ")
+    assert note.endswith(f" outside its band as established; judge on a block of at least {length:,} bars")
+    assert "sample" not in note                                   # the study measured blocks of bars
+    assert ST.short_block_note(interval, length - 1, sep="<br>") == note.replace("(NT-446): ", "(NT-446):<br>", 1)
     assert ST.short_block_note(interval, length) == "" == ST.short_block_note(interval, 2 * length)
 
 
@@ -325,16 +328,24 @@ def _rule4_frame(n, seed=0):
         intervals={h: (d[h] - 1.645 * sigma[:, i], d[h] + 1.645 * sigma[:, i]) for i, h in enumerate(hs)})
 
 
-@pytest.mark.parametrize("n, says", [(7235, True), (7236, False)])
-def test_direction_figure_says_its_reliability_bars_are_too_narrow_under_7236_samples(n, says):
-    """NT-446 rule 4: under 7,236 samples the reliability bars' hover says so (the subtitle and its laid-out margin
-    stay as they are); the bars stay (D-014)."""
+def test_direction_figure_says_its_reliability_bars_are_too_narrow_under_7236_bars():
+    """NT-446 rule 4: under 7,236 bars one visible note under the reliability row says so (a static render shows
+    it), and so does the bars' hover; no row moves, and a block of 7,236 bars gets neither. The bars stay (D-014)."""
     from neural_trade.visualization.analytics_direction import direction_analytics_figure
 
-    fig = direction_analytics_figure(_rule4_frame(n))
-    bars = [t for t in fig.data if t.type == "scatter" and t.legendgroup == "cal" and t.error_y.array is not None]
-    assert len(bars) == 3
-    assert all((ST.short_block_note("reliability bars", 7235) in t.hovertemplate) is says for t in bars)
+    note = ST.short_block_note("reliability bars", 7235, sep="<br>")
+    figs = {n: direction_analytics_figure(_rule4_frame(n)) for n in (7235, 7236)}
+    for n, fig in figs.items():
+        says = n < 7236
+        bars = [t for t in fig.data if t.type == "scatter" and t.legendgroup == "cal" and t.error_y.array is not None]
+        assert len(bars) == 3
+        assert all((note in t.hovertemplate) is says for t in bars)
+        assert [a.text for a in fig.layout.annotations if a.text == note] == ([note] if says else [])
+    short, ref = figs[7235].layout, figs[7236].layout
+    assert (short.height, short.margin.t, short.margin.b) == (ref.height, ref.margin.t, ref.margin.b)
+    assert short.title.text.count("<br>") == ref.title.text.count("<br>")
+    assert [d.domain.y for d in figs[7235].data if d.type == "table"] == [d.domain.y for d in figs[7236].data
+                                                                          if d.type == "table"]
 
 
 @pytest.mark.parametrize("n, says", [(7235, True), (7236, False)])
@@ -345,20 +356,20 @@ def test_delta_figure_says_its_decile_bars_are_too_narrow_under_7236_samples(n, 
     fig = delta_analytics_figure(_rule4_frame(n))
     bars = [t for t in fig.data if t.name == BINNED_NAME and t.error_y.array is not None]
     assert len(bars) == 3
-    assert all((ST.short_block_note("decile bars", 7235) in t.hovertemplate) is says for t in bars)
+    assert all((ST.short_block_note("decile bars", 7235, sep="<br>") in t.hovertemplate) is says for t in bars)
 
 
 @pytest.mark.parametrize("n, says", [(2999, True), (3000, False)])
 def test_confidence_figure_says_its_gap_is_too_narrow_under_3000_bars(n, says, tmp_path):
-    """NT-446 rule 4: under 3,000 bars one more subtitle line says so, once, and the top margin makes room for it;
-    the note about the eval report's gaps (here: no report at the path given) stays beside it."""
+    """NT-446 rule 4: under 3,000 bars two more subtitle lines say so and what to do, once, and the top margin makes
+    room for them; the note about the eval report's gaps (here: no report at the path given) stays beside it."""
     from neural_trade.visualization.analytics_confidence import confidence_analytics_figure
 
     fig = confidence_analytics_figure(_rule4_frame(n), report=tmp_path / "absent_report.json")
     text = fig.layout.title.text
-    assert text.count(ST.short_block_note("confidence gap", 2999)) == (1 if says else 0)
+    assert text.count(ST.short_block_note("confidence gap", 2999, sep="<br>")) == (1 if says else 0)
     assert "(no eval report at absent_report.json)" in text
-    assert fig.layout.margin.t == (250 if says else 232)
+    assert fig.layout.margin.t == (268 if says else 232)
 
 
 @pytest.mark.parametrize("n, says", [(7235, True), (7236, False)])
@@ -370,6 +381,62 @@ def test_calibration_explorer_says_its_clustered_bars_are_too_narrow_under_7236_
     rng = np.random.default_rng(3)
     p = rng.uniform(0.3, 0.7, n)
     y = (rng.uniform(size=n) < p).astype(float)
-    note = ST.short_block_note("reliability bars", 7235)
+    note = ST.short_block_note("reliability bars", 7235, sep="<br>")
     assert (note in reliability_figure(y, p, horizon_steps=15).layout.title.text) is says
     assert note not in reliability_figure(y, p).layout.title.text
+
+
+def test_calibration_explorer_judges_the_block_by_its_bars_not_by_the_samples_outside_the_deadband():
+    """QA of NT-446: the reference block has 7,236 bars but about 5,700 labelled samples at h1. The note's length is in
+    bars, so the explorer takes the block's bars (n_bars; the notebook passes len(labels before the mask))."""
+    from neural_trade.visualization.calibration_plots import reliability, reliability_figure
+
+    rng = np.random.default_rng(4)
+    p = rng.uniform(0.3, 0.7, 5697)
+    y = (rng.uniform(size=5697) < p).astype(float)
+    note = ST.short_block_note("reliability bars", 7235, sep="<br>")
+    assert note not in reliability_figure(y, p, horizon_steps=15, n_bars=7236).layout.title.text
+    assert note in reliability_figure(y, p, horizon_steps=15, n_bars=7235).layout.title.text
+    assert note in reliability_figure(y, p, horizon_steps=15).layout.title.text     # no length given: the samples
+    data = {"labels": y, "p_raw": p, "n_bars": 7236}
+    assert note not in reliability(data, horizon_steps=15).layout.title.text
+
+
+def test_calibration_ui_passes_the_blocks_bars_to_the_explorer():
+    """The notebook's explorer gives reliability_figure the block's length in bars (len of the unmasked labels)."""
+    import inspect
+
+    from neural_trade.notebook import calibration_ui
+
+    src = inspect.getsource(calibration_ui)
+    assert "n_bars=len(lab)" in src and "lab, mask = direction_labels_np(" in src
+
+
+@pytest.mark.parametrize("n, says", [(2999, True), (3000, False)])
+def test_report_confidence_gap_table_names_its_rule_and_says_when_it_is_too_narrow(n, says):
+    """NT-446 rule 4 in the evaluation report: the table names its interval, and under 3,000 bars says what to do and
+    marks each verdict as not established."""
+    from neural_trade.core.config import Config
+    from neural_trade.evaluation.report import evaluate
+
+    md = evaluate(_rule4_frame(n), Config()).to_markdown()
+    sec = md.split("## Confidence gap", 1)[1].split("\n## ", 1)[0]
+    assert "95% CI: paired moving-block bootstrap, blocks of max(80, " in sec
+    assert (ST.short_block_note("confidence gap", 2999) in sec) is says
+    rows = [r for r in sec.splitlines() if r.startswith("| h") and not r.startswith("| horizon")]
+    assert len(rows) == 3 and all(r.endswith("(not established: under 3,000 bars) |") is says for r in rows)
+
+
+def test_delta_table_corr_band_row_carries_the_rule_5_caveat():
+    from neural_trade.visualization.analytics_tables import CORR_BAND_ROW, delta_quality_table
+
+    df = delta_quality_table(_rule4_frame(2000))
+    assert CORR_BAND_ROW in df.index and "too narrow when vol regimes last" in CORR_BAND_ROW
+
+
+def test_boot_z_rule_states_the_chunk_z_power_loss():
+    from neural_trade.evaluation.report import NOISE_TESTS
+
+    text = NOISE_TESTS["boot_z"]
+    assert "0.16 of the draws instead of 0.735 for Spearman at 1,500 bars" in text
+    assert "0.16 instead of 0.90 for PIT KS at 7,236" in text
