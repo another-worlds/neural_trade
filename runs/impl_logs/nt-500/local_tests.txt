@@ -1,0 +1,6 @@
+00722e42df5c57654cf91eef2eee0b26df5eda1f
+TF-free, -n 0, NT_BLOCK_TF=1:
+tests/test_nt500.py test_strategy_params_nt151.py test_backtest_leftovers_nt468.py test_variance_strategies.py: 124 passed, 1 warning in 33.85s
+tests/test_backtest_rules.py test_exposure_backtest.py: 72 passed, 1 warning in 41.63s
+tests/test_notebook_ui.py: hangs under NT_BLOCK_TF (test_session_pause_blocks_the_training_thread_until_resume needs TensorFlow); not completed locally
+ruff check src tests scripts: All checks passed!
