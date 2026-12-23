@@ -756,6 +756,12 @@ class Scenario:
         if derived:
             raise ScenarioError(f"{where}: strategy.params {derived}: {self.strategy.name!r} sets these from each "
                                 "fold's calibration block (set entry_quantile instead)")
+        from neural_trade.strategy.params import check_strategy_params
+
+        try:        # NT-500: every value check of the study loader, before any cell trains (not at scoring)
+            check_strategy_params(self.strategy.name, self.strategy.params)
+        except InvalidConfigurationError as exc:
+            raise ScenarioError(f"{where}: strategy.params: {exc}") from exc
         reserved = {k: RESERVED_BACKTEST[k] for k in self.backtest if k in RESERVED_BACKTEST}
         if reserved:
             raise ScenarioError(f"{where}: backtest sets engine-owned fields: "

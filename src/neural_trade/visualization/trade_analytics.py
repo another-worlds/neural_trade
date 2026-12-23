@@ -622,13 +622,16 @@ def trade_analytics_figure(result, bars=None, *, signals=None, horizon_steps: Op
 
 
 # ------------------------------------------------------------------ several strategies
-def _is_baseline(result) -> bool:
-    """True for a baseline's own result (buy-and-hold, always-flat, one random draw): a random null matched to it
-    is not a test of anything (buy-and-hold's trade rate is 1, so it "beats 100% of random"; NT-057)."""
-    from neural_trade.strategy import Strategies
+# the baselines whose matched random null tests nothing: buy-and-hold (trade rate 1, so it "beats 100% of random"),
+# always-flat (no trades) and one random draw (a null against a null). The technical-analysis rules are tagged
+# "baseline" too, but they are the manual-search baseline (D-020) and keep their null (NT-500).
+NULL_FREE_BASELINES = ("buy_and_hold", "always_flat", "random_signal")
 
-    name = getattr(result, "strategy", None)
-    return bool(name) and Strategies.has(name) and name in Strategies.filter_by_tag("baseline")
+
+def _is_baseline(result) -> bool:
+    """True for the result of a baseline whose matched random null is not a test of anything
+    (``NULL_FREE_BASELINES``; NT-057, NT-500)."""
+    return getattr(result, "strategy", None) in NULL_FREE_BASELINES
 
 
 def _usable_null(result, null) -> Optional[dict]:
