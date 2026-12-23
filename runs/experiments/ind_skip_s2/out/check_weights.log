@@ -1,0 +1,62 @@
+2026-12-23 04:14:05.407341: E tensorflow/stream_executor/cuda/cuda_driver.cc:265] failed call to cuInit: CUDA_ERROR_NO_DEVICE: no CUDA-capable device is detected
+2026-12-23 04:14:05.420576: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:169] retrieving CUDA diagnostic information for host: WS028-STP
+2026-12-23 04:14:05.420934: I tensorflow/stream_executor/cuda/cuda_diagnostics.cc:176] hostname: WS028-STP
+2026-12-23 04:14:05.421863: I tensorflow/core/platform/cpu_feature_guard.cc:193] This TensorFlow binary is optimized with oneAPI Deep Neural Network Library (oneDNN) to use the following CPU instructions in performance-critical operations:  AVX AVX2
+To enable them in other operations, rebuild TensorFlow with the appropriate compiler flags.
+loaded plugin neural_trade_plugins.ind_skip
+ind_skip plug-in: the direction skip reads 19 indicators of the window
+{
+ "same_seed_twice_equal": true,
+ "names_equal": true,
+ "shapes_that_differ": {
+  "direction_skip_norm/mean:0": [
+   [
+    8
+   ],
+   [
+    19
+   ]
+  ],
+  "direction_skip_norm/std:0": [
+   [
+    8
+   ],
+   [
+    19
+   ]
+  ],
+  "direction_h0_skip/kernel:0": [
+   [
+    8,
+    1
+   ],
+   [
+    19,
+    1
+   ]
+  ],
+  "direction_h1_skip/kernel:0": [
+   [
+    8,
+    1
+   ],
+   [
+    19,
+    1
+   ]
+  ],
+  "direction_h2_skip/kernel:0": [
+   [
+    8,
+    1
+   ],
+   [
+    19,
+    1
+   ]
+  ]
+ },
+ "values_that_differ": []
+}
+keys exact-ce6c6a0445c859b0ba8461e6a4057b74 maths-c11b6237cb3fb058e209e8486cda6574 batch 1024 D:/Разобрать/nt/nt_hyp_night/runs/experiments/ind_skip_s2/plugin
+ind_skip_A-6.yaml: 1407 s, findings 1, error None
