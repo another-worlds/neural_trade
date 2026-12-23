@@ -619,6 +619,33 @@ into the frozen set.
   spec) and `meta.json` (git sha, scenario spec hash, cells used and skipped, configurations). Cost:
   about 2 s per configuration and cell with 100 random-null seeds on the reference setup (measured
   once on fake cells, CPU; an estimate for other machines).
+- **The leaderboard's records** (`neural-trade leaderboard`, the control panel, notebook 06; module docstring of
+  `experiments/leaderboard.py`):
+  - **Supersede a cell by its re-run (NT-168):** add `runs/scenarios/<name>/supersede.json` (tracked) with
+    `{"schema_version": 1, "supersedes": [{"old_run_id", "new_run_dir", "reason", "decision"}]}`. `new_run_dir` is
+    relative to the directory holding the store (the repository for `runs/`) and may lie in another store. The old
+    cell is never deleted; the board leaves it out and names both cells in its notes. A record whose new run is
+    missing, unscored, or of another configuration, fold, seed, role or config hash, or whose old run id the
+    scenario does not hold, stops the board (`leaderboard refused: ...`, exit 2). In the control panel the "Refresh
+    now" button, the sweep selector and auto-refresh write the refusal into the board's status line (the board below
+    stays the last good one, with its time) and try again at the next refresh; `board()` in a cell raises. Example:
+    `runs/scenarios/loss_prune_v1/supersede.json` (D-057's f-39 re-run).
+  - **Duplicate (fold, seed) cells** of one configuration are never averaged as seeds: both leave the numbers and
+    the row fails `duplicate_cells` until a supersede chooses one.
+  - **Recorded rescores (NT-171):** a cell whose stored net Sharpe was computed at another cost profile than the
+    board's (13 bps/side before NT-094) takes its numbers from the newest rescore under `rescore/` (by the rescore's
+    own `created_utc`) that re-backtested this very run at the board's profile with the cell's own strategy,
+    parameters and other backtest settings (a different random-null seed count is accepted and stated). The cost
+    column and the header name the rescore, the ranking value and the bar carry `[r]` (explained in the notes), and
+    the random-null percentile says when the rescore's null drew fewer seeds than the cells'. A rescore of another run
+    or run directory, made before the cell was scored, without its own `created_utc` (or of a cell without
+    `finished_utc`), or with other settings is refused and the header gives the reason. The board's profile itself
+    does not change (D-044).
+  - **Stored specs:** with no spec file in `configs/scenarios/`, the newest stored spec is the one whose hash the
+    newest run recorded (`meta.json` `engine.spec_hash`), then by hash; never by file time.
+  - **Thresholds (NT-364):** the "training alarms" column names the monitor thresholds file of each row's cells
+    (`v1`, `v2`, a path, `not recorded`), and a board whose cells were watched by different files says so in its
+    notes.
 - **Long runs:** launch detached like any long job (next section) and resume with the same command.
 - Notebooks 02-05 never pick an engine run by default (`pick_run` skips `runs/scenarios/` and any
   run whose meta.json has an `engine` section).
@@ -1368,8 +1395,8 @@ learning-rate change (what an autopilot may do is STATUS question F).
   file relative to the checkout, `thresholds_path`, `thresholds_sha256`; NT-333). A hard alarm raises `HardAlarmError`
   naming the detector, so the cell fails with that text; soft alarms never stop a run. The run report's "Training
   health" section lists them (`EvalReport.health["alarms"]`) under a caption that names the file the run's Config chose,
-  and the leaderboard has a column "training alarms" (cells with soft and hard alarms, detector counts; `n/a` where the
-  monitor did not run).
+  and the leaderboard has a column "training alarms" (cells with soft and hard alarms, detector counts, the thresholds
+  file of the cells, NT-364; `n/a` where the monitor did not run).
 - **Thresholds: `MONITOR_THRESHOLDS`** (NT-333, D-081; a Config field beside `MONITOR_MODE`, so a scenario arm can set
   it). `v2` (the default), `v1`, or the path of another frozen `.yaml` file (read as given when it exists, else relative
   to the checkout); anything else, a missing file included, is refused by `Config.validate`. A stored config without the

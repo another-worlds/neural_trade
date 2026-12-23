@@ -1,0 +1,515 @@
+"""NT-168 (superseded cells, duplicate (fold, seed) pairs), NT-171 (a recorded rescore supplies a cell's numbers at
+the board's cost profile; the stored-spec fallback ignores file times) and NT-364 (the alarms column names each
+cell's monitor thresholds file). Fake run directories, no training."""
+from __future__ import annotations
+
+import csv
+import json
+import os
+from pathlib import Path
+
+import pytest
+
+from neural_trade.experiments.leaderboard import (
+    SupersedeError, board_notes, build_leaderboard, cell_thresholds, cost_header, find_scenario_spec,
+    leaderboard_markdown, scenario_cost_profile, table_cells, TABLE_HEADER,
+)
+from neural_trade.experiments.store import RunStore
+
+S = "recs"
+
+
+def _run(store, run_id, *, configuration="cfg", fold=-2, seed=0, role="dev", status="done", sharpe=1.0,
+         cost=(0.0, 0.0, 0.0), config_hash="h1", scenario=S, finished="20260101T000000Z", strategy=None,
+         backtest=None, monitor=None, alarms=False, n_trades=20.0):
+    d = Path(store) / "scenarios" / scenario / run_id
+    d.mkdir(parents=True, exist_ok=True)
+    meta = {"run_id": run_id, "created_utc": run_id.split("-")[0],
+            "engine": {"scenario": scenario, "cell_key": f"{configuration}__f{fold}__s{seed}",
+                       "configuration": configuration, "variant": configuration, "params": {}, "fold": fold,
+                       "fold_id": abs(fold), "role": role, "seed": seed, "config_hash": config_hash,
+                       "settings_hash": "s", "spec_hash": "z", "commit": "c",
+                       "strategy": strategy or {"name": "calibrated_quantile", "params": {}},
+                       "backtest": dict(backtest or {}), "run": {"calibrate": True}}}
+    (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    result = {"status": status, "finished_utc": finished, "scores": {} if status != "done" else {
+        "backtest/sharpe_net": sharpe, "backtest/total_return": 0.02, "backtest/max_drawdown": 0.05,
+        "backtest/n_trades": n_trades, "backtest/buy_and_hold/total_return": 0.01,
+        "backtest/random_same_freq/percentile_total_return": 80.0}}
+    if status == "done":
+        result["report"] = f"eval_report_{role}.json"
+        cfg = {"fee_bps": cost[0], "half_spread_bps": cost[1], "slippage_bps": cost[2]}
+        (d / result["report"]).write_text(json.dumps({"backtest": {"config": cfg}}), encoding="utf-8")
+    (d / "result.json").write_text(json.dumps(result), encoding="utf-8")
+    if monitor is not None:
+        (d / "monitor.json").write_text(json.dumps(monitor), encoding="utf-8")
+    if alarms:
+        (d / "alarms.jsonl").write_text("", encoding="utf-8")
+    return d
+
+
+def _board(store, scenario=S, **kw):
+    st = RunStore(store, Path(store) / "idx.sqlite")
+    return build_leaderboard(st.sync(scenario), store_root=st.root, **kw)
+
+
+def _snapshot(d: Path):
+    return {p.name: p.read_bytes() for p in sorted(Path(d).iterdir())}
+
+
+# ------------------------------------------------------------------ NT-168: supersede
+def _two_folds(store, *, old_sharpe=9.0):
+    _run(store, "20260101T000000Z-a-cfg-f3", fold=-3, sharpe=1.0)
+    return _run(store, "20260101T000100Z-a-cfg-f2", fold=-2, sharpe=old_sharpe)
+
+
+def _supersede(store, records, scenario=S):
+    p = Path(store) / "scenarios" / scenario / "supersede.json"
+    p.write_text(json.dumps({"schema_version": 1, "supersedes": records}), encoding="utf-8")
+    return p
+
+
+def test_a_supersede_replaces_a_cell_by_its_rerun_in_another_store_and_the_board_names_both(tmp_path):
+    store = tmp_path / "runs"
+    old = _two_folds(store)
+    before = _snapshot(old)
+    assert _board(store)[0].dev.values["sharpe_net"] == pytest.approx(5.0)      # (1 + 9) / 2
+    new = _run(tmp_path / "runs" / "other_store", "20260105T000000Z-b-cfg-f2", fold=-2, sharpe=3.0)
+    _supersede(store, [{"old_run_id": old.name, "new_run_dir": "runs/other_store/scenarios/recs/" + new.name,
+                        "reason": "suspect cell", "decision": "D-999"}])
+    (row,) = _board(store)
+    assert row.dev.values["sharpe_net"] == pytest.approx(2.0)                   # (1 + 3) / 2: the re-run's number
+    assert row.dev.n_rows == 2 and row.dev.folds == (-3, -2)
+    notes = board_notes([row])
+    assert len(notes) == 1 and old.name in notes[0] and new.name in notes[0] and "D-999" in notes[0]
+    status = dict(zip(TABLE_HEADER, table_cells(row)))["status"]
+    assert "1 cell superseded by a re-run" in status
+    md = leaderboard_markdown([row])
+    assert old.name in md and new.name in md
+    assert _snapshot(old) == before                                              # the old cell is never edited
+
+
+@pytest.mark.parametrize("case, match", [
+    ("missing", "is missing"), ("unscored", "not scored"), ("fold", "fold -2 vs -3"), ("seed", "seed 0 vs 1"),
+    ("configuration", "configuration 'cfg' vs 'other'"), ("hash", "config_hash 'h1' vs 'h2'"),
+    ("no_old", "holds no cell"), ("twice", "superseded twice"), ("malformed", "exactly the non-empty strings")])
+def test_a_supersede_that_cannot_be_applied_fails_loudly(tmp_path, case, match):
+    store = tmp_path / "runs"
+    old = _two_folds(store)
+    kw = {"fold": -2}
+    if case == "unscored":
+        kw["status"] = "failed"
+    elif case == "fold":
+        kw["fold"] = -3
+    elif case == "seed":
+        kw["seed"] = 1
+    elif case == "configuration":
+        kw["configuration"] = "other"
+    elif case == "hash":
+        kw["config_hash"] = "h2"
+    new_id = "20260105T000000Z-b-cfg"
+    if case != "missing":
+        _run(store / "re", new_id, **kw)
+    rec = {"old_run_id": "nope" if case == "no_old" else old.name,
+           "new_run_dir": f"runs/re/scenarios/recs/{new_id}", "reason": "r", "decision": "D-1"}
+    recs = [rec, rec] if case == "twice" else [rec]
+    if case == "malformed":
+        recs = [{**rec, "decision": ""}]
+    _supersede(store, recs)
+    with pytest.raises(SupersedeError, match=match):
+        _board(store)
+
+
+def test_the_cli_refuses_a_board_whose_supersede_cannot_be_applied(tmp_path, capsys):
+    from neural_trade.cli import main
+
+    store = tmp_path / "runs"
+    old = _two_folds(store)
+    _supersede(store, [{"old_run_id": old.name, "new_run_dir": "runs/gone", "reason": "r", "decision": "D-1"}])
+    assert main(["leaderboard", S, "--store", str(store), "--specs-dir", str(tmp_path / "none")]) == 2
+    assert "leaderboard refused" in capsys.readouterr().err
+
+
+def test_a_duplicate_fold_seed_pair_is_never_averaged_as_a_seed(tmp_path):
+    store = tmp_path / "runs"
+    _run(store, "20260101T000000Z-a-cfg-f3", fold=-3, sharpe=1.0)
+    _run(store, "20260101T000100Z-a-cfg-f2", fold=-2, sharpe=3.0)
+    dup = _run(store, "20260101T000200Z-b-cfg-f2", fold=-2, sharpe=7.0)
+    _run(store, "20260101T000300Z-c-cfg-f2-failed", fold=-2, seed=1, status="failed")
+    (row,) = _board(store)
+    # both cells of (fold -2, seed 0) leave the numbers: the mean is fold -3's alone, never (1 + (3 + 7) / 2) / 2
+    assert row.dev.values["sharpe_net"] == pytest.approx(1.0) and row.dev.n_rows == 1
+    rail = {g.name: g for g in row.guard_rails}["duplicate_cells"]
+    assert not rail.passed and dup.name in rail.detail and "fold -2 seed 0: 2 scored cells" in rail.detail
+    assert row.disqualified and not row.is_winner
+    assert any("duplicate (fold, seed)" in n and dup.name in n for n in board_notes([row]))
+    # a failed cell beside a scored one on the same (fold, seed) is no duplicate
+    store2 = tmp_path / "runs2"
+    _run(store2, "20260101T000000Z-a-cfg-f2", fold=-2, sharpe=3.0)
+    _run(store2, "20260101T000100Z-b-cfg-f2", fold=-2, status="failed")
+    (row2,) = _board(store2)
+    assert row2.duplicates == () and "duplicate_cells" not in {g.name for g in row2.guard_rails}
+
+
+def test_a_supersede_resolves_a_duplicate_in_the_same_store(tmp_path):
+    store = tmp_path / "runs"
+    _run(store, "20260101T000000Z-a-cfg-f3", fold=-3, sharpe=1.0)
+    old = _run(store, "20260101T000100Z-a-cfg-f2", fold=-2, sharpe=3.0)
+    new = _run(store, "20260101T000200Z-b-cfg-f2", fold=-2, sharpe=7.0)
+    _supersede(store, [{"old_run_id": old.name, "new_run_dir": f"runs/scenarios/recs/{new.name}",
+                        "reason": "r", "decision": "D-1"}])
+    (row,) = _board(store)
+    assert row.duplicates == () and row.dev.values["sharpe_net"] == pytest.approx(4.0)
+
+
+def test_the_real_loss_prune_v1_board_uses_the_f39_rerun():
+    repo = Path(__file__).resolve().parent.parent
+    old = "20261001T000824Z-fb840fd-d0074ed7-ece0__f-39__s0"
+    new = "20261003T093120Z-2573116-d0074ed7-ece0__f-39__s0"
+    runs = repo / "runs"
+    if not (runs / "scenarios" / "loss_prune_v1" / old).is_dir() \
+            or not (runs / "loss_prune_v1_ece0_f39_rerun" / "scenarios" / "loss_prune_v1" / new).is_dir():
+        pytest.skip("loss_prune_v1's cells are not in this checkout")
+    from neural_trade.experiments.store import read_run
+
+    rows = [read_run(d, runs)[0] for d in RunStore(runs).run_dirs("loss_prune_v1")]
+    board = {r.configuration: r for r in build_leaderboard(rows, store_root=runs)}
+    ece0 = board["ece0"]
+    assert ece0.dev.values["sharpe_net"] == pytest.approx(1.4916, abs=5e-4)    # BACKLOG NT-168: 1.492, not 1.597
+    assert ece0.dev.fold_values["sharpe_net"][-39] == pytest.approx(5.17, abs=5e-3)
+    assert len(ece0.superseded) == 1 and old in ece0.superseded[0] and new in ece0.superseded[0]
+
+
+# ------------------------------------------------------------------ NT-171: recorded rescores
+RESCORE_COLS = ("config_id", "run_id", "run_dir", "role", "sharpe_net", "total_return", "max_drawdown", "n_trades",
+                "buy_and_hold/total_return", "random_same_freq/percentile_total_return")
+
+
+def _rescore(store, name, cells, *, created="20260201T000000Z", confs=None, values=None, scenario=S,
+             scenario_backtest=None, seeds=None, cell_extra=None):
+    d = Path(store) / "scenarios" / scenario / "rescore" / name
+    d.mkdir(parents=True, exist_ok=True)
+    confs = confs or [{"id": "cq0", "entry": "cq0", "strategy": "calibrated_quantile", "params": {},
+                       "backtest": {"fee_bps": 0.0, "half_spread_bps": 0.0, "slippage_bps": 0.0}}]
+    meta = {"created_utc": created, "scenario": scenario, "scenario_backtest": dict(scenario_backtest or {}),
+            "random_seeds_override": seeds, "configurations": confs,
+            "cells": [{"run_dir": f"scenarios/{scenario}/{c.name}", "run_id": c.name, "role": "dev",
+                       **(cell_extra or {})} for c in cells]}
+    (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    with open(d / "cells.csv", "w", encoding="utf-8", newline="") as fh:
+        w = csv.writer(fh)
+        w.writerow(RESCORE_COLS)
+        for conf in confs:
+            for i, c in enumerate(cells):
+                v = (values or {}).get((conf["id"], c.name), 2.0 + i)
+                w.writerow([conf["id"], c.name, f"scenarios/{scenario}/{c.name}", "dev", v, 0.03, 0.04, 30, 0.01, 90])
+    return d
+
+
+def _thirteen(store):
+    a = _run(store, "20260101T000000Z-a-cfg-f3", fold=-3, sharpe=-5.0, cost=(10.0, 1.0, 2.0))
+    b = _run(store, "20260101T000100Z-a-cfg-f2", fold=-2, sharpe=-6.0, cost=(10.0, 1.0, 2.0))
+    return a, b
+
+
+def test_a_recorded_rescore_supplies_the_numbers_at_the_boards_profile_and_says_so(tmp_path):
+    store = tmp_path / "runs"
+    a, b = _thirteen(store)
+    (row,) = _board(store)
+    assert not row.cost_comparable and row.disqualified                         # 13 bps/side stored, no rescore
+    _rescore(store, "zero-20260201T000000Z", [a, b], values={("cq0", a.name): 2.0, ("cq0", b.name): 4.0})
+    (row,) = _board(store)
+    assert row.dev.values["sharpe_net"] == pytest.approx(3.0) and row.dev.values["n_trades"] == pytest.approx(30)
+    assert row.cost_comparable and row.n_rescored == 2 and not row.disqualified and row.is_winner
+    assert "2 of 2 scored cells from a recorded rescore: zero-20260201T000000Z (cq0)" in row.cost_text
+    head = cost_header([row])
+    assert "from a recorded rescore" in head and "zero-20260201T000000Z" in head
+    cost_col = TABLE_HEADER.index("cost profile of the net Sharpe (stored, or a recorded rescore's [r])")
+    assert "zero-20260201T000000Z" in table_cells(row)[cost_col]
+
+
+def test_a_cell_already_at_the_boards_profile_keeps_its_stored_numbers(tmp_path):
+    store = tmp_path / "runs"
+    a = _run(store, "20260101T000000Z-a-cfg-f2", sharpe=1.5)
+    _rescore(store, "zero-20260201T000000Z", [a], values={("cq0", a.name): 9.0})
+    (row,) = _board(store)
+    assert row.dev.values["sharpe_net"] == 1.5 and row.n_rescored == 0
+    assert cost_header([row]).endswith("every scored row's stored net Sharpe was computed at it.")
+
+
+@pytest.mark.parametrize("case, reason", [
+    ("other_run", "other predictions"), ("other_dir", "other predictions"), ("before", "before the cell was scored"),
+    ("no_created", "records no created_utc"), ("no_finished", "records no finished_utc"),
+    ("hash", "predictions hash differs"), ("max_hold", "backtest settings differ")])
+def test_a_rescore_of_other_predictions_or_settings_is_refused_with_its_reason(tmp_path, case, reason):
+    store = tmp_path / "runs"
+    a = _run(store, "20260101T000000Z-a-cfg-f2", sharpe=-5.0, cost=(10.0, 1.0, 2.0),
+             finished=None if case == "no_finished" else "20260101T010000Z")
+    (a / "predictions_oos.npz").write_bytes(b"x")
+    created = {"before": "20251231T000000Z", "no_created": None}.get(case, "20260201T000000Z")
+    d = _rescore(store, "zero-20260201T000000Z", [a], created=created,
+                 cell_extra={"predictions_sha256": {"predictions_oos.npz": "0" * 64}} if case == "hash" else None)
+    if case in ("other_run", "other_dir"):   # the same run id at another directory is other predictions too
+        meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+        if case == "other_run":
+            meta["cells"][0]["run_id"] = "20250101T000000Z-older-run"
+        else:
+            meta["cells"][0]["run_dir"] = f"scenarios/elsewhere/{a.name}"
+        (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    if case == "max_hold":
+        meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+        meta["configurations"][0]["backtest"]["max_hold"] = 5
+        (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    (row,) = _board(store)
+    assert row.n_rescored == 0 and not row.cost_comparable and row.dev.values["sharpe_net"] == -5.0
+    assert len(row.rescore_refusals) == 1 and reason in row.rescore_refusals[0]
+    assert "Rescores refused" in cost_header([row]) and reason in cost_header([row])
+
+
+def test_a_matching_predictions_hash_is_accepted(tmp_path):
+    import hashlib
+
+    store = tmp_path / "runs"
+    a = _run(store, "20260101T000000Z-a-cfg-f2", sharpe=-5.0, cost=(10.0, 1.0, 2.0))
+    (a / "predictions_oos.npz").write_bytes(b"x")
+    _rescore(store, "zero-20260201T000000Z", [a],
+             cell_extra={"predictions_sha256": {"predictions_oos.npz": hashlib.sha256(b"x").hexdigest()}})
+    assert _board(store)[0].n_rescored == 1
+
+
+def test_a_rescore_of_another_strategy_or_another_profile_does_not_apply(tmp_path):
+    store = tmp_path / "runs"
+    a = _run(store, "20260101T000000Z-a-cfg-f2", sharpe=-5.0, cost=(10.0, 1.0, 2.0))
+    _rescore(store, "other-20260201T000000Z", [a], confs=[
+        {"id": "cq95", "strategy": "calibrated_quantile", "params": {"entry_quantile": 0.95},
+         "backtest": {"fee_bps": 0.0, "half_spread_bps": 0.0, "slippage_bps": 0.0}},
+        {"id": "cq5bps", "strategy": "calibrated_quantile", "params": {},
+         "backtest": {"fee_bps": 5.0, "half_spread_bps": 0.0, "slippage_bps": 0.0}}])
+    (row,) = _board(store)
+    assert row.n_rescored == 0 and row.rescore_refusals == () and not row.cost_comparable
+    # the same reader serves a board at another profile: a scenario at 5 bps/side takes the 5 bps configuration
+    (row,) = _board(store, board_cost=scenario_cost_profile({"fee_bps": 5.0}))
+    assert row.n_rescored == 1 and row.cost_comparable and "(cq5bps)" in row.cost_text
+    # the default entry quantile (0.9) written out is the same strategy as the cell's empty params
+    _rescore(store, "explicit-20260301T000000Z", [a], confs=[
+        {"id": "cq90", "strategy": "calibrated_quantile", "params": {"entry_quantile": 0.9},
+         "backtest": {"fee_bps": 0.0, "half_spread_bps": 0.0, "slippage_bps": 0.0}}])
+    assert "(cq90)" in _board(store)[0].cost_text
+
+
+def test_the_newest_rescore_by_its_own_stamp_wins_never_the_file_time(tmp_path):
+    store = tmp_path / "runs"
+    a = _run(store, "20260101T000000Z-a-cfg-f2", sharpe=-5.0, cost=(10.0, 1.0, 2.0))
+    old = _rescore(store, "zero-20260201T000000Z", [a], created="20260201T000000Z", values={("cq0", a.name): 1.0})
+    new = _rescore(store, "zero-20260301T000000Z", [a], created="20260301T000000Z", values={("cq0", a.name): 2.0})
+    os.utime(old / "meta.json", (2_000_000_000, 2_000_000_000))                 # the older rescore's files look newer
+    os.utime(old, (2_000_000_000, 2_000_000_000))
+    os.utime(new / "meta.json", (1_000_000_000, 1_000_000_000))
+    (row,) = _board(store)
+    assert row.dev.values["sharpe_net"] == 2.0 and "zero-20260301T000000Z" in row.cost_text
+
+
+def test_the_stored_spec_fallback_is_chosen_by_the_specs_own_stamp_not_mtime(tmp_path):
+    store = tmp_path / "runs"
+    specs = store / "scenarios" / S / "specs"
+    specs.mkdir(parents=True)
+    for h, folds in (("aaaa", [-3, -1]), ("bbbb", [-4, -3, -1])):
+        (specs / f"{h}.json").write_text(json.dumps({"name": S, "folds": folds}), encoding="utf-8")
+    r_old = _run(store, "20260101T000000Z-a-cfg-f3", fold=-3)
+    r_new = _run(store, "20260301T000000Z-a-cfg-f2", fold=-2)
+    for d, h in ((r_old, "bbbb"), (r_new, "aaaa")):
+        meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+        meta["engine"]["spec_hash"] = h
+        (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    os.utime(specs / "bbbb.json", (2_000_000_000, 2_000_000_000))               # the older spec's file looks newer
+    os.utime(specs / "aaaa.json", (1_000_000_000, 1_000_000_000))
+    spec, where = find_scenario_spec(S, tmp_path / "none", specs)
+    assert where == "stored spec specs/aaaa.json" and spec["folds"] == [-3, -1]
+    # no run recorded either hash: the hash order decides (the last name), still no file time
+    for d in (r_old, r_new):
+        meta = json.loads((d / "meta.json").read_text(encoding="utf-8"))
+        meta["engine"]["spec_hash"] = "zzzz"
+        (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
+    assert find_scenario_spec(S, tmp_path / "none", specs)[1] == "stored spec specs/bbbb.json"
+
+
+# ------------------------------------------------------------------ NT-364: thresholds per cell
+def test_cell_thresholds_names_the_file_that_watched_each_cell(tmp_path):
+    def d(name, monitor=None, alarms=False):
+        p = tmp_path / name
+        p.mkdir()
+        if monitor is not None:
+            (p / "monitor.json").write_text(json.dumps(monitor) if not isinstance(monitor, str) else monitor,
+                                            encoding="utf-8")
+        if alarms:
+            (p / "alarms.jsonl").write_text("", encoding="utf-8")
+        return p
+
+    assert cell_thresholds(d("v2", {"thresholds": "v2", "thresholds_file": "configs/monitor_thresholds_v2.yaml"})) == "v2"
+    assert cell_thresholds(d("v6", {"thresholds": None, "thresholds_file": "configs/monitor_thresholds_v6.yaml"})) \
+        == "configs/monitor_thresholds_v6.yaml"
+    assert cell_thresholds(d("file_v2", {"thresholds": None, "thresholds_file": "configs/monitor_thresholds_v2.yaml"})) \
+        == "v2"
+    assert cell_thresholds(d("pre333", {"thresholds_path": "x/monitor_thresholds_v1.yaml",
+                                        "thresholds_sha256": "98ab"})) == "v1"
+    assert cell_thresholds(d("memory", {"thresholds": None, "thresholds_file": None})) == "built in memory"
+    assert cell_thresholds(d("empty", {})) == "not recorded"
+    assert cell_thresholds(d("bad", "{not json")) == "not recorded"
+    assert cell_thresholds(d("alarms_only", alarms=True)) == "not recorded"
+    assert cell_thresholds(d("none")) is None
+
+
+def test_the_alarms_column_names_each_cells_thresholds_and_a_mixed_board_says_so(tmp_path):
+    store = tmp_path / "runs"
+    v2 = {"thresholds": "v2", "thresholds_file": "configs/monitor_thresholds_v2.yaml"}
+    v1 = {"thresholds_path": "x/monitor_thresholds_v1.yaml", "thresholds_sha256": "98ab"}
+    _run(store, "20260101T000000Z-a-old-f3", configuration="old", fold=-3, monitor=v1)
+    _run(store, "20260101T000100Z-a-old-f2", configuration="old", fold=-2, monitor=v2)
+    _run(store, "20260101T000200Z-a-new-f3", configuration="new", fold=-3, monitor=v2)
+    _run(store, "20260101T000300Z-a-new-f2", configuration="new", fold=-2, monitor=v2)
+    _run(store, "20260101T000400Z-a-bare-f3", configuration="bare", fold=-3)
+    board = {r.configuration: r for r in _board(store)}
+    col = next(k for k in TABLE_HEADER if k.startswith("training alarms"))
+    text = {c: dict(zip(TABLE_HEADER, table_cells(r)))[col] for c, r in board.items()}
+    assert text["old"] == "none (2 cells monitored; thresholds v1 (1), v2 (1))"
+    assert text["new"] == "none (2 cells monitored; thresholds v2)"
+    assert text["bare"].startswith("n/a")
+    assert board["old"].alarm_thresholds == ("v1", "v2") and board["bare"].alarm_thresholds == ()
+    rows = list(board.values())
+    md = leaderboard_markdown(rows)
+    assert "different monitor thresholds files: v1, v2" in md
+    one = [board["new"], board["bare"]]
+    assert not any("thresholds files" in n for n in board_notes(one))
+    assert "different monitor thresholds files" not in leaderboard_markdown(one)
+
+
+def test_the_figure_caption_carries_the_boards_notes(tmp_path):
+    from neural_trade.visualization.leaderboard_fig import leaderboard_figure
+
+    store = tmp_path / "runs"
+    _run(store, "20260101T000000Z-a-cfg-f3", fold=-3, monitor={"thresholds": "v1"})
+    _run(store, "20260101T000100Z-a-cfg-f2", fold=-2, monitor={"thresholds": "v2"})
+    fig = leaderboard_figure(_board(store))
+    title = json.dumps(fig.to_plotly_json()["layout"].get("title"))
+    assert "different monitor thresholds files" in title
+
+
+def test_a_rescore_fed_row_is_marked_and_its_coarser_random_null_is_said_where_the_percentile_is(tmp_path):
+    from neural_trade.experiments.leaderboard import RESCORE_MARK
+    from neural_trade.visualization.leaderboard_fig import leaderboard_figure
+
+    store = tmp_path / "runs"
+    a, b = _thirteen(store)
+    _rescore(store, "zero-20260201T000000Z", [a, b], seeds=20)
+    (row,) = _board(store)
+    cells = dict(zip(TABLE_HEADER, table_cells(row)))
+    null = "random null of 20 seeds (the cells': 100) in 2 of 2 rescored cells"
+    assert RESCORE_MARK == "[r]" and cells[TABLE_HEADER[3]].endswith(" [r]")
+    assert null in cells["dev random-null percentile"]
+    assert null in next(g.detail for g in row.guard_rails if g.name == "beat_random_null")
+    assert any(n.startswith("[r] marks a row") for n in board_notes([row]))
+    fig = leaderboard_figure([row])
+    assert "[r]" in fig.layout.yaxis.ticktext[0] and "[r] marks a row" in fig.layout.title.text
+
+
+def test_a_row_with_no_rescore_carries_no_mark_and_no_note(tmp_path):
+    store = tmp_path / "runs"
+    _run(store, "20260101T000000Z-a-cfg-f2", sharpe=1.5)
+    (row,) = _board(store)
+    cells = table_cells(row)
+    assert "[r]" not in cells[3] and "random null of" not in cells[9]
+    assert not any("[r]" in n for n in board_notes([row]))
+
+
+# ------------------------------------------------------------------ NT-168: the notebook panel's refresh paths
+def _panel(tmp_path):
+    pytest.importorskip("ipywidgets")
+    from neural_trade.notebook.control_panel import ControlPanel
+
+    store = tmp_path / "runs"
+    sid = "sw1"
+    (store / "sweeps" / sid).mkdir(parents=True)
+    (store / "sweeps" / sid / "sweep.json").write_text(json.dumps(
+        {"sweep_id": sid, "scenario": sid, "mode": "quick", "state": "done", "trials": []}), encoding="utf-8")
+    _run(store, "20260101T000000Z-a-cfg-f3", fold=-3, sharpe=1.0, scenario=sid)
+    old = _run(store, "20260101T000100Z-a-cfg-f2", fold=-2, sharpe=9.0, scenario=sid)
+    RunStore(store).sync(sid)
+    p = ControlPanel(store=str(store), specs_dir=str(tmp_path / "none"), root=tmp_path)
+    p.board()
+    assert p.board_rows()[0].dev.values["sharpe_net"] == 5.0 and p.board_error is None
+    bad = _supersede(store, [{"old_run_id": old.name, "new_run_dir": "runs/gone", "reason": "r", "decision": "D-1"}],
+                     scenario=sid)
+    return p, bad
+
+
+def _status(p):
+    return p._w["board_status"].value
+
+
+def test_the_panels_poll_shows_a_refused_board_and_retries_until_it_is_fixed(tmp_path):
+    import threading
+
+    p, bad = _panel(tmp_path)
+    stop = threading.Event()
+    calls = []
+
+    def one_poll(_every):        # stop.wait: run exactly one poll iteration
+        calls.append(1)
+        return len(calls) > 1
+
+    stop.wait = one_poll
+    p._poll(stop, 0.0)                                       # never raises
+    assert "Board refused: a supersede record cannot be applied" in _status(p)
+    assert str(bad) in _status(p) and "the board below is the one of" in _status(p).lower()
+    assert "is missing" in p.board_error and p.board_rows()[0].dev.values["sharpe_net"] == 5.0
+    with pytest.raises(SupersedeError):                       # the fingerprint was not taken: a poll tries again
+        p.refresh_board()
+    bad.unlink()
+    calls.clear()
+    p._poll(stop, 0.0)
+    assert p.board_error is None and "Board refused" not in _status(p)
+    assert p.board_rows()[0].dev.values["sharpe_net"] == 5.0
+
+
+def test_the_refresh_button_shows_the_refusal_in_the_status_line(tmp_path):
+    p, bad = _panel(tmp_path)
+    assert p._refresh_shown(force=True) is False             # the button's callback
+    assert "Board refused" in _status(p) and str(bad) in _status(p)
+    with pytest.raises(SupersedeError):                       # a call in a cell still raises
+        p.refresh_board(force=True)
+    p._choose_board_ids(["sw1"])                               # the sweep selector's callback
+    assert "Board refused" in _status(p)
+
+
+def test_a_new_panels_board_raises_in_the_cell_and_keeps_the_refusal_on_screen(tmp_path):
+    from neural_trade.notebook.control_panel import ControlPanel
+
+    p, bad = _panel(tmp_path)
+    p2 = ControlPanel(store=p.store.root, specs_dir=str(tmp_path / "none"), root=tmp_path)
+    with pytest.raises(SupersedeError):
+        p2.board()
+    assert "Board refused" in _status(p2) and "no board has been drawn yet" in _status(p2).lower()
+
+
+def test_a_half_written_file_does_not_end_the_polling(tmp_path, monkeypatch):
+    import threading
+
+    from neural_trade.notebook import panel_data as PD
+
+    p, bad = _panel(tmp_path)
+    real = PD.build_board
+
+    def torn(*a, **k):
+        raise ValueError("Expecting value: line 1 column 1 (char 0)")
+
+    monkeypatch.setattr(PD, "build_board", torn)
+    stop = threading.Event()
+    n = []
+    stop.wait = lambda _e: (n.append(1), len(n) > 2)[1]       # two poll iterations
+    p._poll(stop, 0.0)
+    assert len(n) == 3 and "Board refresh failed: ValueError" in _status(p)
+    monkeypatch.setattr(PD, "build_board", real)
+    bad.unlink()          # the store is back where the drawn board was: the pending error still makes it rebuild
+    n.clear()
+    p._poll(stop, 0.0)
+    assert p.board_error is None and "Board refresh failed" not in _status(p)
