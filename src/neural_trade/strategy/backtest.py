@@ -36,7 +36,7 @@ from __future__ import annotations
 import dataclasses
 import math
 from dataclasses import asdict, dataclass, field
-from typing import Any, Callable, ClassVar, Dict, List, Optional, Sequence
+from typing import Any, Callable, ClassVar, Dict, List, Mapping, Optional, Sequence
 
 import numpy as np
 
@@ -634,7 +634,8 @@ def circular_shift_null(signals: SignalFrame, bars: Bars, result: BacktestResult
     Returns the keys of ``random_same_frequency`` (``n_seeds``, ``random_mean_total_return``,
     ``random_mean_sharpe_net``, ``random_p05_total_return``, ``random_p95_total_return``,
     ``random_mean_gross_return``, ``percentile_total_return``, ``percentile_sharpe_net``,
-    ``percentile_gross_return``) plus ``null`` = "circular_shift", ``shift_min`` and ``shift_max``.
+    ``percentile_gross_return``; the gross keys from each shifted path's own ``before_costs_return``) plus
+    ``null`` = "circular_shift", ``shift_min`` and ``shift_max``.
     Without rebalances, seeds or room to shift: ``n_seeds`` = 0 and NaN percentiles.
     """
     cfg = config or result.config
@@ -646,15 +647,14 @@ def circular_shift_null(signals: SignalFrame, bars: Bars, result: BacktestResult
                 "percentile_sharpe_net": float("nan")}
     shifts = np.random.default_rng(TIMING_NULL_SEED).integers(m, n - m + 1, size=k)
     events = fill_events(result)
-    init = float(cfg.initial_equity)
     rets, sharpes, grosses = [], [], []
     for shift in shifts:
         r = run_exposure_backtest(signals, bars, _ReplayFills(events=np.roll(events, int(shift))), cfg)
         rets.append(r.summary["total_return"])
         sharpes.append(r.summary["sharpe_net"])
-        grosses.append(r.summary["gross_pnl"] / init)
+        grosses.append(before_costs_return(r.summary, cfg))
     rets, sharpes, grosses = np.array(rets), np.array(sharpes), np.array(grosses)
-    gross = result.summary.get("gross_pnl", 0.0) / init
+    gross = before_costs_return(result.summary, cfg)
     return {
         "n_seeds": k, "null": "circular_shift", "shift_min": m, "shift_max": n - m,
         "random_mean_total_return": float(rets.mean()), "random_mean_sharpe_net": float(sharpes.mean()),
@@ -667,6 +667,16 @@ def circular_shift_null(signals: SignalFrame, bars: Bars, result: BacktestResult
 
 
 # ------------------------------------------------------------------ baselines
+def before_costs_return(summary: Mapping[str, Any], config: BacktestConfig) -> float:
+    """The before-costs return every view and null shows for one run (NT-145): the summary's ``gross_return``, which for
+    a discrete strategy is the book of the same decisions at zero cost and for an exposure strategy its rebalances
+    with the costs added back. At zero cost both books are the net book, and this returns the trades' P&L over the
+    initial equity, the number the views showed before NT-145, to the bit."""
+    if config.slip_rate + config.fee_rate == 0.0 or "gross_return" not in summary:
+        return summary.get("gross_pnl", 0.0) / float(config.initial_equity)
+    return float(summary["gross_return"])
+
+
 def _mean_fill_size(result: BacktestResult) -> float:
     """The mean size of the positions ``result`` opened (defined in ``random_same_frequency``);
     1.0 when no order opened one."""
@@ -691,9 +701,12 @@ def random_same_frequency(signals: SignalFrame, bars: Bars, result: BacktestResu
     costs and would make the strategy look skilled when it is not.
 
     Returns ``n_seeds``, ``trade_rate``, ``hold_bars``, ``size_frac``; over the seeds the mean, 5th and
-    95th percentile of the net total return, the mean net Sharpe and the mean gross return (the
-    summary's ``gross_pnl``, the trades' P&L before costs on the net-sized positions, over the initial equity;
-    the same measure as the strategy's, so the percentile compares like with like); and the strategy's
+    95th percentile of the net total return, the mean net Sharpe and the mean gross return
+    (``before_costs_return`` of each seed's own run: since NT-145 the zero-cost book of that seed's decisions, the
+    same measure as the strategy's, so the percentile compares like with like. A stored report written before
+    NT-145 at a nonzero cost holds the net-sized measure, the trades' ``gross_pnl`` over the initial equity, in
+    ``random_mean_gross_return`` and ``percentile_gross_return``; at zero cost the two are the same number, to the
+    bit); and the strategy's
     percentile among the seeds (the share of
     seeds strictly below it, in %) by net return, net Sharpe and gross return. Without trades or
     seeds only ``n_seeds`` = 0 and NaN percentiles of net return and net Sharpe.
@@ -712,15 +725,14 @@ def random_same_frequency(signals: SignalFrame, bars: Bars, result: BacktestResu
     flat_bars = max(1, len(bars) - int(result.summary["exposure"] * len(bars)))
     rate = min(1.0, n_tr / flat_bars)
     size = _mean_fill_size(result)
-    init = float(cfg.initial_equity)
     rets, sharpes, grosses = [], [], []
     for seed in range(k):
         r = run_backtest(signals, bars, RandomSignal(trade_rate=rate, hold_bars=hold, seed=seed, size_frac=size), cfg)
         rets.append(r.summary["total_return"])
         sharpes.append(r.summary["sharpe_net"])
-        grosses.append(r.summary["gross_pnl"] / init)
+        grosses.append(before_costs_return(r.summary, cfg))
     rets, sharpes, grosses = np.array(rets), np.array(sharpes), np.array(grosses)
-    gross = result.summary.get("gross_pnl", 0.0) / init
+    gross = before_costs_return(result.summary, cfg)
     return {
         "n_seeds": k, "trade_rate": rate, "hold_bars": hold, "size_frac": size,
         "random_mean_total_return": float(rets.mean()), "random_mean_sharpe_net": float(sharpes.mean()),
@@ -741,8 +753,10 @@ def backtest(signals: SignalFrame, bars: Bars, strategy: Strategy, config: Optio
     cfg = config or BacktestConfig()
     res = run_backtest(signals, bars, strategy, cfg)
     if baselines:
+        # the baselines hold whatever ``max_hold`` caps: buy-and-hold holds to the end of the block (NT-146)
+        uncapped = dataclasses.replace(cfg, max_hold=None)
         for name in ("buy_and_hold", "always_flat"):
-            res.baselines[name] = run_backtest(signals, bars, Strategies.build(name), cfg).summary
+            res.baselines[name] = run_backtest(signals, bars, Strategies.build(name), uncapped).summary
         res.baselines["random_same_freq"] = random_same_frequency(signals, bars, res, cfg)
     return res
 

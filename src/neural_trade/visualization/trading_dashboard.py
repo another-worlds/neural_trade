@@ -629,16 +629,20 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     stop_d = [abs(t.sl - t.entry_price) for t in entered if _finite(t.sl)]
     span = f"bars {lo}-{hi - 1}" + (f" ({tstr[lo]} to {tstr[hi - 1]})" if tstr is not None else "")
     scope = f"whole test block, {span}" if whole else f"window {span}, {nv} bars"
+    # at a cost the zero-cost book sizes its positions on its own equity, so its result is not net + costs (NT-145)
+    own_sizes = (" (the same decisions at zero cost, sized on their own equity: not net + costs)"
+                 if zero_cost_book and result.config.slip_rate + result.config.fee_rate > 0 else "")
     groups = [[f"{scope}: {_count(len(entered), 'trade')}{'' if whole else ' entered'}",
-               f"net {_pct(net_ret)} ({_usd(E[hi] - e0, signed=True)})", f"before costs {_pct(pre_ret)}",
+               f"net {_pct(net_ret)} ({_usd(E[hi] - e0, signed=True)})",
+               f"before costs {_pct(pre_ret)}" + (own_sizes if whole else ""),
                f"costs {_usd(costs)}"] + ([f"buy & hold {_pct(bh_ret)} (no costs)"] if has_bars else [])
               + [f"max DD {100 * max_dd:.2f}%"]
               + ([] if whole else [f"net and before-costs % are of the window's starting equity {_usd(e0)}"
-                                   + (f" and the zero-cost book's {_usd(G[lo])}" if zero_cost_book else "")])]
+                                   + (f" and the zero-cost book's {_usd(G[lo])}" if G[lo] != e0 else "")])]
     if not whole:
         s = result.summary
         groups.append([f"whole test block: {_count(int(s['n_trades']), 'trade')}", f"net {_pct(s['total_return'])}",
-                       f"before costs {_pct(s.get('gross_return', s.get('gross_pnl', 0) / init))}",
+                       f"before costs {_pct(s.get('gross_return', s.get('gross_pnl', 0) / init))}{own_sizes}",
                        f"costs {_usd(s.get('costs_paid', 0))}",
                        f"max DD {100 * max(0.0, float(s['max_drawdown'])):.2f}%"])
     third = []

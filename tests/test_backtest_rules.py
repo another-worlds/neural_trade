@@ -100,6 +100,87 @@ def test_the_dashboard_counts_the_costs_paid_in_its_view(name):
     assert 0 < _costs_paid(res, 0, n // 2) < res.summary["costs_paid"]
 
 
+def test_the_dashboard_says_the_zero_cost_book_is_not_net_plus_costs_and_only_at_a_cost():
+    from neural_trade.visualization.trading_dashboard import trading_dashboard_figure
+
+    f, bars = _frame(700, seed=9)
+    vs = var_scale_from(f)
+    s = SignalFrame.build(f, vs)
+    note = "not net + costs"
+    for cfg, priced in ((BacktestConfig(random_seeds=0), False),
+                        (BacktestConfig(random_seeds=0, fee_bps=10.0, half_spread_bps=1.0, slippage_bps=2.0), True)):
+        res = backtest(s, bars, _built("calibrated_quantile", f, vs), cfg)
+        whole = trading_dashboard_figure(res, bars, s).layout.title.text
+        window = trading_dashboard_figure(res, bars, s, start=200, end=500).layout.title.text
+        assert (note in whole) == priced and (note in window) == priced          # the window's whole-block line
+        assert ("zero-cost book's" in window) == priced                          # at cost 0 the two books are one
+
+
+COST10 = {"fee_bps": 7.0, "half_spread_bps": 1.0, "slippage_bps": 2.0}       # 10 bps per side
+
+
+def _old_null_gross(s, bars, res, cfg):
+    """The null's gross keys as they were computed before (the trades' P&L over the initial equity)."""
+    from neural_trade.strategy.strategies import RandomSignal
+
+    null = res.baselines["random_same_freq"]
+    init = cfg.initial_equity
+    grosses = np.array([run_backtest(s, bars, RandomSignal(trade_rate=null["trade_rate"], hold_bars=null["hold_bars"],
+                                                           seed=k, size_frac=null["size_frac"]), cfg).summary["gross_pnl"]
+                        / init for k in range(null["n_seeds"])])
+    return float(grosses.mean()), float(100.0 * np.mean(grosses < res.summary["gross_pnl"] / init))
+
+
+@pytest.mark.parametrize("name", ["calibrated_quantile", "enhanced_multi_horizon"])
+def test_at_zero_cost_the_null_and_the_scorer_keep_their_gross_numbers_to_the_bit(name):
+    from neural_trade.experiments.scorer import strategy_only_scores
+
+    f, bars = _frame(900, seed=4)
+    vs = var_scale_from(f)
+    s = SignalFrame.build(f, vs)
+    cfg = BacktestConfig(random_seeds=6)
+    res = backtest(s, bars, _built(name, f, vs), cfg)
+    null = res.baselines["random_same_freq"]
+    assert null["n_seeds"] == 6
+    mean, pct = _old_null_gross(s, bars, res, cfg)
+    assert null["random_mean_gross_return"] == mean and null["percentile_gross_return"] == pct
+    scores = strategy_only_scores(res)
+    assert scores["backtest/random_same_freq/random_mean_gross_return"] == mean
+    assert scores["backtest/random_same_freq/percentile_gross_return"] == pct
+
+
+def test_at_a_cost_every_view_shows_the_zero_cost_book_as_one_number():
+    from neural_trade.experiments.scorer import strategy_only_scores
+    from neural_trade.notebook.backtest_ui import BacktestExplorer
+    from neural_trade.strategy.backtest import before_costs_return
+    from neural_trade.visualization.trade_analytics import strategy_comparison_figure
+
+    f, bars = _frame(900, seed=4)
+    vs = var_scale_from(f)
+    s = SignalFrame.build(f, vs)
+    cfg = BacktestConfig(random_seeds=6, **COST10)
+    res = backtest(s, bars, _built("edge_over_cost", f, vs), cfg)
+    zero = run_backtest(s, bars, _built("edge_over_cost", f, vs))
+    g = res.summary["gross_return"]
+    assert res.summary["n_trades"] > 10 and g == zero.summary["total_return"]
+    assert abs(g - res.summary["gross_pnl"] / cfg.initial_equity) > 1e-4      # the old net-sized number differs here
+    assert before_costs_return(res.summary, cfg) == g
+    assert BacktestExplorer.summary_frame(None, res).loc[res.strategy, "gross_return"] == g          # the explorer's row
+    assert strategy_only_scores(res)["backtest/gross_return"] == g                                    # the scorer
+    fig = strategy_comparison_figure({res.strategy: res})                                             # the trade view
+    bar = next(tr for tr in fig.data if tr.name == "before costs")
+    assert list(bar.x) == [100 * g]
+    # the null ranks the zero-cost books of its seeds against the strategy's
+    from neural_trade.strategy.strategies import RandomSignal
+
+    null = res.baselines["random_same_freq"]
+    grosses = np.array([run_backtest(s, bars, RandomSignal(trade_rate=null["trade_rate"], hold_bars=null["hold_bars"],
+                                                           seed=k, size_frac=null["size_frac"]), cfg).summary
+                        ["gross_return"] for k in range(6)])
+    assert null["random_mean_gross_return"] == float(grosses.mean())
+    assert null["percentile_gross_return"] == float(100.0 * np.mean(grosses < g))
+
+
 # ------------------------------------------------------------------ NT-146: the holding cap
 def test_a_config_max_hold_caps_every_order():
     f, bars = _frame(900, seed=6)
@@ -185,6 +266,26 @@ def test_a_stored_result_from_before_the_cap_does_not_start_capping():
     f, bars = _frame(300, seed=8)
     res = backtest(SignalFrame.build(f, 1.0), bars, build_strategy("buy_and_hold"), BacktestConfig(random_seeds=2))
     assert res.to_dict()["config"]["max_hold_caps"] is True
+
+
+def test_a_set_cap_does_not_cap_the_buy_and_hold_baseline():
+    f, bars = _frame(900, seed=4)
+    vs = var_scale_from(f)
+    s = SignalFrame.build(f, vs)
+    capped = backtest(s, bars, _built("calibrated_quantile", f, vs), BacktestConfig(max_hold=5, random_seeds=0))
+    free = backtest(s, bars, _built("calibrated_quantile", f, vs), BacktestConfig(random_seeds=0))
+    bh = capped.baselines["buy_and_hold"]
+    assert repr(bh) == repr(free.baselines["buy_and_hold"]) and bh["n_trades"] == 1     # NaN-safe equality
+    held = run_backtest(s, bars, build_strategy("buy_and_hold"), BacktestConfig(max_hold=5)).summary["avg_hold_bars"]
+    assert held <= 5 < bh["avg_hold_bars"]                    # run as a strategy, buy-and-hold is capped
+    assert capped.summary["n_trades"] != free.summary["n_trades"]                   # the strategy itself is capped
+
+
+def test_the_explorer_hold_cap_field_maps_0_and_empty_to_no_cap():
+    from neural_trade.notebook.backtest_ui import hold_cap
+
+    assert hold_cap(0) is None and hold_cap(None) is None and hold_cap("") is None
+    assert hold_cap(15) == 15 and BacktestConfig(max_hold=hold_cap(0)).max_hold is None
 
 
 # ------------------------------------------------------------------ NT-150: the bar's price order
