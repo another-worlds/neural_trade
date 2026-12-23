@@ -117,6 +117,7 @@ def formulas():
     assert not any(q["holds"] for q in Q.values()) and max(q["today"]["hi"] for q in Q.values()) < 0 and [B[k]["holds"] for k in ("B1", "B2", "B3")] == [False, False, True] and B["B3"]["below"]
     lev, top, rsi = one["levels"], *(side["levels"]["23 Binance"][k][0] for k in ("half-life 365", "rsi"))
     assert abs(top - best["mean"] - lev["network"]["23 Binance"][0]) < 1e-4, "the levels of the two studies are of the same blocks"
+    assert R["P2"]["today"]["mean"] > .5 * best["mean"], "chapter 2 says: more than half of the lead is the network's own weakness"
     level = [dict(label=w, short=c, v=v, color=k, tip=t) for w, c, v, k, t in (
         ("Нынешняя сеть", "Сеть сейчас", lev["network"]["23 Binance"][0], "now", "модель проекта, 54 обучаемых индикатора"),
         ("Её старт: формула из 8 доходностей", "Её старт", lev["start"]["23 Binance"][0], "now", "с неё сеть начинает обучение"),
@@ -129,7 +130,9 @@ def formulas():
         "last 30", "last 90", "last 180", "last 365", "last 730", "last 1095", "all", "half-life 90", "half-life 365", "half-life 1095"))]
     history = dict(series=dict(bitstamp=rows("since 2021"), binance=rows("23 Binance")), net=-R["P2"]["today"]["mean"])
     since = history["series"]["bitstamp"]
-    assert since[0]["hi"] < 0 < min(r["lo"] for r in since[2:]) and since[1]["lo"] < 0 and max(since, key=lambda r: r["est"]) in since[7:], "chapter 7: thirty days are worse than RSI 30, half a year is better, a fading memory is best"
+    assert since[0]["hi"] < 0 < min(r["lo"] for r in since[2:]) and since[1]["lo"] < 0 and max(since, key=lambda r: r["est"]) in since[7:], "chapter 7: on Bitstamp thirty days are worse than RSI 30, half a year is better, a fading memory did best"
+    there = history["series"]["binance"]
+    assert max(r["lo"] for r in there[:5]) < 0 < min(r["lo"] for r in there[5:]) and max(there, key=lambda r: r["est"]) in there[7:], "chapter 7: on Binance no length under three years"
     money = [dict(label=w, bitstamp=dict(est=q["since 2021"]["gross"]["mean"], lo=q["since 2021"]["gross"]["ci"][0], hi=q["since 2021"]["gross"]["ci"][1]), binance=dict(est=q["binance"]["gross"]["mean"], lo=q["binance"]["gross"]["ci"][0], hi=q["binance"]["gross"]["ci"][1]),
                   net=q["trades"]["since 2021"]["net"]["mean"]) for w, q in ((w, sec[k]) for k, w in (("15", "15 минут"), ("30", "30 минут"), ("60", "час"), ("120", "2 часа"), ("240", "4 часа"), ("480", "8 часов"), ("720", "12 часов"), ("1440", "сутки")))]
     assert all(r[m]["hi"] < 20 for r in money[:4] for m in ("bitstamp", "binance")) and all(r["bitstamp"]["lo"] < 20 < r["bitstamp"]["hi"] for r in money[4:]) and not hor["rules"]["Z2"] and not hor["rules"]["Z3"] and not hor["rules"]["Z1"]
@@ -168,16 +171,40 @@ def planted_result():
         ("Нынешняя сеть", "Сеть сейчас", "net", "now", "модель проекта"), ("Её стартовая формула", "Её старт", "start", "now", "восемь доходностей, до обучения сети"),
         ("Линейная модель", "Линейная", "linear", "rule", "учебные индикаторы без произведений"))] for m in ("X20", "X35")}
     assert all(abs(bars[m][2]["v"] - r[m]["retention"]) < 1e-9 for m in bars) and bars["X20"][0]["v"] > .85 and bars["X20"][2]["v"] - bars["X20"][3]["v"] < .05, "chapter 3 says: the network keeps what its start has, the small one finds almost all"
+    assert .5 < bars["X35"][2]["v"] < .7 and .4 < bars["X35"][3]["v"] < bars["X35"][2]["v"] and .15 < (bars["X35"][2]["auc"] - bars["X35"][3]["auc"]) / (bars["X35"][2]["top"] - bars["X35"][3]["auc"]) < .25, "chapters 3 and 9: the strong one in part"
     kept = lambda m: f"нашла {num(100 * keep[m], 0)} % сигнала"  # noqa: E731
-    assert [s[r[m]["verdict"]] for m in ("X20", "R10", "N0")] == ["no", "ok", "ok"], "chapter 3 says: a plain indicator is kept, nothing is invented"
+    assert [s[r[m]["verdict"]] for m in ("X20", "X35", "R10", "N0")] == ["no", "weak", "ok", "ok"], "chapter 3 says: the weak product is not found, the strong one in part, a plain indicator is kept, nothing is invented"
     moved = [q["typical"] for q in load("planted_indicator_v1/periods.json").values()] + [load("hyp_night_v1/period_travel.json")["summary"]["med_served"]["mean_factor"] - 1]      # how far the learned periods are from where they start, typical, at the served epoch
     days = {float(re.search(r"^TRAIN_MINUTES: ([\d.]+)", p.read_text(encoding="utf-8"), re.M).group(1)) / 1440 for p in (REPO / "runs/scenarios/planted_indicator_v1").glob("*/config.yaml")}
     assert days == {30.0}
-    return dict(bars=bars, words=dict(own_found=num(100 * bars["X20"][2]["v"], 0), start_found=num(100 * bars["X20"][3]["v"], 0), prod_found=num(100 * bars["X20"][0]["v"], 0), per_n=str(next(iter(load("planted_indicator_v1/periods.json").values()))["periods"]),
+    return dict(bars=bars, words=dict(own_strong=num(100 * bars["X35"][2]["v"], 0), start_strong=num(100 * bars["X35"][3]["v"], 0), own_found=num(100 * bars["X20"][2]["v"], 0), start_found=num(100 * bars["X20"][3]["v"], 0), prod_found=num(100 * bars["X20"][0]["v"], 0), per_n=str(next(iter(load("planted_indicator_v1/periods.json").values()))["periods"]),
                                       per_move=f"{100 * min(moved):.0f}–{100 * max(moved):.0f}", net_days=f"{days.pop():.0f}"),
-                note={"ok": "связь двух индикаторов видит", "weak": "связь двух индикаторов видит частично", "no": "связи двух индикаторов не видит"}[s[r["X20"]["verdict"]]],
+                note="слабую связь не видит, сильную частично",
                 cells=[(m, s[r[m]["verdict"]], w, kept(m) if m != "N0" else f"AUC {num(r[m]['auc']['net'], 3)}, монета 0,5") for m, w in (
                     ("X20", "слабая связь двух индикаторов"), ("X35", "та же связь, сильнее"), ("R10", "один простой индикатор"), ("N0", "где сигнала нет, ничего не выдумывает"))])
+
+
+def mirror():
+    """even_s1: is there a part of the direction that stays when the market is turned over? And planted_state_s2: does the network find an indicator that must be read together with the state of the market?"""
+    r = load("even_s1/out/report.json")
+    V, Z = r["rules"], r["planted"]
+    assert not any(V[k]["holds"] for k in ("V1", "V2", "V3")) and V["V1"]["today"]["hi"] < .001 and Z["X20"]["R"]["even"] > .9 and Z["X35"]["R"]["even"] > .9 and Z["R10"]["R"]["both"] < .5 < Z["R10"]["R"]["odd"], "chapter 3 says: nothing of the kind on real prices, a formula finds it where it was planted"
+    cells = [("V1", "no", "у направления есть часть, которая не переворачивается вместе с ценой, Bitstamp с 2021 года", ci(V["V1"]["today"])), ("V2", "no", "то же, Binance", ci(V["V2"]["today"])),
+             ("V3", "no", "формула с обеими частями находит всё подложенное", f"связь двух RSI находит ({num(100 * Z['X20']['R']['both'], 0)} и {num(100 * Z['X35']['R']['both'], 0)} %), а один простой индикатор теряет ({num(100 * Z['R10']['R']['both'], 0)} %)")]
+    s = load("planted_state_s2/out/report.json", need=False)
+    w = dict(T1="сеть находит индикатор, который надо читать вместе с состоянием рынка", T2="формула с состоянием рынка находит его на тех же днях", T3="формула находит больше сети")
+    words = dict(even=ci(V["V1"]["today"]), state_words="")
+    if not s:
+        return dict(cells=cells, state=[(k, "wait", v, "") for k, v in w.items()], state_note="обучения идут", words=words)
+    q, L = s["rules"], s["levels"]
+    mark = {"finds the connection": "ok", "partly": "weak", "does not find it": "no"}
+    share = lambda k: f"нашла {num(100 * max(0, L[k]['R']), 0)} % сигнала, плоская формула без состояния {num(100 * L['signed']['R'], 0)} %"  # noqa: E731
+    d = s["differences"]["formula - net"]
+    words["state_words"] = {"ok": f" Связь индикатора с состоянием рынка сеть нашла: {num(100 * L['net']['R'], 0)} %.",
+                            "weak": f" Связь индикатора с состоянием рынка, какая бывает и в настоящих ценах, сеть нашла частично: {num(100 * L['net']['R'], 0)} % против {num(100 * L['formula']['R'], 0)} % у формулы.",
+                            "no": f" А вот связь индикатора с состоянием рынка, какая бывает и в настоящих ценах, сеть не нашла: {num(100 * max(0, L['net']['R']), 0)} % против {num(100 * L['formula']['R'], 0)} % у формулы на тех же днях."}[mark[q["T1"]]]
+    return dict(cells=cells, state=[("T1", mark[q["T1"]], w["T1"], share("net")), ("T2", mark[q["T2"]], w["T2"], share("formula")), ("T3", "ok" if q["T3"] else "no", w["T3"], ci(dict(mean=d["mean"], lo=d["ci"][0], hi=d["ci"][1])))],
+                state_note={"ok": "сеть находит", "weak": "сеть находит частично", "no": "сеть не находит"}[mark[q["T1"]]], words=words)
 
 
 def years_result():
@@ -214,7 +241,7 @@ def years_result():
                 words=f"{one} {two}", direction=" " + three)
 
 
-def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg, pairs, years, blind, form):
+def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg, pairs, years, blind, form, turned):
     """The rows of the overview: every rule that was written before its run. s: ok, weak (held, with a caveat of the check), no, wait."""
     d4 = lambda r, m="diff": ci(r, 4, m)  # noqa: E731
     d2 = lambda r: ci(r, 2, "diff")  # noqa: E731
@@ -326,9 +353,11 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard
         row("Память дольше часа", "направление", "помогает мало", memory_cells()),
         row("Один индикатор", "против сети", "RSI без обучения точнее сети", form["cells"]["one"]),
         row("Сверх одного RSI", "состояние рынка", "есть, но немного", form["cells"]["more"]),
-        row("Длина истории", "формула направления", "30 дней мало", form["cells"]["long"]),
-        row("Сделки длиннее", "от 15 минут до суток", "не окупаются", form["cells"]["hold"]),
-        row("Подложенный сигнал", "нынешняя сеть", own["note"], own["cells"])]
+        row("Длина истории", "формула направления", "30 дней ей мало", form["cells"]["long"]),
+        row("Сделки длиннее", "от 15 минут до суток", "до двух часов нет, дальше неясно", form["cells"]["hold"]),
+        row("Подложенный сигнал", "нынешняя сеть", own["note"], own["cells"]),
+        row("Рынок в зеркале", "настоящие цены", "связь двух RSI там не нужна", turned["cells"]),
+        row("Сигнал с состоянием", "искусственный рынок", turned["state_note"], turned["state"])]
 
 
 def main():
@@ -351,7 +380,7 @@ def main():
     pol = dict(tests=fu["tests"], first=first["tests"])
     yard, rails, seeds, cond = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/rails.json"), load("yardstick_s1/out/seeds.json"), load("shape_s1/out/conditional.json")
     skip, own, years, blind = skip_result(), planted_result(), years_result(), chance()
-    form = formulas()
+    form, turned = formulas(), mirror()
     near, wide = load("fold_corr_s1/out/report.json"), load("fold_corr_s1/out/extra.json")      # how far an interval over neighbouring blocks can be trusted
     held, sign = wide["coverage by distance, without the skill itself"], sorted(v[1] for v in wide["a clear result over five folds has the sign of all the other blocks"]["neighbours"]["by_pair"].values())
     cover = [dict(label=w, short=s, v=100 * held[k]["coverage"], far=far) for k, w, s, far in (("5 folds, 1 apart", "5 соседних блоков", "5 соседних", 0), ("9 folds, 1 apart", "9 соседних блоков", "9 соседних", 0),
@@ -380,7 +409,7 @@ def main():
     assert set(stored["rules"].values()) == {"stands"} and stored["break_even_correlation"]["C3"] > stored["shared_training_bars"]["C3"] and all(
         stored["break_even_correlation"][k] < stored["shared_training_bars"][k] for k in ("C1", "C2")), "the overview says: all three stand, two are fragile"
     money, noise = load("size_money_s1/out/report.json"), load("size_money_s1/out/noise.json")["wildest"]
-    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"], load("ensemble_s1/out/report.json"), near, years, blind, form)
+    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, skip, own, luck, yard, cond, money["tests"], delay["tests"], plus["tests"], later, redo, edge, stored["findings"], load("ensemble_s1/out/report.json"), near, years, blind, form, turned)
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
 
     # 1. the size of the move, block by block (CRPSS at 15 minutes: how much smaller the error is than with a constant spread)
@@ -545,8 +574,10 @@ def main():
     words["sign_right"], words["sign_weak"], words["years_tip"] = f"{100 * sign[1]:.0f}", f"{100 * sign[0]:.0f}", years["tip"]
     words.update(form["words"])
     words.update(own["words"])
+    words.update(turned["words"])
     end = datetime(2026, 10, 12)                                                          # the last day of the project's Binance file (nt_fwd_data, D-069)
-    words.update(bin_end="12 октября", since_end=str((datetime.now() - end).days - 1), form_days=f"{round(need['need']['fading formula - default network, direction']['blocks'] * need['block_days'], -1):.0f}")
+    new = (datetime.now() - end).days - 1
+    words.update(bin_end="12 октября", since_end=str(new), form_now=f"{10 * need['formula_chance'][str(int(new // need['block_days']))]:.0f}", form_days=f"{round(need['need']['fading formula - default network, direction']['blocks'] * need['block_days'], -1):.0f}")
     gone_old = [100 * (1 - stored["findings"][k][h]["l"]["mean"] / stored["findings"][k][h]["t"]["mean"]) for k in ("network - 0.5", "logistic - 0.5") for h in ("15", "all")]
     words["old_jump"] = f"{int(min(gone_old))}–{int(max(gone_old)) + 1}"                      # what one minute of waiting costs in the project's own cells of early 2023 and the winter of 2023/24: the jump is at most that
 
