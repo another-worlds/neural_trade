@@ -156,8 +156,27 @@ class CalibrationExplorer:
         sig = getattr(self.saved, "direction_signal", None)
         return self._score(test_out, cal_out, temps, betas, SAVED_ALPHA, sig() if callable(sig) else None)
 
+    def _variance_calibration(self) -> str:
+        """The saved pipeline's served-variance mode (NT-438), which every refit keeps, so a refit with the saved
+        settings serves the saved variance (the "sigma" interval scale reads it)."""
+        return str(getattr(self.saved, "variance_calibration", "none") or "none") if self.saved is not None else "none"
+
+    def _har_kwargs(self, conformal_scale: str):
+        """NT-438: ``(fit, test apply, cal apply)`` keyword arguments carrying the blocks' HAR contexts when the refit
+        uses the HAR reference (the "har" interval scale or a saved 'har' variance), else three empty dicts."""
+        if conformal_scale != "har" and self._variance_calibration() != "har":
+            return {}, {}, {}
+        from neural_trade.calibration.har import har_context
+
+        b = self.blocks["blocks"]
+        fit = har_context(b["df"], b["cal"]["anchor_bar"], horizon_steps=tuple(self.config.HORIZON_STEPS))
+        test_ctx = har_context(b["df"], b["test"]["anchor_bar"])
+        return ({"har_context": fit}, {"har_context": test_ctx, "last_close": self.blocks["test_raw"].last_close},
+                {"har_context": fit, "last_close": self.blocks["cal_raw"].last_close})
+
     def refit(self, conformal_scale: str = "realized_vol", shrink_delta: bool = True, alpha: float = 0.1) -> pd.DataFrame:
-        """Fit on the calibration block, apply to test (and, for the in-sample fit, to cal); one row per horizon."""
+        """Fit on the calibration block, apply to test (and, for the in-sample fit, to cal); one row per horizon.
+        The saved pipeline's variance calibration (NT-438) is kept."""
         from neural_trade.calibration import CalibrationPipeline
 
         cal, test = self.blocks["cal_raw"], self.blocks["test_raw"]
@@ -165,12 +184,14 @@ class CalibrationExplorer:
         level = cal_log.level
         cal_log.setLevel(logging.WARNING)
         try:
-            pipe = CalibrationPipeline(conformal_scale=conformal_scale, shrink_delta=shrink_delta).fit_from_arrays(
+            fit_kw, test_kw, cal_kw = self._har_kwargs(conformal_scale)
+            pipe = CalibrationPipeline(conformal_scale=conformal_scale, shrink_delta=shrink_delta,
+                                       variance_calibration=self._variance_calibration()).fit_from_arrays(
                 self._preds(cal), cal.y, cal.last_close, deadband_bps=float(self.config.DIR_DEADBAND_BPS),
                 conformal_alpha=alpha, windows=cal.X_raw, pred_scale=self.pred_scale,
-                horizon_steps=tuple(self.config.HORIZON_STEPS))
-            out = pipe.apply(self._preds(test), alpha=alpha, windows=test.X_raw)
-            out_cal = pipe.apply(self._preds(cal), alpha=alpha, windows=cal.X_raw)
+                horizon_steps=tuple(self.config.HORIZON_STEPS), **fit_kw)
+            out = pipe.apply(self._preds(test), alpha=alpha, windows=test.X_raw, **test_kw)
+            out_cal = pipe.apply(self._preds(cal), alpha=alpha, windows=cal.X_raw, **cal_kw)
         finally:
             cal_log.setLevel(level)
         self.last_table = self._score(out, out_cal, pipe.temperature_scaler.temperatures, pipe.delta_scale, alpha,
@@ -280,7 +301,9 @@ class CalibrationExplorer:
             return self._w["box"]
         s = self.saved_settings()
         saved_scale, saved_shrink = (s[0], s[1]) if s else ("realized_vol", True)
-        scale = w.Dropdown(options=["realized_vol", "sigma", "none"], value=saved_scale, description="interval scale")
+        # "har" (NT-319 (1)) is offered when the run saved it: its refit reads the blocks' bar history
+        scale = w.Dropdown(options=["realized_vol", "sigma", "none"] + (["har"] if saved_scale == "har" else []),
+                           value=saved_scale, description="interval scale")
         shrink = w.Checkbox(value=saved_shrink, description="delta shrinkage")
         alpha = w.FloatSlider(value=SAVED_ALPHA, min=0.02, max=0.4, step=0.01, description="miscoverage")
         horizon = w.ToggleButtons(options=list(horizons_of(self.blocks["test_raw"])), value="h1")

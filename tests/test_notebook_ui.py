@@ -243,7 +243,7 @@ def test_backtest_explorer_compares_each_strategy_with_its_matched_random_null(v
     assert T.empty_panels(fig) == []
     # asked for explicitly, random_signal is labelled with its knobs
     _, fig2 = ex.compare_strategies(["random_signal"], null_seeds=0)
-    assert "random_signal (5%/bar, 10-bar hold, seed 0)" in fig2.layout.yaxis2.ticktext[0]
+    assert "random_signal (5%/bar, 10-bar hold, size 1.00, seed 0)" in fig2.layout.yaxis2.ticktext[0]   # NT-057
     table = ex.comparison_table(runs)
     assert {"avg_win", "avg_loss", "expectancy", "n_long", "n_short", "exits",
             "random percentile (return)"} <= set(table.columns)

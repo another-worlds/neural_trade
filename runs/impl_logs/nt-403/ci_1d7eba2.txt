@@ -1,0 +1,144 @@
+run 51227572997 branch nt-403 head 1d7eba29f8: failure
+  lint: success (0.3 min)
+  cli-smoke: success (3.4 min)
+  unit (shard 2): success (12.1 min)
+  unit (shard 4): success (15.7 min)
+  unit (shard 1): success (9.1 min)
+  unit (shard 5): failure (9.5 min)
+    [notice] seconds per test file (shard 5/5) | 187.8 tests/test_attention_head_pool.py
+168.1 tests/test_stability.py
+149.4 tests/test_lr_range.py
+99.5 tests/test_stored_config_fill.py
+73.8 tests/desk/test_strategy_api.py
+51.3 tests/test_window_sigma.py
+46.9 tests/test_pnl_utility.py
+41.3 tests/test_control_panel_repair.py
+41.0 tests/test_parallel_gpu_nt422.py
+20.3 tests/test_data_plan.py
+20.3 tests/desk/test_lab_figures.py
+18.0 tests/test_viz_variance.py
+10.3 tests/test_layering.py
+9.9 tests/test_gpu_regime.py
+9.6 tests/registries/test_indicators_ohlcv.py
+7.6 tests/test_viz_trade_analytics.py
+6.3 tests/test_config.py
+6.0 tests/test_screen.py
+5.8 tests/test_prediction_alignment_nt310.py
+3.9 tests/test_hygiene.py
+3.6 tests/desk/test_lab_leaderboard.py
+3.0 tests/registries/test_indicators.py
+3.0 tests/test_viz_misc.py
+1.9 tests/test_live_panel_nt342.py
+1.9 tests/test_backtest_bitwise.py
+1.8 tests/test_preflight_lr_band.py
+0.5 tests/test_losses_reference.py
+0.4 tests/test_direction_readout.py
+0.4 tests/test_exposure_backtest.py
+0.3 tests/desk/test_cli.py
+0.3 tests/desk/test_sources.py
+0.2 tests/desk/test_core_model.py
+0.2 tests/desk/test_fills.py
+0.1 tests/test_trade_info.py
+0.1 tests/test_statistics_module.py
+0.1 tests/test_notebooks_thin.py
+0.1 tests/test_notebook_figure_homes.py
+0.0 tests/test_windowing.py
+0.0 tests/test_registry_base.py
+0.0 tests/desk/test_params.py
+# total 994.9 s over 40 files, 1086 tests
+    [notice] slowest tests (shard 5/5) |    93.93 s  tests/test_stored_config_fill.py::test_every_stored_run_config_reads_with_the_six_values_it_was_written_with
+   91.86 s  tests/test_stability.py::test_short_run_on_the_default_config_has_zero_nonfinite_steps_and_finite_state
+   61.22 s  tests/test_stability.py::test_probe_on_or_off_reaches_the_same_weights_after_n_steps
+   25.28 s  tests/test_lr_range.py::test_the_evaluation_changes_no_training_state_and_equals_an_independent_forward_pass[eager]
+   19.02 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-none]
+   18.96 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-channels]
+   18.53 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[attention-time]
+   17.59 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-time]
+   17.36 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-none]
+   17.26 s  tests/test_window_sigma.py::test_train_steps_on_flat_and_wild_windows_stay_finite
+   17.08 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-channels]
+   17.07 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[mean-time]
+   16.75 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-channels]
+   16.66 s  tests/test_attention_head_pool.py::test_one_training_step_is_finite_under_every_switch_combination[flatten-none]
+   15.73 s  tests/test_parallel_gpu_nt422.py::test_a_collapse_is_recorded_and_stops_further_parallel_launches_also_after_resume
+   15.42 s  tests/test_lr_range.py::test_the_command_writes_its_run_directory_and_both_sweeps_start_from_one_state
+   15.35 s  tests/test_pnl_utility.py::test_no_edge_stays_flat[1]
+   14.70 s  tests/test_control_panel_repair.py::test_concurrent_refreshes_from_several_threads_do_not_collide_and_the_sync_flag_is_per_thread
+   14.41 s  tests/test_lr_range.py::test_a_guard_zeroed_step_moves_only_the_guard_counter_and_the_frozen_sweep_keeps_its_curve_s_status
+   14.33 s  tests/test_control_panel_repair.py::test_viewing_a_verdict_and_executing_the_notebook_write_nothing_into_the_store
+   14.15 s  tests/test_lr_range.py::test_the_command_under_the_eval_curve[configured]
+   13.39 s  tests/test_lr_range.py::test_the_command_under_the_eval_curve[frozen]
+   13.02 s  tests/test_parallel_gpu_nt422.py::test_a_sweep_whose_cells_fit_records_the_check_and_runs_in_parallel
+   12.47 s  tests/test_window_sigma.py::test_doubling_every_price_doubles_the_served_dollars_and_keeps_p_up
+   11.83 s  tests/test_parallel_gpu_nt422.py::test_no_collapse_keeps_the_parallel_batches
+    [failure] failed: tests/test_notebooks_thin.py::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour | tests/test_notebooks_thin.py::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour - AssertionError: {} assert set() == {'01_train_and_monitor.ipynb'} Extra items in the right set: '01_train_and_monitor.ipynb' Full diff: + set() - { - '01_train_and_monitor.ipynb', - }
+    [failure]  | Process completed with exit code 1.
+  unit (shard 3): failure (8.1 min)
+    [notice] seconds per test file (shard 3/5) | 356.2 tests/test_stability_harness.py
+83.4 tests/test_cpu_pins_nt354.py
+67.1 tests/test_experiment_engine.py
+47.9 tests/test_parallel_gpu_nt424.py
+44.8 tests/test_viz_training.py
+41.6 tests/test_monitor_layouts.py
+34.6 tests/test_eval_metrics.py
+26.8 tests/test_variance_context.py
+17.0 tests/test_viz_trading.py
+15.5 tests/test_masked_diagnostics_nt387.py
+13.7 tests/test_custom_loss.py
+12.6 tests/desk/test_execution.py
+10.9 tests/test_indicator_report.py
+10.0 tests/test_viz_analytics_all.py
+9.9 tests/test_nt182_run_id_collision.py
+6.6 tests/test_viz_tables.py
+6.6 tests/registries/test_contracts.py
+5.1 tests/test_longrun.py
+4.6 tests/test_dataset_spec.py
+2.9 tests/test_hub_model.py
+2.4 tests/test_physics_terms_bounded.py
+2.2 tests/desk/test_lab_scenarios.py
+2.1 tests/test_notebook_tooling.py
+1.6 tests/test_learnable_indicators.py
+0.6 tests/test_ta_rules.py
+0.6 tests/desk/test_importers.py
+0.6 tests/desk/test_risk.py
+0.4 tests/test_run_evidence.py
+0.4 tests/registries/test_callbacks.py
+0.4 tests/test_ci_scripts.py
+0.1 tests/test_qbox_losses.py
+0.1 tests/test_eval_raw_heads_integration.py
+0.1 tests/test_preflight_configs.py
+0.0 tests/test_atomic_write.py
+0.0 tests/registries/test_optimizers.py
+0.0 tests/test_signal_raw_coherence.py
+0.0 tests/test_nt323_resume_identity.py
+# total 829.4 s over 37 files, 961 tests
+    [notice] slowest tests (shard 3/5) |    38.44 s  tests/test_stability_harness.py::test_a_sweep_never_runs_a_configuration_inside_a_failing_region
+   31.17 s  tests/test_stability_harness.py::test_the_sweep_records_an_unstable_run_as_failed_naming_the_term
+   26.88 s  tests/test_cpu_pins_nt354.py::test_the_probe_cadence_asks_for_the_cpu
+   22.69 s  tests/test_parallel_gpu_nt424.py::test_the_baseline_skips_the_sweeps_own_parallel_cells_and_epoch0_runs_also_on_resume
+   19.64 s  tests/test_stability_harness.py::test_the_probe_reruns_of_a_launch_are_capped_and_the_rest_are_listed_as_not_rerun
+   18.05 s  tests/test_experiment_engine.py::test_a_stopped_scenario_resumes_without_rerunning_and_matches_an_uninterrupted_run
+   17.98 s  tests/test_stability_harness.py::test_the_cases_run_as_engine_scenarios_with_runs_and_verdicts_in_the_store_and_its_index
+   17.22 s  tests/test_stability_harness.py::test_retry_non_verdict_reruns_only_those_cells_as_a_new_launch_and_the_case_uses_the_rerun
+   15.35 s  tests/test_monitor_layouts.py::test_the_per_layout_rule_gives_the_files_layout_thresholds
+   14.95 s  tests/test_stability_harness.py::test_failed_mode_runs_probe_off_then_reruns_only_the_failing_cell_once_with_the_probe_and_blames_from_it
+   14.44 s  tests/test_variance_context.py::test_train_steps_with_extreme_context_stay_finite_and_train_the_context_kernel
+   14.43 s  tests/test_stability_harness.py::test_a_probe_rerun_says_whether_it_trained_the_failing_runs_numbers
+   14.26 s  tests/test_stability_harness.py::test_a_failing_clean_case_fails_the_report_names_the_term_and_writes_a_failing_region
+   13.03 s  tests/test_cpu_pins_nt354.py::test_no_loop_or_branch_of_the_probe_on_step_takes_a_backend_selectable_layers_outputs
+   12.88 s  tests/test_cpu_pins_nt354.py::test_the_probes_row_loop_runs_one_row_at_a_time
+   12.70 s  tests/test_stability_harness.py::test_a_crashed_cell_is_not_a_verdict_is_excluded_from_the_counts_and_sets_exit_code_2
+   12.36 s  tests/test_parallel_gpu_nt424.py::test_a_sweep_searching_a_batch_too_large_for_two_cells_launches_them_one_at_a_time
+   11.80 s  tests/test_stability_harness.py::test_a_retry_carries_the_not_rerun_cells_of_its_launch_into_verdicts_and_the_report
+   11.57 s  tests/test_cpu_pins_nt354.py::test_the_probe_on_step_asks_the_gpu_for_no_kernel_without_a_deterministic_implementation
+   11.35 s  tests/test_cpu_pins_nt354.py::test_every_int64_mod_in_the_training_step_asks_for_the_cpu[probe_on]
+   10.72 s  tests/test_experiment_engine.py::test_an_interrupted_cell_is_kept_indexed_incomplete_and_trained_again
+   10.26 s  tests/test_stability_harness.py::test_the_stability_command_exit_codes_are_0_1_2_and_it_has_the_new_options
+    9.93 s  tests/test_experiment_engine.py::test_the_cli_plans_runs_resumes_and_reindexes_a_scenario
+    9.68 s  tests/test_stability_harness.py::test_a_failed_cells_rerun_never_replaces_its_verdict_and_a_crashed_rerun_says_so
+    8.84 s  tests/test_masked_diagnostics_nt387.py::test_fit_logs_finite_means_and_counts_every_masked_step
+    [failure] failed: tests/test_notebook_tooling.py::test_committed_notebooks_pass_check | tests/test_notebook_tooling.py::test_committed_notebooks_pass_check - AssertionError: ==== 00_data_and_splits.ipynb 0.3 MB [2] fig 'Purged walk-forward split' traces=1 empty=[] figures=1 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0 OK ==== 01_train_and_monitor.ipynb 0.0 MB [1] NOT EXECUTED (no execution count) [2] NOT EXECUTED (no execution count) [4] NOT
+    [failure]  | Process completed with exit code 1.
+  coverage: skipped (-0.0 min)
+
+exit 1

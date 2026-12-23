@@ -1,0 +1,18 @@
+run 51203748570 branch nt-403 head 44d453e18f: failure
+  cli-smoke: success (3.5 min)
+  unit (shard 1): success (11.1 min)
+  unit (shard 2): failure (9.4 min)
+    [failure] tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.01] | tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.01] - TypeError: unsupported operand type(s) for *: 'float' and 'NoneType'
+    [failure] tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_relative-0.01] | tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_relative-0.01] - TypeError: unsupported operand type(s) for *: 'float' and 'NoneType'
+    [failure]  | Process completed with exit code 1.
+  unit (shard 5): failure (15.8 min)
+    [failure] tests.test_notebook_tooling::test_committed_notebooks_pass_check | tests.test_notebook_tooling::test_committed_notebooks_pass_check - AssertionError: ==== 00_data_and_splits.ipynb 0.3 MB [2] fig 'Purged walk-forward split' traces=1 empty=[] figures=1 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0 OK ==== 01_train_and_monitor.ipynb 0.0 MB [1] NOT EXECUTED (no execution count) [2] NOT EXECUTED (no execution count) [4] NOT
+    [failure]  | Process completed with exit code 1.
+  unit (shard 4): failure (15.5 min)
+    [failure] tests.test_notebooks_thin::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour | tests.test_notebooks_thin::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour - AssertionError: {} assert set() == {'01_train_and_monitor.ipynb'} Extra items in the right set: '01_train_and_monitor.ipynb' Full diff: + set() - { - '01_train_and_monitor.ipynb', - }
+    [failure]  | Process completed with exit code 1.
+  unit (shard 3): success (13.0 min)
+  lint: success (0.3 min)
+  coverage: skipped (-0.0 min)
+
+exit 1

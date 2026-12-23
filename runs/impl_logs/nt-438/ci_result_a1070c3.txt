@@ -1,0 +1,13 @@
+run 51190845296 branch nt-438 head a1070c3cbf: failure
+  lint: success (0.3 min)
+  unit (shard 5): failure (7.8 min)
+    [failure] tests.test_nt205_nt204::test_cli_predict_last_prints_the_signal | tests.test_nt205_nt204::test_cli_predict_last_prints_the_signal - AttributeError: 'types.SimpleNamespace' object has no attribute 'needs_history'
+    [failure]  | Process completed with exit code 1.
+  unit (shard 1): success (9.0 min)
+  unit (shard 3): success (21.6 min)
+  unit (shard 4): success (16.6 min)
+  cli-smoke: success (3.7 min)
+  unit (shard 2): success (8.7 min)
+  coverage: skipped (0.0 min)
+
+exit 1

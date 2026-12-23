@@ -1,0 +1,22 @@
+run 51187648429 branch nt-403 head 0182d6c20a: failure
+  lint: success (0.3 min)
+  unit (shard 4): failure (15.4 min)
+    [failure] tests.test_notebooks_thin::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour | tests.test_notebooks_thin::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour - AssertionError: {} assert set() == {'01_train_and_monitor.ipynb'} Extra items in the right set: '01_train_and_monitor.ipynb' Full diff: + set() - { - '01_train_and_monitor.ipynb', - }
+    [failure] tests.test_notebook_figure_homes::test_the_link_check_names_the_notebook_without_its_link | tests.test_notebook_figure_homes::test_the_link_check_names_the_notebook_without_its_link - AssertionError: assert ['notebook 03...o 03_c.ipynb'] == ['notebook 02...o 02_b.ipynb'] At index 0 diff: 'notebook 03_c gave up view_x (now drawn in 02_b) but its markdown has no link to 02_b.ipynb' != 'notebook 02_b gave up view_y (now drawn in 03_c) but its markdown has no link to 03_c.ipynb' Full
+    [failure]  | Process completed with exit code 1.
+  unit (shard 2): failure (9.4 min)
+    [failure] tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.0001] | tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.0001] - AttributeError: 'Table' object has no attribute 'legendgroup'. Did you mean: 'legendrank'?
+    [failure] tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.0] | tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_sigma-0.0] - AttributeError: 'Table' object has no attribute 'legendgroup'. Did you mean: 'legendrank'?
+    [failure] tests.test_viz_indicators::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369 | tests.test_viz_indicators::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369 - AssertionError: Not equal to tolerance rtol=0.01, atol=0.05 Mismatched elements: 4 / 60 (6.67%) Max absolute difference: 0.21274236 Max relative difference: 0.58566921 x: array([ 0.000000e+00, -7.105190e-01, -9.473587e-01, -5.526259e-01, 4.736793e-01, -1.578931e-01, -1.366346e+03, -1.013568e+03, -2.
+    [failure] tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_relative-0.0001] | tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_relative-0.0001] - AttributeError: 'Table' object has no attribute 'legendgroup'. Did you mean: 'legendrank'?
+    [failure] tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_relative-0.0] | tests.test_viz_indicators::test_the_view_draws_the_models_own_channels_on_real_windows_nt403[window_relative-0.0] - AttributeError: 'Table' object has no attribute 'legendgroup'. Did you mean: 'legendrank'?
+    [failure]  | Process completed with exit code 1.
+  unit (shard 1): success (6.8 min)
+  cli-smoke: success (4.5 min)
+  unit (shard 3): success (17.3 min)
+  unit (shard 5): failure (9.3 min)
+    [failure] tests.test_notebook_tooling::test_committed_notebooks_pass_check | tests.test_notebook_tooling::test_committed_notebooks_pass_check - AssertionError: ==== 00_data_and_splits.ipynb 0.3 MB [2] fig 'Purged walk-forward split' traces=1 empty=[] figures=1 errors=0 stderr=0 empty_panels=0 unexecuted=0 too_large=0 OK ==== 01_train_and_monitor.ipynb 0.0 MB [1] NOT EXECUTED (no execution count) [2] NOT EXECUTED (no execution count) [4] NOT
+    [failure]  | Process completed with exit code 1.
+  coverage: skipped (0.0 min)
+
+exit 1

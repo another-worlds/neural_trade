@@ -42,6 +42,15 @@ def _same_length(values: np.ndarray, n: int, name: str, split: str) -> np.ndarra
     return values
 
 
+def _variance_mode(pipeline) -> str:
+    """The calibration pipeline's served-variance mode (NT-438); 'none' without a pipeline or for an older one."""
+    return str(getattr(pipeline, "variance_calibration", "none") or "none")
+
+
+def _uses_har(pipeline) -> bool:
+    return bool(getattr(pipeline, "uses_har", False))
+
+
 @dataclass
 class PredictionFrame:
     """Per-sample arrays for one split, time-ordered.
@@ -49,6 +58,8 @@ class PredictionFrame:
     ``y``: realised raw deltas [N, H]; ``delta``/``direction_prob``/``variance_scaled``: model
     heads per horizon (keys h0 .. h{H-1}, ``horizons``) (variance in SCALED units, sigma_$ = sqrt(var) * pred_scale);
     ``direction_prob_calibrated`` and ``intervals`` come from the CalibrationPipeline when fitted.
+    ``variance_scaled`` is the SERVED variance: the pipeline's ``variance_calibration`` (NT-438) when it is not
+    'none', with the raw head kept in ``meta["variance_raw"]``; the raw head itself otherwise.
     ``X_raw``: the raw input windows (baselines and backtests use them).
     """
 
@@ -129,20 +140,36 @@ class PredictionFrame:
             if result.predictions_cal is None:
                 raise ValueError("this TrainResult has no calibration-split predictions")
             preds, y, lc = result.predictions_cal, result.y_cal, result.last_close_cal
-            cal = (result.calibration_pipeline.apply(preds, windows=getattr(result, "windows_cal", None))
-                   if result.calibration_pipeline is not None else {})
+            pipe = result.calibration_pipeline
+            if pipe is None:
+                cal = {}
+            elif _uses_har(pipe) or _variance_mode(pipe) != "none":
+                # NT-438: the served variance and a HAR interval scale need the block's HAR context
+                cal = pipe.apply(preds, windows=getattr(result, "windows_cal", None),
+                                 har_context=getattr(result, "har_context_cal", None),
+                                 last_close=np.asarray(lc, dtype=float).reshape(-1))
+            else:
+                cal = pipe.apply(preds, windows=getattr(result, "windows_cal", None))
             if X_raw is None:
                 X_raw = getattr(result, "windows_cal", None)
         else:
             raise ValueError(f"split must be 'test' or 'cal', got {split!r}")
         # The served delta: shrunk by the calibration pipeline when it fitted a delta scale.
         delta = cal.get("delta") or preds["delta"]
-        frame = cls(y, lc, delta, preds["direction_prob"], preds["variance"], scale, mean,
+        # The served variance (NT-438): the pipeline's, which is the raw head with variance_calibration 'none'.
+        mode = _variance_mode(result.calibration_pipeline)
+        variance = cal.get("variance") if (mode != "none" and cal.get("variance")) else preds["variance"]
+        frame = cls(y, lc, delta, preds["direction_prob"], variance, scale, mean,
                     tuple(result.config.HORIZON_STEPS), split, cal.get("direction_prob"), cal.get("intervals"),
                     X_raw)
         # evaluate() scores the raw price heads and records the betas from these (report.delta_raw group)
         frame.meta["delta_raw"] = {h: _same_length(np.asarray(preds["delta"][h], float).reshape(-1), len(frame),
                                                    f"raw delta[{h}]", split) for h in frame.horizons}
+        if mode != "none" and cal.get("variance"):
+            frame.meta["variance_calibration"] = mode
+            frame.meta["variance_raw"] = {h: _same_length(np.asarray(preds["variance"][h], float).reshape(-1),
+                                                          len(frame), f"raw variance[{h}]", split)
+                                          for h in frame.horizons}
         sig = getattr(result.calibration_pipeline, "direction_signal", None)
         if callable(sig):
             frame.meta["direction_signal"] = {h: str(v) for h, v in sig().items()}
@@ -175,7 +202,9 @@ class PredictionFrame:
         Stored: ``y``, ``last_close``, ``pred_scale``, ``pred_mean``, ``horizon_steps``, ``split``
         and, per horizon, the served ``delta``, ``direction_prob``, ``variance_scaled``, the calibrated
         probability and the interval bounds when present, the RAW head delta (``meta["delta_raw"]``,
-        before the delta shrinkage) and the shrinkage beta (``meta["delta_scale"]``) when present.
+        before the delta shrinkage) and the shrinkage beta (``meta["delta_scale"]``) when present. With a variance
+        calibration (NT-438) ``variance_scaled`` is the served variance, and the raw head (``meta["variance_raw"]``,
+        as ``variance_raw__<h>``) and the mode (``variance_calibration``) are stored beside it.
         ``X_raw`` (the input windows) is not stored. ``extra``: further named arrays (for example the
         block's bars), returned by ``load_npz`` in ``meta["extra"]``. The file must not exist yet unless
         ``overwrite`` (the experiment engine never overwrites a run's files).
@@ -189,6 +218,9 @@ class PredictionFrame:
             "split": np.asarray(str(self.split))}
         raw = self.meta.get("delta_raw") or {}
         betas = self.meta.get("delta_scale") or {}
+        var_raw = self.meta.get("variance_raw") or {}
+        if self.meta.get("variance_calibration"):
+            arrays["variance_calibration"] = np.asarray(str(self.meta["variance_calibration"]))
         for h in horizons:
             arrays[f"delta__{h}"] = self.delta[h]
             arrays[f"direction_prob__{h}"] = self.direction_prob[h]
@@ -202,6 +234,8 @@ class PredictionFrame:
                 arrays[f"delta_raw__{h}"] = np.asarray(raw[h])
             if h in betas:
                 arrays[f"delta_scale__{h}"] = np.asarray(float(betas[h]))
+            if h in var_raw:
+                arrays[f"variance_raw__{h}"] = np.asarray(var_raw[h])
             if h in (self.meta.get("direction_signal") or {}):
                 arrays[f"direction_signal__{h}"] = np.asarray(str(self.meta["direction_signal"][h]))
         unsigned = self.meta.get("unsigned")
@@ -249,6 +283,11 @@ class PredictionFrame:
                 frame.meta["unsigned"] = {"events": [str(e) for e in z["unsigned_events"]],
                                           **{name: np.asarray(z[f"unsigned_{name}"], dtype=np.float64)
                                              for name in UNSIGNED_BLOCK_ARRAYS if f"unsigned_{name}" in files}}
+            var_raw = per("variance_raw")   # NT-438
+            if var_raw:
+                frame.meta["variance_raw"] = {h: np.asarray(v, float) for h, v in var_raw.items()}
+            if "variance_calibration" in files:
+                frame.meta["variance_calibration"] = str(z["variance_calibration"])
             frame.meta["extra"] = {k[len(NPZ_EXTRA_PREFIX):]: z[k] for k in z.files if k.startswith(NPZ_EXTRA_PREFIX)}
         return frame
 
@@ -342,6 +381,46 @@ def check_block_alignment(frame: "PredictionFrame", block: Mapping[str, Any], *,
         raise AlignmentError(f"{who}: the predictions do not line up with the rebuilt {what}: {bad.size} of {n} "
                              f"anchors differ in last close or realised target; the first mismatching anchor is "
                              f"{label(k)}: last close {frame.last_close[k]:.6g} against {lc_b[k]:.6g}")
+
+
+def legacy_purge_gap(config) -> int:
+    """The only purge gap there was before NT-193 (``data.splits.purge_gap`` since then): LOOKBACK + max(HORIZON_STEPS)
+    bars. A run that records no gap trained with it (NT-442 (2))."""
+    return int(config.LOOKBACK) + max(int(h) for h in config.HORIZON_STEPS)
+
+
+def recorded_purge_gap(run_dir) -> Tuple[Optional[int], str]:
+    """``(gap, source)`` of the purge gap a run trained with: meta.json ``blocks.gap`` (every engine run) or
+    ``purge_gap`` (every run since NT-442, experiments.run_context), ``"recorded"``; else ``(None, "none")``."""
+    import json
+
+    try:
+        meta = json.loads((Path(run_dir) / "meta.json").read_text(encoding="utf-8"))
+        gap = None
+        if isinstance(meta, dict):
+            gap = (meta.get("blocks") or {}).get("gap")
+            gap = meta.get("purge_gap") if gap is None else gap
+    except (OSError, ValueError, AttributeError):
+        gap = None
+    return (int(gap), "recorded") if gap is not None else (None, "none")
+
+
+def purge_gap_note(run_dir, config) -> str:
+    """NT-442: '' when the run in ``run_dir`` trained with the purge gap that today's split cuts ``config``'s folds
+    with (``data.splits.purge_gap``); otherwise a sentence naming both gaps. A run that records no gap is taken to have
+    trained with :func:`legacy_purge_gap`. Then the run's calibration block (and, in the ``timed`` layout, every block)
+    is not the one rebuilt today, even where its out-of-sample block still lines up."""
+    from neural_trade.data.splits import purge_gap
+
+    gap, source = recorded_purge_gap(run_dir)
+    if gap is None:
+        gap, source = legacy_purge_gap(config), "not recorded: the gap of every run before NT-193"
+    now = int(purge_gap(config))
+    if gap == now:
+        return ""
+    return (f"the run trained with a purge gap of {gap} bars ({source}); today's split cuts its fold with {now} bars "
+            "(NT-193 widened the gap of configurations whose longest past-delta lag reaches beyond LOOKBACK), so its "
+            "blocks are not the ones rebuilt today")
 
 
 def direction_auc(score, y) -> Tuple[float, int, int]:

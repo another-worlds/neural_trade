@@ -1,0 +1,6 @@
+HEAD 0ac5025a475cd8dc7513bd1726f21a94baedf7b9
+TF run, CUDA_VISIBLE_DEVICES=-1, -n 0, gate GO (--needs 3), 09:04-09:30:
+pytest tests/test_engine_options_nt063.py tests/test_sweep.py::test_the_cli_exits_non_zero_when_the_rerun_is_stopped
+36 passed, 172 warnings in 1580.88s (0:26:20)
+TF-free (NT_BLOCK_TF=1, -n 0): tests/test_engine_options_nt063.py: 20 failed, all ModuleNotFoundError tensorflow (no tf marker in tests/tf_tests.txt); test_seed_ensemble.py, test_rescore.py, the two nt-172 files pass
+ruff check src tests scripts: All checks passed!

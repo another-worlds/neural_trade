@@ -21,6 +21,7 @@ from neural_trade.core.horizons import keys_for
 from neural_trade.indicators import num_learnable_logits
 from neural_trade.models.gru_attention import _direction_head, _trailing_return_features
 from neural_trade.models.layers.direction_skip import apply_direction_skip_norm
+from neural_trade.models.layers.vacuum_saturation_noise import vacuum_signal_energy
 from neural_trade.models.layers_registry import Layers
 
 __all__ = ["build_input_and_indicators", "direction_skip_features", "build_side_path", "build_towers_and_heads"]
@@ -78,14 +79,18 @@ def build_side_path(config, context, close_seq) -> Tuple[object, object, object]
                                  seeded=bool(getattr(config, 'SEEDED_STOCHASTIC_LAYERS', False)),
                                  name='vacuum_saturation')(h_perp)
 
-    vacuum_overflow = layers.Lambda(
-        lambda h: tf.where(
-            tf.math.is_finite(tf.reduce_mean(tf.square(h), axis=1, keepdims=True)),
-            tf.nn.relu(tf.reduce_mean(tf.square(h), axis=1, keepdims=True) - tf.constant(e_max, dtype=tf.float32)),
-            tf.zeros([tf.shape(h)[0], 1], dtype=tf.float32),
-        ),
-        name='vacuum_overflow',
-    )(h_perp_sat)
+    if str(getattr(config, 'VAC_OVERFLOW_FORM', 'overflow')) == 'signal_energy':
+        # NT-126: as gru_attention, the projection's own energy before the noise (vacuum_signal_energy)
+        vacuum_overflow = layers.Lambda(vacuum_signal_energy, name='vacuum_overflow')(h_perp)
+    else:
+        vacuum_overflow = layers.Lambda(
+            lambda h: tf.where(
+                tf.math.is_finite(tf.reduce_mean(tf.square(h), axis=1, keepdims=True)),
+                tf.nn.relu(tf.reduce_mean(tf.square(h), axis=1, keepdims=True) - tf.constant(e_max, dtype=tf.float32)),
+                tf.zeros([tf.shape(h)[0], 1], dtype=tf.float32),
+            ),
+            name='vacuum_overflow',
+        )(h_perp_sat)
 
     perp_magnitude = layers.Dense(1, activation='softplus', name='t_perp_magnitude')(h_perp_sat)
 

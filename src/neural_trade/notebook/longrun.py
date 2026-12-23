@@ -320,9 +320,11 @@ def _running_cells(dirs: List[Path], now: float) -> List[Path]:
 
 
 def _cells_of_spec(sc, dirs: List[Path]) -> Dict[str, List[Tuple[Path, dict]]]:
-    """Finished cell directories of the spec as it is now (same config hash and settings hash, the
-    runner's resume rule), grouped by status."""
-    from neural_trade.experiments.scenario import config_hash
+    """Finished cell directories of the spec as it is now (same config identity and settings hash, the
+    runner's resume rule), grouped by status. The identity is recomputed from the directory's ``config.yaml``
+    (``config_hash_of_dir``, NT-083) as the runner does, never the ``config_hash`` its meta.json recorded: a cell
+    recorded under an older identity rule still counts as done (NT-093), so notebook 08's launch guard sees it."""
+    from neural_trade.experiments.scenario import config_hash, config_hash_of_dir
     from neural_trade.experiments.store import engine_meta
 
     expected = {cell.key: config_hash(cfg) for cell, cfg in sc.validate()}
@@ -330,9 +332,9 @@ def _cells_of_spec(sc, dirs: List[Path]) -> Dict[str, List[Tuple[Path, dict]]]:
     for d in dirs:
         eng = engine_meta(d) or {}
         res = _finished(d)
-        if res is None or eng.get("cell_key") not in expected:
+        if res is None or eng.get("cell_key") not in expected or eng.get("settings_hash") != sc.settings_hash:
             continue
-        if eng.get("config_hash") != expected[eng["cell_key"]] or eng.get("settings_hash") != sc.settings_hash:
+        if config_hash_of_dir(d) != expected[eng["cell_key"]]:
             continue
         if res.get("status") in out:
             out[res["status"]].append((d, res))

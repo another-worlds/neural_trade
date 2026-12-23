@@ -132,12 +132,20 @@ def _expected(spec_path):
     return sc, cell.key, config_hash(cfg)
 
 
+def _cell_config(spec_path) -> Config:
+    """The configuration the spec's one cell trains (its run directory's config.yaml, NT-093)."""
+    from neural_trade.experiments.scenario import Scenario
+
+    ((_cell, cfg),) = Scenario.from_yaml(spec_path).validate()
+    return cfg
+
+
 def _stamp(t):
     return datetime.fromtimestamp(t, timezone.utc).strftime("%Y%m%dT%H%M%SZ")
 
 
 def make_cell(root, spec_path, *, created, epochs=0, epoch_seconds=None, partial=True, result=None, mtime=None,
-              name=None, config_hash=None):
+              name=None, config_hash=None, config=None):
     sc, key, chash = _expected(spec_path)
     d = root / "runs" / "scenarios" / sc.name / (name or f"{_stamp(created)}-abc-{key}")
     d.mkdir(parents=True)
@@ -145,7 +153,7 @@ def make_cell(root, spec_path, *, created, epochs=0, epoch_seconds=None, partial
             "engine": {"scenario": sc.name, "cell_key": key, "config_hash": config_hash or chash,
                        "settings_hash": sc.settings_hash}, "blocks": {"val": {"n": 43200}}}
     (d / "meta.json").write_text(json.dumps(meta), encoding="utf-8")
-    (d / "config.yaml").write_text(Config(EPOCHS=20).to_yaml(), encoding="utf-8")
+    (d / "config.yaml").write_text((config or _cell_config(spec_path)).to_yaml(), encoding="utf-8")
     secs = epoch_seconds or [30.0] + [10.0] * max(0, epochs - 1)
     rows = []
     for e in range(epochs):
@@ -420,13 +428,26 @@ def test_launch_refuses_while_the_last_launch_is_alive(tmp_path, spec, alive, po
 
 def test_launch_refuses_a_done_cell_but_not_one_of_another_config(tmp_path, spec, alive, popen):
     now = time.time()
-    make_cell(tmp_path, spec, created=now - 9000, epochs=1, mtime=now - 8000, config_hash="other",
+    other = _cell_config(spec).copy(EPOCHS=21)                                # the config.yaml decides (NT-093)
+    make_cell(tmp_path, spec, created=now - 9000, epochs=1, mtime=now - 8000, config=other,
               result={"status": "done"})
     assert L.launch(spec, "runs", root=tmp_path)["launched"]                 # another config: trains anew
     popen.calls.clear()
     make_cell(tmp_path, spec, created=now - 5000, epochs=1, mtime=now - 4000, result={"status": "done"})
     r = L.launch(spec, "runs", root=tmp_path)
     assert not r["launched"] and r["reason"].startswith("already done") and not popen.calls
+
+
+def test_a_done_cell_with_a_stale_recorded_hash_counts_as_done(tmp_path, spec, alive, popen):
+    """NT-093 (1): the launch guard recomputes the identity from the cell's config.yaml, as the runner does
+    (``config_hash_of_dir``); the hash its meta.json recorded under an older identity rule is not trusted. Before,
+    such a cell showed as not done and a launch started a runner that then skipped it."""
+    now = time.time()
+    d = make_cell(tmp_path, spec, created=now - 5000, epochs=1, mtime=now - 4000, config_hash="stale0000000",
+                  result={"status": "done"})
+    r = L.launch(spec, "runs", root=tmp_path)
+    assert not r["launched"] and r["reason"].startswith("already done") and not popen.calls
+    assert r["run_dir"] == str(d)
 
 
 def test_launch_refuses_a_failed_cell_unless_retry(tmp_path, spec, alive, popen):

@@ -32,8 +32,14 @@ SUMMARY_COLS = ["n_trades", "total_return", "sharpe_net", "max_drawdown", "hit_r
 
 
 def hold_cap(value) -> Optional[int]:
-    """The explorer's hold-cap field as ``BacktestConfig.max_hold``: 0 or empty means no cap (None)."""
-    return int(value) if value else None
+    """The explorer's hold-cap field as ``BacktestConfig.max_hold``: 0 or empty means no cap (None). Any other value
+    goes through unchanged, so ``BacktestConfig`` refuses one that is not a whole number >= 1 instead of it being
+    cut to an int here (NT-468: 30.7 became a 30-bar cap)."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if not isinstance(value, bool) and isinstance(value, (int, float)) and value == 0:
+        return None
+    return value
 
 
 def trade_stats(result) -> Dict[str, float]:
@@ -108,8 +114,10 @@ def _table(rows: Dict[str, Dict[str, Any]]) -> pd.DataFrame:
 _METRIC_ROWS = (
     ("n_trades", "trades", "{:,.0f}"),
     ("total_return", "net return (after costs)", "{:+.2%}"),
-    ("gross_return", "gross return (before costs)", "{:+.2%}"),
-    ("gross_pnl", "gross P&L before costs ($)", "{:+,.0f}"),
+    # two measures (NT-468): the zero-cost book of the same decisions (NT-145), and the P&L of the net-sized
+    # trades with their costs added back (NT-409); they agree only at zero cost
+    ("gross_return", "return at zero cost (same decisions)", "{:+.2%}"),
+    ("gross_pnl", "trades' P&L with costs added back ($)", "{:+,.0f}"),
     ("costs_paid", "costs paid ($)", "{:,.0f}"),
     ("fees_paid", "of which fees ($)", "{:,.0f}"),
     ("sharpe_net", "Sharpe after costs (annualised)", "{:+.2f}"),
@@ -218,10 +226,18 @@ def load_run_blocks(run_dir, csv_path: Optional[str] = None) -> Dict[str, Any]:
     out = {"run_dir": run_dir, "predictor": predictor, "config": cfg, "blocks": blocks}
     for name in ("test", "cal"):
         b = blocks[name]
+        # NT-438: a bundle serving the HAR reference reads each decision bar's history and hour from the bar frame
+        har_ctx = None
+        if getattr(predictor, "needs_history", False):
+            from neural_trade.calibration.har import har_context
+
+            har_ctx = har_context(blocks["df"], b["anchor_bar"])
+            out.setdefault("har_context", {})[name] = har_ctx
         for served in (True, False):
             # b["X_model"] is the model-input window (OHLCV, NT-047); b["X"] stays the raw
             # close windows every other consumer reads
-            batch = predictor.predict(b.get("X_model", b["X"]), b["last_close"], calibrated=served)
+            batch = predictor.predict(b.get("X_model", b["X"]), b["last_close"], calibrated=served,
+                                      **({"har_context": har_ctx} if served and har_ctx is not None else {}))
             key = name if served else f"{name}_raw"
             out[key] = batch.to_prediction_frame(predictor.bundle.pred_scale, predictor.bundle.pred_mean,
                                                  y=b["y"], split=name)
@@ -307,19 +323,21 @@ class BacktestExplorer:
         self.last, self.last_strategy = self._backtest(strategy, params, costs, baselines)
         return self.last
 
-    def dashboard(self, res=None, *, start=None, end=None, max_line_points=None):
+    def dashboard(self, res=None, *, start=None, end=None, max_line_points=None, block="test", calibrated=None):
         """Price / signals / confidence / sigma / equity / drawdown for the last run (or ``res``).
 
         ``max_line_points``: ``None`` (the default) draws every per-bar line at full resolution, as
         before; a number thins them for a long whole-block view (``trading_dashboard_figure``'s own
-        parameter; trade and decision markers are never thinned)."""
+        parameter; trade and decision markers are never thinned). ``block`` names the block the bars
+        come from in the title and axes ("test" by default; notebook 09 shows the dev block, NT-211);
+        ``calibrated`` titles the P(up) panel calibrated or raw (``None``: just "P(up)", NT-021)."""
         from neural_trade.visualization.trading_dashboard import trading_dashboard_figure
 
         res = res or self.last
         strat = self.last_strategy if res is self.last else None
         return trading_dashboard_figure(res, self.bars, self.signals, strat, start=start, end=end,
                                         config=self.config, times=self.blocks.get("times"),
-                                        max_line_points=max_line_points)
+                                        max_line_points=max_line_points, block=block, calibrated=calibrated)
 
     def trade_analytics(self, res=None):
         """Per-trade view of the last run (or ``res``): P&L before / after costs, exit reasons,
@@ -363,7 +381,7 @@ class BacktestExplorer:
                                                                         config=res.config)
             if n == "random_signal":
                 labels[n] = (f"random_signal ({100 * strat.trade_rate:.0f}%/bar, {strat.hold_bars}-bar hold, "
-                             f"seed {strat.seed})")
+                             f"size {strat.size_frac:.2f}, seed {strat.seed})")
             runs[n] = res
         return runs, strategy_comparison_figure(runs, self.bars, labels=labels)
 
@@ -468,6 +486,7 @@ class BacktestExplorer:
 
         from neural_trade.strategy import BacktestConfig, Strategies
         from neural_trade.strategy.backtest import before_costs_return
+        from neural_trade.strategy.strategies import fitted_params
 
         if self._w is not None:
             return self._w["box"]
@@ -495,9 +514,12 @@ class BacktestExplorer:
         def rebuild(_=None):
             cls = Strategies.get(strategy.value)
             inst = cls() if not hasattr(cls, "from_calibration") else cls.from_calibration(self.cal_signals)
+            fitted = set(fitted_params(cls))
             items = []
             for f in dataclasses.fields(cls):
-                if f.name in _DERIVED or typing.get_origin(f.type) is typing.ClassVar or f.name == "name":
+                # thresholds the calibration block sets are not knobs: build_strategy refuses them (NT-151)
+                if f.name in _DERIVED or f.name in fitted or typing.get_origin(f.type) is typing.ClassVar \
+                        or f.name == "name":
                     continue
                 wid = _field_widget(f, getattr(inst, f.name))
                 if wid is not None:

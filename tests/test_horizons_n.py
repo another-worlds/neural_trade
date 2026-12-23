@@ -421,9 +421,10 @@ def test_heads_to_predictions_and_the_prediction_batch(n):
     np.testing.assert_allclose(preds["delta"][f"h{n - 1}"], heads[3 * (n - 1)][:5, 0] * 100.0 + 1.0, rtol=1e-6)
     lc = np.full(5, 100_000.0)
     iv = {h: (preds["delta"][h] - 10, preds["delta"][h] + 10) for h in keys}
-    batch = PredictionBatch(preds["delta"], preds["direction_prob"], preds["direction_prob"],
-                            {h: np.ones(5) for h in keys}, preds["variance"], preds["direction_prob"], iv, lc,
-                            tuple(_steps(n)))
+    batch = PredictionBatch(delta=preds["delta"], direction_prob=preds["direction_prob"],
+                            direction_prob_calibrated=preds["direction_prob"], sigma={h: np.ones(5) for h in keys},
+                            variance_scaled=preds["variance"], gauss_up_prob=preds["direction_prob"], interval=iv,
+                            last_close=lc, horizon_steps=tuple(_steps(n)))
     assert batch.horizons == keys
     cols = batch.to_frame().columns
     assert f"h{n - 1}_p_up" in cols and f"h{n}_p_up" not in cols

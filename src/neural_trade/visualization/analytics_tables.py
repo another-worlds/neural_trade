@@ -22,7 +22,8 @@ Pure functions returning pandas DataFrames (``run_settings_table`` also reads th
 
 Consecutive 1-minute samples have overlapping targets, so every interval uses n_eff = N / bars ahead
 (:mod:`neural_trade.visualization.stats`), like the evaluation report; the price-head correlation band
-uses the delta figure's N / deff (Bartlett design effect), so both print the same +/-. A served delta
+uses the delta figure's N / deff (Bartlett design effect), so both print the same +/- (too narrow when volatility
+regimes last; no rule NT-446 tried held its size on both of its designs). A served delta
 with beta = 0 is the constant 0: its correlation, sign and magnitude ordering print ``ZERO_BETA_NA``
 (or the raw heads' values, labelled so), never the 0.0 / 1.0 fallback, and its Gaussian readout (the
 constant 0.5) ``GAUSS_CONST_NA``. Tables with metrics as rows and
@@ -46,7 +47,7 @@ from neural_trade.visualization.theme import horizons_of as _hs
 from neural_trade.evaluation.report import (
     BASELINE_ORDER, BLOCK, DOLLAR_METRICS, GAUSS_CONST_NA, RESTATED_BASELINE_ROWS,
     Z95, ZERO_BETA_NA, baseline_margin, coherence_block, delta_block, direction_block, independent_agreement,
-    magnitude_ordering, margin_z,
+    magnitude_ordering, margin_z, WEAK_EVIDENCE,
 )
 from neural_trade.metrics.direction_labels import direction_labels_np
 from neural_trade.metrics.statistics import auc_score
@@ -228,7 +229,8 @@ def delta_quality_table(frame, config=None, *, raw_delta: Optional[Dict[str, np.
     frame the heads; ``df.attrs["caption"]`` says so). ``tail``: the correlation "without the largest
     predictions" drops |prediction| above this quantile, to show how much a few outliers carry. The
     correlation noise band is the delta figure's: 95% on N / deff effective samples, deff the Bartlett
-    design effect of the head and the outcome (analytics_delta.design_effect). "LS slope" is the
+    design effect of the head and the outcome (analytics_delta.design_effect); too narrow when volatility regimes
+    last (NT-446). "LS slope" is the
     unconstrained least-squares slope of the realised move on the head; the calibration fits
     clip(slope, 0, 1) on the calibration block, shown next to it.
     """
@@ -432,10 +434,12 @@ def baseline_table(report, *, compact: bool = True, digits: Optional[int] = 4) -
     so that positive = the model is better), "z" and the verdict ("noise" when |z| < 1.96). z is the
     Diebold-Mariano statistic of the paired per-sample loss difference for RMSE / skill, MAE, Brier,
     accuracy, CRPS and NLL ("DM" in the verdict; since NT-127 by batch means, as the normal z with the
-    t test's p-value), and the margin over its paired moving-block bootstrap standard error for MCC, AUC,
-    balanced accuracy, ECE, EV, corr, PIT KS and the var / err^2 Spearman ("boot"); blank when the report
-    has neither. ``df.attrs["caption"]`` names the tests in the report's own words (its
-    ``meta["noise_tests"]``), so a report scored with an older rule is labelled with that rule. A report
+    t test's p-value), and for MCC, AUC, balanced accuracy, ECE, EV, corr, PIT KS and the var / err^2 Spearman the
+    margin over its delete-a-chunk jackknife standard error ("chunk", NT-446; a report scored before it: its paired
+    moving-block bootstrap, "boot"); blank when the report has neither, and "not resolved: no noise test" when the
+    report has noise tests but this cell got none (a block too short for two chunks). ``df.attrs["caption"]``
+    names the tests in the report's own words (its ``meta["noise_tests"]``), so a report scored with an older
+    rule is labelled with that rule. A report
     written before these tests carries a conservative z (sd / sqrt(n_eff)); the caption says so.
     ``compact`` drops the rows that only restate the RMSE verdict for a constant prediction (EV, corr,
     skill against zero_delta / mean_delta).
@@ -466,6 +470,8 @@ def baseline_table(report, *, compact: bool = True, digits: Optional[int] = 4) -
                 if z is not None:
                     kind = "noise, " if abs(z) < Z95 else ("significantly worse, " if z < 0 else "")
                     verdict += f" ({kind}{test})"
+                elif current:               # NT-446 (6): a cell the report could not test is not an established win
+                    verdict += " (not resolved: no noise test)"
                 d = 2 if metric in DOLLAR_METRICS else digits
                 row[(h, "model")] = _num(mg.get("model"), d)
                 row[(h, "baseline")] = _num(mg.get("baseline"), d)
@@ -484,9 +490,16 @@ def baseline_table(report, *, compact: bool = True, digits: Optional[int] = 4) -
         # the report's own tests (NT-127): a report scored with the Bartlett rule keeps that rule's name
         dm_rule = tests.get("dm_z") or "Diebold-Mariano z of the per-sample loss difference"
         boot_rule = tests.get("boot_z") or "margin / its paired moving-block bootstrap standard error"
-        block = (rep.get("meta") or {}).get("boot_block", BLOCK)
-        df.attrs["caption"] = ("noise = |z| < 1.96; significantly worse = the model loses with z <= -1.96. "
-                               f"DM: {dm_rule}. boot: {boot_rule} ({block}-bar blocks in this report).")
+        meta = rep.get("meta") or {}
+        if "boot_chunks" in meta:           # NT-446: the delete-a-chunk jackknife; its cells say "chunk"
+            k = int(meta["boot_chunks"] or 0)
+            tag, used = "chunk", (f"{k} chunks in this report" if k >= 2 else "no chunks: the block is too short")
+        else:
+            tag, used = "boot", f"{meta.get('boot_block', BLOCK)}-bar blocks in this report"
+        weak = "" if "weak evidence" in dm_rule else " " + WEAK_EVIDENCE      # NT-446 (5), for an older report
+        df.attrs["caption"] = ("noise = |z| < 1.96; significantly worse = the model loses with z <= -1.96; not "
+                               "resolved = no noise test could be run on that cell. "
+                               f"DM: {dm_rule}. {tag}: {boot_rule} ({used})." + weak)
     elif margins:
         df.attrs["caption"] = ("This report predates the current noise tests: its DM z uses sd / sqrt(n // bars "
                                "ahead), which is conservative, and the ranked metrics have no test. Re-score it "

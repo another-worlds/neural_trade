@@ -91,7 +91,8 @@ def _synthetic(tmp_path, *, error=False, stderr=False, empty=False, unexecuted=F
     if not empty:
         fig.add_trace(go.Scatter(x=[0, 1], y=[1, 0]), row=1, col=2)
     fig.update_layout(title="<b>Synthetic</b>")
-    cell = nbformat.v4.new_code_cell("fig.show()", execution_count=None if unexecuted else 1)
+    cell = nbformat.v4.new_code_cell("import plotly.graph_objects as go\nfig = go.Figure()\nfig.show()",
+                                     execution_count=None if unexecuted else 1)
     cell.outputs = [nbformat.v4.new_output("display_data", data={"application/vnd.plotly.v1+json":
                                                                  json.loads(fig.to_json())})]
     if stderr:
@@ -224,3 +225,93 @@ def test_committed_notebooks_pass_check(check, capsys):
     """The committed notebooks were saved clean: no error, no stderr, no empty panel, no unexecuted cell,
     none over the 5 MB limit."""
     assert check.main([]) == 0, capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------- check.py: missing figures (NT-138) and unbound names (NT-343)
+def _figure_cells(tmp_path, cells, name="figs") -> Path:
+    """A notebook of executed code cells, each ``(source, number of saved plotly figures, error)``."""
+    book = nbformat.v4.new_notebook()
+    book.cells = [nbformat.v4.new_markdown_cell("# figures")]
+    for k, (src, n_figs, error) in enumerate(cells, start=1):
+        cell = nbformat.v4.new_code_cell(src, execution_count=k)
+        cell.outputs = [nbformat.from_dict(_plotly_output()) for _ in range(n_figs)]
+        if error:
+            cell.outputs.append(nbformat.v4.new_output("error", ename="ValueError", evalue="boom", traceback=[]))
+        book.cells.append(cell)
+    path = tmp_path / f"{name}.ipynb"
+    nbformat.write(book, str(path))
+    return path
+
+
+PRELUDE = "import plotly.graph_objects as go\nfig = other = go.Figure()\nflag = False\n"
+
+
+@pytest.mark.parametrize("src, want", [
+    ("fig.show()", 1),
+    ("fig.show()\nother.show()\nprint(1)", 2),
+    ("with open('x') as fh:\n    fig.show()", 1),
+    ("if flag:\n    fig.show()", 0),                            # may show none
+    ("for _ in range(3):\n    fig.show()", 0),                  # may show several
+    ("try:\n    fig.show()\nexcept Exception:\n    pass", 0),
+    ("def f():\n    fig.show()", 0),
+    ("fig.show() if flag else print('none')", 0),
+    ("x = fig.show()", 0),                                       # not a bare call: not counted
+    ("%time fig.show()", 0),
+    ("def broken(:", 0),
+])
+def test_sure_shows_counts_only_the_calls_that_surely_run_once(check, src, want):
+    assert check.sure_shows(src) == want
+
+
+def test_a_cell_that_shows_more_figures_than_it_saved_fails_and_says_how_many(check, tmp_path, capsys):
+    path = _figure_cells(tmp_path, [(PRELUDE, 0, False), ("fig.show()\nother.show()", 1, False),
+                                    ("fig.show()", 1, False), ("if flag:\n    fig.show()", 0, False)])
+    report = check.check_notebook(path)
+    assert report.missing_figures == [(2, 2, 1)] and not report.ok
+    assert check.main([str(path)]) == 1
+    out = capsys.readouterr().out
+    assert "[2] MISSING FIGURE: its code shows 2 figures, 1 saved" in out and "missing_figures=1" in out
+
+
+def test_a_cell_with_all_its_figures_passes(check, tmp_path):
+    path = _figure_cells(tmp_path, [(PRELUDE, 0, False), ("fig.show()\nother.show()", 2, False),
+                                    ("fig.show()", 3, False)])                       # more saved is fine
+    report = check.check_notebook(path)
+    assert report.ok and report.missing_figures == []
+
+
+def test_a_cell_that_ended_in_an_error_is_reported_once(check, tmp_path):
+    path = _figure_cells(tmp_path, [(PRELUDE, 0, False), ("fig.show()\nother.show()", 0, True)])
+    report = check.check_notebook(path)
+    assert report.errors == [(2, "ValueError: boom")] and report.missing_figures == []
+
+
+def test_an_unexecuted_cell_is_reported_once(check, tmp_path):
+    path = _figure_cells(tmp_path, [(PRELUDE, 0, False), ("fig.show()", 0, False)])
+    book = nbformat.read(str(path), as_version=4)
+    book.cells[2].execution_count = None
+    nbformat.write(book, str(path))
+    report = check.check_notebook(path)
+    assert report.unexecuted == [2] and report.missing_figures == []
+
+
+def test_a_name_no_earlier_cell_binds_fails_the_check(check, tmp_path, capsys):
+    path = _figure_cells(tmp_path, [("print(later)", 0, False), ("later = 1", 0, False)])
+    report = check.check_notebook(path)
+    assert [(u.cell, u.line, u.name) for u in report.unbound] == [(1, 1, "later")] and not report.ok
+    assert check.main([str(path)]) == 1
+    out = capsys.readouterr().out
+    assert "[1] UNBOUND NAME 'later' at line 1: no earlier cell binds it" in out and "unbound=1" in out
+
+
+def test_check_flags_nt309s_original_notebook_04_cell(check, tmp_path):
+    """The fixture of tests/test_notebook_names.py saved as a notebook: check.py names the missing import."""
+    doc = json.loads((REPO / "tests" / "fixtures" / "nt309_nb04_cells.json").read_text(encoding="utf-8"))
+    book = nbformat.v4.new_notebook()
+    for c in doc["cells"]:
+        while len(book.cells) < c["cell"]:
+            book.cells.append(nbformat.v4.new_markdown_cell("text"))
+        book.cells.append(nbformat.v4.new_code_cell(c["source"], execution_count=c["cell"]))
+    path = tmp_path / "04_old.ipynb"
+    nbformat.write(book, str(path))
+    assert [(u.cell, u.name) for u in check.check_notebook(path).unbound] == [(6, "attach_reference_context")]

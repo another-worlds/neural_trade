@@ -1,0 +1,5 @@
+git 56373dc741c6612bd51d364a8c0cdf575eed7d9b (merged with origin/remediation/plan 06ddff2a)
+NT_BLOCK_TF=1 pytest -n 2 tests/test_data_end_nt091.py tests/test_dataset_spec.py -> 42 passed, 3 warnings in 50.52s
+stand-in TF (runs/impl_logs/nt-091/faketf_plugin.py; nothing trains): tests/test_screen_resume_nt091.py + test_screen.py::{test_a_resume_reads_shard_files_of_every_shard_count, test_load_cached_loads_the_raw_data_once_per_distinct_data_key, test_screen_spec_cannot_lower_protected_days_against_a_file_at_least_that_long} + test_longrun.py::test_a_done_cell_with_a_stale_recorded_hash_counts_as_done -> 10 passed, 1 warning in 9.57s
+ruff check src tests scripts -> All checks passed!
+Every test that trains (test_screen.py, test_lr_range.py, test_longrun.py shuffle tests): not run here (the memory gate refused a TF start twice, 08:11 and 08:22); CI on request covers them.

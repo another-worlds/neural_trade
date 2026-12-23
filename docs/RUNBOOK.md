@@ -298,6 +298,14 @@ workflows only from the default branch, and `master` has no `.github/` yet (NT-0
 numbers are in-sample.** Out-of-sample backtests: notebook `02_backtest` (the test block) or
 `scripts/backtest_gate.py`.
 
+`--params FILE` (the `strategy.params.from_file` format, e.g. `configs/strategies/enhanced_default.yaml`) is checked
+before the bundle loads, and a refusal exits 2 (NT-151): the file's `params` belong to its own `strategy` (the default
+strategy when it names none), so `--strategy` naming another one beside them is refused; a threshold the strategy sets
+from the calibration block (calibrated_quantile's `long_above`, `short_below`, `median`, any `fitted_fields` entry) and
+a value of the wrong kind are refused, naming the key. The file's `backtest.random_seeds` holds unless `--random-seeds`
+is given (default 100). The printout gives, beside the net percentile among the matched random null, its gross
+percentile, its seeds, its position size and its 5-95% band of net returns (NT-057).
+
 ## Experiments and gates
 
 | Task | Command |
@@ -324,7 +332,10 @@ NT-024, which would have made it refuse, was dropped for NT-026; the script is i
 Every number a doc, report or notebook cites links to a tracked run (NT-010). A run directory is a
 directory under `runs/`, at any depth, whose name starts with a run id
 `YYYYMMDDTHHMMSSZ-<sha7>[-dirty]-<hash8>` (`runs/<id>/`, `runs/ablations/<name>/runs/<id>-<cell>/`,
-`runs/experiments/<name>/runs/<id>-<name>/`). Every file in it is tracked except the heavy artefacts,
+`runs/experiments/<name>/runs/<id>-<name>/`; two direct runs of one config in the same second get `-2`, `-3` ...,
+NT-158). `-dirty` (NT-158) marks a run whose code may differ from the commit: a changed or staged tracked file, or an
+untracked file under `src`, `scripts`, `configs` or `plugins`; untracked run directories under `runs/` do not count.
+Every file in it is tracked except the heavy artefacts,
 which `.gitignore` ignores: weights `*.h5`, `*.joblib`, `*.pkl`, `*.npz`, `*.parquet` and `tb/`. The
 experiment log folders `runs/ablations/*/cells/`, `runs/ablations/*/logs/` and
 `runs/experiments/*/logs/` are ignored too. Tracked: `config.yaml`, `meta.json`, `status.json`,
@@ -365,7 +376,9 @@ $PY scripts/check_run_evidence.py --list-untracked | git add --pathspec-from-fil
 A run made on another machine (for example the remote review session's, D-033) has no directory here:
 list its id in `runs/EXTERNAL_RUNS.md` (id, where it ran, why it is not here, the citing record). The
 check then passes it without a directory and counts it as external; a listed id that does have a
-directory is checked normally, and the file itself is not a citing file.
+directory is checked normally, and the file itself is not a citing file. Only the first column of the table
+declares an id (an id in the file's prose or another column does not), and only a committed file counts: an
+untracked copy is reported on a `NOTE` line and not used, since CI would not see it (NT-161).
 
 For a run nothing cites yet, `git ls-files --others --exclude-standard -- runs/<run dir>` lists the
 same files. Never `git add runs` (CLAUDE.md start step 2).
@@ -542,6 +555,16 @@ New experiments go here, not into the frozen set.
   the engine skips done and failed cells and resumes the rest. So `--max-cells 1` runs the next unfinished cell, not the
   one you meant, and a spec whose cells are all done trains nothing. For a deliberate re-run, pass a fresh
   `--store <dir>` (for example `runs/experiments/<study>/store`).
+- **Scenario identity** (NT-083, NT-093; `experiments.scenario.config_identity`): a cell counts as done when the
+  identity recomputed from its run directory's `config.yaml` (`config_hash_of_dir`) equals its spec cell's; the hash
+  its `meta.json` recorded is never trusted (the runner and notebook 08's launch guard, `notebook/longrun.py`, both
+  recompute it). The identity holds only the fields that differ from today's default, with two caveats by design:
+  - **a new field whose default changes behaviour leaves old cells done:** a cell stored before the field existed
+    reads it at its default, so a resume skips it although it trained without the new behaviour. A default changed
+    later is not this case: its old value goes into `STORED_CONFIG_FILL` (`core/config.py`), and the old cell trains
+    again;
+  - **a removed or tightened field makes old cells run again:** a stored `config.yaml` that no longer parses has no
+    identity, so the cell counts as not done.
 - **Spec** (YAML, `schema_version: 1`): `name`, `base_config` (a flat Config YAML, relative to
   the spec), `overrides`, `variants` (named Config overrides), `sweep: {mode: grid, axes: {FIELD:
   [values]}}`, `folds` (FOLD_INDEX values), `seeds`, `strategy: {name, params}` (Strategies registry,
@@ -599,14 +622,29 @@ New experiments go here, not into the frozen set.
 - **Index.** `runs/index.sqlite` (tables `runs` and `scores`; `--index` moves it) is derived from
   the run directories' light JSON files; delete it freely, `scenario reindex` rebuilds it. Resume:
   a cell counts as finished when a `done` (or, without `--retry-failed`, `failed`) run with the same
-  config hash and scoring settings exists; an interrupted cell (no `result.json`) stays on disk as
+  config hash and scoring settings exists, trained on the fold blocks the plan cuts today (NT-442: the recorded
+  `blocks.gap` and block ranges equal the plan's; a run that records neither counts only where the plan's gap is
+  LOOKBACK + max(HORIZON_STEPS), the only gap before NT-193); an interrupted cell (no `result.json`) stays on disk as
   `incomplete` and trains again into a new directory.
+  **An earlier run that is not the cell's result is named, never silently replaced (NT-172, NT-442):** the plan lists
+  it under `not_reused` (`scenario plan`, and `not_reused` in the run report) with the reason: the Config fields that
+  differ with the run's and the spec's value (a default changed since: the six of D-073, `LAMBDA_SOFT_ECE` and
+  `LAMBDA_VOL` of D-057, `INDICATOR_FAMILIES` of D-047, `PNL_COST_BPS` of D-044; or an edit of the spec), other
+  settings, or fold blocks that moved (both purge gaps). The runner logs a warning per such run before the cell trains
+  anew. To score such a run, pin its values in the spec (a variant or `overrides`) or keep it under its own scenario
+  name. The measurement of every stored scenario: `runs/impl_logs/nt-172/` (`fields_*.csv`, `scenarios_*.csv`).
+  `scenario rescore` lists the same field differences as its skip reasons, and a stored cell whose blocks no longer
+  line up is refused with both purge gaps named; `notebook.run_report.load_checked_block` warns when a block still
+  lines up but the run trained under another gap (the `tscv` out-of-sample block). Every run records its purge gap
+  (meta.json `purge_gap`; engine runs also `blocks.gap`).
 - **Strategy studies (`scenario rescore`, NT-076).** A study spec (YAML, `schema_version: 1`,
   `configs/strategy_studies/`): `name`, `description`, `entries: [{id, strategy, params, backtest,
   grid}]`; `grid: {knob: [values]}` expands into one configuration per combination with ids like
   `cq[entry_quantile=0.8]`. Unknown keys, unregistered strategies, unknown strategy or backtest
-  knobs, knobs a calibrated strategy fits on cal (long_above, short_below, median), engine-owned
-  backtest fields and repeated ids are refused before anything runs (exit 2). Every configuration is
+  knobs, knobs a calibrated strategy fits on cal (long_above, short_below, median, and every `fitted_fields`
+  entry such as sigma_star or gate), values of the wrong kind or out of a strategy's range at any grid point
+  (calibrated_quantile's entry_quantile in (0.5, 1), a variance strategy's quantiles in (0, 1); NT-079, checked
+  without a cal block), engine-owned backtest fields and repeated ids are refused before anything runs (exit 2). Every configuration is
   backtested on every `done` cell of the scenario spec (same config hash and run.calibrate) that has
   stored predictions, exactly as the scorer does it (the same `scorer.fit_and_backtest`: knobs
   fitted on the cell's cal block only, next-open fills, the scenario's `backtest:` costs with the
@@ -662,7 +700,12 @@ New experiments go here, not into the frozen set.
     notes.
 - **Long runs:** launch detached like any long job (next section) and resume with the same command.
 - Notebooks 02-05 never pick an engine run by default (`pick_run` skips `runs/scenarios/` and any
-  run whose meta.json has an `engine` section).
+  run whose meta.json has an `engine` section). Of the rest they take the newest by when it was made (meta.json
+  `created_utc`, else the run id's stamp; NT-158), not by the directory's modification time.
+- `neural-trade train` records `--epochs` as the run's `EPOCHS` in `config.yaml`, and both flags in meta.json `cli`
+  (`epochs`, `calibrate`); `neural-trade backtest --out` writes `backtest.json` as strict JSON (`null` for a missing
+  number such as the hit rate of a strategy without trades, never `NaN`; NT-158). The engine's `result.json` still
+  writes `NaN` (the stability harness reads a NaN head score as a broken head; NT-158 (3), found in the batch).
 
 ### Seed ensembles (NT-315)
 
@@ -793,6 +836,56 @@ value is in the model input's price units: target-scaler units, or the window's 
   the textbook lines alike. When it cannot find the scale, it draws the ratios without the floor and says so in the
   subtitle.
 
+### The served variance: `VARIANCE_CALIBRATION` and `CONFORMAL_SCALE: har` (NT-438, NT-319)
+
+An A/B arm sets `VARIANCE_CALIBRATION: scale` or `har` (default `none`: the variance head, unchanged, the golden run
+bit for bit), or `CONFORMAL_SCALE: har` (default `realized_vol`, unchanged). Both are fitted by the calibration
+pipeline on the calibration block only.
+
+- **`scale`.** One k per horizon multiplies the head's sigma. k minimises the mean Gaussian CRPS around the served
+  delta: that is the CRPS the evaluation report scores the network's variance by. har_anchor_s1's `encompass.py` takes
+  its `net_k` at mean 0 instead. The served delta is small (beta 0 to 0.40 on the stored cells), so the two gains
+  differ by at most 0.0001.
+- **`har`.** The served variance is the report's `har` baseline. There is one implementation, `calibration/har.py`: it
+  serves the report's `har` row, the served variance and the `har` interval scale.
+  - The forecast: an OLS of the log future realised variance on four log realised variances (15, 60, 240 and
+    1,440 bars) and 23 hour dummies, then k by CRPS at mean 0.
+  - It reads the 1,440 bars before each decision bar and the bar's hour from the frame's `timestamp` or `Date`
+    column. A window carries neither.
+- **Refused by name** (`calibration.har.HarError`, no fallback):
+  - a decision bar with fewer than 1,440 bars before it;
+  - a calibration block whose decision bars span fewer than 2,880 bars. This is the tactical branch's two-day rule,
+    which applies to the block the regression is fitted on. A timed layout's default `CAL_MINUTES` of 2 days spans
+    2,879 bars and is refused;
+  - a calibration block that misses an hour of the day, or whose design is rank-deficient;
+  - a frame without a timestamp column;
+  - `Predictor.predict` without `har_context=calibration.har.har_context(df, decision_bars)`, and
+    `Predictor.predict_last` on a bare close series.
+- **Predictor's frame paths** (`predict_frame`, `predict_windows_frame`, the CLI). They serve only the windows with
+  1,440 bars of history, log how many they dropped, and refuse a frame where none is left.
+  `Predictor.needs_history` says whether a bundle needs this.
+- **Every reader takes the served variance:** the report, the stored predictions, the strategies, the `sigma`
+  interval scale, the bundle's `var_scale` and `Predictor`.
+  - Stored predictions keep the head's own variance as `variance_raw__h<i>` beside `variance_calibration`.
+  - `calibration/pipeline_meta.json` records the mode, k and the HAR's coefficients. A bundle saved before NT-438
+    loads as `none`.
+- **A sigma scaled by CRPS is not a standard deviation.** The moves are heavy-tailed, so the Gaussian that is best by
+  CRPS is narrower than they are: on the Binance calibration days the head's own sigma is right as a standard
+  deviation at 15 minutes (the moves divided by it have a root mean square of 1.01), the CRPS-best scale is 0.84 of
+  it (0.86 for a t with 4.5 degrees of freedom), and the central 99% Gaussian interval of the scaled sigma held 96.2%
+  of the moves; so a `scale` sigma, about 15% below the standard deviation, must not be read as one for position
+  sizes, stops or the probability of a large move (`har`'s k is fitted by CRPS too, not measured; `nt-hyp-night`
+  `runs/experiments/shape_s1/REPORT.md`, a stage-1 CPU screen not yet reviewed).
+- **Measured on stored cells, exploratory** (`runs/impl_logs/nt-438/check_stored_cells.txt`). These are the `hygiene`
+  cells of funnel_night_v1, scored on their out-of-sample blocks. Choices have already used these folds.
+  - Mean h1 CRPSS against the network as served, set A (9 folds): `scale` +0.0076 [-0.0001, +0.0153], `har` +0.0169
+    [+0.0084, +0.0255].
+  - The same on set B' (5 folds x 3 seeds): `scale` +0.0089 [+0.0043, +0.0136], `har` +0.0136 [+0.0082, +0.0190].
+  - The h1 interval coverage at 0.90: `har` 0.901 and 0.904, against `realized_vol` 0.901 and 0.898, with intervals
+    about 4% narrower. The HAR scale is fitted on the same block as the conformal quantile, so split conformal's
+    guarantee holds only approximately.
+- **Adopting either one** needs a pre-registered study on folds that no choice used (D-025, D-070, D-090).
+
 ### Epoch selection on proper scores (NT-103, D-053)
 
 An A/B arm sets `EPOCH_SELECT_METRIC: proper_scores` (default `val_loss`: D-011's rule, today's code path, the golden
@@ -817,7 +910,6 @@ run bit for bit).
   or its validation pass masked a non-finite head or loss term (`val_masked_*`), the run stops with
   `ProperScoresUnusable`. A later epoch with such a mask scores NaN: it is never selected and counts towards the
   patience.
-
 ### Options for pre-registered studies (NT-063, NT-324, NT-437 (3))
 
 The engine's options for the designs of the window-free plan ("Pre-registered designs") and D-046, D-070, D-082 and
@@ -1097,26 +1189,39 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   of the file's newest bar (`None`, the default: today's behaviour everywhere else, including
   `scenario run`). The slice is taken in `DataProcessor.load_and_prepare_data`, BEFORE
   `MAX_SEQUENCE_COUNT` trims from the end of the slice, so a trial's training block sits anywhere
-  in history, not only at the file's tail. **Protected span (D-020):** a `DATA_END` that falls
-  within the last `DATA_END_PROTECTED_DAYS` days of the FULL file (default 64) is refused with a
-  clear error — a screen trial must never be able to slice into the long file's held-out dev/test
-  period. This is checked for EVERY trial before ANY trial trains
-  (`experiments.screen._preflight_data_end`, a preflight over the whole spec: one violating slice
-  refuses the whole run, not only itself), and it covers the implicit `DATA_END: null` ("use the
-  newest data") case too — the newest bar is trivially inside the file's own protected span for any
-  `DATA_END_PROTECTED_DAYS >= 0`, so a screen spec always needs an explicit, sufficiently old
-  `DATA_END`; there is no config that lets a screen trial use "whatever's newest". A screen spec
-  also cannot lower `DATA_END_PROTECTED_DAYS` below the Config default against a file that actually
-  spans at least that default (closing the obvious way to sneak a `DATA_END` past the guard) — but
-  MAY lower it against a file SHORTER than the default to begin with, which is why the bundled
-  30-day CSV (tests, `configs/screens/example_6h.yaml`) needs the exception: the real 64-day default
-  would refuse every `DATA_END` outright on a file that short. A real campaign against the local
-  long 2017-2025 file (which does span more than 64 days) always keeps the 64-day floor.
+  in history, not only at the file's tail. **Protected span (D-020, NT-091):** one rule, in
+  `data.processor.apply_data_end` (its only home), for every path that loads bars: a plain Config
+  (training, `train --set DATA_END=...`, `split_arrays`, the notebooks), a scenario (the engine's
+  `experiments.dataset` layout and fingerprint, then the trainer), a screen and `lr-range`. A `DATA_END`
+  is refused when it falls within the protected span of the FULL file
+  (`data.processor.protected_start`):
+  - a file spanning at least 64 days: its last `DATA_END_PROTECTED_DAYS` days (default 64), which may
+    be raised but **not lowered** (a lowered value is refused, whatever the `DATA_END`);
+  - a shorter file (the bundled 30-day CSV, the test fixtures): its last `DATA_END_PROTECTED_DAYS`
+    days, and **at least the test block of the default layout's latest fold** (from that block's first
+    input bar), the block notebooks 02 to 05 report. On the bundled file that block starts at
+    2025-11-05 05:35 UTC, so `configs/screens/example_6h.yaml` may lower the span to 2 days and keep
+    its slices (2025-10-20, 2025-10-28), but no `DATA_END` reaches into that block. A file too short
+    for the default layout is protected whole.
+  - `DATA_END` unset (`null`) is today's behaviour: the newest data, with the fold layout's own test
+    block; nothing is checked.
+  - **A stored run stays readable.** A configuration read back from a run directory or bundle
+    (`Config.from_stored_yaml` / `from_stored_dict`) is not refused: reading or rescoring it works and
+    logs a warning that it would be refused today. On 2026-12-23 none was: 877 stored `config.yaml`
+    (26 with a `DATA_END`), the 22 slices of `runs/screens/` and the shipped specs all pass
+    (`runs/impl_logs/nt-091/scan.log`).
+
+  A screen checks every trial before ANY trial trains (`experiments.screen._preflight_data_end`: one
+  violating slice refuses the whole run), and it also refuses the implicit `DATA_END: null` ("use the
+  newest data"), which is always inside the protected span: a screen spec always needs an explicit,
+  sufficiently old `DATA_END`.
 - **The light training path.** A trial trains through `experiments.screen._run_trial_light`, not
   `train_and_evaluate`: no baselines, backtest, random null, stored predictions (`*.npz`),
   checkpoints or serving bundle, and — by default — no per-trial run directory at all (only the
   JSONL row below). `run.calibrate` switches the pre-training loss-weight calibration pass on or
-  off, same meaning as a scenario's `run.calibrate`. Data (load, preprocess, the `DATA_END` slice)
+  off, same meaning as a scenario's `run.calibrate`. The file is loaded and preprocessed once per
+  process (NT-091: each `DATA_END` slice is cut from that frame, `DataProcessor.prepare_frame`; it used
+  to reload the file, about 38 s per slice on the long file). The slice
   AND its sliding windows (`DataProcessor.build_windows`, the part that loops every bar — 10-18s on
   the long file) are each cached **once per data key per process**
   (`experiments.dataset.data_key`, which already covers every Config field that can change the
@@ -1217,9 +1322,18 @@ engine above (`scenario run`'s scoring is untouched; a change here never touches
   `<store>/screens/<name>/`), never the shared `results.jsonl` (concurrent processes used to append
   to the same file, risking interleaved/corrupted lines); `experiments.screen.merge_results` reads
   every shard file (and a plain `results.jsonl` from an unsharded run, if present) back together for
-  resumability checks and for reporting total progress across shards. Resuming one shard only ever
-  merges/considers shard files for the SAME total shard count `N`: shard files left over from a run
-  with a different `N` are ignored, never merged in.
+  resumability checks and for reporting total progress across shards. **A resume reads every results
+  file, whatever its shard count** (NT-091): a plain run after `--shard i/3`, or `--shard i/2` after a
+  plain run, skips every finished trial, and a relaunch of a finished screen appends nothing. A finished
+  row counts under its recorded `trial_key` and under the identity recomputed from the configuration it
+  records (NT-093: the spec's base with the row's `config_diff`, `data_end` and `seed`), so a row stored
+  under an older identity rule is still found. The recomputation uses today's spec, so it applies only to
+  rows whose spec record (`spec_hash` in the row since NT-093; before, the directory's only record) has the
+  same `base_config` and `overrides`. The caveats of the scenario identity apply (below, "Scenario
+  identity"), and one more: a row records no full configuration, so a default changed after it was
+  written does not move its identity either (as with the recorded key before); the variance-context
+  check above refuses the one such change a record shows. The run's summary (the command's JSON and its log line) counts `noted` rows: trials judged
+  with notes, such as output checks skipped under `MONITOR_MODE: off` (NT-436).
 - **One variance-context value per screen** (NT-345). The spec record `spec-<hash>.json` carries
   `effective.VARIANCE_CONTEXT` (a record written before NT-323 has none: its trials trained without the
   context, Config's old default), and every row carries `variance_context`. A resume whose base trains
@@ -1754,7 +1868,9 @@ since the last refresh), never touches the training.
   `nonfinite` (the epoch keeps its line and the panel shows a gap). The histograms are computed behind their own guard,
   so they never change what the detectors read. The first failed write is logged with its traceback, later ones are only
   counted (`n_write_errors`, one summary line per epoch); a failed write never stops the run.
-- **Controls.** `LivePanel.launch(cfg, "runs")` starts the training in a thread (`TrainingSession`): Pause holds it after
+- **Controls.** `LivePanel.launch(cfg, "runs")` starts the training in a thread (`TrainingSession`; a session trains
+  once: a second `start()`, or a run directory that already has `metrics.jsonl`, raises and names the remedy, a new
+  run context and a new session, NT-138): Pause holds it after
   the current batch, Resume continues, Stop ends it after the current batch and the run is still evaluated. Every press is
   appended to `<run dir>/control.jsonl` and a stopped run's `status.json` gets `stopped_by_user` and
   `stopped_after_epochs`; the panel shows "stopped by user". The check is the session callback's event test at batch end
@@ -1810,7 +1926,7 @@ A weight bound by the calibration clamp is a `note` (`at_clamp`), not a violatio
 with the snapshot taken when `train_and_evaluate` had its final Config; a field written afterwards is a violation.
 
 **2. The knob census** (`census`). A knob is a tunable field (`FieldSpec.tunable`) or a field declared `knob=True`
-(`WEIGHT_DECAY`). On a fixed, seeded batch of 12 synthetic windows (CPU, seed 20251202) each knob is moved (x1.5; x0.5 if
+(`WEIGHT_DECAY`, and since NT-380 `GRAD_CLIP_NORM`, which `configs/screens/campaign_l1/A_hyper.yaml` sweeps). On a fixed, seeded batch of 12 synthetic windows (CPU, seed 20251202) each knob is moved (x1.5; x0.5 if
 that is out of range; the next choice; flipped) and compared with the baseline, cheapest first, until something differs
 by more than a relative 1e-3 (the row's `stage` says where):
 
@@ -1818,11 +1934,13 @@ by more than a relative 1e-3 (the row's `stage` says where):
 |---|---|---|
 | `loss` | the initial loss terms and the weight signature | |
 | `activated_loss` | the loss terms at the **activated state of the hinges** (NT-338): synthetic price heads of alternating sign across the horizons, 3 x max(1, `LAMBDA_VAC`) to twice that over the batch and a tenth smaller per horizon, variance heads of 0.2-0.3; Casimir, IFE (cross-horizon correlation -1), the vacuum bandwidth and the coherence ordering hinge are all live, while at initialisation the vacuum bandwidth and IFE are 0 | `LAMBDA_VAC`, `LAMBDA_IFE`, `RHO_MAX` (and `LAMBDA_CASIMIR` where Casimir is 0 at initialisation) |
+| `gradient_clip` | the base gradients, each optimizer group scaled to the global norm 4 x max(1, the base `GRAD_CLIP_NORM`), through the variant's own `CustomTrainModel._guard_and_clip`, the code `train_step` runs between the gradients and the optimizers (the finite guard, the split into the two groups, each group's clip at the value the constructor read); the observables are the two clipped norms (NT-380) | `GRAD_CLIP_NORM` |
 | `gradient` | the gradient norms | `INDICATOR_GRAD_MULT` (a straight-through scale of the backward pass) |
 | `optimizer_update` | the parameter updates of the fixed gradient sequence (1, -0.5, 2) through the variant's own optimizers | a learning rate, momentum or decay (Adam's first step ignores its betas) |
 
-A stage is skipped only where it provably cannot move: `activated_loss` and `gradient` for a knob that neither the model
-build nor the loss reads, and `optimizer_update` for a knob the optimizer builders do not read (that stage sees only the
+A stage is skipped only where it provably cannot move: `activated_loss`, `gradient_clip` and `gradient` for a knob that
+neither the model build nor the training model's constructor and loss read (the clip runs at the value the constructor
+read), and `optimizer_update` for a knob the optimizer builders do not read (that stage sees only the
 base gradients and the variant's optimizers). The reads are recorded on the Config the census hands each of them, the
 loss weights the training model takes as constructor arguments (`LAMBDA_POINT`, `LAMBDA_DIR`, `LAMBDA_EXTENDED_TREND`)
 included: until NT-338's repair those three went unrecorded, their later stages were skipped, and a small direction
@@ -1848,8 +1966,29 @@ term that is 0 at initialisation ... the code does not read it"; `tests/test_pre
 turn). Before NT-338 such a declaration excused a knob that showed nothing, so these four could never fail. A strict rule
 listed before it still applies first: `RHO_MAX` is declared inactive while `LAMBDA_IFE` is 0.
 
+**A weight too small to show** (NT-386). An effect counts only above a relative 1e-3 of an observable, so a weight that
+is small beside the others moves none at x1.5: on the reference config `LAMBDA_VAR` or `LAMBDA_NLL_OUTER` alone at 1e-6
+moved the total by about 4e-7 of it and no gradient norm by the tolerance, a false `no_effect`
+(`runs/impl_logs/nt-338/tiny_weights.log`; 4.37e-7 and 3.6e-5 in `runs/impl_logs/nt-380/explore_reference.log`, which
+also shows where each loss weight stops showing at the loss stage and shows only in the gradients). The two weigh one
+term, the variance NLL (its inner and outer weight), so with either at 1e-6 the other, at its default of 1, moves that
+term as little and needs a further move too. Which move first shows depends on the build: on the Linux CI build (run
+51217256274) a weight at 1e-6 already showed at its ordinary move. So can the stage: the CRPS weight at 1e-4 showed in
+the gradients at x1.5 here and on that run, and only at a further move, at the loss stage, on another (run
+51222299652). Before a continuous knob
+(`preflight.continuous_knobs()`) is called
+`no_effect`, the census moves it further: to its moved value times 1e3, 1e6 and 1e9 in turn (`preflight.ESCALATION_FACTORS`;
+a value the field's bounds refuse ends the list), through the same stages. The row then holds `escalated_to`, the value
+at which it showed, or `escalated`, every value tried (also in the finding's detail). The tolerance is unchanged: a knob
+the code does not read changes nothing at any value and stays a finding (`tests/test_preflight_census_stages.py` runs the
+dead-knob and dead-clip mutations through every further move). The resolution this gives: an effect is seen when, moved
+1e9 times further, it changes an observable by 1e-3 of it, so a weight whose term is at least about 1e-12 of an
+observable shows. `escalated_to` says that the knob acts, not how strongly at its configured value. A strict
+`inactive_when` declaration is not moved further: a knob declared to do nothing is checked at its ordinary move.
+
 **Where it runs and what it costs.** The census runs in CPU subprocesses (`CUDA_VISIBLE_DEVICES=-1`, so it never touches
-the GPU), `NT_PREFLIGHT_WORKERS` of them side by side (default a quarter of the logical CPUs, at most 5), each taking a
+the GPU), `NT_PREFLIGHT_WORKERS` of them side by side (default a quarter of the logical CPUs, at most 5, and fewer when
+the machine's memory is short: "How many run side by side" below), each taking a
 share of the knobs; shard 0 also runs the census's training step, so it holds one knob fewer than a plain round robin
 gives it (NT-338, `preflight.shard_knobs`). Nothing is built in the training process: the real model's initial weights,
 the Keras name counters and the TF op-seed stream are untouched (`scripts/golden_run.py verify
@@ -1870,8 +2009,8 @@ is kept under 50 MB), the two parts apart (NT-338):
   effect counts only above a relative tolerance, so a weight that is small against the others can show none in one
   configuration and not in another (qa-deep of NT-338: before the repair, the block B corner of
   `configs/screens/campaign_l1/B_loss_weights.yaml` got a false LAMBDA_DIR `no_effect`, and in a shared cache it then
-  blocked the reference config that came after it; after it, LAMBDA_VAR and LAMBDA_NLL_OUTER alone at 1e-6 still get
-  one, at 1e-4 not: `runs/impl_logs/nt-338/tiny_weights.log`). What sharing can still hide: a configuration served a clean result
+  blocked the reference config that came after it; after it, LAMBDA_VAR and LAMBDA_NLL_OUTER alone at 1e-6 still got
+  one, at 1e-4 not, `runs/impl_logs/nt-338/tiny_weights.log`, until NT-386's further moves). What sharing can still hide: a configuration served a clean result
   computed on other values does not get a finding of its own that its own census would give (a value-dependent effect
   below the tolerance); computed once, a configuration always gets its own result back. A changed line of code, a knob
   switched to or from 0, or a changed declared state recomputes both;
@@ -1880,7 +2019,8 @@ is kept under 50 MB), the two parts apart (NT-338):
   Every configuration pays its own.
 
 The census-irrelevant fields (`preflight._NO_KEY`: the seed, the folds and data layout, `DATA_END`, the epoch count,
-`PREFLIGHT`, `SEEDED_STOCHASTIC_LAYERS`) are in no key. `census.cached_parts` says which part came from the cache.
+`PREFLIGHT`, `SEEDED_STOCHASTIC_LAYERS`, and since NT-363 the training monitor's `MONITOR_MODE` and `MONITOR_THRESHOLDS`,
+which only the monitor callback, the screen's output checks and the reports read) are in no key. `census.cached_parts` says which part came from the cache.
 Cost at the reference config (`configs/default.yaml`, this machine, 32 logical CPUs, 5 workers;
 `runs/impl_logs/nt-338/census_cost_*.log`, 2026-12-04): the knob census alone 20.4-21.2 s cold at 7-21% CPU (20.3-20.9 s
 before NT-338, interleaved), about 31-32 s while another session's full test suite runs; the whole call with the maths
@@ -1890,6 +2030,29 @@ after the first are served the shared knob census in 0.01 s, but each still pays
 wall time is that of the maths. The effective-config check costs a few milliseconds.
 `NT_PREFLIGHT_CENSUS=skip` skips the census; `tests/conftest.py` sets it for the suite (about 25 s per distinct config
 otherwise), and the file then says `census.status: skipped`, which the comparator refuses.
+
+**How many run side by side (NT-440).** Each subprocess loads TensorFlow and builds the network on the CPU, so a
+call's memory grows with the number that run at once. Peak commit of each, measured one at a time at the reference
+config and rounded up to 0.1 GiB (`runs/impl_logs/nt-380/sizes.log`, 2026-12-23): the maths subprocess (terms, units,
+gradient) 4.1 GiB, the maths subprocess (overfit) 2.4 GiB, one knob shard 2.3 GiB when it holds every knob, 2.2 GiB of
+two and 2.2 GiB of five (the base model each builds is most of it); the default five shards and the maths together,
+about 18 GiB. Unless the shard count is set by hand
+(`NT_PREFLIGHT_WORKERS`, or the caller's `workers`), the preflight reads the machine's free commit charge (the commit
+limit less the commit charge, as "Traps on this machine" reads them) before it starts them, and keeps
+`NT_PREFLIGHT_COMMIT_RESERVE_GB` (default 8 GiB) of it free. Each subprocess counts at its measured size
+(`preflight.MATHS_COMMIT_GB`, `preflight.CENSUS_SHARD_COMMIT_GB`; a larger network takes more), the maths in the same
+budget:
+- when they all fit, all run side by side, as before;
+- otherwise the knob census takes fewer shards, down to one (fewer shards cost less in all: each builds the base model);
+- when even one shard and the maths do not fit, they run in waves that each fit, one at a time at the least, within
+  the attempt's one deadline (`timeout`); every subprocess runs.
+
+A retry after a machine failure is planned again from a fresh reading. With the shard count set by hand, or without a
+reading (not Windows), nothing changes. The census result does not depend on the number of shards
+(`tests/test_preflight_side_by_side.py`). `census.side_by_side` in `preflight.json` records what ran: `knob_shards` (of
+`asked_shards`), `maths_subprocesses`, `jobs`, `at_once`, `waves` (the subprocesses of each wave, or null when all ran
+at once), `free_commit_gb`, `reserve_gb`, `need_gb`, the `reason`, and `retry` after a retry; a census served from the
+cache records none.
 
 **When the machine kills the census (NT-365, NT-381).** At the memory commit limit ("Traps on this machine") a census
 subprocess can die, or a knob inside it can raise. These count as the machine's, not the config's
@@ -1920,8 +2083,24 @@ codes 3221225477 (0xC0000005) or 3221225725 (0xC00000FD), `ResourceExhaustedErro
 - **One census per key across processes.** A census that must be computed runs under a lock file `<key>.lock` in the
   cache folder (`preflight._CensusLock`). Another process that needs the same key, such as another shard of a screen
   (`--shard i/N`), waits for it and then reads what it cached (`census.waited_for_lock: true`), so the shards do not
-  start their own census subprocesses side by side. A lock whose holder process died, or older than twice the census
-  timeout, is taken over. If the holder's census failed, it cached nothing and the waiter computes its own.
+  start their own census subprocesses side by side. A lock whose holder process died, or older than its staleness
+  (`2 x timeout + NT_PREFLIGHT_RETRY_WAIT + 120 s`, about 32 minutes at the default 900 s), is taken over. A holder ends
+  within that: one deadline bounds all the subprocesses of an attempt (before NT-402 each waited its own full timeout in
+  turn, so seven hung ones took seven timeouts). A waiter that has waited as long on its own clock computes without the
+  lock (`census.lock_wait_expired: true`; the holder's lock file stays), which bounds the wait where the lock's age
+  cannot: a lock file dated in the future, or a waiter that loses the free lock to one new holder after another. If
+  the holder's census failed, it cached nothing and the waiter computes its own.
+- **An error and the shared census, by order** (NT-402). A knob that raises an ordinary exception in one configuration's
+  census gives a `census_error` that blocks it, and such a census is never served from the cache (`preflight.servable`:
+  each run computes it again). If another configuration with the
+  same zero states then computes a clean census, that clean result is shared, and the first configuration, run again,
+  is served it and passes; computed in the other order, it is blocked again. This is the sharing rule's known limit
+  above (a clean result computed on other values hides a finding of the configuration's own), not a new one: the
+  blocked run's `preflight.json` keeps the error. To learn whether the exception belongs to the configuration's values,
+  run its census alone: `python -m neural_trade.training.preflight --census <config> --no-cache`.
+- **The children's output** is read as UTF-8 (they write it so: `PYTHONIOENCODING`), an undecodable byte replaced
+  (NT-402): read with the console's code page (cp1251 here), the Russian paging-file message never matched its marker,
+  and a byte that code page lacks lost the whole text.
 
 **Checking a config by hand.**
 `PYTHONPATH=<checkout>/src python -m neural_trade.training.preflight --census configs/default.yaml [--no-cache]` prints the
@@ -2380,7 +2559,7 @@ Workflow and rules: [scripts/notebooks/README.md](../scripts/notebooks/README.md
 $PY scripts/notebooks/build.py [NN]        # regenerate from the generator (edit notebooks only there)
 $PY scripts/notebooks/build.py --check     # drift check: committed notebooks == generator
 $PY scripts/notebooks/execute.py [NN]      # execute in place; 01 trains a NEW run on the GPU (~5 min)
-$PY scripts/notebooks/check.py             # must print "all clean"
+$PY scripts/notebooks/check.py             # must print "all clean" (also: missing figures, unbound names)
 $PY scripts/notebooks/render.py [NN]       # PNGs (Windows + Edge); then open and LOOK at every one
 ```
 

@@ -1,0 +1,30 @@
+ae87902f69b9d6ab19888b843899491f8f70e75f
+Wed Dec 23 09:04:14     2026
+== ruff check src tests scripts
+All checks passed!
+ruff exit 0
+== light tests (NT_BLOCK_TF=1, -n 0, -m 'not gpu and not slow and not tf')
+........................................................................ [ 44%]
+........................................................................ [ 89%]
+.................                                                        [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+tests/test_config.py::test_values_from_yaml_or_the_cli_are_coerced_to_the_field_type
+  D:\Разобрать\nt\nt_126\src\neural_trade\core\config.py:1544: DeprecationWarning: Config.USE_HUBER is deprecated and has no effect (default True)
+    self.validate()
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+161 passed, 7 deselected, 2 warnings in 227.93s (0:03:47)
+pytest exit 0
+== golden_run.py verify tests/fixtures/golden_scoring.npz --strict
+  [h0] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 316.33 raw units
+ConformalRegressor: fitted on 198 samples, median score = 0.5363
+  [h1] coverage @ alpha=0.10: 0.909 (target >= 0.90),  mean half-width 779.76 raw units
+
+CalibrationPipeline: fitting complete.
+[golden] tier scoring, setup tiny: compared 3090 arrays; missing=[] extra=[]
+   by prefix (ok, fail): book0=640/0, book10=640/0, calibrated=15/0, conformal_q90=3/0, delta_scale=3/0, edge=849/0, report=252/0, scored=515/0, signals=1/0, strategy=105/0, temperature=3/0, tie=64/0
+{"golden_equal": true, "n_fail": 0, "n_missing": 0, "n_extra": 0}
+golden scoring exit 0
+Wed Dec 23 09:10:45     2026

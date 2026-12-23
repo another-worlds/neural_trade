@@ -35,11 +35,14 @@ a meaningless axis, an empty decile panel or a correlation. A row with nothing t
 shrinks to a text strip (the figure is shorter by the difference): row 5 with beta = 0 on every
 horizon, rows 2-5 when the plotted head does not vary on any horizon.
 
-Uncertainty. Consecutive 1-minute samples have overlapping targets (h - 1 shared bars), so N samples
-carry far fewer independent outcomes. Correlation bands use the effective sample count N / deff,
-with deff = 1 + 2 sum_k acf_pred(k) acf_outcome(k) (Bartlett); the binned means use a Newey-West
-(Bartlett kernel, lag 2 x horizon bars) standard error per bin; the skill intervals are Newey-West
-on the linearised loss ratio (``skill_half_width``), so a heavy-tailed head's own spread counts.
+Uncertainty. Consecutive 1-minute samples have overlapping targets (h - 1 shared bars), and volatility regimes last
+far longer than that, so N samples carry far fewer independent outcomes. Correlation bands use the effective sample
+count N / deff, with deff = 1 + 2 sum_k acf_pred(k) acf_outcome(k) (Bartlett); the binned means use a Newey-West
+(Bartlett kernel, lag 2 x horizon bars) standard error per bin; the skill intervals are Newey-West on the linearised
+loss ratio (``skill_half_width``), so a heavy-tailed head's own spread counts. NT-446's study
+(``runs/impl_logs/nt-446/interval_rule_study.md``) found the decile means' Newey-West band holding its size; for the
+correlation band and the skill interval no candidate held it on both designs, so they keep their rules and the
+subtitle says they are too narrow when volatility regimes last.
 """
 from __future__ import annotations
 
@@ -53,6 +56,10 @@ from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
 from neural_trade.visualization.analytics_common import (DESIGN_PX, _rolling_corr, _rolling_mean, inner_ticks,
                                                          resolve_raw_heads, table_rows_px, text_px)
+from neural_trade.metrics.statistics import acf as _acf  # noqa: F401  (moved to metrics.statistics in NT-015)
+from neural_trade.metrics.statistics import design_effect, newey_west_var_of_mean  # noqa: F401  (NT-015; re-exported)
+from neural_trade.metrics.statistics import skill_half_width, skill_vs_zero  # noqa: F401  (NT-015; re-exported)
+from neural_trade.metrics.statistics import short_block_note
 
 SERVED_COLOR = T.OTHER_SERIES[1]     # the served delta (beta x raw): one colour in every row
 TOP_PCT = 99.5                        # "top 0.5% |prediction|": the leverage points
@@ -81,45 +88,9 @@ EMPTY_NOTE = "constant prediction or too few samples: nothing to draw"
 
 
 # ------------------------------------------------------------------ statistics
-def _acf(v: np.ndarray, lags: int) -> np.ndarray:
-    v = np.asarray(v, float) - np.mean(v)
-    den = float(v @ v)
-    if den <= 0:
-        return np.r_[1.0, np.zeros(lags)]
-    return np.r_[1.0, [float(v[:-k] @ v[k:]) / den for k in range(1, lags + 1)]]
-
-
-def design_effect(a, b, steps: int) -> float:
-    """Variance inflation of a correlation (or of a mean of a*b) between two autocorrelated series.
-
-    Bartlett: var(r) ~ (1 + 2 sum_k acf_a(k) acf_b(k)) / n under no relationship, so the effective
-    sample count is n / deff. For a prediction that stays fully persistent over the target's span
-    this equals the report's n / steps; a less persistent prediction gives a smaller deff.
-    """
-    a, b = np.asarray(a, float), np.asarray(b, float)
-    lags = int(min(10 * max(1, steps), max(1, len(a) // 4)))
-    if len(a) < 8 or np.std(a) == 0 or np.std(b) == 0:
-        return float(max(1, steps))
-    return float(max(1.0, 1.0 + 2.0 * np.sum(_acf(a, lags)[1:] * _acf(b, lags)[1:])))
-
-
 def corr_band(n: int, deff: float) -> float:
     """95% half-width of a correlation of ``n`` samples with no relationship (n / deff effective), in r units."""
     return S.corr_null_r(n / max(deff, 1.0))
-
-
-def newey_west_var_of_mean(z, lag: int) -> float:
-    """Newey-West (Bartlett kernel) variance of the mean of the time-ordered series ``z``."""
-    z = np.asarray(z, float)
-    n = len(z)
-    if n < 2:
-        return np.nan
-    z = z - z.mean()
-    lag = int(min(max(lag, 0), n - 1))
-    v = float(z @ z)
-    for k in range(1, lag + 1):
-        v += 2.0 * (1.0 - k / (lag + 1)) * float(z[:-k] @ z[k:])
-    return max(v, 0.0) / (n * n)
 
 
 def binned_means(x, y, n_bins: int = N_BINS, *, steps: int = 1) -> np.ndarray:
@@ -152,33 +123,6 @@ def slope0(d, y) -> float:
     """Least-squares slope through 0 of y on d (the calibration pipeline's shrink fit)."""
     dd = float(np.dot(d, d))
     return float(np.dot(y, d) / dd) if dd > 0 else np.nan
-
-
-def skill_vs_zero(y, pred) -> float:
-    """1 - MSE(pred) / MSE(0): > 0 means the prediction beats predicting no move."""
-    den = float(np.mean(np.square(y)))
-    return 1.0 - float(np.mean(np.square(y - pred))) / den if den > 0 else np.nan
-
-
-def skill_half_width(y, pred, *, steps: int = 1) -> float:
-    """95% half-width of ``skill_vs_zero``: a HAC interval on the loss ratio.
-
-    skill = -R with R = mean(L) / mean(y^2) and L_t = pred_t^2 - 2 y_t pred_t. Linearising the ratio,
-    R_hat - R ~ mean(z) with z_t = (L_t - R y_t^2) / mean(y^2), so every source of noise enters: the
-    cross term E[y pred], the prediction's own spread E[pred^2] (dominated by a few extreme predictions
-    when the head is heavy-tailed) and the denominator E[y^2]. The variance of mean(z) is Newey-West
-    (Bartlett kernel, lag 2 x steps) because the h-bar targets overlap. It matches a moving-block
-    bootstrap of the skill within about 5-15% on the real blocks.
-    """
-    y, p = np.asarray(y, float), np.asarray(pred, float)
-    ey2 = float(np.mean(np.square(y))) if len(y) else 0.0
-    if len(y) < 2 or ey2 <= 0:
-        return np.nan
-    loss = p * p - 2.0 * y * p
-    r = float(np.mean(loss)) / ey2
-    z = (loss - r * y * y) / ey2
-    lag = 2 * int(steps) if steps > 1 else 0
-    return float(S.Z95 * np.sqrt(newey_west_var_of_mean(z, lag)))
 
 
 def _spearman(a, b) -> float:
@@ -613,6 +557,7 @@ def _binned_panel(fig, j, h, q, ctx, first):
     if not (np.std(d) > 0 and ctx["n"] >= 2 * ctx["n_bins"]):   # too few samples: EMPTY_NOTE says so
         return
     t = binned_means(d, y, ctx["n_bins"], steps=q["steps"])
+    short = short_block_note("decile bars", ctx["n"])              # NT-446 rule 4: '' from 7,236 samples on
     if first("binned"):
         _proxy(fig, 3, "legend3", "binned", BINNED_NAME, mode="lines+markers",
                line=dict(color=T.INK_2, width=2), marker=dict(size=6, color=T.INK_2))
@@ -624,7 +569,8 @@ def _binned_panel(fig, j, h, q, ctx, first):
         customdata=np.c_[t[:, 4], t[:, 5], t[:, 2], t[:, 3]].astype(np.float32),
         hovertemplate="predicted (decile mean) %{x:,.1f}" + L.amount_suffix() + "<br>realised mean %{y:,.1f}" + L.amount_suffix() + ""
                       "<br>95% CI %{customdata[2]:,.1f}" + L.amount_suffix() + " to %{customdata[3]:,.1f}" + L.amount_suffix() + " (overlap-adjusted)"
-                      "<br>n %{customdata[0]:,.0f} (n_eff %{customdata[1]:,.0f})<extra>" + h + "</extra>"), 3, j)
+                      "<br>n %{customdata[0]:,.0f} (n_eff %{customdata[1]:,.0f})" + (f"<br>{short}" if short else "")
+                      + "<extra>" + h + "</extra>"), 3, j)
     xs = np.array([t[:, 0].min(), t[:, 0].max()])
     lines = [("fit", "fit through 0", "least-squares slope through 0 on this block", q["slope"],
               dict(color=T.INK, width=1.5)),
@@ -765,7 +711,7 @@ def _block_line(fig, row, col, x_ends, v, color, show, legend, group, name):
 
 
 def _subtitle(st, served_known: bool, block: str) -> str:
-    """Four short lines: each fits a 900 px notebook (the figure autosizes to the notebook width)."""
+    """Five short lines: each fits a 900 px notebook (the figure autosizes to the notebook width)."""
     if served_known:
         lines = ["x = raw price head. Served delta = β × raw; β = least-squares slope through 0 fitted on the "
                  "calibration block, clipped to [0, 1].",
@@ -779,6 +725,7 @@ def _subtitle(st, served_known: bool, block: str) -> str:
     lines.append("Targets overlap (h-bar moves, 1 bar apart): noise bands use N / deff effective samples,")
     lines.append("deff = " + " / ".join(f"{st[h]['deff']:.1f}" for h in list(st))
                  + " (Bartlett); binned CIs and skill ± are Newey-West (lag 2 × horizon).")
+    lines.append("The noise bands and skill ± are too narrow when volatility regimes last (NT-446).")
     return "<br>".join(lines)
 
 

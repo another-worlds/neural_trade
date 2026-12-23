@@ -180,8 +180,9 @@ class StrategyStudy:
 
 
 def _entry(e: Any, i: int, bad) -> Dict[str, Any]:
-    from neural_trade.strategy.params import _check_keys, build_backtest_config, build_strategy
-    from neural_trade.strategy.strategies import Strategies
+    from neural_trade.strategy.params import (_check_keys, build_backtest_config, build_strategy,
+                                              check_strategy_params)
+    from neural_trade.strategy.strategies import Strategies, fitted_params
 
     at = f"entries[{i}]"
     if not isinstance(e, Mapping):
@@ -210,9 +211,10 @@ def _entry(e: Any, i: int, bad) -> Dict[str, Any]:
         bad(f"{at}: {exc}")
     calibrated = hasattr(cls, "from_calibration")
     derived = sorted(set(params) | set(grid)) if calibrated else []
-    derived = [k for k in derived if k in DERIVED_STRATEGY_PARAMS]
+    derived = [k for k in derived if k in DERIVED_STRATEGY_PARAMS or k in fitted_params(cls)]
     if derived:
-        bad(f"{at}: {derived}: {sname!r} sets these from each cell's calibration block (set entry_quantile instead)")
+        bad(f"{at}: {derived}: {sname!r} sets these from each cell's calibration block"
+            + (" (set entry_quantile instead)" if set(derived) & set(DERIVED_STRATEGY_PARAMS) else ""))
     reserved = {k: RESERVED_BACKTEST[k] for k in backtest if k in RESERVED_BACKTEST}
     if reserved:
         bad(f"{at}.backtest sets engine-owned fields: " + "; ".join(f"{k} ({why})" for k, why in reserved.items()))
@@ -220,12 +222,14 @@ def _entry(e: Any, i: int, bad) -> Dict[str, Any]:
         build_backtest_config(backtest)
     except (InvalidConfigurationError, ValueError, TypeError) as exc:
         bad(f"{at}.backtest: {exc}")
-    if not calibrated:                   # a from_calibration strategy is built per cell, on its cal block
-        for point in itertools.product(*grid.values()) if grid else [()]:
-            try:
-                build_strategy(sname, {**params, **dict(zip(grid, point))})
-            except (InvalidConfigurationError, ValueError, TypeError) as exc:
-                bad(f"{at}: {exc}")
+    # a from_calibration strategy is built per cell, on its cal block; its values are checked here without one
+    # (NT-079: a value out of range or of the wrong kind is refused at load, not in the middle of the rescore)
+    check = check_strategy_params if calibrated else build_strategy
+    for point in itertools.product(*grid.values()) if grid else [()]:
+        try:
+            check(sname, {**params, **dict(zip(grid, point))})
+        except (InvalidConfigurationError, ValueError, TypeError) as exc:
+            bad(f"{at}: {exc}")
     return {"id": eid, "strategy": sname, "params": params, "backtest": backtest, "grid": grid}
 
 
@@ -281,13 +285,17 @@ class StoredCell:
         or content for a file without them) and passed through the future-information guard (NT-367;
         experiments.scorer.load_checked_block); a failure raises RescoreError naming the run."""
         from neural_trade.core.config import Config
+        from neural_trade.evaluation.frame import purge_gap_note
 
+        cfg = Config.from_stored_yaml(self.run_dir / "config.yaml")
         try:
-            blocks = rebuilt_blocks(Config.from_stored_yaml(self.run_dir / "config.yaml"))
+            blocks = rebuilt_blocks(cfg)
             cal, _, _ = load_checked_block(self.run_dir / PREDICTION_FILES["cal"], blocks, run=self.run_id)
             oos, bars, _ = load_checked_block(self.run_dir / PREDICTION_FILES["oos"], blocks, run=self.run_id)
         except ScoringError as exc:
-            raise RescoreError(f"{self.run_dir}: the stored predictions fail the alignment or leak check: {exc}") from exc
+            note = purge_gap_note(self.run_dir, cfg)        # NT-442: name the reason, not only the anchors
+            raise RescoreError(f"{self.run_dir}: the stored predictions fail the alignment or leak check: {exc}"
+                               + (f"; {note}" if note else "")) from exc
         if len(bars) != len(oos) or not np.allclose(bars.close, oos.last_close, rtol=1e-6):
             raise RescoreError(f"{self.run_dir}: the stored bars ({len(bars)}) do not line up with the stored "
                                f"predictions ({len(oos)})")
@@ -342,6 +350,25 @@ def _cost_profile(run_dir: Path) -> Dict[str, float]:
                                                   ("slippage_bps", "slippage_bps")) if f.upper() in cfg}
 
 
+_SPEC_IDENTITIES: Dict[str, Dict[str, Dict[str, Any]]] = {}
+
+
+def _identity_skip_reason(run_dir: Path, scenario: Scenario, key: str) -> str:
+    """NT-172: the skip reason of a run whose config identity is not its spec cell's, naming the fields that differ
+    with the run's and the spec's value (a default that changed since the run, or an edit of the spec)."""
+    from neural_trade.experiments.scenario import (config_identity, config_identity_of_dir,
+                                                   describe_identity_difference, identity_difference)
+
+    ids = _SPEC_IDENTITIES.get(scenario.spec_hash)
+    if ids is None:
+        ids = _SPEC_IDENTITIES[scenario.spec_hash] = {c.key: config_identity(cfg) for c, cfg in scenario.validate()}
+    stored = config_identity_of_dir(run_dir)
+    if stored is None:
+        return "its config.yaml is missing or does not read as a Config"
+    return ("config hash differs from the spec's (a run of another configuration: a default changed since, or the "
+            "spec was edited): " + describe_identity_difference(identity_difference(stored, ids[key])))
+
+
 def select_cells(scenario: Scenario, store: RunStore) -> Tuple[List[StoredCell], List[Dict[str, str]], List[str]]:
     """(cells to re-score, skipped run directories with the reason, the spec's cells with no usable run).
 
@@ -391,7 +418,7 @@ def select_cells(scenario: Scenario, store: RunStore) -> Tuple[List[StoredCell],
         elif key not in expected:
             skip(d, key, "not a cell of this scenario spec")
         elif config_hash_of_dir(d) != expected[key]:
-            skip(d, key, "config hash differs from the spec's (a run of an earlier version of the scenario)")
+            skip(d, key, _identity_skip_reason(d, scenario, key))
         elif bool((eng.get("run") or {}).get("calibrate", True)) != bool(scenario.run.calibrate):
             skip(d, key, "trained with a different run.calibrate than the spec's")
         elif not all((d / f).is_file() for f in PREDICTION_FILES.values()):

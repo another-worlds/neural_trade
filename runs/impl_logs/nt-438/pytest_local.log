@@ -1,0 +1,54 @@
+git rev-parse HEAD: 313412704c5ea5f371ef37de71031d21dd637714
+git status --porcelain -- src tests: 
+Wed Dec 23 04:54:49     2026
+BUSY commit 60.7 of 82.5 GB, our runs 9.4 GB in 5 (2 big), GPU cell running, C: free 14.2 GB, waited 542 s: 2 runs of 3 GB or more are going (at most 2)
+gate BUSY (attempt 1)
+Wed Dec 23 05:10:26     2026
+BUSY commit 61.4 of 82.5 GB, our runs 16.9 GB in 9 (1 big), GPU cell none, C: free 14.1 GB, waited 543 s: our runs hold 16.9 GB in 9 processes (start below 13); commit 61.4 GB (start below 55)
+gate BUSY (attempt 2)
+Wed Dec 23 05:19:31     2026
+BUSY commit 64.1 of 82.5 GB, our runs 13.1 GB in 8 (1 big), GPU cell running, C: free 13.9 GB, waited 546 s: our runs hold 13.1 GB in 8 processes (start below 13); commit 64.1 GB (start below 62)
+gate BUSY (attempt 3)
+Wed Dec 23 05:28:50     2026
+BUSY commit 60.9 of 82.5 GB, our runs 5.2 GB in 4 (1 big), GPU cell running, C: free 13.9 GB, waited 620 s: the gate's own lock is busy
+gate BUSY (attempt 4)
+Wed Dec 23 05:40:01     2026
+BUSY commit 77.9 of 87.9 GB, our runs 15.8 GB in 11 (1 big), GPU cell running, C: free 8.3 GB, waited 545 s: our runs hold 15.8 GB in 11 processes (start below 13); commit 77.9 GB (start below 62); C: has 8.3 GB free (needs 12)
+gate BUSY (attempt 5)
+Wed Dec 23 05:49:07     2026
+BUSY commit 61.0 of 82.5 GB, our runs 3.7 GB in 2 (0 big), GPU cell running, C: free 14.2 GB, waited 542 s: another run started 2 s ago
+gate BUSY (attempt 6)
+Wed Dec 23 05:58:09     2026
+BUSY commit 51.8 of 82.5 GB, our runs 8.9 GB in 7 (1 big), GPU cell running, C: free 14.2 GB, waited 544 s: commit 73.4 GB (start below 62)
+gate BUSY (attempt 7)
+Wed Dec 23 06:07:13     2026
+GO commit 60.8 of 82.5 GB, our runs 3.4 GB in 2 (0 big), GPU cell running, C: free 14.2 GB, waited 386 s | set NT_PREFLIGHT_WORKERS=1 for a golden run or anything that trains (its census takes 14 GB otherwise)
+cmd (slow): python -m pytest -q -p no:cacheprovider --basetemp D:/Разобрать/nt/nt_scratch_1223/nt-438/tmp/pt_slow -n 2 tests/test_variance_calibration.py tests/test_har_scale.py tests/test_nt205_nt204.py tests/test_cli.py tests/test_direction_signal_surfaces.py tests/test_predictor_round_trip.py tests/test_notebook_ui.py::test_backtest_explorer_runs_every_strategy_from_the_widget tests/test_notebook_ui.py::test_calibration_explorer_refits_and_scores_on_test tests/desk/test_predictions.py::test_a_real_bundle_gives_one_row_per_bar_and_a_causal_overlay tests/test_variance_context.py::test_trained_run_serves_the_same_variance_through_the_predictor tests/test_window_sigma.py::test_a_trained_switch_on_run_serves_its_reported_predictions tests/test_experiment_engine.py::test_a_real_scenario_trains_scores_and_resumes_through_the_cli
+bringing up nodes...
+bringing up nodes...
+
+........................................................................ [ 91%]
+.......                                                                  [100%]
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+tests/test_variance_calibration.py: 192 warnings
+tests/test_cli.py: 168 warnings
+tests/test_predictor_round_trip.py: 210 warnings
+tests/test_notebook_ui.py: 168 warnings
+tests/desk/test_predictions.py: 84 warnings
+tests/test_variance_context.py: 84 warnings
+tests/test_window_sigma.py: 84 warnings
+tests/test_experiment_engine.py: 168 warnings
+  C:\Users\Step\miniforge3\envs\nt\lib\random.py:370: DeprecationWarning: non-integer arguments to randrange() have been deprecated since Python 3.10 and will be removed in a subsequent version
+    return self.randrange(a, b+1)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+79 passed, 1161 warnings in 3267.57s (0:54:27)
+exit 0 wall 3269 s
+Wed Dec 23 07:08:09     2026

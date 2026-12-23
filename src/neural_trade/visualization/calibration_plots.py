@@ -3,10 +3,11 @@
 Both figures show how much of what they draw is noise. Consecutive 1-minute samples are not
 independent: the outcome of a horizon of h bars overlaps its neighbour's by h - 1 bars. So:
 
-* a reliability bin's up-rate gets a Bartlett (HAC) 95% band with lag = the horizon in bars
-  (``horizon_steps``). The members of a bin are spread out in time (a bin is a band of P(up),
-  not a stretch of the series), so the band is only ~1.3-2x wider than the binomial one on the
-  BTC test block - far less than the sqrt(h) that N / h effective samples would give;
+* a reliability bin's up-rate gets the one reliability band of the project (``metrics.statistics.reliability_bins``,
+  NT-015 (2), the direction figure's rule): the bin's residuals summed within contiguous clusters of
+  max(80, 2 x the horizon) bars, never below the binomial band. NT-446's study kept it (size at most 0.069 at a
+  nominal 0.05 from 7,236 bars on); the Bartlett (HAC) band with lag = the horizon that this figure drew before was
+  too narrow when volatility regimes last (0.081-0.104; ``runs/impl_logs/nt-446/interval_rule_study.md``);
 * the rolling coverage gets the 95% range that one window shows by chance when coverage is exactly
   on target, from the long-run variance of the inside/outside indicator (autocorrelations up to
   twice the horizon). That variance is estimated on the block being plotted (the test block in the
@@ -22,15 +23,15 @@ from typing import Optional, Sequence, Tuple
 
 import numpy as np
 
+from neural_trade.metrics.statistics import RELIABILITY_BLOCK, reliability_bins, short_block_note
 from neural_trade.visualization import labels as L
 from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
 from neural_trade.visualization.theme import apply
 
 RAW_DASH = "dash"           # raw P(up): the horizon colour, dashed, open markers (dotted means training)
-REF_DASH = "5px,4px"        # reference lines (NEUTRAL): target, this block's up-rate (as in the direction figure)
-REF2_DASH = "dashdot"       # a second reference (NEUTRAL): the calibration block's up-rate. Its swatch
-                            # must differ from solid ("perfect") at legend length, which longdashdot does not
+REF_DASH = T.REF_DASH       # reference lines (NEUTRAL): target, this block's up-rate (the theme's, NT-023)
+REF2_DASH = T.REF2_DASH     # a second reference (NEUTRAL): the calibration block's up-rate
 
 
 # ------------------------------------------------------------------ statistics
@@ -47,7 +48,8 @@ def _binned_rate(x, y, n_bins: int, lag: int = 0) -> np.ndarray:
 
     ``lag`` = 0: binomial band (samples independent). ``lag`` > 0: Bartlett HAC band of the bin
     mean over the time-ordered series (members of a bin that sit close in time share outcomes);
-    never narrower than the binomial band.
+    never narrower than the binomial band. The coverage-by-width panel's rule (not measured by NT-446); the
+    reliability bars use :func:`reliability_table` (NT-015).
     """
     x, y = np.asarray(x, float), np.asarray(y, float)
     order = np.argsort(x, kind="mergesort")
@@ -68,12 +70,14 @@ def _binned_rate(x, y, n_bins: int, lag: int = 0) -> np.ndarray:
 
 
 def reliability_table(labels, probs, n_bins: int = 10, *, lag: int = 0):
-    """Equal-count bins of predicted P(up): mean prediction, observed up-rate, count, 95% band.
+    """Equal-count bins of predicted P(up): mean prediction, observed up-rate, count, 95% band (5 columns).
 
-    ``lag``: the horizon in bars for time-ordered labels whose outcomes overlap (HAC band);
-    0 treats the samples as independent (the binomial band).
+    ``lag``: the horizon in bars for time-ordered labels whose outcomes overlap: the band of the one reliability
+    function the direction figure uses too (``metrics.statistics.reliability_bins``, NT-015): residuals clustered
+    in contiguous blocks of max(80, 2 x lag) samples, never narrower than the binomial band (NT-446 kept it; the
+    HAC band drawn before was too narrow). 0 treats the samples as independent (the binomial band).
     """
-    return _binned_rate(probs, labels, n_bins, lag)
+    return reliability_bins(labels, probs, n_bins=n_bins, steps=max(int(lag), 1), independent=not lag)[:, :5]
 
 
 def coverage_inflation(inside, horizon_steps: Optional[int] = None, *, window: Optional[int] = None) -> float:
@@ -113,8 +117,8 @@ def reliability_figure(labels, p_raw, p_cal=None, *, n_bins: int = 10, title: Op
     distribution of the predictions underneath.
 
     ``labels``/``p_*`` are the samples outside the deadband, in time order. ``horizon`` colours the
-    curves (raw dashed, calibrated solid); ``horizon_steps`` widens the bands for overlapping outcomes
-    (HAC, lag = the horizon in bars). Grey reference lines: the diagonal (solid), the observed up-rate
+    curves (raw dashed, calibrated solid); ``horizon_steps`` (the horizon in bars) gives the bands for
+    overlapping outcomes (the clusters of :func:`reliability_table`). Grey reference lines: the diagonal (solid), the observed up-rate
     of this block (dashed) and, with ``ref_rate``, of the block the calibration was fitted on
     (dash-dot). ``p_saved`` adds a third curve
     (e.g. the run's saved pipeline next to a refit). Axes are zoomed to the bins and their bands;
@@ -152,7 +156,8 @@ def reliability_figure(labels, p_raw, p_cal=None, *, n_bins: int = 10, title: Op
                              line=dict(color=T.NEUTRAL, width=1), hoverinfo="skip"), 1, 1)
     # raw and calibrated share their bins when calibration keeps the order of P(up) (temperature
     # scaling does): then the bands are identical and are drawn once, on the calibrated curve
-    same_bins = len(series) > 1 and all(np.array_equal(tables[0][:, 1:], t[:, 1:]) for t in tables[1:])
+    same_bins = len(series) > 1 and all(np.array_equal(tables[0][:, 1:], t[:, 1:], equal_nan=True)
+                                        for t in tables[1:])
     for k, ((name, _p, dash, sym), t) in enumerate(zip(series, tables)):
         bands = not same_bins or name.startswith("calibrated") or (k == 0 and p_cal is None)
         fig.add_trace(go.Scatter(
@@ -191,10 +196,17 @@ def reliability_figure(labels, p_raw, p_cal=None, *, n_bins: int = 10, title: Op
 
     n = len(labels)
     if subtitle is None:
-        band = (f"bars: 95% band adjusted for overlapping {lag}-bar outcomes (HAC, lag {lag})" if lag
-                else "bars: 95% binomial band (samples treated as independent)")
+        if lag:
+            band = (f"bars: 95% band for overlapping {lag}-bar outcomes, residuals clustered in "
+                    f"{max(RELIABILITY_BLOCK, 2 * lag)}-sample blocks (wider than the HAC band before NT-446, "
+                    "which was too narrow when volatility regimes last)")
+        else:
+            band = "bars: 95% binomial band (samples treated as independent)"
         lines = [f"{block} block: {n:,} samples outside the deadband, {n_bins} equal-count bins of ~{n // max(n_bins, 1):,}",
                  band + ("; raw and calibrated P(up) share their bins, so the bars are drawn once" if same_bins else "")]
+        rel_note = short_block_note("reliability bars", n) if lag else ""     # NT-446 rule 4 (the clustered band)
+        if rel_note:
+            lines.append(rel_note)
         short = [nm.split(" P(up)")[0] for nm, _, _, _ in series]
         means = [f"{s} {float(np.mean(p)):.3f}" for s, (_, p, _, _) in zip(short, series)]
         eces = [f"{s} n/a (no direction signal)" if s in ece_na else f"{s} {ece_pos(labels, p):.3f}"
@@ -228,6 +240,9 @@ def coverage_over_time_figure(y, lo, hi, *, window: int = 500, target: float = 0
     ``target``: the level the intervals were built for (1 - alpha). ``inflation``: the variance
     inflation of a window mean (``coverage_inflation``) from a reference block; estimated on this
     block when omitted. ``saved``: (lo, hi) of a second pipeline, drawn dash-dotted for comparison.
+    ``saved_target``: the level the saved pipeline's intervals were built for; when it differs from
+    ``target`` it gets its own reference line (dash-dot, NT-022 (5)), so its curve is read against its own
+    target, not the refit's.
     """
     import plotly.graph_objects as go
     from plotly.subplots import make_subplots
@@ -265,6 +280,14 @@ def coverage_over_time_figure(y, lo, hi, *, window: int = 500, target: float = 0
                              line=dict(color=c, width=1.6), legend="legend",
                              hovertemplate="sample %{x:,}<br>coverage %{y:.3f}<extra></extra>"), 1, 1)
     ys = [roll]
+    # the saved pipeline's own target, when the refit was built for another one (NT-022 (5))
+    s_target = (float(saved_target) if saved_target is not None and abs(float(saved_target) - target) > 1e-9
+                else None)
+    if s_target is not None:
+        fig.add_trace(go.Scatter(x=[x0, x1], y=[s_target, s_target], mode="lines",
+                                 name=f"saved pipeline's target {s_target:.2f}",
+                                 line=dict(color=T.NEUTRAL, dash=REF2_DASH, width=1), legend="legend",
+                                 hoverinfo="skip"), 1, 1)
     if saved is not None:
         s_lo, s_hi = (np.asarray(a, float) for a in saved)
         s_in = ((y >= s_lo) & (y <= s_hi)).astype(float)
@@ -274,8 +297,9 @@ def coverage_over_time_figure(y, lo, hi, *, window: int = 500, target: float = 0
                                  line=dict(color=c, width=1.2, dash=T.ALT_DASH), legend="legend",
                                  hovertemplate="saved pipeline<br>sample %{x:,}<br>coverage %{y:.3f}<extra></extra>"),
                       1, 1)
-    y_min = min(float(np.min([a.min() for a in ys])), b_lo, target) - 0.01
-    y_max = min(1.005, max(float(np.max([a.max() for a in ys])), b_hi, target) + 0.01)
+    refs = [target] + ([s_target] if s_target is not None else [])
+    y_min = min(float(np.min([a.min() for a in ys])), b_lo, *refs) - 0.01
+    y_max = min(1.005, max(float(np.max([a.max() for a in ys])), b_hi, *refs) + 0.01)
     fig.update_yaxes(range=[y_min, y_max], title_text="share inside", row=1, col=1)
 
     # width along the block
@@ -302,6 +326,10 @@ def coverage_over_time_figure(y, lo, hi, *, window: int = 500, target: float = 0
     fig.add_trace(go.Scatter(x=[t[0, 0], t[-1, 0]], y=[target, target], mode="lines", name=f"target {target:.2f}",
                              line=dict(color=T.NEUTRAL, dash=REF_DASH, width=1), legend="legend3", hoverinfo="skip"),
                   1, 2)
+    if s_target is not None:
+        fig.add_trace(go.Scatter(x=[t[0, 0], t[-1, 0]], y=[s_target, s_target], mode="lines",
+                                 name=f"saved pipeline's target {s_target:.2f}", legend="legend3", hoverinfo="skip",
+                                 line=dict(color=T.NEUTRAL, dash=REF2_DASH, width=1)), 1, 2)
     fig.add_trace(go.Scatter(x=t[:, 0], y=t[:, 1], mode="lines+markers", name="coverage", legend="legend3",
                              line=dict(color=c, width=2), marker=dict(size=8, color=c),
                              error_y=dict(type="data", symmetric=False, array=t[:, 4] - t[:, 1],

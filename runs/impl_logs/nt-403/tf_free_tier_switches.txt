@@ -1,0 +1,118 @@
+git rev-parse HEAD: 00184cb09fd4fa75f3b026bded8fa73c2ca08436
+command: NT_BLOCK_TF=1 pytest -q -p no:cacheprovider -m 'not gpu and not slow and not tf' -n 0 -rfE tests/test_viz_indicators.py tests/test_viz_private_imports.py tests/test_notebook_figure_homes.py tests/test_notebooks_thin.py tests/test_indicator_report.py tests/test_tf_free.py tests/test_stored_config_fill.py
+Wed Dec 23 09:35:48     2026
+--- the tier's tests in these files (collected with TensorFlow blocked):
+      1 tests/test_indicator_report.py::test_a_relative_csv_path_is_resolved_from_another_working_directory
+      1 tests/test_indicator_report.py::test_indicator_report_requires_save_artifacts
+      1 tests/test_indicator_report.py::test_indicators_command_prints_the_report_path
+      1 tests/test_indicator_report.py::test_missing_bundle_or_log_is_refused_before_a_figure_is_built
+      1 tests/test_indicator_report.py::test_the_flag_defaults_off_and_rejects_a_non_bool
+      1 tests/test_indicator_report.py::test_the_html_embeds_plotly_and_refuses_an_empty_panel
+      1 tests/test_indicator_report.py::test_training_does_not_import_the_indicator_report
+      1 tests/test_notebook_figure_homes.py::test_04_draws_the_training_record_only_for_a_run_the_reader_names
+      1 tests/test_notebook_figure_homes.py::test_a_notebook_that_gave_up_a_view_links_to_its_home
+      1 tests/test_notebook_figure_homes.py::test_each_view_is_drawn_in_its_home_and_elsewhere_only_as_a_listed_exception
+      1 tests/test_notebook_figure_homes.py::test_every_call_in_a_generated_cell_is_classified
+      1 tests/test_notebook_figure_homes.py::test_every_exception_is_still_needed_and_has_a_reason
+      1 tests/test_notebook_figure_homes.py::test_no_view_of_the_base_commit_is_lost_or_drawn_with_fewer_arguments
+      1 tests/test_notebook_figure_homes.py::test_the_base_inventory_is_one_inventory
+      1 tests/test_notebook_figure_homes.py::test_the_link_check_names_the_notebook_without_its_link
+      1 tests/test_notebook_figure_homes.py::test_the_routes_catch_a_figure_drawn_through_each_kind_of_route
+      1 tests/test_notebooks_thin.py::test_an_unknown_parameter_name_is_refused
+     11 tests/test_notebooks_thin.py::test_no_function_or_class_definitions
+     11 tests/test_notebooks_thin.py::test_parameters_come_first_and_no_saved_output_is_an_error
+      1 tests/test_notebooks_thin.py::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour
+      1 tests/test_notebooks_thin.py::test_the_notebook_kernel_imports_this_checkouts_src
+      1 tests/test_notebooks_thin.py::test_the_notebooks_exist_and_the_old_ones_are_gone
+      1 tests/test_notebooks_thin.py::test_the_slow_run_sets_only_parameters_the_notebooks_have
+      1 tests/test_stored_config_fill.py::test_config_hash_of_dir_reads_stored_cells_by_their_own_meaning
+      1 tests/test_stored_config_fill.py::test_every_stored_run_config_reads_with_the_six_values_it_was_written_with
+      1 tests/test_stored_config_fill.py::test_new_runs_and_bundles_write_every_key
+      3 tests/test_stored_config_fill.py::test_stored_cells_of_the_pinned_scenarios_match_their_spec_cells
+      4 tests/test_stored_config_fill.py::test_stored_configs_that_lack_the_keys_read_as_the_old_network
+      1 tests/test_stored_config_fill.py::test_the_fill_table_is_the_six_old_values_and_every_key_is_a_field
+      1 tests/test_stored_config_fill.py::test_user_authored_configs_and_config_itself_keep_todays_defaults
+      1 tests/test_tf_free.py::test_a_listed_test_is_marked_and_its_parameters_too
+      1 tests/test_tf_free.py::test_every_library_module_the_rule_calls_light_imports_without_tensorflow
+      1 tests/test_tf_free.py::test_every_listed_test_exists
+      1 tests/test_tf_free.py::test_items_are_marked_by_the_rule
+      1 tests/test_tf_free.py::test_the_list_is_refreshed_from_a_blocked_log
+      1 tests/test_tf_free.py::test_the_rule_follows_a_test_into_its_helpers
+      1 tests/test_tf_free.py::test_the_rule_on_known_modules
+     14 tests/test_tf_free.py::test_the_rule_on_module_text
+      7 tests/test_tf_free.py::test_these_imports_leave_tensorflow_out
+      1 tests/test_viz_indicators.py::test_a_metrics_path_without_config_uses_the_runs_config_yaml
+      1 tests/test_viz_indicators.py::test_applied_periods_in_the_table_the_evolution_figure_and_their_own_figure
+      1 tests/test_viz_indicators.py::test_change_is_measured_from_the_configured_start_not_from_epoch_1
+      1 tests/test_viz_indicators.py::test_change_labels_print_start_and_end_alike
+      1 tests/test_viz_indicators.py::test_change_panel_is_a_sorted_labelled_bar_chart_sharing_rows_with_the_correlation_panel
+      1 tests/test_viz_indicators.py::test_clip_ceiling_is_drawn_only_where_a_period_nears_it_and_flagged
+      1 tests/test_viz_indicators.py::test_colours_by_role_no_dotted_lines_no_empty_panels_and_size_budget
+      1 tests/test_viz_indicators.py::test_correlation_panel_uses_epoch_to_epoch_changes_against_a_noise_band
+      1 tests/test_viz_indicators.py::test_correlations_are_nan_below_eight_epochs
+      1 tests/test_viz_indicators.py::test_ewma_is_the_layers_recurrence
+      1 tests/test_viz_indicators.py::test_family_panels_are_log_scaled_with_explicit_ticks
+      1 tests/test_viz_indicators.py::test_family_panels_name_each_copy_by_its_start_and_use_a_per_panel_legend
+      1 tests/test_viz_indicators.py::test_family_periods_with_no_columns_names_the_empty_log
+      1 tests/test_viz_indicators.py::test_headings_fit_a_1100_px_output
+      1 tests/test_viz_indicators.py::test_legacy_params_csv
+      1 tests/test_viz_indicators.py::test_markers_are_not_cut_at_the_panel_edges
+      3 tests/test_viz_indicators.py::test_noise_band_is_on_the_r_scale_it_is_drawn_on
+      1 tests/test_viz_indicators.py::test_period_init_json_is_the_start_and_flags_a_warm_start
+      1 tests/test_viz_indicators.py::test_registry_entry_still_takes_the_old_minimal_frame
+      1 tests/test_viz_indicators.py::test_served_epoch_is_found_by_matching_the_base_periods
+      1 tests/test_viz_indicators.py::test_telemetry_does_not_import_the_plotting_code
+      1 tests/test_viz_indicators.py::test_without_a_start_the_change_is_from_epoch_1_and_says_so
+      1 tests/test_viz_private_imports.py::test_every_exception_says_why
+      1 tests/test_viz_private_imports.py::test_no_visualization_module_imports_another_modules_private_names
+      1 tests/test_viz_private_imports.py::test_the_check_sees_each_kind_of_private_import
+      1 tests/test_viz_private_imports.py::test_the_indicator_views_share_only_public_names
+--- run:
+..............................................................F......... [ 64%]
+.......................................                                  [100%]
+================================== FAILURES ===================================
+_ test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour _
+
+    def test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour():
+        """Final check, round 2: the saved outputs of 01 cell 7 and 04 cell 4 still showed the old dashboard (since
+        NT-045 the training dashboard's home is 01 alone).
+        Its MCC and balanced-accuracy panels shaded three neutral tiers with no horizon edges, and its subtitle
+        broke 'dashed = each / horizon's limit' across two lines. In every saved dashboard, each edge of a
+        shaded chance range must now be a dashed line in a horizon colour (a one-sided range's 0 excepted)."""
+        from neural_trade.visualization import theme as T
+    
+        horizon_hex = set(T.HORIZON_COLORS.values())
+        found = {}
+        for name, cell, fig in _saved_training_dashboards():
+            found.setdefault(name, []).append(cell)
+            shapes = fig["layout"].get("shapes", [])
+            rects = [s for s in shapes if s.get("type") == "rect"]
+            dashed = {(s["yref"], round(s["y0"], 6)) for s in shapes
+                      if s.get("type") == "line" and s.get("line", {}).get("color") in horizon_hex
+                      and s.get("line", {}).get("dash") == "dash" and s["y0"] == s["y1"]}
+            edges = {(s["yref"], round(y, 6)) for s in rects for y in (s["y0"], s["y1"]) if y != 0}
+            assert edges <= dashed, (name, cell, sorted(edges - dashed))
+            lines = fig["layout"]["title"]["text"].replace("</span>", "").split("<br>")
+            if rects:   # a run with too small a validation block has no chance range and no such phrase
+                assert any("dashed = each horizon's limit, in its colour" in ln for ln in lines), (name, cell, lines[-2:])
+>       assert set(found) == {"01_train_and_monitor.ipynb"}, found
+E       AssertionError: {}
+E       assert set() == {'01_train_and_monitor.ipynb'}
+E         
+E         Extra items in the right set:
+E         '01_train_and_monitor.ipynb'
+E         Use -v to get more diff
+
+tests\test_notebooks_thin.py:204: AssertionError
+============================== warnings summary ===============================
+C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434
+  C:\Users\Step\miniforge3\envs\nt\lib\site-packages\_pytest\config\__init__.py:1434: PytestConfigWarning: Unknown config option: asyncio_mode
+  
+    self._warn_or_fail_if_strict(f"Unknown config option: {key}\n")
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+=========================== short test summary info ===========================
+FAILED tests/test_notebooks_thin.py::test_saved_training_dashboards_mark_each_chance_band_edge_in_its_horizon_colour
+1 failed, 110 passed, 38 deselected, 1 warning in 193.07s (0:03:13)
+exit 1
+Wed Dec 23 09:40:47     2026

@@ -1,8 +1,22 @@
-"""VacuumSaturationNoise layer (moved from model.py in Phase B6)."""
+"""VacuumSaturationNoise layer (moved from model.py in Phase B6), and the vacuum_overflow head's
+``signal_energy`` form (NT-126)."""
 from __future__ import annotations
 
 import tensorflow as tf
 from tensorflow.keras import layers
+
+
+def vacuum_signal_energy(h_perp):
+    """``[B, 1]``: the per-window energy ``q = mean_d h^2`` of the T-perp projection ``h_perp`` taken BEFORE
+    the vacuum noise (``Config.VAC_OVERFLOW_FORM: signal_energy``, NT-126), the vacuum_overflow head of that form.
+
+    ``h_perp`` is a tanh output, so ``q`` lies in [0, 1). It is smooth and holds no noise, so autodiff gives its
+    exact gradient (the overflow head's noise level is under ``stop_gradient``, which made autodiff disagree in
+    sign with a finite difference), and it is the same at ``training=True`` and ``training=False`` (the overflow
+    head is 0 at inference). A window whose ``q`` is not finite gets 0, as in the overflow head."""
+    h = tf.cast(h_perp, tf.float32)
+    q = tf.reduce_mean(tf.square(h), axis=1, keepdims=True)
+    return tf.where(tf.math.is_finite(q), q, tf.zeros_like(q))
 
 
 class VacuumSaturationNoise(layers.Layer):
@@ -24,7 +38,9 @@ class VacuumSaturationNoise(layers.Layer):
 
     The per-sample mean energy above E_max (computed downstream as a Lambda layer)
     is the observable T_⊥ overflow intensity — proportional to the fraction of the
-    prediction residual that lives in the hidden perpendicular subspace.
+    prediction residual that lives in the hidden perpendicular subspace. With
+    ``Config.VAC_OVERFLOW_FORM: signal_energy`` (NT-126) the head reads this layer's
+    INPUT instead (:func:`vacuum_signal_energy`); the noise then feeds only ``t_perp_magnitude``.
     """
 
     def __init__(self, e_max=1.0, eps=1e-8, seeded=False, **kwargs):

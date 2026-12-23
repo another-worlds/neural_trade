@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import os
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
@@ -54,6 +55,47 @@ def parallel_mark() -> Dict[str, Any]:
     return {"cells": n, "source": PARALLEL_ENV}
 
 
+def strict_json(obj: Any) -> Any:
+    """``obj`` with every non-finite float (NaN, +-inf; numpy floats included) replaced by None, so it serialises as
+    strict JSON (``allow_nan=False``: ``null``, never the ``NaN`` token that strict parsers refuse; NT-158 (3)). Numpy
+    scalars and arrays become Python numbers and lists; tuples become lists; anything else is left to the encoder's
+    ``default``."""
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {k: strict_json(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [strict_json(v) for v in obj]
+    try:
+        import numpy as np
+    except ImportError:          # pragma: no cover - numpy is a dependency
+        return obj
+    if isinstance(obj, np.ndarray):
+        return strict_json(obj.tolist())
+    if isinstance(obj, np.floating):
+        return strict_json(float(obj))
+    if isinstance(obj, (np.integer, np.bool_)):
+        return obj.item()
+    return obj
+
+
+def dumps_strict(obj: Any, *, indent: Optional[int] = 2, default=str) -> str:
+    """``json.dumps`` of :func:`strict_json` of ``obj`` with ``allow_nan=False``: the writer of the run records that
+    other tools read (``result.json``, ``backtest.json``). A missing number is ``null``."""
+    return json.dumps(strict_json(obj), indent=indent, default=default, allow_nan=False)
+
+
+def _purge_gap_record(config: Config) -> Dict[str, Any]:
+    """NT-442 (3): ``{"purge_gap": bars}``, the gap the run's folds are cut with (data.splits.purge_gap), recorded in
+    every run's meta.json (an engine run also has it in ``blocks.gap``); {} when the config cannot say."""
+    from neural_trade.data.splits import purge_gap
+
+    try:
+        return {"purge_gap": int(purge_gap(config))}
+    except (TypeError, ValueError, AttributeError):
+        return {}
+
+
 def config_hash(config: Config) -> str:
     return hashlib.sha256(config.to_yaml().encode("utf-8")).hexdigest()[:8]
 
@@ -68,10 +110,15 @@ class RunContext:
 
     @classmethod
     def create(cls, config: Config, *, root="runs", seed: Optional[int] = None, tags=(), name: Optional[str] = None,
-               write_env: bool = True, meta: Optional[Dict[str, Any]] = None) -> "RunContext":
-        """A new run directory (``FileExistsError`` when the name is taken: nothing is written into an
-        existing directory). ``meta``: extra top-level meta.json entries (the experiment engine's
+               write_env: bool = True, meta: Optional[Dict[str, Any]] = None,
+               on_collision: str = "suffix") -> "RunContext":
+        """A new run directory; nothing is ever written into an existing directory. When the id is taken (two runs of
+        one config in the same second), ``on_collision="suffix"`` (the default, NT-158 (5)) appends ``-2``, ``-3``, ...
+        to the run id; ``"raise"`` raises ``FileExistsError`` instead (the experiment engine, which names its own
+        retries). ``meta``: extra top-level meta.json entries (the experiment engine's
         "engine", "dataset", "setup" and "blocks"); they may not replace run_id, seed, tags or created_utc."""
+        if on_collision not in ("suffix", "raise"):
+            raise ValueError(f"on_collision must be 'suffix' or 'raise', got {on_collision!r}")
         clash = sorted(set(meta or {}) & {"run_id", "seed", "tags", "created_utc"})
         if clash:
             raise ValueError(f"meta may not set {clash}: RunContext writes them")
@@ -81,11 +128,22 @@ class RunContext:
         # NT-041: every run records what data and setup it used (an engine run passes its own, from the layout)
         from neural_trade.experiments.dataset import dataset_fingerprint, setup_of
 
-        meta = {"dataset": dataset_fingerprint(cfg), "setup": setup_of(cfg), **dict(meta or {})}
+        meta = {"dataset": dataset_fingerprint(cfg), "setup": setup_of(cfg), **_purge_gap_record(cfg),
+                **dict(meta or {})}
         stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-        run_id = f"{stamp}-{git_sha()}-{config_hash(cfg)}" + (f"-{name}" if name else "")
-        run_dir = Path(root) / run_id
-        run_dir.mkdir(parents=True, exist_ok=False)
+        base_id = f"{stamp}-{git_sha()}-{config_hash(cfg)}" + (f"-{name}" if name else "")
+        Path(root).mkdir(parents=True, exist_ok=True)
+        for attempt in range(1, 1000):
+            run_id = base_id if attempt == 1 else f"{base_id}-{attempt}"
+            run_dir = Path(root) / run_id
+            try:
+                run_dir.mkdir(exist_ok=False)
+                break
+            except FileExistsError:
+                if on_collision == "raise":
+                    raise
+        else:
+            raise FileExistsError(f"no free run directory name for {base_id} under {root}")
         cfg.override(MODEL_PATH=str(run_dir / "weights.h5"), SCALER_PATH=str(run_dir / "scaler.joblib"),
                      ARTIFACTS_DIR=str(run_dir / "artifacts"))
         ctx = cls(run_id, run_dir, cfg, seed, list(tags))

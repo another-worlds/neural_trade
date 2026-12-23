@@ -508,24 +508,27 @@ def test_strategy_comparison_layout(viz_backtest):
 
 
 def test_strategy_comparison_palette_and_key(viz_backtest):
-    """Model strategies: pink, violet, amber (no horizon or status colour, not the red next to
-    CRITICAL, not the grey next to NEUTRAL); baselines in neutral inks. One key, UNDER the plots and
+    """Model strategies take theme.STRATEGY_COLORS (NT-023: no horizon, status, LONG / SHORT or costs colour);
+    a fifth repeats the first with a dashed line; baselines in neutral inks. One key, UNDER the plots and
     anchored to the figure's bottom, so it cannot grow into the subtitle when it wraps."""
     import dataclasses
 
     from neural_trade.visualization.trade_analytics import _STRATEGY_COLORS, strategy_comparison_figure
 
     res, bars, _, _ = viz_backtest
-    names = ["calibrated_quantile", "liberal", "enhanced_multi_horizon", "fourth", "buy_and_hold", "random_signal"]
+    names = ["calibrated_quantile", "liberal", "enhanced_multi_horizon", "fourth", "fifth", "buy_and_hold",
+             "random_signal"]
     results = {n: dataclasses.replace(res, strategy=n) for n in names}
     fig = strategy_comparison_figure(results, bars)
     eq = {t.legendgroup: t.line for t in fig.data if t.type == "scatter" and (t.xaxis or "x") == "x"}
-    model = [eq[n].color for n in names[:4]]
-    assert model[:3] == list(_STRATEGY_COLORS) and model[3] == _STRATEGY_COLORS[0] and eq["fourth"].dash != "solid"
+    model = [eq[n].color for n in names[:5]]
+    assert tuple(_STRATEGY_COLORS) == tuple(T.STRATEGY_COLORS) and len(_STRATEGY_COLORS) >= 4
+    assert model[:4] == list(_STRATEGY_COLORS) and model[4] == _STRATEGY_COLORS[0] and eq["fifth"].dash != "solid"
+    assert all(eq[n].dash == "solid" for n in names[:4])
     assert eq["buy_and_hold"].color == T.NEUTRAL and eq["random_signal"].color == T.INK_2
-    banned = set(T.HORIZON_COLORS.values()) | {T.GOOD, T.CRITICAL, T.WARNING, T.SERIES[5], "#e66767", "#8a8984"}
+    banned = set(T.HORIZON_COLORS.values()) | {T.GOOD, T.CRITICAL, T.WARNING, T.SERIOUS, T.LONG_COLOR, T.SHORT_COLOR,
+                                               T.COSTS_COLOR, T.SERIES[5], "#e66767", "#8a8984"}
     assert not {c.lower() for c in model} & {c.lower() for c in banned}
-    assert _STRATEGY_COLORS[0] != T.SHORT_COLOR           # the first strategy is not the "short" amber
     # one key, at the bottom of the figure (container coordinates), growing upward into its own margin
     assert {t.legend or "legend" for t in fig.data} == {"legend"}
     lg = fig.layout.legend

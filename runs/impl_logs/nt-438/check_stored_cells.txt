@@ -1,0 +1,127 @@
+worktree HEAD 11b3760ee16a255a7001be055a7d9f801261fbb7; src/ modified against it: False
+  funnel_night_v1_screen f-10 s0: beta h1 0.1647, k_scale h1 0.6902, k_har h1 0.9846
+  funnel_night_v1_screen f-9 s0: beta h1 0.4001, k_scale h1 1.0791, k_har h1 1.0204
+  funnel_night_v1_screen f-8 s0: beta h1 0.1573, k_scale h1 0.8672, k_har h1 0.9827
+  funnel_night_v1_screen f-7 s0: beta h1 0.0000, k_scale h1 0.8496, k_har h1 1.0063
+  funnel_night_v1_screen f-6 s0: beta h1 0.2498, k_scale h1 0.7121, k_har h1 1.0027
+  funnel_night_v1_screen f-5 s0: beta h1 0.0000, k_scale h1 0.9214, k_har h1 0.9980
+  funnel_night_v1_screen f-4 s0: beta h1 0.0000, k_scale h1 0.9037, k_har h1 0.9985
+  funnel_night_v1_screen f-3 s0: beta h1 0.2169, k_scale h1 0.7589, k_har h1 1.0210
+  funnel_night_v1_screen f-2 s0: beta h1 0.0000, k_scale h1 1.0380, k_har h1 1.0035
+  funnel_night_v1_confirm f-10 s0: beta h1 0.2326, k_scale h1 0.8153, k_har h1 1.0249
+  funnel_night_v1_confirm f-10 s1: beta h1 0.2158, k_scale h1 0.8043, k_har h1 1.0249
+  funnel_night_v1_confirm f-10 s2: beta h1 0.0000, k_scale h1 0.8530, k_har h1 1.0249
+  funnel_night_v1_confirm f-9 s0: beta h1 0.0855, k_scale h1 0.9690, k_har h1 1.0070
+  funnel_night_v1_confirm f-9 s1: beta h1 0.1080, k_scale h1 0.9644, k_har h1 1.0070
+  funnel_night_v1_confirm f-9 s2: beta h1 0.1384, k_scale h1 0.9315, k_har h1 1.0070
+  funnel_night_v1_confirm f-8 s0: beta h1 0.1183, k_scale h1 0.7964, k_har h1 1.0000
+  funnel_night_v1_confirm f-8 s1: beta h1 0.0217, k_scale h1 0.7548, k_har h1 1.0000
+  funnel_night_v1_confirm f-8 s2: beta h1 0.1729, k_scale h1 0.8789, k_har h1 1.0000
+  funnel_night_v1_confirm f-7 s0: beta h1 0.0000, k_scale h1 0.7930, k_har h1 1.0001
+  funnel_night_v1_confirm f-7 s1: beta h1 0.1840, k_scale h1 0.8176, k_har h1 1.0001
+  funnel_night_v1_confirm f-7 s2: beta h1 0.0000, k_scale h1 0.8797, k_har h1 1.0001
+  funnel_night_v1_confirm f-6 s0: beta h1 0.0424, k_scale h1 0.8289, k_har h1 1.0038
+  funnel_night_v1_confirm f-6 s1: beta h1 0.1230, k_scale h1 0.8626, k_har h1 1.0038
+  funnel_night_v1_confirm f-6 s2: beta h1 0.0000, k_scale h1 0.8823, k_har h1 1.0038
+
+1. alignment of the stored bars with the CSV: max |close[a] - last_close| / last_close 5.72e-08; max |y - (close[a+h] - close[a])| 0.0075 (relative 1.14e-07)
+   the branch's delta shrinkage beta against the stored one: max |diff| 0
+   CRPS scales at a bound of their search: scale 0, har 0 of 72
+2. the network's 'served' CRPSS against the stored eval_report_dev.json (72 cell-horizons): max |diff| 4.28e-08; c0 max relative diff 4.71e-08
+3. the branch's har sigma against encompass.py's (1069272 bar-horizons): max relative diff 2.19e-16, bit-equal 974156; k max relative diff 0
+
+confirm h0: 5 folds; mean CRPSS: net_mean0 0.092513  net_served 0.092644  scale_mean0 0.102365  scale_served 0.102531  har_mean0 0.107524  har_served 0.107684  enc_net 0.092513  enc_net_k 0.102354  enc_har 0.107524
+    coverage90 OOS: realized_vol 0.8999 (width 385.63), har 0.9039 (width 372.40)
+    enc_net_k     - enc_net      +0.009840 [+0.004268, +0.015412]  folds > 0: 5/5
+    enc_har       - enc_net      +0.015011 [+0.012185, +0.017837]  folds > 0: 5/5
+    enc_har       - enc_net_k    +0.005171 [-0.001081, +0.011422]  folds > 0: 5/5
+    scale_mean0   - net_mean0    +0.009851 [+0.004289, +0.015414]  folds > 0: 5/5
+    scale_served  - net_served   +0.009886 [+0.004303, +0.015469]  folds > 0: 5/5
+    har_mean0     - net_mean0    +0.015011 [+0.012185, +0.017837]  folds > 0: 5/5
+    har_served    - net_served   +0.015039 [+0.012186, +0.017893]  folds > 0: 5/5
+    har_mean0     - scale_mean0  +0.005160 [-0.001082, +0.011402]  folds > 0: 5/5
+    har_served    - scale_served +0.005153 [-0.001112, +0.011418]  folds > 0: 5/5
+    enc_net       - net_mean0    +0.000000 [+0.000000, +0.000000]  folds > 0: 0/5
+
+confirm h1: 5 folds; mean CRPSS: net_mean0 0.090107  net_served 0.090406  scale_mean0 0.098975  scale_served 0.099322  har_mean0 0.103707  har_served 0.104012  enc_net 0.090107  enc_net_k 0.098948  enc_har 0.103707
+    coverage90 OOS: realized_vol 0.8985 (width 474.85), har 0.9037 (width 455.17)
+    enc_net_k     - enc_net      +0.008841 [+0.004231, +0.013450]  folds > 0: 5/5
+    enc_har       - enc_net      +0.013600 [+0.008302, +0.018897]  folds > 0: 5/5
+    enc_har       - enc_net_k    +0.004759 [+0.000390, +0.009127]  folds > 0: 5/5
+    scale_mean0   - net_mean0    +0.008868 [+0.004268, +0.013467]  folds > 0: 5/5
+    scale_served  - net_served   +0.008916 [+0.004268, +0.013565]  folds > 0: 5/5
+    har_mean0     - net_mean0    +0.013600 [+0.008302, +0.018897]  folds > 0: 5/5
+    har_served    - net_served   +0.013606 [+0.008239, +0.018972]  folds > 0: 5/5
+    har_mean0     - scale_mean0  +0.004732 [+0.000411, +0.009052]  folds > 0: 5/5
+    har_served    - scale_served +0.004690 [+0.000334, +0.009045]  folds > 0: 5/5
+    enc_net       - net_mean0    +0.000000 [+0.000000, +0.000000]  folds > 0: 0/5
+
+confirm h2: 5 folds; mean CRPSS: net_mean0 0.086453  net_served 0.086541  scale_mean0 0.096488  scale_served 0.096599  har_mean0 0.101219  har_served 0.101284  enc_net 0.086453  enc_net_k 0.096462  enc_har 0.101219
+    coverage90 OOS: realized_vol 0.8964 (width 546.69), har 0.9020 (width 522.79)
+    enc_net_k     - enc_net      +0.010009 [+0.006175, +0.013843]  folds > 0: 5/5
+    enc_har       - enc_net      +0.014766 [+0.009803, +0.019729]  folds > 0: 5/5
+    enc_har       - enc_net_k    +0.004757 [+0.001622, +0.007892]  folds > 0: 5/5
+    scale_mean0   - net_mean0    +0.010035 [+0.006219, +0.013851]  folds > 0: 5/5
+    scale_served  - net_served   +0.010058 [+0.006242, +0.013873]  folds > 0: 5/5
+    har_mean0     - net_mean0    +0.014766 [+0.009803, +0.019729]  folds > 0: 5/5
+    har_served    - net_served   +0.014743 [+0.009681, +0.019805]  folds > 0: 5/5
+    har_mean0     - scale_mean0  +0.004731 [+0.001647, +0.007815]  folds > 0: 5/5
+    har_served    - scale_served +0.004685 [+0.001522, +0.007848]  folds > 0: 5/5
+    enc_net       - net_mean0    +0.000000 [+0.000000, +0.000000]  folds > 0: 0/5
+
+screen h0: 9 folds; mean CRPSS: net_mean0 0.076320  net_served 0.075866  scale_mean0 0.084363  scale_served 0.083847  har_mean0 0.092744  har_served 0.092195  enc_net 0.076320  enc_net_k 0.084364  enc_har 0.092744
+    coverage90 OOS: realized_vol 0.8989 (width 380.18), har 0.8998 (width 371.31)
+    enc_net_k     - enc_net      +0.008044 [+0.001567, +0.014520]  folds > 0: 8/9
+    enc_har       - enc_net      +0.016424 [+0.008713, +0.024135]  folds > 0: 9/9
+    enc_har       - enc_net_k    +0.008381 [+0.005180, +0.011581]  folds > 0: 9/9
+    scale_mean0   - net_mean0    +0.008043 [+0.001568, +0.014518]  folds > 0: 8/9
+    scale_served  - net_served   +0.007981 [+0.001541, +0.014421]  folds > 0: 8/9
+    har_mean0     - net_mean0    +0.016424 [+0.008713, +0.024135]  folds > 0: 9/9
+    har_served    - net_served   +0.016329 [+0.008728, +0.023931]  folds > 0: 9/9
+    har_mean0     - scale_mean0  +0.008381 [+0.005181, +0.011580]  folds > 0: 9/9
+    har_served    - scale_served +0.008348 [+0.005141, +0.011555]  folds > 0: 9/9
+    enc_net       - net_mean0    +0.000000 [+0.000000, +0.000000]  folds > 0: 0/9
+
+screen h1: 9 folds; mean CRPSS: net_mean0 0.073494  net_served 0.073248  scale_mean0 0.081152  scale_served 0.080860  har_mean0 0.090468  har_served 0.090170  enc_net 0.073494  enc_net_k 0.081154  enc_har 0.090468
+    coverage90 OOS: realized_vol 0.9005 (width 470.01), har 0.9009 (width 451.60)
+    enc_net_k     - enc_net      +0.007660 [-0.000032, +0.015351]  folds > 0: 8/9
+    enc_har       - enc_net      +0.016973 [+0.008391, +0.025556]  folds > 0: 9/9
+    enc_har       - enc_net_k    +0.009314 [+0.005594, +0.013034]  folds > 0: 9/9
+    scale_mean0   - net_mean0    +0.007657 [-0.000038, +0.015352]  folds > 0: 8/9
+    scale_served  - net_served   +0.007611 [-0.000057, +0.015279]  folds > 0: 8/9
+    har_mean0     - net_mean0    +0.016973 [+0.008391, +0.025556]  folds > 0: 9/9
+    har_served    - net_served   +0.016921 [+0.008389, +0.025454]  folds > 0: 9/9
+    har_mean0     - scale_mean0  +0.009316 [+0.005592, +0.013040]  folds > 0: 9/9
+    har_served    - scale_served +0.009310 [+0.005564, +0.013056]  folds > 0: 9/9
+    enc_net       - net_mean0    +0.000000 [-0.000000, +0.000000]  folds > 0: 2/9
+
+screen h2: 9 folds; mean CRPSS: net_mean0 0.070505  net_served 0.070597  scale_mean0 0.078294  scale_served 0.078395  har_mean0 0.089539  har_served 0.089681  enc_net 0.070505  enc_net_k 0.078282  enc_har 0.089539
+    coverage90 OOS: realized_vol 0.9023 (width 544.81), har 0.9021 (width 519.63)
+    enc_net_k     - enc_net      +0.007777 [+0.000402, +0.015153]  folds > 0: 7/9
+    enc_har       - enc_net      +0.019034 [+0.009734, +0.028334]  folds > 0: 9/9
+    enc_har       - enc_net_k    +0.011257 [+0.006140, +0.016374]  folds > 0: 9/9
+    scale_mean0   - net_mean0    +0.007789 [+0.000417, +0.015162]  folds > 0: 7/9
+    scale_served  - net_served   +0.007798 [+0.000408, +0.015188]  folds > 0: 7/9
+    har_mean0     - net_mean0    +0.019034 [+0.009734, +0.028334]  folds > 0: 9/9
+    har_served    - net_served   +0.019084 [+0.009779, +0.028388]  folds > 0: 9/9
+    har_mean0     - scale_mean0  +0.011245 [+0.006116, +0.016374]  folds > 0: 9/9
+    har_served    - scale_served +0.011286 [+0.006199, +0.016373]  folds > 0: 9/9
+    enc_net       - net_mean0    -0.000000 [-0.000000, +0.000000]  folds > 0: 0/9
+
+Against encompass.json (h1):
+  screen  reproduced net_k-net (encompass's code)        +0.007660 vs +0.007660: diff +0.00e+00 within 0.0005
+  screen  reproduced har-net (encompass's code)          +0.016973 vs +0.016973: diff -2.43e-17 within 0.0005
+  screen  branch scale - net, mean 0                     +0.007657 vs +0.007660: diff -2.21e-06 within 0.0005
+  screen  branch scale - net, around the served delta    +0.007611 vs +0.007660: diff -4.83e-05 within 0.0005
+  screen  branch har - net, mean 0                       +0.016973 vs +0.016973: diff +1.39e-17 within 0.0005
+  screen  branch har - net, around the served delta      +0.016921 vs +0.016973: diff -5.22e-05 within 0.0005
+  screen  branch har - branch scale, mean 0              +0.009316 vs +0.009314: diff +2.21e-06 within 0.0005
+  confirm reproduced net_k-net (encompass's code)        +0.008841 vs +0.008841: diff +0.00e+00 within 0.0005
+  confirm reproduced har-net (encompass's code)          +0.013600 vs +0.013600: diff +0.00e+00 within 0.0005
+  confirm branch scale - net, mean 0                     +0.008868 vs +0.008841: diff +2.71e-05 within 0.0005
+  confirm branch scale - net, around the served delta    +0.008916 vs +0.008841: diff +7.55e-05 within 0.0005
+  confirm branch har - net, mean 0                       +0.013600 vs +0.013600: diff +0.00e+00 within 0.0005
+  confirm branch har - net, around the served delta      +0.013606 vs +0.013600: diff +6.43e-06 within 0.0005
+  confirm branch har - branch scale, mean 0              +0.004732 vs +0.004759: diff -2.71e-05 within 0.0005
+
+TensorFlow imported: False

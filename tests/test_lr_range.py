@@ -296,7 +296,9 @@ _TINY = {"INPUT_SERIES": ["close"], "DIRECTION_SKIP_INIT": "glorot", "DIRECTION_
          "LAMBDA_EXTENDED_TREND": 0.1, "INDICATOR_FAMILIES": {}, "MA_SPANS": [5],
          "MACD_SETTINGS": [{"fast": 12, "slow": 26, "signal": 9}], "RSI_PERIODS": [14], "BB_PERIODS": [20],
          "BATCH_SIZE": 32, "DATA_END_PROTECTED_DAYS": 0.2}
-_SLICE = "2025-10-12T22:00:00"          # the synthetic bars run from 2025-10-11 02:30 to 2025-10-13 04:30
+# the synthetic bars run from 2025-10-11 02:30 to 2025-10-13 04:30; the default layout's test block starts at 19:05 on
+# 2025-10-12, and NT-091 protects it on a file this short
+_SLICE = "2025-10-12T19:00:00"
 
 
 @pytest.fixture
@@ -329,7 +331,7 @@ def test_the_command_writes_its_run_directory_and_both_sweeps_start_from_one_sta
     printed = json.loads(capsys.readouterr().out)
     assert len(printed) == 1 and printed[0]["seed"] == 3 and printed[0]["data_end"] == _SLICE
     run_dir = Path(printed[0]["run_dir"])
-    assert run_dir.parent == runs and run_dir.name.endswith("lr-range-20251012T2200-s3")
+    assert run_dir.parent == runs and run_dir.name.endswith("lr-range-20251012T1900-s3")   # _SLICE
     for name in ("config.yaml", "meta.json", "env.json", "status.json", "preflight.json", lr.SUMMARY_FILE,
                  lr.CURVE_FILE):
         assert (run_dir / name).is_file(), name

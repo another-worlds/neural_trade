@@ -54,6 +54,8 @@ def mask_term_names(n_horizons: int = REFERENCE_N_HORIZONS) -> tuple:
         "dir_disagree_loss", "magnitude_loss", "target_smoothness_loss",
         *(f"dir_loss_{h}" for h in hs),
         *(f"nll_{h}" for h in hs),
+        # hyper_decoherence_coupling_loss's windows with a non-finite bar or statistic (NT-089, _hd_log_local_vol)
+        "hd_local_vol",
         # pnl_utility (NT-087) only:
         "pnl_raw_window", "pnl_step_ret", "pnl_step_sd", "pnl_sigma", "pnl_loss_h", "pnl_term",
         "pnl_total",
@@ -575,6 +577,58 @@ def vacuum_bandwidth_loss(model, *prices, lambda_vac=None):
     )
 
 
+def _tally_mask(model, term, all_finite):
+    """Count one masked objective call into ``model._mask_counters[term]`` unless the boolean scalar ``all_finite``
+    holds: the counting half of :func:`_finite_or_zero`, for a guard that masks more than one tensor's non-finite
+    values (the HD statistic's windows, NT-089)."""
+    counters = getattr(model, "_mask_counters", None)
+    if counters is not None and term in counters:
+        tally = getattr(counters, "tally", None)
+        if tally is not None:
+            tally(term, all_finite)
+        else:
+            counters[term].update_state(tf.cast(tf.logical_not(all_finite), tf.float32))
+
+
+def _hd_log_local_vol(model, x_window, eps):
+    """``[B]``: ``log(local_vol + eps)``, the per-window volatility statistic of
+    :func:`hyper_decoherence_coupling_loss`, under ``stop_gradient`` (it is data).
+
+    ``local_vol`` (``Config.HD_LOCAL_VOL``, NT-135) is the std of the window's LOOKBACK close values
+    (``level_std``, the default) or of its LOOKBACK - 1 one-bar changes ``x[:, t] - x[:, t-1]``, t = 1 ..
+    LOOKBACK - 1 (``step_std``). Both are population stds, as ``tf.math.reduce_std``.
+
+    NT-089: a window with a bar that is not finite (+inf, -inf, NaN), or whose statistic is not finite (a
+    1e30 bar overflows the variance), would make the statistic, then every window's z-score (the batch mean
+    and std), the term, and through ``0 * NaN`` the variance heads' gradient NaN, whatever ``LAMBDA_HD`` is
+    (0 included): the term's own guard masks its value, not its gradient. So the bad bars are set to 0
+    BEFORE the statistic, and a bad window's log statistic is replaced by the mean over the good windows,
+    which puts its z-score at 0: it adds nothing to the covariance and the other windows keep their order.
+    With no good window the statistic is 0 everywhere, the Pearson term 0 and the loss 1. The masked calls
+    are counted under ``hd_local_vol`` (``masked_hd_local_vol`` in the history). On finite windows every
+    value is the one the unguarded statistic gives, bit for bit (``tf.where`` selects the same numbers).
+    ``Config.STRICT_LOSS_MASKS`` lifts this mask like every other one: a bad bar then makes the term and the
+    total non-finite, so ``train_step``'s finite-gradient guard counts the step."""
+    x = tf.cast(x_window, tf.float32)                                   # [B, LOOKBACK]
+    step = str(getattr(getattr(model, "config", None), "HD_LOCAL_VOL", "level_std")) == "step_std"
+    if bool(getattr(getattr(model, "config", None), "STRICT_LOSS_MASKS", False)):
+        series = x[:, 1:] - x[:, :-1] if step else x
+        local_vol = tf.stop_gradient(_std(model, series, axis=1))        # [B]
+        _tally_mask(model, "hd_local_vol",
+                    tf.logical_and(tf.reduce_all(tf.math.is_finite(x)), tf.reduce_all(tf.math.is_finite(local_vol))))
+        return tf.math.log(local_vol + eps)
+    bar_ok = tf.math.is_finite(x)                                       # [B, LOOKBACK]
+    x = tf.where(bar_ok, x, tf.zeros_like(x))
+    series = x[:, 1:] - x[:, :-1] if step else x
+    local_vol = tf.stop_gradient(_std(model, series, axis=1))            # [B]
+    ok = tf.logical_and(tf.reduce_all(bar_ok, axis=1), tf.math.is_finite(local_vol))   # [B]
+    _tally_mask(model, "hd_local_vol", tf.reduce_all(ok))
+    log_vol = tf.math.log(tf.where(ok, local_vol, tf.ones_like(local_vol)) + eps)
+    ok_f = tf.cast(ok, tf.float32)
+    fill = tf.reduce_sum(log_vol * ok_f) / tf.maximum(tf.reduce_sum(ok_f), 1.0)
+    return tf.where(ok, log_vol, tf.fill(tf.shape(log_vol), fill))
+
+
 @Losses.register(name="hyper_decoherence_coupling_loss",
                  tags=["calibration", "volatility", "decoherence", "t_perp"])
 def hyper_decoherence_coupling_loss(model, x_window, *variances):
@@ -584,7 +638,11 @@ def hyper_decoherence_coupling_loss(model, x_window, *variances):
     Loss = 1 - Pearson( z(log local_vol), z(log mean_var) ) in [0, 2]
 
     ``mean_var`` is the mean of the N variance heads passed positionally (N rule, NT-042: a mean
-    over the horizons, so its scale does not depend on N).
+    over the horizons, so its scale does not depend on N). ``local_vol`` is the window's volatility
+    statistic, ``Config.HD_LOCAL_VOL`` (NT-135): ``level_std`` (default) the std of the window's close
+    values, ``step_std`` the std of its one-bar close changes (realised volatility, which a steady trend
+    does not inflate); a window with a non-finite bar or statistic enters at z = 0 (NT-089,
+    :func:`_hd_log_local_vol`).
 
     Fixes relative to the previous -mean(local_vol * sigma):
       * that form was linear and UNBOUNDED BELOW in sigma - a pure bounty on inflating the
@@ -596,9 +654,7 @@ def hyper_decoherence_coupling_loss(model, x_window, *variances):
       * local_vol is data, so it is stop_gradient-ed explicitly.
     """
     eps = tf.constant(1e-3, dtype=tf.float32)
-    x = tf.cast(x_window, tf.float32)                                  # [B, LOOKBACK]
-    local_vol = tf.stop_gradient(_std(model, x, axis=1))                # [B]
-    log_vol = tf.math.log(local_vol + eps)
+    log_vol = _hd_log_local_vol(model, x_window, eps)                   # [B]
 
     vs = [tf.cast(tf.squeeze(v, axis=1), tf.float32) for v in variances]
     log_var = tf.math.log(_sum_in_order(vs) / float(len(vs)) + eps)     # [B]
@@ -674,6 +730,29 @@ def vacuum_overflow_t_perp_loss(model, vacuum_overflow, *targets_and_prices):
 
     Normalised by residual² so the loss is scale-invariant across training stages. N rule
     (NT-042): the residual magnitude is the mean over the N horizons, so it does not grow with N.
+
+    **The two forms** (``Config.VAC_OVERFLOW_FORM``, NT-126; the model builds the matching head):
+
+    * ``overflow`` (default, today's graph): ``vacuum_overflow`` is relu(mean_d h_sat² - E_max) of the
+      noise-filled projection. The noise fills each dimension's batch energy up to E_max, so a window's
+      energy only scatters around E_max, and the batch mean of the overflow stays below about 0.14 on a
+      tanh projection at E_max = 1 (0.085 to 0.137 for h = tanh(a z), a from 0.05 to 4, falling as the
+      projection saturates), against a residual magnitude of about 0.5 in scaled units: the loss cannot
+      fall below about 0.5 (0.53 at its lowest there). Its gradient sign is wrong where it matters: the
+      noise level is under ``stop_gradient``, so autodiff sees more signal as more overflow, while more
+      signal leaves less room for noise and the overflow falls. For h = tanh(a z), autodiff and a finite
+      difference disagree in sign at a = 1, 2 and 4 on every seed tried, and descent on the real
+      projection raises the loss (0.53 to 0.93 in 300 Adam steps) while it saturates the projection
+      (``runs/impl_logs/nt-126/vac_overflow_sign.txt``).
+    * ``signal_energy``: ``vacuum_overflow`` is q = mean_d h² of the projection before the noise
+      (``models/layers/vacuum_saturation_noise.vacuum_signal_energy``), reachable range [0, 1) on the tanh
+      projection, and the target is the saturated residual t = c (1 - exp(-r / c)), c = min(VACUUM_E_MAX, 1),
+      reachable range [0, c): t is about r for a small r and always below c, inside q's range, so the loss
+      reaches 0 for any residual (any batch mean target below 1 is some projection's energy). The loss is
+      (mean q - mean t)² / ((mean t)² + ε), both batch means, the target under ``stop_gradient``. q holds
+      no noise, so its autodiff gradient is the exact one (for h = tanh(a z), a from 0.05 to 4, it agrees
+      with a finite difference in sign on every seed tried and within 0.1% in value away from the
+      minimum), and q is the same with ``training=False`` (the overflow is 0 at inference, q is not).
     """
     if len(targets_and_prices) % 2 or not targets_and_prices:
         raise ValueError("vacuum_overflow_t_perp_loss: expected (y_true_h, price_h) pairs, one per horizon")
@@ -691,6 +770,15 @@ def vacuum_overflow_t_perp_loss(model, vacuum_overflow, *targets_and_prices):
     # mean overflow exceeds mean residual (d/d residual of (ov/res - 1)^2 is then negative).
     residual_mag = tf.stop_gradient(
         _sum_in_order(tf.abs(y - p) for y, p in zip(ys, ps)) / float(len(ys)))  # [B]
+
+    if str(getattr(getattr(model, "config", None), "VAC_OVERFLOW_FORM", "overflow")) == "signal_energy":
+        # NT-126: the saturated residual, t = c (1 - exp(-r / c)) = -c expm1(-r / c), below c <= 1 always
+        cap = min(float(getattr(getattr(model, "config", None), "VACUUM_E_MAX", 1.0)), 1.0)
+        c = tf.constant(cap, dtype=tf.float32)
+        target = -c * tf.math.expm1(-residual_mag / c)                  # [B], no gradient (residual_mag)
+        mean_q = tf.reduce_mean(ov)
+        mean_t = tf.reduce_mean(target)
+        return tf.square(mean_q - mean_t) / (tf.square(mean_t) + eps)
 
     mean_ov  = tf.reduce_mean(ov)           # scalar
     mean_res = tf.reduce_mean(residual_mag) # scalar
@@ -1060,6 +1148,19 @@ def custom_loss(model, x_window, y_true, y_pred, last_close, extended_trends,
     )
 
 
+#: ``pnl_utility``'s floor on a window's sigma, as a fraction of the horizon's typical sigma (NT-090): the target
+#: scaler's standard deviation (``model.pred_scale``, the training block's pooled raw deltas over the horizons) over
+#: the window's last close, taken to the horizon by ``sqrt(h / mean(HORIZON_STEPS))``. On the bundled 30 days a
+#: window's realised sigma is never below 0.164 of it (0.1% quantile 0.219, at every horizon;
+#: ``runs/impl_logs/nt-126/sigma_ratio_probe.txt``), so the floor binds only on flat or near-flat windows (stale bars,
+#: gaps). The old floor, an absolute 1e-6, made a flat window's cost per unit of sigma 1,900 to 2,700 times a window's
+#: at the typical sigma (h = 10 to 20), and one flat window in 64 carried 0.91 of the batch's summed gradient on the
+#: direction heads; at this floor the cost is at most 10 times, and that share 0.15
+#: (``runs/impl_logs/nt-126/pnl_flat_window.txt``). 1e-6 stays as the last resort when the typical sigma is not a
+#: positive finite number.
+PNL_SIGMA_FLOOR_FRACTION = 0.1
+
+
 @Losses.register_objective(name="pnl_utility", tags=["composite", "pnl"])
 def pnl_utility(model, x_window, y_true, y_pred, last_close, extended_trends, vacuum_overflow=None):
     """``custom_loss`` plus a mean-variance P&L utility, with a linear cost, on the direction
@@ -1078,9 +1179,24 @@ def pnl_utility(model, x_window, y_true, y_pred, last_close, extended_trends, va
     ~3,500x too large, since the last window column is exactly 0 by construction). ``'realized_vol'``
     reconstructs the raw window as ``x * model.pred_scale + last_close`` (exact for
     ``window_relative``; not calibrated for the legacy ``per_lag_standard`` normaliser, which this
-    function cannot invert from ``x_window`` alone) before taking bar-to-bar returns. The dir/var
-    heads are sanitised for non-finite values exactly as ``custom_loss`` does internally, since
-    ``y_pred`` here is the model's raw (unsanitised) output.
+    function cannot invert from ``x_window`` alone, so ``Config.validate`` refuses that combination,
+    NT-090) before taking bar-to-bar returns. The dir/var heads are sanitised for non-finite values
+    exactly as ``custom_loss`` does internally, since ``y_pred`` here is the model's raw (unsanitised)
+    output.
+
+    NT-090, two fixes:
+
+    * **The floor of sigma** is :data:`PNL_SIGMA_FLOOR_FRACTION` (0.1) of the horizon's typical sigma,
+      ``pred_scale * sqrt(h / mean(HORIZON_STEPS)) / last_close``, for both sigma sources, instead of an
+      absolute 1e-6 (which made a flat window's ``c~`` and ``|r~|`` 1,900 to 2,700 times a typical window's
+      at h = 10 to 20 on the bundled file's scale; now at most 10 times).
+    * **One rule for a bad window.** A window whose sigma cannot be measured (``realized_vol``: a bar that
+      is not finite, a step return that is not, or a step sd that overflows) or whose forward return is not
+      finite adds 0 to the utility and has no gradient, and the batch mean of ``r~`` is taken over the other
+      windows. Before, a non-finite bar was set to 0, which made sigma huge (the window vanished), while an
+      overflowing step sd was masked to 0 and floored (the window got the largest cost). The guards still
+      count (``pnl_raw_window``, ``pnl_step_ret``, ``pnl_step_sd``), and ``Config.STRICT_LOSS_MASKS`` lifts
+      the rule like every other mask.
     """
     base = custom_loss(model, x_window, y_true, y_pred, last_close, extended_trends,
                        vacuum_overflow=vacuum_overflow)
@@ -1107,8 +1223,13 @@ def pnl_utility(model, x_window, y_true, y_pred, last_close, extended_trends, va
     gamma = tf.cast(getattr(model.config, 'PNL_GAMMA', 1.0), tf.float32)
     sigma_source = str(getattr(model.config, 'PNL_SIGMA_SOURCE', 'realized_vol'))
     eps = model.eps
+    # STRICT_LOSS_MASKS (NT-036) lifts the bad-window rule below like every other mask: read at trace time
+    strict = bool(getattr(model.config, 'STRICT_LOSS_MASKS', False))
+    # NT-090: the horizons' typical sigma, pred_scale * sqrt(h / mean h) / last close, sets sigma's floor
+    mean_steps = float(sum(horizon_steps)) / float(len(horizon_steps))
 
     step_sd = None
+    window_ok = None                                                       # [B] bool, realized_vol only
     if sigma_source == 'realized_vol':
         # Reconstruct the RAW close-price window from the normalised one (window_relative:
         # x = (raw - last_close) / pred_scale => raw = x * pred_scale + last_close), sanitising
@@ -1118,10 +1239,16 @@ def pnl_utility(model, x_window, y_true, y_pred, last_close, extended_trends, va
         x = tf.cast(x_window, tf.float32)
         last_close_col = tf.expand_dims(last_close_sq, axis=1)
         raw = x * model.pred_scale + last_close_col                        # [B, LOOKBACK]
+        bars_ok = tf.reduce_all(tf.math.is_finite(raw), axis=1)            # [B]
         raw = _finite_or_zero(model, raw, "pnl_raw_window")
+        if not strict:
+            # NT-090: a window with a bad bar is left out below; flat at its last close here, so its returns are 0
+            raw = tf.where(bars_ok[:, None], raw, last_close_col * tf.ones_like(raw))
         step_ret = (raw[:, 1:] - raw[:, :-1]) / (raw[:, :-1] + eps)        # [B, LOOKBACK-1]
+        returns_ok = tf.reduce_all(tf.math.is_finite(step_ret), axis=1)    # [B]
         step_ret = _finite_or_zero(model, step_ret, "pnl_step_ret")
         step_sd = tf.stop_gradient(tf.math.reduce_std(step_ret, axis=1))  # [B]
+        window_ok = tf.logical_and(tf.logical_and(bars_ok, returns_ok), tf.math.is_finite(step_sd))
         step_sd = _finite_or_zero(model, step_sd, "pnl_step_sd")
 
     def _one_horizon(i, dir_head, var_head, h_steps):
@@ -1135,7 +1262,22 @@ def pnl_utility(model, x_window, y_true, y_pred, last_close, extended_trends, va
         # Sanitise BEFORE the floor: tf.maximum(nan, 1e-6) is still nan, so a non-finite sigma
         # (e.g. from an extreme window) must be caught here, not only on the final loss (P2).
         sigma = _finite_or_zero(model, sigma, "pnl_sigma")
-        sigma = tf.maximum(sigma, 1e-6)
+        # NT-090: the floor is PNL_SIGMA_FLOOR_FRACTION of the horizon's typical sigma (1e-6 when that is not a
+        # positive finite number)
+        typical = tf.stop_gradient(model.pred_scale * math.sqrt(float(h_steps) / mean_steps)
+                                   / (last_close_sq + eps))                # [B]
+        floor = PNL_SIGMA_FLOOR_FRACTION * typical
+        floor = tf.where(tf.logical_and(tf.math.is_finite(floor), floor > 1e-6), floor, 1e-6 * tf.ones_like(floor))
+        sigma = tf.maximum(sigma, floor)
+        if strict:
+            valid = None
+        else:
+            # NT-090: one rule for a bad window (its sigma could not be measured, or its forward return is not
+            # finite): it adds 0 to the utility and has no gradient
+            valid = tf.math.is_finite(r)
+            if window_ok is not None:
+                valid = tf.logical_and(valid, window_ok)
+            r = tf.where(valid, r, tf.zeros_like(r))
         r_tilde = tf.clip_by_value(r / sigma, -5.0, 5.0)
         # Demeaned over the batch (not a persistent training-block statistic): with a full reshuffle
         # (Config.SHUFFLE_BUFFER: 0, the E2 scenario's setting) a batch is drawn uniformly from the
@@ -1149,8 +1291,15 @@ def pnl_utility(model, x_window, y_true, y_pred, last_close, extended_trends, va
         # r_tilde there is demeaned by a short local window, not by anything comparable to the
         # training-block statistic. val_loss under pnl_utility is therefore not on the same
         # demeaning basis as the training loss unless SHUFFLE_BUFFER is 0.
-        r_tilde = r_tilde - tf.stop_gradient(tf.reduce_mean(r_tilde))
         c_tilde = cost / sigma
+        if valid is None:
+            r_tilde = r_tilde - tf.stop_gradient(tf.reduce_mean(r_tilde))
+        else:
+            # NT-090: the mean over the windows that count; a left-out window keeps r~ = c~ = 0 (adds 0, no gradient)
+            valid_f = tf.cast(valid, tf.float32)
+            r_mean = tf.reduce_sum(r_tilde * valid_f) / tf.maximum(tf.reduce_sum(valid_f), 1.0)
+            r_tilde = (r_tilde - tf.stop_gradient(r_mean)) * valid_f
+            c_tilde = c_tilde * valid_f
         a = 2.0 * tf.squeeze(dir_head, axis=1) - 1.0
         util = tf.reduce_mean(a * r_tilde - c_tilde * tf.abs(a) - 0.5 * gamma * tf.square(a) * tf.square(r_tilde))
         loss_i = -util

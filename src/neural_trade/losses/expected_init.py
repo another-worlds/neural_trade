@@ -57,10 +57,14 @@ DERIVATIONS: Dict[str, str] = {
     "casimir_val": "w_c * s_N * mean(sum_pairs relu(-s_a s_b) relu(-ln(mean(v_a, v_b)))), s = tanh(p / 0.5); 0 when "
                    "the heads agree in sign or the variance is at least 1",
     "vac_val": "mean(relu(std(p_0..p_N-1) - LAMBDA_VAC)) when LAMBDA_VAC > 0, else exactly 0 (a hinge off by construction)",
-    "hd_val": "w_hd * (1 - Pearson(z(ln local_vol), z(ln mean v))); 1 for uncorrelated, in [0, 2]",
+    "hd_val": "w_hd * (1 - Pearson(z(ln local_vol), z(ln mean v))); 1 for uncorrelated, in [0, 2]; local_vol the "
+              "std of the window's closes (HD_LOCAL_VOL level_std) or of its one-bar changes (step_std, NT-135), a "
+              "window with a non-finite bar or statistic at z = 0 (NT-089)",
     "ife_val": "w_ife * s_N * sum_pairs relu(|corr(p_a, p_b)| - RHO_MAX); 0 below RHO_MAX (a hinge)",
     "vac_overflow_val": "w_vo * (mean overflow - mean |y - p|)^2 / (mean |y - p|^2 + 1e-8); about w_vo, a constant "
-                        "with no gradient, when the overflow is 0 on every window",
+                        "with no gradient, when the overflow is 0 on every window. VAC_OVERFLOW_FORM signal_energy "
+                        "(NT-126): w_vo * (mean q - mean t)^2 / ((mean t)^2 + 1e-8), q = mean_d h^2 of the projection "
+                        "before the noise (the head), t = c (1 - exp(-mean_h |y - p| / c)), c = min(VACUUM_E_MAX, 1)",
     "coherence_penalty_val": "(mean sign disagreement + s_N mean(sum_pairs relu(|p_a| - |p_b|)) + target sign "
                              "smoothness) / 3; only the magnitude hinge (the middle part) has a gradient",
     "unsigned_{h}": "mean over the events with a labelled window of the masked mean BCE(label, q), q the HAR "
@@ -226,8 +230,16 @@ def expected_terms(*, model, cfg, x_window, y_scaled, y_raw, last_close, extende
     # hyper-decoherence
     w_hd = _w(model, "lambda_hd")
     xw = np.asarray(x_window, dtype=np.float64)
-    local_vol = _std(xw, axis=1)
-    log_vol = np.log(local_vol + 1e-3)
+    bars_ok = np.isfinite(xw)
+    xw = np.where(bars_ok, xw, 0.0)
+    series = np.diff(xw, axis=1) if str(getattr(cfg, "HD_LOCAL_VOL", "level_std")) == "step_std" else xw
+    with np.errstate(over="ignore", invalid="ignore"):
+        variance = np.var(series, axis=1)
+    local_vol = np.sqrt(np.where(np.isfinite(variance), variance, 0.0))
+    # NT-089: a bad window enters at z = 0; the graph's float32 variance overflows above float32's largest value
+    ok = bars_ok.all(axis=1) & np.isfinite(variance) & (variance <= float(np.finfo(np.float32).max))
+    log_vol = np.log(np.where(ok, local_vol, 1.0) + 1e-3)
+    log_vol = np.where(ok, log_vol, log_vol[ok].mean() if ok.any() else 0.0)
     log_var = np.log(sum(var_c) / n + 1e-3)
 
     def z(a):
@@ -248,7 +260,13 @@ def expected_terms(*, model, cfg, x_window, y_scaled, y_raw, last_close, extende
     if overflow is not None:
         res = sum(np.abs(y[:, i] - price[i]) for i in range(n)) / n
         ov = np.asarray(overflow, dtype=np.float64).reshape(len(y), -1)[:, 0]
-        val = (ov.mean() - res.mean()) ** 2 / (res.mean() ** 2 + 1e-8)
+        if str(getattr(cfg, "VAC_OVERFLOW_FORM", "overflow")) == "signal_energy":
+            # NT-126: the head is q = mean_d h^2 before the noise; the target the saturated residual
+            c = min(float(getattr(cfg, "VACUUM_E_MAX", 1.0)), 1.0)
+            t = -c * np.expm1(-res / c)
+            val = (ov.mean() - t.mean()) ** 2 / (t.mean() ** 2 + 1e-8)
+        else:
+            val = (ov.mean() - res.mean()) ** 2 / (res.mean() ** 2 + 1e-8)
     else:
         val = 0.0
     add("vac_overflow_val", w_vo * val, w_vo, "vac_overflow_val")
