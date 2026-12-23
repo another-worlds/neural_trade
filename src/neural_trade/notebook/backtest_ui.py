@@ -323,19 +323,21 @@ class BacktestExplorer:
         self.last, self.last_strategy = self._backtest(strategy, params, costs, baselines)
         return self.last
 
-    def dashboard(self, res=None, *, start=None, end=None, max_line_points=None):
+    def dashboard(self, res=None, *, start=None, end=None, max_line_points=None, block="test", calibrated=None):
         """Price / signals / confidence / sigma / equity / drawdown for the last run (or ``res``).
 
         ``max_line_points``: ``None`` (the default) draws every per-bar line at full resolution, as
         before; a number thins them for a long whole-block view (``trading_dashboard_figure``'s own
-        parameter; trade and decision markers are never thinned)."""
+        parameter; trade and decision markers are never thinned). ``block`` names the block the bars
+        come from in the title and axes ("test" by default; notebook 09 shows the dev block, NT-211);
+        ``calibrated`` titles the P(up) panel calibrated or raw (``None``: just "P(up)", NT-021)."""
         from neural_trade.visualization.trading_dashboard import trading_dashboard_figure
 
         res = res or self.last
         strat = self.last_strategy if res is self.last else None
         return trading_dashboard_figure(res, self.bars, self.signals, strat, start=start, end=end,
                                         config=self.config, times=self.blocks.get("times"),
-                                        max_line_points=max_line_points)
+                                        max_line_points=max_line_points, block=block, calibrated=calibrated)
 
     def trade_analytics(self, res=None):
         """Per-trade view of the last run (or ``res``): P&L before / after costs, exit reasons,

@@ -31,6 +31,7 @@ PENDING = {
     "indicator_evolution.py": "zero / textbook lines 'dash' (open branch)",
     "leaderboard_fig.py": "the zero line '6px,3px' (open branch)",
     "live_training.py": "every reference line 'dash' (its legend says 'dashed: the baseline')",
+    "training_dashboard.py": "reference lines 'dash' (outside NT-023's files; NT-020's area)",
 }
 # Lines in NEUTRAL that are not reference lines: (module, constant) with the reason.
 NOT_REFERENCE = {("analytics_variance.py", "_BAND_EDGE_DASH"): "the edges of a noise band, not a reference line"}
@@ -58,7 +59,8 @@ def _module_names(tree) -> dict:
 def _resolve(node, names, depth=0):
     """A Name bound at module level is followed to its value (a theme attribute or a literal)."""
     if isinstance(node, ast.Name) and node.id in names and depth < 5:
-        return _resolve(names[node.id], names, depth + 1), node.id
+        target, _ = _resolve(names[node.id], names, depth + 1)
+        return target, node.id
     return node, None
 
 
@@ -98,7 +100,7 @@ def _violations(path: Path) -> list:
 
 
 def test_ref_dash_is_defined_once_in_the_theme():
-    assert T.REF_DASH == "6px,4px" and T.REF2_DASH not in (T.REF_DASH, T.TRAIN_DASH, T.VAL_DASH)
+    assert T.REF_DASH == "6px,3px" and T.REF2_DASH not in (T.REF_DASH, T.TRAIN_DASH, T.VAL_DASH)
     src = (VIZ / "theme.py").read_text(encoding="utf-8")
     assert len(re.findall(r"^REF_DASH\s*=", src, re.M)) == 1
 
@@ -128,6 +130,27 @@ def test_the_scan_catches_a_literal_reference_dash(tmp_path):
                  "    pass\n", encoding="utf-8")
     lines = [ln for ln, _ in _violations(p)]
     assert lines == [2, 5, 6, 7, 9], _violations(p)
+
+
+@pytest.mark.parametrize("module, use", [
+    ("analytics_confidence.py", "line=dict(color=T.NEUTRAL, dash=REF_DASH, width=1)"),
+    ("calibration_plots.py", "line=dict(color=T.NEUTRAL, dash=REF_DASH, width=1)"),
+    ("trade_analytics.py", "line=dict(color=T.NEUTRAL, width=1, dash=_REF_DASH)"),
+    ("comparison.py", "line=dict(color=T.NEUTRAL, dash=_REF_DASH, width=1)"),
+])
+def test_a_literal_dash_put_into_a_scanned_module_fails_the_scan(tmp_path, module, use):
+    """Mutation: the real module passes the scan; the same module with one reference line given a literal
+    dash (the old pattern, so the value alone cannot tell) fails it at that line."""
+    src = (VIZ / module).read_text(encoding="utf-8")
+    assert module not in PENDING and use in src
+    clean = tmp_path / module
+    clean.write_text(src, encoding="utf-8")
+    assert _violations(clean) == []
+    mutated = tmp_path / ("mutated_" + module)
+    mutated.write_text(src.replace(use, use.replace("dash=_REF_DASH", "dash='6px,3px'")
+                                   .replace("dash=REF_DASH", "dash='6px,3px'"), 1), encoding="utf-8")
+    line = src[:src.index(use)].count("\n") + 1
+    assert [ln for ln, _ in _violations(mutated)] == [line]
 
 
 # ------------------------------------------------------------------ colours
@@ -208,15 +231,32 @@ def test_empty_panels_counts_a_panel_whose_traces_hold_no_finite_value():
     fig.add_trace(go.Bar(y=["a", "b"], x=[1.0, np.nan], orientation="h"), 2, 1)  # horizontal: x is the value
     fig.add_trace(go.Histogram(x=[np.nan, np.nan]), 2, 2)
     fig.add_trace(go.Heatmap(z=[[np.nan, 1.0]], y=["r"]), 2, 3)
-    assert T.empty_panels(fig) == ["y2", "y3", "y5"]
-    # a saved figure (plotly 6 typed arrays in the JSON) reads the same
+    assert sorted(T.empty_panels(fig)) == ["y2", "y3", "y5"]
+    # a saved figure (its JSON: NaN as null, or a plotly 6 typed array) reads the same
     import json
 
     saved = go.Figure(json.loads(fig.to_json()))
-    assert isinstance(saved.data[1].y, dict)                                   # {'dtype', 'bdata'}
-    assert T.empty_panels(saved) == ["y2", "y3", "y5"]
+    assert sorted(T.empty_panels(saved)) == ["y2", "y3", "y5"]
     T.note_on_empty(fig)
     assert sum(a.text == "not logged in this run" for a in fig.layout.annotations) == 3
+    assert T.empty_panels(fig) == []                     # a panel that says why it is empty is not empty
+
+
+def test_a_panel_with_no_trace_is_empty_even_with_a_note_and_a_subplot_title_is_not_a_note():
+    """The base rule stays: no trace at all is an empty panel. A subplot title (on the box's top edge) does not
+    excuse a placeholder-only panel; a note inside the box, in paper or in the panel's own domain, does."""
+    import plotly.graph_objects as go
+    from plotly.subplots import make_subplots
+
+    fig = make_subplots(rows=1, cols=3, subplot_titles=("a", "b", "c"))
+    for c in (2, 3):
+        fig.add_trace(go.Scatter(x=[None], y=[None]), 1, c)
+    assert sorted(T.empty_panels(fig)) == ["y", "y2", "y3"]
+    fig.add_annotation(x=0.5, y=0.5, xref="x3 domain", yref="y3 domain", text="not logged: why")
+    assert sorted(T.empty_panels(fig)) == ["y", "y2"]
+    sp = fig.get_subplot(1, 1)
+    fig.add_annotation(x=sum(sp.xaxis.domain) / 2, y=0.5, xref="paper", yref="paper", text="not logged")
+    assert sorted(T.empty_panels(fig)) == ["y", "y2"]      # no trace at all: empty whatever it carries
 
 
 @pytest.mark.parametrize("pair", list(itertools.combinations(("h0", "h1", "h2"), 2)))

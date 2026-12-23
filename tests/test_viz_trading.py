@@ -21,6 +21,10 @@ def _fig(viz_backtest, **kw):
     return trading_dashboard_figure(res, bars, sig, strat, **kw)
 
 
+# NT-021 (5): the confidence trace is named by its formula (it was "avg confidence")
+CONFIDENCE = "confidence: mean over h of exp(-var_h / var_scale)"
+
+
 def _trace(fig, name):
     (t,) = [t for t in fig.data if t.name == name]
     return t
@@ -387,7 +391,7 @@ def test_long_views_leave_out_trade_detail_and_say_so(viz_backtest):
     assert "stop level" not in names and not any("(entry to exit)" in (n or "") for n in names)
     assert not [s for s in full.layout.shapes if s.type == "rect" and s.xref == "x"]
     assert "drawn on views of 800 bars or fewer" in full.layout.title.text.replace("<br>", " ")
-    assert not set(H) & names and any((n or "").startswith("h0-h2 range") for n in names)
+    assert not set(H) & names and any((n or "").startswith("h0-h2 min-max") for n in names)   # NT-021 (1): the short key
     win = _fig(viz_backtest, start=100, end=400)
     names = {t.name for t in win.data}
     assert "stop level" in names and set(H) <= names
@@ -417,7 +421,7 @@ def test_max_line_points_is_none_by_default_and_keeps_full_resolution(viz_backte
     default = _fig(viz_backtest)
     explicit_none = _fig(viz_backtest, max_line_points=None)
     assert default.to_json() == explicit_none.to_json()
-    for name in ("close", "weighted", "avg confidence", "signal strength", "sigma h1", "net P&L",
+    for name in ("close", "weighted", CONFIDENCE, "signal strength", "sigma h1", "net P&L",
                 "strategy before costs", "drawdown"):
         t = _trace(default, name)
         assert t.x is None and t.dx == 1                    # x0/dx, not an explicit x array
@@ -429,7 +433,7 @@ def test_max_line_points_thins_the_per_bar_lines_not_the_markers(viz_backtest):
     n = len(bars)
     full = _fig(viz_backtest)
     thin = _fig(viz_backtest, max_line_points=500)
-    thinned_names = ("close", "weighted", "avg confidence", "signal strength", "sigma h1", "net P&L",
+    thinned_names = ("close", "weighted", CONFIDENCE, "signal strength", "sigma h1", "net P&L",
                      "strategy before costs", "buy & hold (no costs)", "drawdown")
     for name in thinned_names:
         t_full, t_thin = _trace(full, name), _trace(thin, name)
