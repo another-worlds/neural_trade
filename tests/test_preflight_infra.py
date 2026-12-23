@@ -567,6 +567,7 @@ def test_a_waiter_on_a_live_lock_stops_after_its_limit_and_leaves_the_lock_alone
     assert pf._CensusLock(lock, stale_after=600).max_wait == 600      # by default the lock's own staleness
 
 
+@pytest.mark.tf     # NT-131: the census key holds the TensorFlow version, a run-time import the marker rule cannot see
 def test_a_census_whose_lock_wait_expired_computes_and_says_so(cache, monkeypatch):
     """NT-402 point 2, through ``run_census``: the key's lock is held by a live process that never finishes; the
     caller waits its limit, computes the census itself, and its result says ``lock_wait_expired``."""

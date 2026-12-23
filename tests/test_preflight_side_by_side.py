@@ -205,6 +205,7 @@ def fake_maths(monkeypatch):
     monkeypatch.setattr(pm, "judge", lambda meas, thr, cfg: [])
 
 
+@pytest.mark.tf     # NT-131: the census key holds the TensorFlow version, a run-time import the marker rule cannot see
 @pytest.mark.parametrize("free, shards, at_once", [(None, 5, 7), (1000.0, 5, 7), (17.0, 2, 4), (0.0, 1, 1)],
                          ids=["no reading", "room", "two shards fit", "nothing fits"])
 def test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it(by_memory, fake_maths, monkeypatch, free,
@@ -241,6 +242,7 @@ def test_the_census_runs_its_subprocesses_as_the_plan_says_and_records_it(by_mem
     assert json.loads((run / "preflight.json").read_text(encoding="utf-8"))["census"]["side_by_side"] == side
 
 
+@pytest.mark.tf     # NT-131: the census key holds the TensorFlow version, a run-time import the marker rule cannot see
 def test_a_retry_after_a_machine_failure_reads_the_memory_again(by_memory, fake_maths, monkeypatch):
     """The subprocesses the machine failed run once more, in waves when the free commit charge has fallen since."""
     readings = iter([1000.0, 0.0])

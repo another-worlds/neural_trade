@@ -189,6 +189,7 @@ def test_a_clip_the_training_step_stops_applying_fails_the_census(census_cfg, mo
 
 
 # ------------------------------------------------------------------------------------------------ NT-380 criterion 4
+@pytest.mark.tf     # NT-131: the census builds the reference network, a run-time import the marker rule cannot see
 def test_a_reference_scale_weight_that_shows_only_in_the_gradients_is_observed_there():
     """The gradient stage's second test on the reference network (re-QA of NT-338: its mutations MB and MD of that stage
     were caught only by the block B corner test in ``test_preflight.py``). The reference config with the direction
@@ -235,6 +236,7 @@ def _is_one_of(value, values):
     return any(value == pytest.approx(v) for v in values)
 
 
+@pytest.mark.tf     # NT-131: the census builds the reference network, a run-time import the marker rule cannot see
 @pytest.mark.parametrize("name", ["LAMBDA_VAR", "LAMBDA_NLL_OUTER"])
 def test_a_weight_at_1e_6_shows_its_effect(name):
     """NT-386's case: on the reference config LAMBDA_VAR or LAMBDA_NLL_OUTER alone at 1e-6, a false ``no_effect`` before
@@ -259,6 +261,7 @@ def test_a_weight_at_1e_6_shows_its_effect(name):
             assert _is_one_of(row["escalated_to"], pf._escalated_moves(specs[knob], cfg, row["moved_to"])), row
 
 
+@pytest.mark.tf     # NT-131: the census builds the reference network, a run-time import the marker rule cannot see
 def test_a_weight_too_small_to_move_any_counted_number_is_found_by_a_further_move():
     """LAMBDA_VAR at 1e-12 on the reference config: its ordinary move (to 1.5e-12) changes the variance NLL's part of
     the float32 total (about 6.5, one rounding step 4.8e-7) and of every gradient by about 1e-12 or less, below both
