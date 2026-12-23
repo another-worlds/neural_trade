@@ -172,13 +172,16 @@ def _floats(comps) -> Dict[str, float]:
 
 def _loss_and_heads(census, model):
     """The components and the heads of the census's own forward (``_Census._forward``: ``training=True``, the
-    stochastic layers reset to the census seed)."""
+    stochastic layers reset to the census seed); the unsigned head's logits (NT-320) are split off by name and enter
+    ``custom_loss`` as its own term."""
     from neural_trade.core.horizons import predictive_outputs_type
-    d, pred = census.base["data"], census.base["pred"]
+    from neural_trade.training.preflight import split_unsigned
+    d = census.base["data"]
+    pred, unsigned = split_unsigned(model, census.base["pred"], d)
     n = model.n_horizons
     heads = predictive_outputs_type(n)(*pred)
     comps = model.custom_loss(d["x"], d["y"], pred[:3 * n], d["last_close"], d["ext"],
-                              vacuum_overflow=heads.vacuum_overflow)
+                              vacuum_overflow=heads.vacuum_overflow, unsigned=unsigned)
     return comps, heads
 
 
@@ -188,6 +191,20 @@ def _close_window(cfg: Config, x):
     if len(series) > 1 and x.ndim == 3:
         return x[:, :, series.index("close")]
     return x
+
+
+def _unsigned_expectation_inputs(census):
+    """``(labels, baseline probabilities)``, each ``[B, N, E]``, of the census batch for the unsigned head's
+    expectation (NT-320): the HAR logistic the census fitted (``_Census._build``) applied in NumPy to the batch's seven
+    variance-context features; None without the head."""
+    baseline = census.base.get("unsigned_baseline")
+    if baseline is None:
+        return None
+    import numpy as np
+    from neural_trade.training.unsigned import context_features
+    d = census.base["data"]
+    z = context_features(census.base["model"], d["x"].numpy())
+    return np.asarray(d["unsigned"], dtype=np.float64), baseline.probabilities(z)
 
 
 def _terms_check(cfg: Config, census, model, comps: Mapping[str, float], heads) -> Dict[str, Any]:
@@ -200,7 +217,7 @@ def _terms_check(cfg: Config, census, model, comps: Mapping[str, float], heads) 
         y_raw=d["y"].numpy() * census.pred_scale + census.pred_mean, last_close=d["last_close"].numpy().reshape(-1),
         extended=d["ext"].numpy(), heads=[np.asarray(t) for t in list(heads)[:3 * n]],
         overflow=np.asarray(heads.vacuum_overflow), reg_loss=comps["reg_loss"],
-        pred_scale=census.pred_scale, pred_mean=census.pred_mean)
+        pred_scale=census.pred_scale, pred_mean=census.pred_mean, unsigned=_unsigned_expectation_inputs(census))
     rows: Dict[str, Any] = {}
     for name, e in exp.items():
         m = comps.get(name)
@@ -237,15 +254,16 @@ def _gradient_census(census, model) -> Dict[str, Any]:
     differentiable parts, and the per-term smallest norm over each variable family."""
     import tensorflow as tf
     from neural_trade.core.horizons import predictive_outputs_type
+    from neural_trade.training.preflight import split_unsigned
     from neural_trade.training.reset import reset_stateful_rngs
     d = census.base["data"]
     groups = model._probe_groups_of()
     reset_stateful_rngs(census.base["model"], census.seed)
     with tf.GradientTape(persistent=True) as tape:
-        pred = model(d["x"], training=True)
+        pred, unsigned = split_unsigned(model, model(d["x"], training=True), d)
         heads = predictive_outputs_type(model.n_horizons)(*pred)
         c = model.custom_loss(d["x"], d["y"], pred[:3 * model.n_horizons], d["last_close"], d["ext"],
-                              vacuum_overflow=heads.vacuum_overflow)
+                              vacuum_overflow=heads.vacuum_overflow, unsigned=unsigned)
         terms = model._probe_term_values(c)
         values = {k: float(terms[k]) for k in terms}
         names = [k for k in terms if values[k] != 0.0]   # a term of value 0 has no gradient (exempt, judge())
@@ -317,11 +335,13 @@ def _overfit(census, model, steps: int) -> Dict[str, Any]:
     the training loss after ``k`` updates under one fixed noise draw; ``loss[steps]`` and every component after the
     last update come from one more forward with the same draw."""
     from neural_trade.core.horizons import predictive_outputs_type
+    from neural_trade.training.preflight import census_batch, split_unsigned
     from neural_trade.training.reset import reset_stateful_rngs
     n = OVERFIT_BATCH
-    d = {key: census.base["data"][key][:n] for key in ("x", "y", "last_close", "ext")}
+    d = {key: census.base["data"][key][:n] for key in ("x", "y", "last_close", "ext", "unsigned")
+         if key in census.base["data"]}
     base = census.base["model"]
-    batch = (d["x"], d["y"], d["last_close"], d["ext"])
+    batch = census_batch(d)
     history: List[float] = []
     for _ in range(int(steps)):
         model.reset_metrics()           # the logged loss is a Keras Mean: without this it averages the steps so far
@@ -329,10 +349,10 @@ def _overfit(census, model, steps: int) -> Dict[str, Any]:
         logs = model.train_step(batch)
         history.append(float(logs["loss"]))
     reset_stateful_rngs(base, census.seed)
-    pred = model(d["x"], training=True)
+    pred, unsigned = split_unsigned(model, model(d["x"], training=True), d)
     heads = predictive_outputs_type(model.n_horizons)(*pred)
     comps = model.custom_loss(d["x"], d["y"], pred[:3 * model.n_horizons], d["last_close"], d["ext"],
-                              vacuum_overflow=heads.vacuum_overflow)
+                              vacuum_overflow=heads.vacuum_overflow, unsigned=unsigned)
     history.append(float(comps.total))
     return {"steps": int(steps), "batch": int(n), "loss": history, "after": _floats(comps)}
 
@@ -376,11 +396,11 @@ def _set_training_weights(census, model, calibrated: bool) -> Dict[str, Any]:
     import tensorflow as tf
     from neural_trade.training.lambda_calibration import calibrate_loss_weights
     from neural_trade.training.lambdas import ablate
+    from neural_trade.training.preflight import census_batch
     from neural_trade.training.reset import reset_stateful_rngs
     rec: Dict[str, Any] = {"calibrated": bool(calibrated), "configured": _weights(model)}
     if calibrated:
-        d = census.base["data"]
-        ds = tf.data.Dataset.from_tensors((d["x"], d["y"], d["last_close"], d["ext"])).repeat()
+        ds = tf.data.Dataset.from_tensors(census_batch(census.base["data"])).repeat()
         reset_stateful_rngs(census.base["model"], census.seed)
         res = calibrate_loss_weights(model, ds, census.cfg, int(census.cfg.BATCH_SIZE))
         rec["calibration"] = None if res is None else {
