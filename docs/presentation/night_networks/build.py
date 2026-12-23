@@ -127,12 +127,37 @@ def planted_result():
 
 
 def years_result():
-    """other_years_s3: HAR in the place of the network's forecast of the size, and what training adds to the direction, on 15 stretches of 2021 to 2025; waits until all its cells are scored."""
+    """other_years_s3: HAR in the place of the network's forecast of the size, and what training adds to the direction, on 15 stretches of 2021 to 2025. The words for every outcome were written before any score was read."""
     w = dict(V1="размер движения: формула против прогноза нынешней сети", V2="формула против прогноза сети с поправкой масштаба", D1="обучение ничего не добавляет к простой формуле направления")
     r = load("other_years_s3/out/report.json", need=False)
     if not r or not r["verdicts"]:
-        return dict(note="обучения идут", cells=[(k, "wait", v, "") for k, v in w.items()], tip="Проверка на 15 отрезках 2021–2025 годов идёт.")
-    raise SystemExit("other_years_s3 has its verdicts: write what the page says about them")
+        return dict(note="обучения идут", cells=[(k, "wait", v, "") for k, v in w.items()], tip="Проверка на 15 отрезках 2021–2025 годов идёт.", rows=None, head="простая формула точнее нынешней сети", lead="", words="", direction="")
+    T, V = r["tests"], r["verdicts"]
+    pp = lambda q: ci({k: 100 * q[k] for k in ("mean", "lo", "hi")}, 2) + " п.п."  # noqa: E731
+    v1, v2, both = T["V1"], T["V2"], [T[f"direction, network - its start, {m}"] for m in ("today's move", "the later move")]
+    kind = lambda k, q: "ok" if V[k] == "confirmed" else "rail" if q["lo"] >= q["effect"] else "short" if q["lo"] > 0 else "worse" if q["hi"] < 0 else "open"  # noqa: E731
+    k1, k2, d = kind("V1", v1), kind("V2", v2), both[0]
+    one = dict(ok=f"Формула точнее сети и здесь: {pp(v1)}, лучше на {v1['up']} из {v1['n']}. Порог +0,5 записали до обучения, он пройден.",
+               rail=f"На 15 минутах формула точнее и здесь, {pp(v1)}, но на 10 или 20 минутах она может проигрывать. Правило не выполнено.",
+               short=f"Формула точнее и здесь, {pp(v1)}, но до порога +0,5, записанного заранее, нижняя граница не дошла.",
+               open=f"Здесь преимущество формулы не доказано: {pp(v1)}", worse=f"Здесь точнее была сеть: {pp(v1)}")[k1]
+    two = dict(ok=f"С поправкой масштаба сеть всё равно отстаёт: {pp(v2)}", rail=f"С поправкой масштаба сеть отстаёт на {pp(v2)}", short=f"С поправкой масштаба сеть отстаёт меньше, чем требовал порог: {pp(v2)}",
+               open=f"Сеть с поправкой масштаба от формулы не отличить: {pp(v2)}", worse=f"Сеть с поправкой масштаба точнее формулы: {pp(v2)}")[k2]
+    equal = V["D1"] == "equal"
+    start, when = "к простой формуле, с которой сеть начинает", "на 15 отрезках 2021–2025 годов"
+    three = (f"Обучение почти ничего не добавляет {start}: {ci(d)} AUC {when}." if equal else f"Обучение немного добавляет {start}: {ci(d)} AUC {when}." if min(q["lo"] for q in both) > 0 else
+             f"Обучение ухудшает формулу, с которой сеть начинает: {ci(d)} AUC {when}." if max(q["hi"] for q in both) < 0 else f"Добавляет ли обучение что-то {start}, не ясно: {ci(d)} AUC {when}.")
+    S = load("other_years_s3/out/scores.json")
+    rows = [dict(day=q["day"], none=q["none"][1], scale=q["scale"][1], har=q["har"][1]) for q in sorted(S.values(), key=lambda q: q["day"])]
+    assert len(rows) == 15 and abs(sum(q["har"] - q["none"] for q in rows) / 15 - v1["mean"]) < 1e-9
+    yes = lambda k: "ok" if k == "ok" else "no"  # noqa: E731
+    return dict(note=dict(ok="формула точнее и в другие годы" if k2 == "ok" else "лучше всех сеть с поправкой" if k2 == "worse" else "формула точнее, поправка близка", rail="на 15 минутах да, правило нет", short="точнее, но меньше порога", open="не подтвердилось", worse="точнее была сеть")[k1],
+                cells=[("V1", yes(k1), w["V1"], pp(v1)), ("V2", yes(k2), w["V2"], pp(v2)), ("D1", "ok" if equal else "no", w["D1"], ci(d) + f"; без скачка последней цены {ci(both[1])}")],
+                tip=dict(ok=f"На 15 отрезках 2021–2025 годов подтвердилось: {pp(v1)}" + ("" if k2 == "ok" else " Поправка масштаба там лучше формулы." if k2 == "worse" else " Поправка масштаба там почти не хуже."), rail="На 15 отрезках 2021–2025 годов правило не выполнено.", short=f"На 15 отрезках 2021–2025 годов тоже точнее, но меньше порога: {pp(v1)}",
+                         open=f"На 15 отрезках 2021–2025 годов не подтвердилось: {pp(v1)}", worse=f"На 15 отрезках 2021–2025 годов точнее была сеть: {pp(v1)}")[k1],
+                rows=rows, head="простая формула точнее нынешней сети" if k1 in ("ok", "rail", "short") else "на Binance формула точнее сети, в другие годы это не подтвердилось",
+                lead=dict(ok=" На 15 отрезках 2021–2025 годов она тоже точнее.", rail="", short=" На 15 отрезках 2021–2025 годов тоже, но меньше порога.", open=" На 15 отрезках 2021–2025 годов это не подтвердилось.", worse=" На 15 отрезках 2021–2025 годов точнее была сеть.")[k1],
+                words=f"{one} {two}", direction=" " + three)
 
 
 def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, own, luck, yard, cond, money, delay, plus, later, audit, edge, stored, avg, pairs, years, blind):
@@ -432,7 +457,7 @@ def main():
     assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .25 and all(r["years"] > 4 for r in power["rows"][3:]) and unseen_effect_missed(uns)
 
     data = dict(grid=grid, tails=tails, power=power, count=count, size=size, level=level, direction=direction, calls=calls, cost=cost, inputs=inputs, crash=crash, curves={k: curves["curves"][k] + [curves["stats"][k]["total"] + 1] for k in ("hold", "best5", "both", "both_worst")},
-                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, blind=blind["rows"], fifths=fifths, luck=lucky, cover=cover, crown=crown, jobs=jobs, late=late, better=better, pays=pays, even=even, built=datetime.now().isoformat(timespec="minutes"))
+                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, blind=blind["rows"], fifths=fifths, other=years["rows"], luck=lucky, cover=cover, crown=crown, jobs=jobs, late=late, better=better, pays=pays, even=even, built=datetime.now().isoformat(timespec="minutes"))
     U1, U4 = uns["tests"]["U1"], uns["tests"]["U4"]
     m1 = tm["tests"]["sym uninformed late"]
     words = dict(
@@ -463,6 +488,7 @@ def main():
                        "Моменты и у ручного поиска, и у сети могут быть удачей.")
 
     words["skip_words"], words["skip_tip"] = skip["words"], skip["tip"]
+    words["size_head"], words["years_lead"], words["years_words"], words["years_dir"] = years["head"], years["lead"], years["words"], years["direction"]
     words.update(blind["words"])
     words["late_words"], words["sign_right"], words["sign_weak"], words["years_tip"] = later_words(later), f"{100 * sign[1]:.0f}", f"{100 * sign[0]:.0f}", years["tip"]
     simple = next(r for r in direction if r["label"] == "Простая модель, восемь лет")

@@ -34,9 +34,11 @@
 </header>
 
 <section class="chapter" id="size">
-  <div class="chead"><span class="cnum">1</span><span class="cq">Насколько сильно сдвинется цена?</span><h2>Размер движения: простая формула точнее нынешней сети</h2></div>
-  <p class="lead">Формула видит только прошлую волатильность. Она точнее на <b>всех {{har_n}} блоках</b> Binance, это один год. Сети, обученные на восьми годах, опережают её на {{years_har}}: выигрыш не доказан.</p>
+  <div class="chead"><span class="cnum">1</span><span class="cq">Насколько сильно сдвинется цена?</span><h2>Размер движения: {{size_head}}</h2></div>
+  <p class="lead">Формула видит только прошлую волатильность. Она точнее на <b>всех {{har_n}} блоках</b> Binance, это один год.{{years_lead}} Сети, обученные на восьми годах, опережают её на {{years_har}}: выигрыш не доказан.</p>
   <div class="card"><h3>Выигрыш у нынешней сети, прогноз на 15 минут, по блокам</h3><div id="sizeblocks"></div><div id="sizeleg"></div></div>
+  <div class="card" id="othercard"><h3>То же в другие годы, Bitstamp, 15 отрезков по 10 дней</h3><div id="other"></div><div id="otherleg"></div>
+    <p class="small">{{years_words}}</p></div>
   <div class="grid2">
     <div class="card"><h3>Насколько ошибка меньше, чем при постоянном разбросе, %</h3><div id="sizelevel"></div>
       <p class="small">Одна поправка масштаба возвращает <b>{{share}}&nbsp;%</b> отставания. Обучения она не требует.</p></div>
@@ -48,7 +50,8 @@
   <div class="card"><h3>Можно ли заработать на одном размере? Доход биткоина за сутки после прогноза, б.п.</h3><div id="fifths"></div>
     <p class="small">Не вышло. Кто держал меньше биткоина перед бурными днями, получил Шарп <b>{{sm_har}}</b> против {{sm_hold}} у «просто держать». Риск снизился. Средний доход бурных дней выше, но разница с остальными в пределах шума: {{wild}}&nbsp;б.п.</p></div>
   <div class="fold-here" data-t="size"></div>
-  <p class="src">runs/experiments/unseen_days_s2 · deep_history_s1 · seriesnet_s1 · shape_s1 · har_plus_s1 · size_money_s1</p>
+  <div class="fold-here" data-t="other"></div>
+  <p class="src">runs/experiments/unseen_days_s2 · deep_history_s1 · seriesnet_s1 · shape_s1 · har_plus_s1 · size_money_s1 · other_years_s3</p>
 </section>
 
 <section class="chapter" id="direction">
@@ -65,7 +68,7 @@
     <div class="card"><h3>Точность по годам, Bitstamp (AUC)</h3><div id="fade"></div><div id="fadeleg"></div></div>
   </div>
   <p class="small">Проект считает движение от последней цены минуты. Купить по ней нельзя. На Bitstamp 2018–2020 годов <b>{{bounce}}&nbsp;%</b> угадывания — скачок цены к первой сделке следующей минуты. Вероятно, это переход между ценами покупки и продажи; самих этих цен в данных нет. На Binance такого скачка нет: там минута ожидания стоит лишь {{wait}}&nbsp;% угадывания. Старые выводы проекта на Bitstamp скачок почти не задел: на их днях (начало 2023, зима 2023/24) та же минута стоит {{old_jump}}&nbsp;%.{{late_words}}</p>
-  <p class="small">Нынешняя сеть в основном торгует против последнего движения, как учебный RSI: их прибыли минута в минуту схожи на {{rsi_like}} (1 — одинаковы, 0 — не связаны). С пробоем полос Боллинджера наоборот: {{boll_like}}.</p>
+  <p class="small">Нынешняя сеть в основном торгует против последнего движения, как учебный RSI: их прибыли минута в минуту схожи на {{rsi_like}} (1 — одинаковы, 0 — не связаны). С пробоем полос Боллинджера наоборот: {{boll_like}}.{{years_dir}}</p>
   <div class="fold-here" data-t="direction"></div>
   <div class="fold-here" data-t="late"></div>
   <p class="src">runs/experiments/unseen_days_s2 · ind_skip_s2 · delay_s1 · later_move_s2 · stored_audit_s1 · luck_line_s1</p>
@@ -244,6 +247,12 @@ draw(() => { const n = D.size.filter(r => r.seen).length;
     tip: `<b>${r.seen ? "Виденный" : "Новый"} блок ${esc(r.block)}</b><br>ошибка меньше постоянного разброса на:<br>нынешняя сеть ${V.num(100 * r.net, 1)} %<br>простая формула ${V.num(100 * r.har, 1)} %<br>сети на восьми годах ${V.num(100 * r.years, 1)} %`})),
     {h: 250, dotColor: C.net, aria: "Выигрыш формулы и новых сетей у нынешней сети по блокам, процентные пункты", groups: [[0, n, "виденные блоки"], [n, D.size.length, "новые блоки"]]}); });
 V.legend($("#sizeleg"), [["простая формула волатильности (HAR)", C.rule, "■"], ["сети на восьми годах", C.net, "●"], ["ось: процентные пункты, ноль — нынешняя сеть с поправкой масштаба", K.mute, "—"]]);
+if (!D.other) $$('#othercard, [data-t="other"]').forEach(e => { e.outerHTML = ""; });      // the study of the other years has no verdict yet
+else { const O = D.other, Y = O.map(r => r.day.slice(0, 4)), G = [...new Set(Y)].map(y => [Y.indexOf(y), Y.lastIndexOf(y) + 1, y]);
+  draw(() => signed($("#other"), O.map(r => ({v: 100 * (r.har - r.scale), dot: 100 * (r.none - r.scale), color: C.rule,
+    tip: `<b>10 дней с ${esc(day(r.day))}</b><br>ошибка меньше постоянного разброса на:<br>нынешняя сеть ${sg(100 * r.none, 1)} %<br>с поправкой масштаба ${sg(100 * r.scale, 1)} %<br>простая формула ${sg(100 * r.har, 1)} %`})),
+    {h: 230, dotColor: C.now, aria: "Выигрыш формулы у нынешней сети с поправкой масштаба в 2021–2025 годах, процентные пункты", groups: G}));
+  V.legend($("#otherleg"), [["простая формула волатильности (HAR)", C.rule, "■"], ["нынешняя сеть без поправки", C.now, "●"], ["ноль — нынешняя сеть с поправкой масштаба", K.mute, "—"]]); }
 draw(() => V.bars($("#sizelevel"), [[tight("#sizelevel", "Сеть, как сейчас", "Сеть сейчас"), D.level.served, C.now, "нынешняя сеть, как она работает в проекте"], [tight("#sizelevel", "С поправкой масштаба", "С поправкой"), D.level.net, C.now, "нынешняя сеть и одно число на горизонт с калибровочных дней"],
   [tight("#sizelevel", "Простая формула (HAR)", "Формула HAR"), D.level.har, C.rule, "регрессия на прошлую волатильность"], [tight("#sizelevel", "Сети на восьми годах", "Восемь лет"), D.level.years, C.net, "три сети, обучены на Bitstamp"]].map(([label, x, color, t]) => ({label, value: 100 * x, color, tip: `<b>${label}</b><br>${t}<br>${V.num(100 * x, 1)} % на новых блоках`})),
   {d: 1, labelW: 230, valW: 46, rowH: 34, aria: "Уровень прогноза размера на новых блоках"}));
@@ -417,6 +426,7 @@ $("#built").textContent = new Date(D.built).toLocaleString("ru-RU", {day: "numer
 // ---- the numbers behind the charts, as tables
 const TAB = {
   size: [["Блок", "Нынешняя сеть, %", "Формула, %", "Сети на восьми годах, %"], D.size.map(r => [(r.seen ? "виденный " : "новый ") + r.block, ...[r.net, r.har, r.years].map(x => V.num(100 * x, 1))])],
+  other: [["10 дней с", "Нынешняя сеть, %", "С поправкой масштаба, %", "Формула, %"], (D.other || []).map(r => [day(r.day), ...[r.none, r.scale, r.har].map(x => sg(100 * x, 1))])],
   direction: [["Модель минус нынешняя сеть", "Виденные блоки", "Новые блоки"], D.direction.map(r => [r.label, iv(r.seen, 4), iv(r.new, 4)])],
   late: [["Год, Bitstamp", "AUC от последней цены", "AUC со следующей минуты", "Скачок между минутами, б.п."], D.late.years.map(r => [r.y, V.num(r.close, 3), V.num(r.open, 3), V.num(r.jump, 1)])],
   crash: [["Исполнение", "Покупок", "б.п. на сделку", "t"], D.crash.fills.map(f => [f.label, f.n, sg(f.net_bps, 0), V.num(f.t, 1)])],
@@ -425,7 +435,7 @@ const TAB = {
   training: [["Возраст обучающих дней", "AUC"], D.train.age.map(p => [p.d < 1 ? "80 минут" : `${V.num(p.d, 0)} дней`, V.num(p.v, 4)])],
   timing: [["Год", "Экономия, б.п."], D.timing.map(r => [r.y, sg(r.v, 2)])],
   next: [["Зацепка", "Нужно новых данных"], D.power.rows.map(r => [r.label, r.text])]};
-$$(".fold-here").forEach(el => { const [head, rows] = TAB[el.dataset.t]; el.innerHTML = `<details class="fold"><summary>Числа таблицей${el.dataset.t === "late" ? ": точность по годам" : ""}</summary><div class="fb tscroll"><table class="tb"><thead><tr>${head.map(x => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`; });
+$$(".fold-here").forEach(el => { const [head, rows] = TAB[el.dataset.t]; el.innerHTML = `<details class="fold"><summary>Числа таблицей${{late: ": точность по годам", other: ": размер движения в другие годы"}[el.dataset.t] || ""}</summary><div class="fb tscroll"><table class="tb"><thead><tr>${head.map(x => `<th>${esc(x)}</th>`).join("")}</tr></thead><tbody>${rows.map(r => `<tr>${r.map(x => `<td>${esc(x)}</td>`).join("")}</tr>`).join("")}</tbody></table></div></details>`; });
 
 const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) $$("#chapters a").forEach(a => a.setAttribute("aria-current", String(a.getAttribute("href") === "#" + e.target.id))); }), {rootMargin: "-40% 0px -55% 0px"});
 $$(".chapter[id]").forEach(c => io.observe(c));
