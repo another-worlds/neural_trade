@@ -41,7 +41,9 @@ exposure strategy, are the costs added back on the net-sized path, not the cost-
 ``leaderboard.md`` (one row per configuration, ranked by the mean net Sharpe over the DEV cells; the
 test cells' numbers are shown in their own columns and never affect the order, D-020),
 ``study.yaml`` (the normalised spec) and ``meta.json`` (git sha, the scenario's spec hash, the cells
-used and the ones skipped with the reason, the configurations).
+used, each with its bar size and the sha256 of the predictions files it read (NT-445), the ones skipped with the
+reason, the configurations). ``meta.json`` is written last, whole (a temp file, then a rename), so a reader that
+finds it finds the other files written.
 """
 from __future__ import annotations
 
@@ -64,6 +66,7 @@ from neural_trade.experiments.scenario import (DERIVED_STRATEGY_PARAMS, RESERVED
 from neural_trade.experiments.scorer import (PREDICTION_FILES, BlockSignals, ScoringError, fit_and_backtest,
                                              load_checked_block, rebuilt_blocks)
 from neural_trade.experiments.store import RESULT_FILE, RunStore
+from neural_trade.utils.atomic import atomic_write_text
 
 logger = logging.getLogger(__name__)
 
@@ -266,6 +269,11 @@ class StoredCell:
     def rel(self, root) -> str:
         return _rel(self.run_dir, root)
 
+    def predictions_sha256(self) -> Dict[str, str]:
+        """The sha256 of each stored predictions file this rescore reads, by file name (NT-445): the leaderboard
+        takes the rescore's numbers for this cell only while the cell's files still have these hashes."""
+        return {name: _file_sha256(self.run_dir / name) for name in sorted(PREDICTION_FILES.values())}
+
     def load(self):
         """(BlockSignals fitted on the cal block, the out-of-sample Bars, the out-of-sample frame).
 
@@ -284,6 +292,16 @@ class StoredCell:
             raise RescoreError(f"{self.run_dir}: the stored bars ({len(bars)}) do not line up with the stored "
                                f"predictions ({len(oos)})")
         return BlockSignals.build(cal, oos), bars, oos
+
+
+def _file_sha256(path: Path) -> str:
+    import hashlib
+
+    h = hashlib.sha256()
+    with open(path, "rb") as fh:
+        for chunk in iter(lambda: fh.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
 
 
 def _rel(path: Path, root) -> str:
@@ -518,7 +536,9 @@ def rescore(scenario: Scenario, study: StrategyStudy, store="runs", *, random_se
             "usable run): run the scenario first (`neural-trade scenario run`); cells scored before NT-076 stored "
             "no predictions")
     rows: List[Dict[str, Any]] = []
+    hashes: Dict[str, Dict[str, str]] = {}
     for i, cell in enumerate(cells):
+        hashes[cell.run_id] = cell.predictions_sha256()     # of the files load() reads next (NT-445)
         signals, bars, _ = cell.load()
         logger.info("[rescore %s] cell %d/%d %s (%s): %d configurations", scenario.name, i + 1, len(cells),
                     cell.cell_key, cell.role, len(configurations))
@@ -537,7 +557,8 @@ def rescore(scenario: Scenario, study: StrategyStudy, store="runs", *, random_se
             "n_configurations": len(configurations), "configurations": [c.to_dict() for c in configurations],
             "ranked_by": "mean net Sharpe after costs over the dev cells (test cells shown, never ranked; D-020)",
             "cells": [{"run_dir": c.rel(store.root), "run_id": c.run_id, "cell_key": c.cell_key, "fold": c.fold,
-                       "seed": c.seed, "role": c.role, "bar_minutes": c.bar_minutes} for c in cells],
+                       "seed": c.seed, "role": c.role, "bar_minutes": c.bar_minutes,
+                       "predictions_sha256": hashes[c.run_id]} for c in cells],
             "skipped": skipped, "missing": missing}
     report = RescoreReport(out_dir, scenario.name, study.name, rows, board, cells, skipped, missing, meta)
     write_outputs(report, study)
@@ -624,10 +645,15 @@ def write_outputs(report: RescoreReport, study: StrategyStudy) -> None:
     _csv(d / "cells.csv", report.rows)
     _csv(d / "leaderboard.csv", report.leaderboard)
     for name, text in (("leaderboard.md", leaderboard_markdown(report)),
-                       ("study.yaml", yaml.safe_dump(study.to_dict(), sort_keys=False)),
-                       ("meta.json", json.dumps(report.meta, indent=2, default=str))):
+                       ("study.yaml", yaml.safe_dump(study.to_dict(), sort_keys=False))):
         with open(d / name, "x", encoding="utf-8", newline="\n") as fh:
             fh.write(text)
+    # meta.json last and whole (a temp file, then a rename): a reader that finds it finds the rescore complete
+    # (the leaderboard and the control panel's poll read it; NT-445)
+    meta = d / "meta.json"
+    if meta.exists():
+        raise FileExistsError(meta)
+    atomic_write_text(meta, json.dumps(report.meta, indent=2, default=str))
 
 
 __all__ = ["RESCORE_SUBDIR", "RescoreError", "RescoreReport", "StoredCell", "StrategyStudy", "StudyConfiguration",
