@@ -68,7 +68,7 @@ Commands are for Git Bash (POSIX syntax: `VAR=value cmd`, `$(pwd)`); PowerShell 
 |---|---|---|
 | Tests for what changed (tier 1, D-060) | `$PY scripts/test_changed.py --run` (list only without `--run`; `--base <ref>`) | under a minute |
 | Fast suite | `PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not slow" -n 8` (the `PYTHONPATH` prefix is needed while the editable install points at the old path) | about 8.5 min at 8 workers on 2026-12-03 (504 s, `nt_qa/night_1203/fast_suite.log`); 3 min 26 s on 2026-10-01 with a smaller suite. Never two full suites at once (D-048) |
-| TF-free tier (NT-131): the tests that need no TensorFlow, with TensorFlow made unimportable | `NT_BLOCK_TF=1 PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not gpu and not slow and not tf" -n 4`. Use it for a change outside the model, training and the preflight (strategies, scoring, calibration, metrics, scripts, docs, CI) when memory is short: no worker loads TensorFlow. It is not a replacement for the fast suite before a merge. A test the `tf` marker missed fails with the section "NT-131 tf marker"; add it with `$PY tests/tf_free.py add-from-log <log>` (it appends to `tests/tf_tests.txt`), or mark it `@pytest.mark.tf`. `tests/tf_free.py` has the rule. CI runs the same selection without TensorFlow installed (job `health`) | 2,644 tests (420 of 3,064 deselected). Round 1 (before `tests/tf_tests.txt`): 19 min 27 s at `-n 4` on a machine loaded by a GPU cell and other agents, peak 3.0 GB resident and 14.2 GB committed over the whole process tree (32 processes, subprocesses included), 2026-12-23 (`runs/impl_logs/nt-131/`). CI job `health` (no TensorFlow installed): 3.9 min in run 51215380082, beside unit shards of 7.2-12.9 min, so it does not lengthen the run |
+| TF-free tier (NT-131): the tests that need no TensorFlow, with TensorFlow made unimportable | `NT_BLOCK_TF=1 PYTHONPATH="$(pwd)/src" CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m "not gpu and not slow and not tf" -n 4`. Use it for a change outside the model, training and the preflight (strategies, scoring, calibration, metrics, scripts, docs, CI) when memory is short: no worker loads TensorFlow. It is not a replacement for the fast suite before a merge. A test the `tf` marker missed fails with the section "NT-131 tf marker"; add it with `$PY tests/tf_free.py add-from-log <log>` (it appends to `tests/tf_tests.txt`), or mark it `@pytest.mark.tf`. `tests/tf_free.py` has the rule. The block covers the test processes, not a Python process that a test starts: a test whose subprocess imports TensorFlow passes here and fails only in CI. CI runs the same selection without TensorFlow installed (job `health`) | 2,720 tests on 2026-12-23 (420 of 3,140 deselected). Round 1 (before `tests/tf_tests.txt`): 19 min 27 s at `-n 4` on a machine loaded by a GPU cell and other agents, peak 3.0 GB resident and 14.2 GB committed over the whole process tree (32 processes, subprocesses included), 2026-12-23 (`runs/impl_logs/nt-131/`). CI job `health` (no TensorFlow installed): 3.9 min in run 51215380082, beside unit shards of 7.2-12.9 min, so it does not lengthen the run |
 | Slow suite (training, CLI and predictor round trips, reproducibility, notebook execution on synthetic bars) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m slow -n 8` | ~4 min serial on an idle machine; 38 min seen when three suites ran at once (2026-10-01) |
 | Stability invariants (NT-036) | `CUDA_VISIBLE_DEVICES=-1 $PY -m pytest -q -p no:cacheprovider -m stability` | not measured |
 | Lint | `$PY -m ruff check src tests scripts` (CI lints the same three with ruff 0.6.9, NT-056; locally 0.16.8) | seconds |
@@ -162,15 +162,18 @@ git commit --allow-empty -m "<the batch>: the slow suite on GitHub [slow]"
   and 8 GB of extra swap. Two tests at a time filled the 16 GB runners, and four of six jobs lost their machine (run
   51206527313).
 - **Measured** on 2026-12-23 (run 51216700035): 125 tests, all green on Linux; the longest job took 23 minutes, all
-  jobs together 144. The peaks were 20.0 and 18.9 GB of memory and swap (the graph-reuse tests of `test_screen.py`, the
-  censuses of the 240-bar scenarios), the other jobs' 6.6 to 10.5 GB.
+  jobs together 144. Four jobs peaked at 16.9 to 20.0 GB of memory and swap (among them the graph-reuse tests of
+  `test_screen.py` and the censuses of the 240-bar scenarios), the others at 6.6 to 10.5 GB. A second run the same
+  morning, on a trial merge of ten branches (51221269695): 134 tests, all green, the longest job 20 minutes.
 - **Reading it:** each failed test with its message, the seconds per test and the memory peak are annotations, as for
   `ci`.
 - **When.** Once per merge batch (D-059), by whoever merges: the account runs about 20 jobs at a time for everybody, so
   a run per branch would hold up the others' `[ci]` runs. A green run on the head that is merged replaces the local slow
   suite; run the local one only when GitHub is out of reach.
 - **What it does not judge:** tests marked `gpu`, and bit equality on this machine's Windows build of TensorFlow, which is
-  the golden record's work (`scripts/golden_run.py verify`). No slow test is skipped on Linux because of the platform.
+  the golden record's work (`scripts/golden_run.py verify`). One slow test skips itself on Linux, so only this machine
+  can judge it: `tests/test_atomic_write.py::test_a_reader_loop_cannot_make_the_writer_fail_in_1000_writes`.
+- **A later push to the same branch cancels a running `[slow]` run,** also a push with `[ci]` alone or with no marker.
 
 **A push cancels the running run (trap, 2026-12-05).** The workflow has `concurrency: cancel-in-progress` per branch,
 and its `paths-ignore` covers `docs/*.md`, `runs/**` and `*.md` but not `docs/hub/**`. A push that changes only the

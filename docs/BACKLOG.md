@@ -489,6 +489,9 @@ changes).
 | [NT-466](#nt-466) | P3 | polish | implementer | todo | Masked steps do not show in the panel, the dashboard and the history table; three small leftovers of NT-387 |
 | [NT-467](#nt-467) | P3 | bug | implementer | todo | Three readers of cells that still ignore a re-run: a doubled seed in the panel's mean, the long-run notebook, the monitor's calibration |
 | [NT-468](#nt-468) | P3 | polish | implementer | todo | Backtest leftovers of NT-081 and NT-145: a silent fallback, two unpinned rules, three labels |
+| [NT-469](#nt-469) | P2 | tooling | implementer | todo | The machine gate knows the light test tier: its real size, and no hold on a GPU cell |
+| [NT-470](#nt-470) | P3 | test | implementer | todo | The scoring record does not see costs, the same-bar tie, slippage or the null's size |
+| [NT-471](#nt-471) | P3 | test | implementer | todo | Leftovers of the light test tier: lazy import paths, a subprocess that loads TensorFlow, the pip cache |
 
 ## Items
 
@@ -2248,7 +2251,10 @@ chooses a clip value.
 
 **A training-free scoring golden tier (report, backtest, null, temperatures, betas) in CI**
 
-- **status:** in-progress (2026-12-23 06:34: implemented on nt-131 (code 79faac11, head 930a13e5, CI green, run
+- **status:** in-progress (2026-12-23 07:17: QA PASS on 930a13e5 (qa 281,703 tokens, 41 min; report runs in the
+  scratch folder qa131), merged in 8488b692; done when CI on the merged head is green. QA's points: the record
+  re-recorded with ten keys of NT-081 and RUNBOOK corrected at the merge, NT-469 to NT-471 filed).
+  Earlier: in-progress (2026-12-23 06:34: implemented on nt-131 (code 79faac11, head 930a13e5, CI green, run
   51215380082, with the new job without TensorFlow in 3.9 min; implementer 250,845 tokens, 122 min for the three); QA:
   qa running).
   Earlier: in-progress (2026-12-23 04:17, the lead, D-088: the light test tiers NT-131 + NT-128, `implementer`,
@@ -2302,7 +2308,10 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **A fast TF-free health tier: tf marker from fixtures, TF-free read_metrics, data pin, a TF-free CI job**
 
-- **status:** in-progress (2026-12-23 06:34: implemented on nt-131 (code 79faac11, head 930a13e5, CI green, run
+- **status:** in-progress (2026-12-23 07:17: QA PASS on 930a13e5 (qa 281,703 tokens, 41 min; report runs in the
+  scratch folder qa131), merged in 8488b692; done when CI on the merged head is green. QA's points: the record
+  re-recorded with ten keys of NT-081 and RUNBOOK corrected at the merge, NT-469 to NT-471 filed).
+  Earlier: in-progress (2026-12-23 06:34: implemented on nt-131 (code 79faac11, head 930a13e5, CI green, run
   51215380082, with the new job without TensorFlow in 3.9 min; implementer 250,845 tokens, 122 min for the three); QA:
   qa running).
   Earlier: in-progress (2026-12-23 04:17, the lead, D-088: the light test tiers NT-131 + NT-128, `implementer`,
@@ -9532,7 +9541,10 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The CI scripts: follow-ups from QA of NT-055's batch (untested escaping and caps, silent cases, small texts)**
 
-- **status:** in-progress (2026-12-23 06:34: implemented on nt-131 (code 79faac11, head 930a13e5, CI green, run
+- **status:** in-progress (2026-12-23 07:17: QA PASS on 930a13e5 (qa 281,703 tokens, 41 min; report runs in the
+  scratch folder qa131), merged in 8488b692; done when CI on the merged head is green. QA's points: the record
+  re-recorded with ten keys of NT-081 and RUNBOOK corrected at the merge, NT-469 to NT-471 filed).
+  Earlier: in-progress (2026-12-23 06:34: implemented on nt-131 (code 79faac11, head 930a13e5, CI green, run
   51215380082, with the new job without TensorFlow in 3.9 min; implementer 250,845 tokens, 122 min for the three); QA:
   qa running).
   Earlier: in-progress (filed 2026-12-23 by the lead, from QA of NT-055's batch; done with NT-131 and NT-128 on
@@ -9624,7 +9636,10 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The slow suite on GitHub on request, off this machine**
 
-- **status:** in-progress (2026-12-23 06:45, D-088: the second whole run is green (51216700035: 125 tests in 12 jobs,
+- **status:** in-progress (2026-12-23 07:17: QA PASS on criteria 1 to 4 (with NT-131's batch); its text points are in
+  RUNBOOK. A second whole run is green: 134 tests on the trial merge 479683a (run 51221269695), the longest of 12 jobs
+  20 min. Done when CI on the merged head is green).
+  Earlier: in-progress (2026-12-23 06:45, D-088: the second whole run is green (51216700035: 125 tests in 12 jobs,
   23 min; the first, 51206527313, ran out of memory at two tests at a time). No test fails on Linux, so criterion 3
   needs no list. Merged locally in 5b65be09 with the texts; QA: `qa`, with NT-131's batch).
 - **priority / type / role:** P2 / infra / lead
@@ -9800,3 +9815,65 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
      that the cap replaces them.
   6. An exposure strategy's panel does not say "0 trades entered" when it held a position.
 - **source:** QA of the batch (2026-12-23), findings apart, rounds 1 and 2.
+
+### NT-469
+
+**The machine gate knows the light test tier: its real size, and no hold on a GPU cell**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the QA of NT-131)
+- **priority / type / role:** P2 / tooling / implementer; lead-verified
+- **area:** `tests/conftest.py`, `scripts/machine_gate.py`, `tests/test_machine_gate*.py`, RUNBOOK "The machine gate"
+- **depends on:** NT-131 (merged 2026-12-23), NT-169
+- **why:** with `NT_BLOCK_TF=1` no worker loads TensorFlow: four workers peaked at 3 GB. The suite lock of NT-169
+  takes such a run for a full fast suite. It declares 12 GB and holds up a GPU cell that has room beside it.
+- **acceptance:**
+  1. A run with `NT_BLOCK_TF=1` declares about 1 GB per worker, and a GPU cell may start beside it (test).
+  2. It still takes the suite lock, because two suites share the CPU; the lock's file names it as the light tier
+     (test).
+  3. `_TF_IMPORT_RE` and `_module_imports_tensorflow` leave `tests/conftest.py`: `tests/tf_free.py` replaced them, and
+     nothing calls them (D-029: the evidence goes into this entry).
+- **source:** QA of NT-131 (2026-12-23), F2 and its note on D-029.
+
+### NT-470
+
+**The scoring record does not see costs, the same-bar tie, slippage or the null's size**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the QA of NT-128)
+- **priority / type / role:** P3 / test / implementer; `qa` with the mutants below
+- **area:** `scripts/golden_run.py` (`run_scoring`), `tests/fixtures/golden_scoring.npz`,
+  `tests/test_golden_scoring.py`
+- **depends on:** NT-128 (merged 2026-12-23)
+- **why:** the record pins the scoring path at the shipped cost of 0. Four faults out of QA's 18 pass it: the stop and
+  the target of one bar swapped, the fee doubled, the sign of the slippage flipped, and the random null's size fixed
+  at 1.
+- **acceptance:**
+  1. The four faults fail the verify.
+  2. The record holds a second book at 10 bps per side with slippage, and the trade lists of the exposure strategies.
+  3. It holds the edge states: NaN predictions, a delta scale of 0, a temperature at its bound, and two horizons.
+  4. It scores through `PredictionFrame.from_result` and `score_result` themselves, or the docstring says what is
+     rebuilt by hand.
+  5. A key that the code produces and the record lacks is an error of the verify in the test, so the record cannot go
+     stale unseen (it did once: ten keys of NT-081, re-recorded at the merge).
+- **source:** QA of NT-128 (2026-12-23), F3 and F4.
+
+### NT-471
+
+**Leftovers of the light test tier: lazy import paths, a subprocess that loads TensorFlow, the pip cache**
+
+- **status:** todo (filed 2026-12-23 by the lead, from the QA of NT-131)
+- **priority / type / role:** P3 / test / implementer; lead-verified
+- **area:** `tests/tf_free.py`, `tests/test_tf_free.py`, `src/neural_trade/telemetry/epoch_logger.py`,
+  `.github/workflows/ci.yml`
+- **depends on:** NT-131 (merged 2026-12-23)
+- **why:** the tier works; these are the gaps its QA found.
+- **acceptance:**
+  1. A test loads `epoch_logger.JsonlEpochLogger` and `evaluation.applied_period_stats` through their old paths at run
+     time, and pickles the class.
+  2. `dir(epoch_logger)` lists its lazy names, as `dir(evaluation)` does.
+  3. A TensorFlow call inside a `parametrize` value names its test instead of stopping the whole session.
+  4. Under `NT_BLOCK_TF=1` a test whose subprocess imports TensorFlow fails here too, not only in CI.
+  5. A pytest header line says that TensorFlow is blocked.
+  6. The CI job `health` has its own pip cache key, so it cannot save a cache without the TensorFlow wheel.
+  7. The list in `tests/tf_tests.txt` can name one parameter of a test: 22 of the 26 cases of
+     `test_a_bad_spec_is_refused_before_any_run_starts` need no TensorFlow and stay out of the tier today.
+- **source:** QA of NT-131 (2026-12-23), F6 to F11.

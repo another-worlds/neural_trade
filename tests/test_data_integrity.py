@@ -21,12 +21,16 @@ HEADER = "datetime,open,high,low,close,volume"
 N_ROWS = 43_500                     # bars, without the header
 FIRST, LAST = "2025-10-11 02:30:00+00:00", "2025-11-10 07:29:00+00:00"
 
+CRLF = b"\r\n"
+CRLF_HINT = ("; it has CRLF line endings: check out .gitattributes before the CSV, which keeps *.csv out of line-ending "
+             "conversion")
+
 pytestmark = pytest.mark.data
 
 
 def test_the_bundled_csv_has_the_pinned_bytes():
     data = CSV.read_bytes()
-    assert len(data) == N_BYTES, f"{CSV.name}: {len(data)} bytes, pinned {N_BYTES}"
+    assert len(data) == N_BYTES, f"{CSV.name}: {len(data)} bytes, pinned {N_BYTES}{CRLF_HINT if CRLF in data else ''}"
     assert hashlib.sha256(data).hexdigest() == SHA256, f"{CSV.name} changed (sha256)"
 
 
@@ -35,4 +39,4 @@ def test_the_bundled_csv_layout():
     assert lines[0] == HEADER
     assert len(lines) - 1 == N_ROWS
     assert lines[1].startswith(FIRST) and lines[-1].startswith(LAST)
-    assert b"\r" not in CSV.read_bytes()[:4096]      # LF only: no line-ending conversion happened on checkout
+    assert b"\r" not in CSV.read_bytes()[:4096], CRLF_HINT[2:]      # LF only: no conversion happened on checkout
