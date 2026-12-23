@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import math
 import re
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -872,6 +873,8 @@ def test_learned_base_draws_the_base_periods_and_bad_arguments_are_refused():
         DI.discovered_indicators(X, Config(), learned="median")
     with pytest.raises(ValueError, match="rows for"):
         DI.discovered_indicators(X[:10], Config(), applied=app)
+    with pytest.raises(ValueError, match="needs the run's config"):           # NT-403: the layer needs its settings
+        DI.discovered_indicators(X, None, applied=app, metrics=rows)
 
 
 def test_registered_families_are_drawn_and_atr_matches_the_layer(tf):
@@ -928,12 +931,21 @@ def test_registered_families_are_drawn_and_atr_matches_the_layer(tf):
 
 def test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369(tf):
     """NT-369: a run with INDICATOR_RATIO_FLOOR on floors RSI, CCI, ADX/DMI, the Stochastic and Williams %R in the
-    model input's units. The view draws raw windows, so it places the floor at F x the target scale: its learned
-    lines are then the layer's floored channels on the same window in input units (meta_adjust 0). Without the
-    target scale it draws them unfloored and says so in the subtitle."""
+    model input's units. Given the run's target scale, the view runs the model's layer on the window in the model's
+    units (NT-403), so its learned lines are the layer's floored channels on that input (meta_adjust 0). Without it,
+    the layer runs in quote currency, and the subtitle says that the floor and the soft gates are then not at the
+    model's scale. The layer here reads the very input the view builds (NT-403's test holds the view's input to four
+    ulps of the model's). On the flat start the floored CCI is the sub-tick noise over the floor, (tp - mean) /
+    (0.015 F), so it moves in float32 steps of the input's level / (0.015 F) (CCIFamily): about 0.08 points at the
+    level of this window minus its last close. The view's layer reaches CCI #2's alpha from the drawn period, and
+    this one from its initial logit; those two roundings may stand an ulp apart, and then the two lines differ by a
+    step on a few flat-start bars (CI's Linux, 2026-12-23: one step on 3 of the 60 bars). CCI is held to four such
+    steps; floored in quote currency instead, as the view without the target scale draws it, it is more than 10
+    points off."""
     from neural_trade.core.config import Config as Full
     from neural_trade.indicators import Indicators, indicator_instances
     from neural_trade.models.layers.learnable_indicators import LearnableIndicators
+    from neural_trade.visualization.indicator_channels import model_input, run_normalizer
 
     cfg = Full(INDICATOR_RATIO_FLOOR=1e-4)
     L, s = int(cfg.LOOKBACK), 250.0                  # s: the target scale, quote currency per input unit
@@ -948,7 +960,9 @@ def test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369(tf)
     raw[:, :4] = (x[:, :4].astype(np.float64) * s).astype(np.float32)
     layer = LearnableIndicators(cfg)
     n_logits = sum(len(Indicators.get(n).params) * len(r) for n, r in indicator_instances(cfg).items())
-    out = layer([tf.constant(x[None]), tf.zeros((1, n_logits))]).numpy()[0]
+    x_view, units = model_input(raw, cfg, run_normalizer(cfg, target_scale=s)[0])
+    assert units.price == s and np.abs(x_view[:, :4] - (x[:, :4] - x[-1, 3])).max() < 1e-5
+    out = layer([tf.constant(x_view[None]), tf.zeros((1, n_logits))]).numpy()[0]
     col = {name: k for k, name in enumerate(f"{n}[{i}].{c.name}" for n, r in indicator_instances(cfg).items()
                                             for i in range(len(r)) for c in Indicators.get(n).channels)}
     periods = configured_periods(cfg)
@@ -957,16 +971,21 @@ def test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369(tf)
     app.attrs["block"] = "test"
     fig = DI.discovered_indicators(raw[None, :, 3], cfg, applied=app, ohlcv=raw[None], window=0, target_scale=s)
 
-    def learned(heading):
-        (t,) = [t for t in fig.data if t.legend == _legend_of(fig, heading) and str(t.name).startswith("learned")]
+    def learned(heading, f=fig):
+        (t,) = [t for t in f.data if t.legend == _legend_of(f, heading) and str(t.name).startswith("learned")]
         return np.asarray(t.y, float)
 
     np.testing.assert_allclose(learned("RSI #0"), out[:, col["rsi[0].rsi"]], rtol=1e-3, atol=5e-2)
-    np.testing.assert_allclose(learned("CCI #2"), out[:, col["cci[2].cci"]], rtol=1e-2, atol=5e-2)
+    cci = out[:, col["cci[2].cci"]]
+    step = float(np.spacing(np.float32(np.abs(x_view[:, :4]).max()))) / (0.015 * cfg.INDICATOR_RATIO_FLOOR)
+    np.testing.assert_allclose(learned("CCI #2"), cci, rtol=1e-2, atol=4.0 * step)
     unfloored = DI.indicator_lines(raw[:, 3].astype(float), periods)["rsi_0"]["rsi"]
     assert np.abs(unfloored - out[:, col["rsi[0].rsi"]]).max() > 10.0
     bare = DI.discovered_indicators(raw[None, :, 3], cfg, applied=app, ohlcv=raw[None], window=0)
-    assert "ratio floor 0.0001 not drawn" in bare.layout.title.text
+    assert "the soft gates (OBV, MFI, ADX/DMI) and the ratio floor are not at the model's scale" in bare.layout.title.text
+    assert "not at the model's scale" not in fig.layout.title.text
+    off = float(np.abs(learned("CCI #2", bare) - cci).max())                    # the floor in quote currency
+    assert off > 10.0 > 4.0 * step, (off, step)
 
 
 def test_headings_subtitle_and_table_fit_an_1100_px_output():
@@ -987,3 +1006,579 @@ def test_headings_subtitle_and_table_fit_an_1100_px_output():
     plot_px = fig.layout.height - fig.layout.margin.t - fig.layout.margin.b
     dom = table.domain.y
     assert (dom[1] - dom[0]) * plot_px >= table.header.height + 18 * table.cells.height
+
+
+#: Segoe UI (Edge's system-ui on Windows) at the table's fonts, measured per character: the widest of each class in px,
+#: for the cells (11.5 px regular) and the header (12 px bold). The sum over a text's characters bounds its width.
+_NARROW = frozenset("fijlrt.,:;!|'()[] -")
+_WIDE = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ#%&@mw+<=>^~\u25b2")
+_CHAR_PX = {False: (4.6, 6.8, 11.0), True: (4.9, 7.4, 12.1)}       # (narrow, any other, wide)
+_CELL_PAD = 8.0          # plotly.js pads a table cell by 8 px on either side (traces/table/constants.js, cellPad)
+_TABLE_FRAME = 24.0      # the table's frame and scroll-bar gutter inside its domain (an Edge render at 1120 px: 21)
+
+
+def _text_px(text, bold=False) -> float:
+    narrow, other, wide = _CHAR_PX[bold]
+    return sum(narrow if ch in _NARROW else wide if ch in _WIDE else other for ch in str(text))
+
+
+def _wrapped_lines(text, px, bold=False) -> int:
+    """How many lines ``text`` takes in a cell ``px`` wide: plotly.js wraps a table cell at its spaces, greedily."""
+    room, n, line = px - 2 * _CELL_PAD, 1, ""
+    for word in str(text).split(" "):
+        assert _text_px(word, bold) <= room, (word, room)          # a word wider than its cell is not wrapped
+        trial = f"{line} {word}" if line else word
+        if line and _text_px(trial, bold) > room:
+            n, line = n + 1, word
+        else:
+            line = trial
+    return n
+
+
+def test_the_default_table_shows_every_row_at_an_1100_px_output_nt058(tf):
+    """The table of the default 14 families (54 rows): at an 1100 px output no indicator label or value wraps in its
+    column and no header takes more than its two lines, so the table, sized for one line per row, shows every row.
+    Before, the three 'Keltner #k atr_period' labels wrapped to two lines and the table scrolled its last three rows
+    (Donchian, the copy whose applied periods pass the window most often) out of the saved figure."""
+    from neural_trade.core.config import Config as Full
+
+    cfg = Full()
+    L = int(cfg.LOOKBACK)
+    rng = np.random.default_rng(2)
+    close = 100 + np.cumsum(rng.normal(0, 0.4, L))
+    window = np.stack([close + rng.normal(0, 0.05, L), close + rng.uniform(0.05, 0.8, L),
+                       close - rng.uniform(0.05, 0.8, L), close, rng.uniform(0.2, 2.0, L)], axis=-1).astype(np.float32)
+    periods = configured_periods(cfg)
+    app = pd.DataFrame([periods])
+    app.attrs["base"] = dict(periods)
+    app.attrs["block"] = "test"
+    fig = DI.discovered_indicators(close[None, :], cfg, applied=app, ohlcv=window[None], window=0)
+    (table,) = [t for t in fig.data if t.type == "table"]
+    labels = [str(s) for s in table.cells.values[0]]
+    assert len(labels) == len(periods) == 54 and sum("atr_period" in s for s in labels) == 3
+    width = (1100 - fig.layout.margin.l - fig.layout.margin.r) * (table.domain.x[1] - table.domain.x[0]) - _TABLE_FRAME
+    cw = np.asarray(table.columnwidth, float)
+    col_px = width * cw / cw.sum()
+    for j, values in enumerate(table.cells.values):
+        wraps = {str(s): round(_text_px(s), 1) for s in values if _text_px(s) > col_px[j] - 2 * _CELL_PAD}
+        assert not wraps, (f"column {table.header.values[j]!r} ({col_px[j]:.0f} px): these wrap, which makes their "
+                           f"rows taller and scrolls the table's last rows out of the figure: {wraps}")
+    heads = list(table.header.values)
+    heads[5] = "this window #12,345"                  # a five-digit window number, the longest the blocks give
+    for j, head in enumerate(heads):
+        assert _wrapped_lines(head, col_px[j], bold=True) <= 2, (head, round(col_px[j]))
+    plot_px = fig.layout.height - fig.layout.margin.t - fig.layout.margin.b
+    dom = table.domain.y
+    assert (dom[1] - dom[0]) * plot_px >= table.header.height + len(labels) * table.cells.height
+
+
+# ------------------------------------------------------------------ NT-403: the view draws what the network computes
+_NT403_ROWS = 5_000            # the bundled CSV's first bars: the test block of a 3-fold split
+_GATED = ("plus_di", "minus_di", "adx", "mfi", "obv_osc")      # behind the soft gates (indicators/base.SOFT_SIGN_SHARPNESS)
+_NOT_WORSE = ("rsi", "cci", "stoch_k", "atr", "ma")            # NT-403: these must not get worse
+_LEVELS = {"ma", "bb_mean", "bb_upper", "bb_lower", "kelt_mid", "kelt_upper", "kelt_lower", "vwap", "don_upper",
+           "don_lower", "don_mid"}
+_CHANGES = {"macd_line", "macd_signal", "macd_hist", "atr"}
+_OLD_NAMES = {"macd": {"line": "macd_line", "signal": "macd_signal", "hist": "macd_hist"},
+              "bb": {"mid": "bb_mean", "upper": "bb_upper", "lower": "bb_lower", "pct_b": "bb_percent"}}
+#: float32 rounding, relative to :func:`_ref`. On one input, the view's layer and the model's differ in batch size (1
+#: window against a block) and in how they reach a copy's alpha: the model from its logit plus the window's shift, the
+#: view from the reported period, each through the straight-through scaling (x INDICATOR_GRAD_MULT and back). So the two
+#: alphas differ in their last bits, about 1e-6 of alpha, and an EWMA moves by at most range(x) |d alpha| / alpha.
+_F32_REL = 2e-5
+#: Built on soft rolling extrema (indicators/base.soft_rolling_extremum): %K, %D, %R and Donchian. Such an extremum S
+#: weighs its window's edge bar by the fraction of the period p = 2 / alpha - 1, and its derivative in p is
+#: (x_edge - S) exp(30 d_edge / r) / sum(w): up to the window's range divided by that fraction. Where a window's extreme
+#: is the edge bar and the fraction is small, the alphas' last-bit difference above moves these channels by much more
+#: than float32 rounding, in the view as in any other run of the model at a period read back from its report (on
+#: this test's windows under window_sigma, %K by 1.1e-3 of its range and %D by 1.7e-4: the first draft held every
+#: channel to the model's own logits, runs/impl_logs/nt-403/tier0_c54af297.txt). So step 2 holds them to float32
+#: rounding at the view's own period logits.
+_SOFT = ("stoch_k", "stoch_d", "willr", "don_upper", "don_lower", "don_mid")
+#: NT-403's ratio floor "on": the largest Config allows (INDICATOR_RATIO_FLOOR's range is [0, 0.01]; model price
+#: units, about $3 at the bundled file's scale, times u under window_sigma). Where it binds on the test's windows:
+#: runs/impl_logs/nt-403/channels.txt.
+_FLOOR_ON = 0.01
+#: the added window: the block's quietest, its first bars' prices moved toward its last close until their distances
+#: are ``_QUIET_SHRINK`` of what they were, so these bars move a hundredth as much: the ratio statistics start far
+#: below the floor, and the soft gates (sharpness 10 per model price unit) work in their linear range.
+_QUIET_BARS, _QUIET_SHRINK = 15, 0.01
+_FLOORED = ("rsi", "cci", "plus_di", "minus_di", "adx", "stoch_k", "stoch_d", "willr")   # indicators/base ratio_floor
+
+
+def _ref(ch, c, close_in):
+    """The scale a channel's float32 error is measured against: its largest value on the window, and for a channel
+    built from price EWMAs (a level, a change) the window's price range in the same units, which bounds how far a
+    last-bit difference of alpha moves an EWMA; MACD's soft cross is tanh(10 x histogram), so 10 times that range."""
+    own = float(np.abs(c).max())
+    move = float(np.ptp(close_in))
+    if ch in _LEVELS or ch in _CHANGES:
+        return max(own, move, 1e-6)
+    return max(own, 10.0 * move if ch == "macd_cross" else 0.0, 1e-6)
+
+
+def _model_units(ch, panel, P, last, vol):
+    """A panel's values back in the layer's own units, by this test's own map (not the view's): a price level
+    ``c * P + last``, a price change ``c * P``, the OBV oscillator ``c * vol``, the rest as they are."""
+    panel = np.asarray(panel, float)
+    if ch in _LEVELS:
+        return (panel - last) / P
+    if ch in _CHANGES:
+        return panel / P
+    return panel / vol if ch == "obv_osc" else panel
+
+
+def _nt403_case(tf, repo_root, kind, floor, n_windows=4, seed=3):
+    """``(config, the run's normaliser, raw windows, their last closes, the drawn window's position, model)``: the
+    default network on the first bars of the bundled CSV, its normaliser fit on the training block as
+    ``DataProcessor.prepare_datasets`` fits it, and its period logits moved off the textbook values. The windows are
+    ``n_windows`` of the test block, its quietest among them, then that quietest once more with a quiet start
+    (:data:`_QUIET_BARS`), which the figure draws."""
+    import neural_trade.utils.math as mh
+    from neural_trade.core.config import Config as Full
+    from neural_trade.data.processor import DataProcessor, split_arrays
+    from neural_trade.registries.models import Models
+    from neural_trade.utils.seeding import seed_everything
+
+    cfg = Full().override(CSV_PATH=str(repo_root / "binance_btcusdt_1min_ccxt.csv"), MAX_SEQUENCE_COUNT=0, N_FOLDS=3,
+                          WINDOW_NORMALIZER=kind, INDICATOR_RATIO_FLOOR=floor)
+    rows = {"nrows": _NT403_ROWS}
+    dp = DataProcessor(cfg)
+    dp.prepare_datasets(*dp.load_and_prepare_data(read_csv_kwargs=rows))
+    test = split_arrays(cfg, read_csv_kwargs=rows)["test"]
+    Xm = test["X_model"]
+    ci = list(cfg.INPUT_SERIES).index("close")
+    quiet = int(np.argmin(np.ptp(Xm[..., ci], axis=1)))           # the floor and the gates matter most here
+    idx = sorted(set(np.linspace(0, len(Xm) - 1, n_windows - 1).round().astype(int).tolist()) | {quiet})
+    still, last = Xm[quiet].copy(), float(test["last_close"][quiet])
+    prices = [j for j, name in enumerate(cfg.INPUT_SERIES) if name in ("open", "high", "low", "close")]
+    still[:_QUIET_BARS, prices] = last + _QUIET_SHRINK * (still[:_QUIET_BARS, prices] - last)
+    X, lc = np.concatenate([Xm[idx], still[None]]), np.r_[test["last_close"][idx], last]
+    tf.keras.backend.clear_session()
+    seed_everything(seed)
+    model = Models.build(cfg.MODEL_NAME, cfg)
+    rng = np.random.default_rng(seed)
+    for var in model.get_layer("learnable_indicators").get_indicator_trainable_variables():   # served-like periods
+        p = float(mh.period_from_logit(var).numpy()) * float(np.exp(rng.normal(0.0, 0.35)))
+        var.assign(mh.logit_from_period(tf.constant(min(max(p, 2.0), 60.0), tf.float32)))
+    return cfg, dp.normalizer, X, lc, len(X) - 1, model
+
+
+def _at_logits(layer, view_layer, x):
+    """The model's own indicator layer on one input ``x`` at the period logits of the view's layer (matched by name;
+    meta_adjust 0), as the view runs its copy of the layer; the model layer's logits are restored after."""
+    import tensorflow as tf
+
+    def name(v):
+        return v.name.split("/")[-1].split(":")[0]
+
+    variables = list(layer.get_indicator_trainable_variables())
+    theirs = list(view_layer.get_indicator_trainable_variables())
+    assert [name(v) for v in variables] == [name(v) for v in theirs]
+    keep = [v.numpy() for v in variables]
+    try:
+        for v, w in zip(variables, theirs):
+            v.assign(w.numpy())
+        return layer([tf.constant(x[None]), tf.zeros((1, len(variables)))]).numpy()[0]
+    finally:
+        for v, value in zip(variables, keep):
+            v.assign(value)
+
+
+def _drawn(fig, fam, i, ch):
+    """The y of the learned line the view draws for channel ``ch`` of copy ``i`` of ``fam``."""
+    if fam in ("ma", "rsi"):
+        lid = _legend_of(fig, f"{DI.FAMILY_NAME[fam]} #{i}")
+        (t,) = [t for t in fig.data if getattr(t, "legend", None) == lid and str(t.name).startswith("learned ")]
+    else:
+        (t,) = [t for t in fig.data if getattr(t, "legendgroup", None) == f"{fam}_{i}-l"
+                and f": {ch} %{{y" in (getattr(t, "hovertemplate", None) or "")]
+    return np.asarray(t.y, float)
+
+
+@pytest.mark.data
+@pytest.mark.parametrize("floor", [0.0, _FLOOR_ON])
+@pytest.mark.parametrize("kind", ["window_relative", "window_sigma"])
+def test_the_view_draws_the_models_own_channels_on_real_windows_nt403(tf, repo_root, kind, floor):
+    """NT-403 criterion 1. The view drew ADX, +DI, -DI, MFI and OBV by running their families on the raw window, where
+    the soft gates (sharpness 10 per model price unit) acted per unit of quote currency. It now runs the model's own
+    layer on the window as the model receives it. On real windows of the bundled CSV and on one of them with a quiet
+    start (where the ratio floor binds, :data:`_QUIET_BARS`), under both window normalisers and with the floor off and
+    on, in three steps:
+
+    1. the input: the window the view gives its layer is the one the model's layer reads, within four float32 ulps
+       of the window's largest value (window_sigma: u is computed on one window, not on the batch, so u, 1/u and
+       each product x/u may each round apart);
+    2. the same input: every channel the view computes, mapped into the panel's units with the model's price unit
+       (scale; window_sigma: scale x u) and volume unit, is the model's own layer on that input at the view's period
+       logits, within float32 rounding (:data:`_F32_REL` of :func:`_ref`); and at the model's own logits with the
+       window's meta_adjust, every channel but those on soft rolling extrema, which are ill-conditioned in the period
+       where a window's extreme is the fractional edge bar (:data:`_SOFT`);
+    3. end to end, against the model's own forward pass: ADX, +DI, -DI, MFI and OBV within float32 rounding, and RSI,
+       CCI, %K, ATR and the moving averages no further from it than the old path drew them. (A ratio of price
+       differences, as %K and %R, carries step 1's last-bit input differences up by its window's price span over its
+       own range, so step 2 is where all channels are held to float32 rounding.)"""
+    from neural_trade.indicators import Indicators, indicator_instances
+    from neural_trade.visualization.indicator_channels import WindowIndicators, model_input
+
+    cfg, norm, Xm, lc, quiet, model = _nt403_case(tf, repo_root, kind, floor)
+    ci = list(cfg.INPUT_SERIES).index("close")
+    X_in = norm.transform(Xm, lc)                                   # the model's input, as prepare_datasets builds it
+    layer = model.get_layer("learnable_indicators")
+    # Config.override changes a config in place, so the floor-free twin is a copy (the first draft overrode cfg, and
+    # from the second window on cfg had no floor: CI run 51203748570)
+    bare_cfg = cfg.copy(INDICATOR_RATIO_FLOOR=0.0) if floor else None
+    assert layer.ratio_floor == floor == cfg.INDICATOR_RATIO_FLOOR, (layer.ratio_floor, floor, cfg.INDICATOR_RATIO_FLOOR)
+    outs = [layer.output, layer.input[0], layer.input[1]]           # its channels, the window it reads, meta_adjust
+    if kind == "window_sigma":
+        outs.append(model.get_layer("window_sigma_scale").output)
+    got = tf.keras.Model(model.inputs, outs)(X_in, training=False)
+    chans = np.asarray(got[0].numpy(), float)
+    x_model = got[1].numpy()
+    meta = got[2].numpy()
+    close_in = np.asarray(x_model, float)[..., ci]                  # the close as the layer reads it
+    u = np.asarray(got[3].numpy(), float)[:, 0] if kind == "window_sigma" else np.ones(len(Xm))
+    app = applied_periods(model, Xm, normalizer=norm, block="test")   # raw windows, normalised as the model saw them
+    assert app.attrs["normalizer"]["kind"] == kind
+    cols = [(name, i, spec.name) for name, raw in indicator_instances(cfg).items() for i in range(len(raw))
+            for spec in Indicators.get(name).channels]
+    assert chans.shape[-1] == len(cols) + 1
+    after, own, e2e, before, binds, own_q = {}, {}, {}, {}, {}, None
+    for k in range(len(Xm)):
+        P, last, vol = float(norm.scale) * u[k], float(Xm[k, -1, ci]), float(norm.vol_scale)
+        x_view, units = model_input(Xm[k], cfg, normalizer=norm)
+        ulps = float(np.abs(x_view - x_model[k]).max()) / float(np.spacing(np.abs(x_model[k]).max()))
+        assert ulps <= 4.0, (kind, floor, k, ulps)                                                   # step 1
+        assert units.price == pytest.approx(P, rel=1e-6) and units.volume == vol
+        same = layer([tf.constant(x_view[None]), tf.constant(meta[k:k + 1])]).numpy()[0]
+        periods = app.iloc[k].to_dict()
+        win = WindowIndicators(Xm[k], cfg, normalizer=norm)
+        view = win.lines(periods)
+        at_view = _at_logits(layer, win.layer, x_view)                # the model's layer at the view's periods
+        own_q = at_view if k == quiet else own_q
+        unit, _ = DI.input_price_unit(cfg, Xm[k, :, ci], target_scale=float(norm.scale))      # the old path
+        old = DI.family_lines(Xm[k], periods, cfg, price_unit=unit)
+        old.update({key: {_OLD_NAMES.get(key[:-2], {}).get(n, n): v for n, v in d.items()} for key, d in
+                    DI.indicator_lines(Xm[k, :, ci].astype(float), periods,
+                                       ratio_floor=floor * unit if floor else None).items()})
+        bare = WindowIndicators(Xm[k], bare_cfg, normalizer=norm).lines(periods) if floor else None
+        for j, (name, i, ch) in enumerate(cols):
+            c = chans[k, :, j]
+            mag = _ref(ch, c, close_in[k])
+            drawn = _model_units(ch, view[f"{name}_{i}"][ch], P, last, vol)
+            after[ch] = max(after.get(ch, 0.0), float(np.abs(drawn - same[:, j]).max()) / mag)
+            own[ch] = max(own.get(ch, 0.0), float(np.abs(drawn - at_view[:, j]).max()) / mag)
+            e2e[ch] = max(e2e.get(ch, 0.0), float(np.abs(drawn - c).max()) / mag)
+            if ch in old.get(f"{name}_{i}", {}):
+                was = float(np.abs(_model_units(ch, old[f"{name}_{i}"][ch], P, last, vol) - c).max()) / mag
+                before[ch] = max(before.get(ch, 0.0), was)
+            if bare is not None and ch in _FLOORED:
+                off_floor = _model_units(ch, bare[f"{name}_{i}"][ch], P, last, vol)
+                binds[ch] = max(binds.get(ch, 0.0), float(np.abs(drawn - off_floor).max()) / mag)
+    table = ", ".join(f"{ch} {own[ch]:.1e}/{after[ch]:.1e}/{e2e[ch]:.1e}" for ch in sorted(after))
+    off = {ch: e for ch, e in own.items() if not e <= _F32_REL}                                      # step 2
+    assert not off, (f"{kind}, ratio floor {floor:g}: on the model's input and at the view's period logits, the view's "
+                     f"channels differ from the model's layer by more than float32 rounding ({_F32_REL:g} of _ref): "
+                     f"{off}; every channel (view's logits / model's / end to end): {table}")
+    off = {ch: e for ch, e in after.items() if ch not in _SOFT and not e <= _F32_REL}
+    assert not off, (f"{kind}, ratio floor {floor:g}: on the model's input and at the model's own logits, the view's "
+                     f"channels differ from the model's layer by more than float32 rounding: {off}; {table}")
+    off = {ch: e2e[ch] for ch in _GATED if not e2e[ch] <= _F32_REL}                                  # step 3
+    assert not off, f"{kind}, ratio floor {floor:g}: end to end, the gated channels differ: {off}; {table}"
+    worse = {ch: (e2e[ch], before[ch]) for ch in _NOT_WORSE if e2e[ch] > max(before[ch], _F32_REL)}
+    assert not worse, f"{kind}, ratio floor {floor:g}: got worse than the old path (new, old): {worse}"
+    assert max(before[ch] for ch in _GATED) > 100 * _F32_REL         # the old path's defect, which this test catches
+    if floor:                                                        # the floor binds on these windows
+        assert max(binds.values()) > 100 * _F32_REL, (kind, floor, binds)
+
+    # the figure draws exactly the view's lines (float32 values), from the normaliser the applied periods record
+    fig = DI.discovered_indicators(Xm[..., ci], cfg, applied=app, ohlcv=Xm, window=quiet)
+    assert "not at the model's scale" not in fig.layout.title.text
+    P, last, vol = float(norm.scale) * u[quiet], float(Xm[quiet, -1, ci]), float(norm.vol_scale)
+    for j, (name, i, ch) in enumerate(cols):
+        if ch not in _GATED + _NOT_WORSE:
+            continue
+        y = _drawn(fig, name, i, ch)
+        c = own_q[:, j]
+        unit_of = P if ch in _LEVELS | _CHANGES else vol if ch == "obv_osc" else 1.0
+        slack = 2.0 * float(np.spacing(np.float32(np.abs(y).max()))) / unit_of      # the trace's float32 storage
+        err = float(np.abs(_model_units(ch, y, P, last, vol) - c).max())
+        assert err <= _F32_REL * _ref(ch, chans[quiet, :, j], close_in[quiet]) + slack, (kind, floor, name, i, ch, err)
+
+
+def test_every_registered_channel_has_a_unit_and_every_layer_setting_is_listed_nt403():
+    """The view maps each channel back by its unit and runs the layer under every setting the layer reads: a new
+    family channel, or a new Config field the layer or the families read (a switch that may change the units of their
+    input or output, such as NT-136's channel scaling), fails here until indicator_channels lists it."""
+    import neural_trade.indicators as ind_pkg
+    from neural_trade.indicators import Indicators
+    from neural_trade.models.layers import learnable_indicators as li
+    from neural_trade.visualization.indicator_channels import CHANNEL_UNITS, LAYER_SETTINGS
+
+    missing = sorted(f"{name}.{spec.name}" for name in Indicators.registry for spec in Indicators.get(name).channels
+                     if spec.name not in CHANNEL_UNITS)
+    assert not missing, (f"indicator_channels.CHANNEL_UNITS has no unit for {missing}: add each as a price level, a "
+                         "price change, a volume flow or unit-free, or the view draws it in the model's units")
+    pattern = re.compile(r"getattr\(\s*(?:self\.)?(?:config|cfg)\s*,\s*['\"](\w+)['\"]|(?:self\.)?(?:config|cfg)\.(\w+)")
+    sources = [Path(li.__file__)] + sorted(Path(ind_pkg.__file__).parent.glob("*.py"))
+    read = set()
+    for path in sources:
+        for a, b in pattern.findall(path.read_text(encoding="utf-8")):
+            name = a or b
+            if name not in ("copy", "override", "validate", "get") and not name.startswith("_"):
+                read.add(name)
+    unlisted = sorted(read - set(LAYER_SETTINGS))
+    assert not unlisted, (f"the indicator layer reads Config.{', Config.'.join(unlisted)}, which "
+                          "indicator_channels.LAYER_SETTINGS does not list: check whether it changes the units of the "
+                          "layer's input or of its channels (then model_input or CHANNEL_UNITS must follow it) and "
+                          "list it with what the view does about it")
+    stale = sorted(set(LAYER_SETTINGS) - read)
+    assert not stale, f"indicator_channels.LAYER_SETTINGS lists {stale}, which the indicator layer no longer reads"
+
+
+@pytest.mark.parametrize("overrides", [
+    {"MACD_PARAM": "ratio"},
+    # a bound inside the shifts' reach (+-0.5 in logit): MACD #1's slow 35 passes 40, the 5-bar copies fall below 4
+    {"INDICATOR_BOUND_APPLIED": True, "MOMENTUM_CLIP_MIN": 4.0, "MOMENTUM_CLIP_MAX": 40.0},
+    {"ADAPTIVE_INDICATORS": False}])
+def test_applied_periods_and_the_view_follow_the_layers_switches_nt403(tf, overrides):
+    """The applied periods are the layer's own (applied_period_samples): the old copy paired the logits with the names
+    by position, which MACD_PARAM 'ratio' breaks, and ignored INDICATOR_BOUND_APPLIED and ADAPTIVE_INDICATORS. The
+    view's lines at a window's applied periods are the model's channels on that window, under each switch."""
+    from neural_trade.data.scaling import WindowNormalizer
+    from neural_trade.indicators import Indicators, indicator_instances
+    from neural_trade.visualization.indicator_channels import WindowIndicators
+
+    cfg = Config(**overrides)
+    model, meta = _tiny_indicator_model(tf, cfg)
+    layer = model.get_layer("learnable_indicators")
+    raw = _block(n=64, level=30_000.0)
+    norm = WindowNormalizer("window_relative", 250.0)
+    Xn = norm.transform(raw, raw[:, -1])
+    app = applied_periods(model, Xn)
+    samples = layer.applied_period_samples(tf.constant(meta(Xn).numpy()))
+    assert list(app.columns) == list(layer.get_learned_parameters()) == list(samples)
+    for c in app.columns:
+        np.testing.assert_allclose(app[c].to_numpy(), samples[c], rtol=1e-6)
+    if "ADAPTIVE_INDICATORS" in overrides:
+        assert (app.nunique() == 1).all()                             # no shift: every window gets the base period
+    else:
+        assert (app.nunique() > 1).any()
+    if "INDICATOR_BOUND_APPLIED" in overrides:
+        lo, hi = float(cfg.MOMENTUM_CLIP_MIN), float(cfg.momentum_clip_max)
+        values = app.to_numpy()
+        assert values.max() <= hi * (1 + 1e-5) and values.min() >= lo * (1 - 1e-5)
+        assert (values >= hi * (1 - 1e-4)).any() and (values <= lo * (1 + 1e-4)).any()    # the bound bites both ways
+    out = model(Xn).numpy()
+    ratio = overrides.get("MACD_PARAM") == "ratio"
+    cols = [(name, i, spec.name) for name, raw_inst in indicator_instances(cfg).items() for i in range(len(raw_inst))
+            for spec in Indicators.get("macd_ratio" if (ratio and name == "macd") else name).channels]
+    assert out.shape[-1] == len(cols) + 1
+    for k in (0, 17, 63):
+        view = WindowIndicators(raw[k], cfg, normalizer=norm).lines(app.iloc[k].to_dict())
+        last = float(raw[k, -1])
+        for j, (fam, i, ch) in enumerate(cols):
+            c = out[k, :, j]
+            got = _model_units(ch, view[f"{fam}_{i}"][ch], 250.0, last, 1.0)
+            np.testing.assert_allclose(got, c, rtol=0, atol=_F32_REL * _ref(ch, c, Xn[k]),
+                                       err_msg=f"{overrides} window {k} {fam} #{i} {ch}")
+
+
+# ------------------------------------------------------------------ NT-392, NT-394, NT-136: the layer's numerics switches
+_NT392_START = 100              # the bundled CSV's bars the three switch tests draw (one real OHLCV window)
+
+
+def _nt392_case(repo_root, overrides, quiet_volume=False):
+    """``(view with the switch, view of the default, their lines at the textbook periods)`` on one real window of the
+    bundled CSV, the full default config (OHLCV, every family) without a normaliser: 1 model unit = 1 quote unit, so a
+    level is drawn as ``c + last close``. ``quiet_volume`` multiplies the first 20 bars' volume by 1e-4, so the volume
+    EWMA starts under NT-394's floor."""
+    from neural_trade.visualization.indicator_channels import WindowIndicators
+
+    on, off = _Config(**overrides), _Config()
+    cols = list(on.INPUT_SERIES)
+    raw = pd.read_csv(repo_root / "binance_btcusdt_1min_ccxt.csv", nrows=_NT392_START + 2 * int(on.LOOKBACK))
+    raw = raw[cols].to_numpy(float)[_NT392_START:_NT392_START + int(on.LOOKBACK)].copy()
+    if quiet_volume:
+        raw[:20, cols.index("volume")] *= 1e-4
+    v_on, v_off = WindowIndicators(raw, on), WindowIndicators(raw, off)
+    return v_on, v_off, v_on.lines({}, fill=True), v_off.lines({}, fill=True)
+
+
+def _nt392_reference(view, family, **switches):
+    """``compute_reference`` (the families' own maths, no layer) of copy 0 of ``family`` at its configured periods on
+    the view's own model input, in the layer's units: the switches are the reference's, not the view's."""
+    from neural_trade.indicators import compute_reference
+
+    copy = next(c for c in view.copies if c.name == family and c.index == 0)
+    cols = {name: view.x[:, j] for j, name in enumerate(view.config.INPUT_SERIES)}
+    out = compute_reference(copy.family, cols["close"], {p.name: float(copy.instance[p.name]) for p in copy.family.params},
+                            series={k: v for k, v in cols.items() if k != "close"}, **switches)
+    return {spec.name: np.asarray(v, float).reshape(-1) for spec, v in zip(copy.family.channels, out)}
+
+
+def _layer_units(view, ch, panel):
+    """A drawn line back in the layer's units (no normaliser: a level is ``c + last close``, the rest as drawn)."""
+    return np.asarray(panel, float) - (view.units.last_close if ch in _LEVELS else 0.0)
+
+
+@pytest.mark.data
+def test_the_view_and_its_twins_draw_the_layers_warm_up_fill_nt392(tf, repo_root):
+    """NT-392's ``INDICATOR_WARMUP: fill`` changes what the layer computes on a window's first bars (RSI, CCI and %B
+    start from filled states instead of an artificial 0). The view of a run with the fill draws the layer's channel with
+    the fill (the families' own maths with ``warmup="fill"``), not the default's; ``family_lines`` and the numpy twin
+    ``indicator_lines`` take the setting too. A copy that drops it draws the default's lines and fails here."""
+    v_on, v_off, l_on, l_off = _nt392_case(repo_root, {"INDICATOR_WARMUP": "fill"})
+    fl_on, fl_off = DI.family_lines(v_on.x, {}, v_on.config), DI.family_lines(v_on.x, {}, v_off.config)
+    close = v_on.x[:, list(v_on.config.INPUT_SERIES).index("close")].astype(float)
+    per = {k: v for k, v in configured_periods(v_on.config).items() if k in ("rsi_period_0", "bb_period_0")}
+    tw_on, tw_off = DI.indicator_lines(close, per, warmup="fill"), DI.indicator_lines(close, per)
+    ulp = float(np.spacing(np.float32(np.abs(close).max())))       # one float32 rounding of the layer's prices
+    early = slice(1, 12)
+    for fam, ch, twin in (("rsi", "rsi", ("rsi_0", "rsi")), ("cci", "cci", None), ("bb", "bb_percent", ("bb_0", "pct_b"))):
+        want, default = _nt392_reference(v_on, fam, warmup="fill")[ch], _nt392_reference(v_on, fam)[ch]
+        tol = _F32_REL * max(float(np.abs(want).max()), 1e-6)
+        assert np.abs(want[early] - default[early]).max() > 1e3 * tol, f"{fam}: the fill moved nothing on these bars"
+        np.testing.assert_allclose(_layer_units(v_on, ch, l_on[f"{fam}_0"][ch]), want, rtol=0, atol=tol,
+                                   err_msg=f"the view of a run with the fill, {fam} {ch}")
+        np.testing.assert_allclose(_layer_units(v_off, ch, l_off[f"{fam}_0"][ch]), default, rtol=0, atol=tol,
+                                   err_msg=f"the view of a default run, {fam} {ch}")
+        np.testing.assert_allclose(fl_on[f"{fam}_0"][ch], want, rtol=0, atol=tol, err_msg=f"family_lines, {fam} {ch}")
+        np.testing.assert_allclose(fl_off[f"{fam}_0"][ch], default, rtol=0, atol=tol)
+        for lines, ref, how in ((tw_on, want, "with"), (tw_off, default, "without")) if twin else ():
+            atol = 50 * tol                                            # float64 against the layer's float32
+            if fam == "bb":   # %B = (x - lower) / (4 std + 1e-8): where the band is the guard alone (bar 0 has no
+                # deviation yet, std = 1e-4) one float32 rounding of x - lower moves it by ulp / (4 std); 4 of those
+                atol = atol + 4.0 * ulp / (4.0 * lines["bb_0"]["std"] + 1e-8)
+            np.testing.assert_allclose(lines[twin[0]][twin[1]], ref, rtol=0, atol=atol,
+                                       err_msg=f"indicator_lines {how} the fill, {fam} {ch}")
+
+
+@pytest.mark.data
+def test_the_view_and_family_lines_draw_the_layers_volume_floor_nt394(tf, repo_root):
+    """NT-394's ``INDICATOR_VOLUME_FLOOR`` floors the volume EWMA that MFI and VWAP divide by (model-input volume units).
+    On a window whose first 20 bars hardly trade the floor binds: the view of a run with it draws the layer's MFI and
+    VWAP with the floor, not the default's, and ``family_lines`` places it at ``volume_unit`` (1 on the model input,
+    ``None`` drops it)."""
+    floor = 0.1
+    v_on, v_off, l_on, l_off = _nt392_case(repo_root, {"INDICATOR_VOLUME_FLOOR": floor}, quiet_volume=True)
+    # no normaliser here, so the figure's note names the floor that is on (and only the soft gates by default)
+    assert v_on.scale_note().endswith("(OBV, MFI, ADX/DMI) and the volume floor are not at the model's scale")
+    assert v_off.scale_note().endswith("so the soft gates (OBV, MFI, ADX/DMI) are not at the model's scale")
+    fl_on = DI.family_lines(v_on.x, {}, v_on.config)
+    fl_none = DI.family_lines(v_on.x, {}, v_on.config, volume_unit=None)
+    for fam, ch in (("mfi", "mfi"), ("vwap", "vwap")):
+        want, default = _nt392_reference(v_on, fam, volume_floor=floor)[ch], _nt392_reference(v_on, fam)[ch]
+        close = v_on.x[:, list(v_on.config.INPUT_SERIES).index("close")]
+        tol = _F32_REL * max(float(np.abs(want).max()), float(np.ptp(close)), 1e-6)
+        assert np.abs(want[:20] - default[:20]).max() > 1e3 * tol, f"{fam}: the floor does not bind on these bars"
+        np.testing.assert_allclose(_layer_units(v_on, ch, l_on[f"{fam}_0"][ch]), want, rtol=0, atol=tol,
+                                   err_msg=f"the view of a run with the floor, {fam} {ch}")
+        np.testing.assert_allclose(_layer_units(v_off, ch, l_off[f"{fam}_0"][ch]), default, rtol=0, atol=tol,
+                                   err_msg=f"the view of a default run, {fam} {ch}")
+        np.testing.assert_allclose(fl_on[f"{fam}_0"][ch], want, rtol=0, atol=tol, err_msg=f"family_lines, {fam} {ch}")
+        np.testing.assert_allclose(fl_none[f"{fam}_0"][ch], default, rtol=0, atol=tol)
+
+
+def test_the_view_draws_each_channel_in_its_own_unit_under_the_layers_normalisation_nt136(tf, repo_root):
+    """NT-136's ``INDICATOR_NORMALIZE`` makes the layer output ``(x - center) / scale`` per channel (the read-out
+    differs from the default's for every channel declared off (0, 1)), and the view maps it back by
+    ``channel_affine``: a run with the switch is drawn in the channels' own units, equal to the default's lines at the
+    same periods. A view that drops the map draws RSI in [-1, 1] and fails here."""
+    from neural_trade.indicators import channel_affine
+
+    v_on, v_off, l_on, l_off = _nt392_case(repo_root, {"INDICATOR_NORMALIZE": True})
+    out_on = v_on.layer([v_on._x, v_on._meta]).numpy()[0]           # the layers at the textbook logits
+    out_off = v_off.layer([v_off._x, v_off._meta]).numpy()[0]
+    k, moved = 0, set()
+    for copy in v_on.copies:
+        for spec in copy.family.channels:
+            center, scale = channel_affine(spec)
+            off = out_off[:, k]
+            np.testing.assert_allclose(out_on[:, k], (off - center) / scale, rtol=0,
+                                       atol=_F32_REL * max(float(np.abs(off).max()) / scale, 1e-6),
+                                       err_msg=f"the read-out of {copy.name} #{copy.index} {spec.name}")
+            if (center, scale) != (0.0, 1.0):
+                moved.add(spec.name)
+            want = l_off[f"{copy.name}_{copy.index}"][spec.name]
+            ref = max(float(np.abs(_layer_units(v_off, spec.name, want)).max()), 1e-6)
+            np.testing.assert_allclose(l_on[f"{copy.name}_{copy.index}"][spec.name], want, rtol=0, atol=_F32_REL * ref,
+                                       err_msg=f"the view of {copy.name} #{copy.index} {spec.name}")
+            k += 1
+    assert {"rsi", "cci", "bb_percent", "mfi", "obv_osc", "adx"} <= moved, sorted(moved)
+
+
+# ------------------------------------------------------------------ NT-058: applied beyond the window; the RSI's EWMA
+def test_copies_applied_beyond_the_window_are_flagged_with_their_share_nt058():
+    """NT-058 criteria 1-2. Every table and figure that shows applied periods gives each copy the share of windows
+    whose applied period is longer than the window (its EWMA has not warmed up by the window's last bar there), flags
+    the copy with a triangle in the status colour on the window's length, and names the RSI's smoothing (an EWMA with
+    alpha 2/(p+1), not Wilder's 1/p) wherever an RSI period is shown."""
+    from neural_trade.visualization import indicator_evolution as IE
+
+    rows = _rows(drift={"macd_1_slow": 0.02})                 # 35 -> 49 bars: part of its applied periods pass 60
+    app = _applied_frame(rows)
+    share = {c: 100.0 * float(np.mean(app[c].to_numpy(float) > 60)) for c in app.columns}
+    flagged = {c for c, s in share.items() if s > 0}
+    assert "macd_1_slow" in flagged and 0 < share["macd_1_slow"] < 100 and "ma_period_0" not in flagged
+
+    def marks(fig):
+        out = [t for t in fig.data if t.name == "applied > window"]
+        assert all(t.marker.symbol == "triangle-up" and t.marker.color == T.WARNING for t in out)   # colour + shape
+        return out
+
+    def keyed(fig):
+        return any(t.name == "applied > the 60-bar window in some windows" for t in fig.data)
+
+    s = indicator_summary(rows, Config(), applied=app)
+    assert s["applied > lookback, % of windows"].to_dict() == pytest.approx(share)
+    assert {c for c in s.index if s.loc[c, "beyond window"] == IE.BEYOND_MARK} == flagged
+    assert set(s.loc[sorted(set(s.index) - flagged), "beyond window"]) == {""}
+    assert IE.beyond_text(share["macd_1_slow"]) == f"{IE.share_text(share['macd_1_slow'])} {IE.BEYOND_MARK}"
+    assert (IE.beyond_text(0.0), IE.share_text(0.2), IE.share_text(99.8), IE.share_text(float("nan"))) == (
+        "0%", "under 1%", "over 99%", "n/a")
+    # a positive share never reads 0% or 100% (format rounds a half to the even digit: 0.5 -> '0', 99.5 -> '100')
+    assert (IE.share_text(0.5), IE.share_text(0.51), IE.share_text(99.5), IE.share_text(100.0)) == (
+        "under 1%", "1%", "over 99%", "100%")
+    assert IE.beyond_text(0.5) == f"under 1% {IE.BEYOND_MARK}"
+
+    # the 3x2 evolution figure: a triangle on the window line in the MACD panel's strip, the share in its hover
+    fig = indicator_evolution(rows, Config(), applied=app)
+    (m,) = marks(fig)
+    assert set(m.y) == {60.0} and m.xaxis == fig.get_subplot(1, 2).xaxis.plotly_name.replace("axis", "")
+    assert f"MACD #1 slow in {IE.share_text(share['macd_1_slow'])}" in m.text[0]
+    assert keyed(fig) and IE.RSI_NOTE in fig.layout.title.text
+    assert f"{IE.BEYOND_MARK} = applied longer than the 60-bar window" in fig.layout.title.text
+    # every family's periods: one triangle per flagged copy
+    fam = indicator_family_periods(rows, Config(), applied=app)
+    assert len(marks(fam)) == len(flagged) and all(set(t.y) == {60.0} for t in marks(fam))
+    assert IE.RSI_NOTE in fam.layout.title.text and IE.BEYOND_MARK in fam.layout.title.text
+    last = max(int(r["epoch"]) for r in rows) + 1        # the figures number epochs from 1 (metrics log them from 0)
+    for name in fam.layout:
+        ax = fam.layout[name]
+        if str(name).startswith("xaxis"):        # epoch ticks stop at the last epoch; the strip is labelled, not numbered
+            assert list(ax.ticktext)[-1] == "applied" and max(ax.tickvals[:-1]) <= last < ax.tickvals[-1], name
+        elif str(name).startswith("yaxis"):      # explicit log ticks inside the range, the window's 60 within it
+            lo, hi = 10 ** ax.range[0], 10 ** ax.range[1]
+            assert len(ax.tickvals) >= 2 and lo <= min(ax.tickvals) and max(ax.tickvals) <= hi, name
+    for m in marks(fam):
+        ax = fam.layout["yaxis" + (m.yaxis or "y")[1:]]
+        assert 10 ** ax.range[0] < 60.0 < 10 ** ax.range[1]
+    # the applied periods' own figure: a triangle on the lookback line in each flagged row
+    g = indicator_applied_periods(app, Config())
+    (m,) = [t for t in g.data if t.name == "applied > the 60-bar window in some windows"]
+    assert set(m.y) == {IE.row_label(c) for c in flagged} and set(m.x) == {60.0}
+    assert m.marker.symbol == "triangle-up" and m.marker.color == T.WARNING and IE.RSI_NOTE in g.layout.title.text
+    # the discovered indicators: their table and the period panels
+    tab = DI.discovered_table(app, Config(), metrics=rows, window=5)
+    assert tab["applied > lookback, % of windows"].to_dict() == pytest.approx(share)
+    assert {c for c in tab.index if tab.loc[c, "beyond window"] == IE.BEYOND_MARK} == flagged
+    assert IE.BEYOND_MARK in tab.attrs["caption"]
+    fig = DI.discovered_indicators(_block(n=len(app)), Config(), applied=app, metrics=rows, window=5)
+    lid = _legend_of(fig, "MACD slow periods over training")
+    assert len(marks(fig)) == len(flagged) and [set(t.y) for t in marks(fig) if t.legend == lid] == [{60.0}]
+    assert keyed(fig) and IE.RSI_NOTE in fig.layout.title.text
+    (table,) = [t for t in fig.data if t.type == "table"]
+    col = list(table.header.values).index("applied > window (60 bars)")
+    cells = dict(zip(table.cells.values[0], table.cells.values[col]))
+    assert cells["MACD #1 slow"] == IE.beyond_text(share["macd_1_slow"]) and cells["MA #0"] == "0%"
