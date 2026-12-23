@@ -494,7 +494,7 @@ changes).
 | [NT-471](#nt-471) | P3 | test | implementer | todo | Leftovers of the light test tier: lazy import paths, a subprocess that loads TensorFlow, the pip cache |
 | [NT-472](#nt-472) | P3 | bug | implementer-maths | todo | A loss weight without its head, or an infinite one, passes the config checks in silence |
 | [NT-473](#nt-473) | P3 | infra | implementer | todo | Leftovers of the machine gate and the CI watcher (seven findings of their QA) |
-| [NT-474](#nt-474) | P3 | docs | lead | todo | The fold audit says that set A's last labels reach 20 minutes into never-scored blocks |
+| [NT-474](#nt-474) | P3 | docs | lead | done | The fold audit says that set A's last labels reach 20 minutes into never-scored blocks |
 
 ## Items
 
@@ -9960,7 +9960,8 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **The fold audit says that set A's last labels reach 20 minutes into never-scored blocks**
 
-- **status:** todo (filed 2026-12-23 by the lead, from the check of `freshness_s1`)
+- **status:** done (2026-12-23 07:38: lead-verified: RUNBOOK "The Binance blocks kept for one stage 3", ranges and
+  readers copied from fold_audit.txt and the check of unseen_days_s2). Was: todo (filed 2026-12-23 by the lead, from the check of `freshness_s1`)
 - **priority / type / role:** P3 / docs / lead; lead-verified
 - **area:** the fold table that the next SPEC of a Binance study cites (RUNBOOK "Paired comparator" or a page beside
   `runs/experiments/nt107_nt395_s2/fold_audit.txt`; the stored evidence file itself is not edited)
