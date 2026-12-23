@@ -1,0 +1,76 @@
+run 51209208741 branch nt-392 head ea6dbd791e: failure
+  unit (shard 4): success (17.1 min)
+  unit (shard 3): success (10.5 min)
+  unit (shard 2): failure (6.1 min)
+    [notice] seconds per test file (shard 2/5) | 143.8 tests/test_control_panel_repair2.py
+85.7 tests/test_horizons_n.py
+68.3 tests/test_calib_fail_loud.py
+56.5 tests/test_nt041_repair.py
+42.4 tests/test_viz_indicators.py
+26.9 tests/test_direction_skip_init.py
+20.6 tests/test_preflight_run.py
+17.5 tests/test_nt033_baselines.py
+16.4 tests/test_horizons_n_viz.py
+12.2 tests/test_parallel_gpu_nt425.py
+12.1 tests/test_applied_periods.py
+12.1 tests/desk/test_market_store.py
+11.3 tests/test_trunk_input_norm.py
+10.6 tests/test_indicator_warmup.py
+10.4 tests/test_edge_screenshot.py
+8.8 tests/test_live_panel.py
+7.8 tests/test_live_panel_repair.py
+6.3 tests/test_served_epoch.py
+4.9 tests/test_notebook_tooling.py
+4.8 tests/test_viz_delta.py
+4.4 tests/desk/test_lab_runs.py
+1.2 tests/test_random_null.py
+1.1 tests/registries/test_metrics.py
+0.8 tests/test_split_arrays_cap.py
+0.6 tests/test_run_report.py
+0.6 tests/desk/test_import_guard.py
+0.6 tests/test_telemetry.py
+0.3 tests/test_eval_report_beta0.py
+0.2 tests/test_cli.py
+0.1 tests/test_preflight_configs.py
+0.1 tests/test_lr_band_identity.py
+0.1 tests/desk/test_predictions.py
+0.0 tests/test_hub_page.py
+0.0 tests/test_windowing.py
+0.0 tests/registries/test_base_hardening.py
+0.0 tests/test_direction_labels.py
+0.0 tests/test_nt323_resume_identity.py
+# total 589.2 s over 37 files, 538 tests
+    [notice] slowest tests (shard 2/5) |    63.24 s  tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[quick]
+   62.43 s  tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[quick]
+   51.14 s  tests/test_calib_fail_loud.py::test_calib_failure_is_recorded_in_meta_json_and_status_json
+   41.05 s  tests/test_nt041_repair.py::test_cells_made_before_the_gap_policy_are_not_done_when_a_hole_is_in_their_blocks
+   37.30 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N4]
+   26.91 s  tests/test_horizons_n.py::test_tiny_training_run_end_to_end[N2]
+   15.87 s  tests/test_viz_indicators.py::test_a_run_with_the_ratio_floor_is_drawn_with_its_floored_channels_nt369
+    9.76 s  tests/test_calib_fail_loud.py::test_value_mode_fail_loud_records_the_failure_instead_of_returning_none
+    8.96 s  tests/test_control_panel_repair2.py::test_a_cli_sweep_resumes_in_the_panel_from_notebooks_without_retraining[optuna]
+    8.58 s  tests/test_viz_indicators.py::test_registered_families_are_drawn_and_atr_matches_the_layer
+    8.36 s  tests/test_control_panel_repair2.py::test_a_panel_sweep_from_notebooks_resumes_in_the_cli_without_retraining[optuna]
+    7.37 s  tests/test_calib_fail_loud.py::test_value_mode_default_switch_off_stays_silent_none
+    7.30 s  tests/test_indicator_warmup.py::test_the_fill_keeps_every_di_line_and_ratio_in_its_range
+    6.48 s  tests/test_nt033_baselines.py::test_the_frozen_twin_scenario_builds_a_network_with_the_learned_networks_parameter_count
+    6.46 s  tests/test_preflight_run.py::test_every_config_field_read_during_fit_has_a_row_in_preflight_json
+    6.08 s  tests/test_served_epoch.py::test_a_run_that_reaches_the_epoch_cap_serves_the_best_validation_epoch
+    5.78 s  tests/test_preflight_run.py::test_a_run_that_only_loads_existing_weights_is_not_preflighted_or_blocked
+    4.58 s  tests/test_parallel_gpu_nt425.py::test_a_resumed_sweep_never_writes_1_over_an_unmarked_parallel_trial
+    4.50 s  tests/test_horizons_n_viz.py::test_training_figures_draw_every_logged_horizon[training_dashboard-4]
+    4.42 s  tests/test_nt033_baselines.py::test_the_frozen_twin_scenario_trains_with_the_switch_and_the_baselines_reach_the_leaderboard
+    3.73 s  tests/test_nt041_repair.py::test_the_board_ranks_at_the_scenarios_effective_costs_so_its_rows_are_comparable[config]
+    3.71 s  tests/test_preflight_run.py::test_a_clean_run_writes_preflight_json_and_records_it_in_status_json
+    3.70 s  tests/test_trunk_input_norm.py::test_statistics_never_read_validation_calibration_or_test_bars
+    3.57 s  tests/test_horizons_n.py::test_every_architecture_builds_three_named_heads_per_horizon[gru_attention-2]
+    3.44 s  tests/test_direction_skip_init.py::test_logistic_start_equals_sklearn_and_sets_the_initial_p_up[False-gru_attention]
+    [failure] failed: tests/test_parallel_gpu_nt425.py::test_each_watched_cell_is_judged_against_its_own_regime_and_the_event_says_so | tests/test_parallel_gpu_nt425.py::test_each_watched_cell_is_judged_against_its_own_regime_and_the_event_says_so - AssertionError: assert 0.1 == 0.16 + where 0.1 = <function Sweep._rate_monitor.<locals>.lone_for at 0x7fb43d858f70>('x-t0000__f-3__s0')
+    [failure]  | Process completed with exit code 1.
+  lint: success (0.3 min)
+  unit (shard 5): success (11.7 min)
+  unit (shard 1): success (12.5 min)
+  cli-smoke: success (4.2 min)
+  coverage: skipped (0.0 min)
+
+exit 1

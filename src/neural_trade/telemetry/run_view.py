@@ -38,7 +38,8 @@ _ROOT = Path(__file__).resolve().parents[3]
 #: The thresholds file of a run whose monitor.json predates NT-333's ``thresholds_file``: the one every run used then
 #: (v1), as ``STORED_CONFIG_FILL`` reads a stored config without ``MONITOR_THRESHOLDS``. Relative to the checkout.
 PRE_NT333_THRESHOLDS = MONITOR_THRESHOLDS_FILES[STORED_CONFIG_FILL["MONITOR_THRESHOLDS"]]
-#: The last fallback of :attr:`RunView.thresholds` (that file in this checkout)
+#: That file in this checkout: what :attr:`RunView.thresholds` reads for such a record. It is no longer a fallback for a
+#: run that recorded no file (NT-366): that run's view has no thresholds, so the panel draws no threshold lines.
 THRESHOLDS_FILE = _ROOT / PRE_NT333_THRESHOLDS
 
 
@@ -205,15 +206,16 @@ class RunView:
     @property
     def thresholds(self) -> Dict[str, Any]:
         """The detectors of the thresholds file the run recorded (``monitor.json``): its full path; when that path is
-        gone (another machine, a moved checkout), :attr:`thresholds_file` in this checkout (NT-333); last, the
-        checkout's v1 file. ``{}`` when none can be read."""
+        gone (another machine, a moved checkout), :attr:`thresholds_file` in this checkout (NT-333; a record from before
+        that field means v1). ``{}`` when the run recorded no file - no monitor.json, or ``thresholds_file`` null for a
+        set built in memory - or when the file cannot be read: the panel then draws no threshold lines, where it used to
+        draw v1's under a subtitle that says "not recorded" (NT-366)."""
         if self._thresholds is None:
             cands = []
             if self.monitor.get("thresholds_path"):
                 cands.append(Path(str(self.monitor["thresholds_path"])))
             if self.thresholds_file:
                 cands.append(_ROOT / self.thresholds_file)
-            cands.append(THRESHOLDS_FILE)
             self._thresholds = {}
             for p in cands:
                 try:

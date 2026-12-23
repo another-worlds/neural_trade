@@ -32,6 +32,7 @@ from pathlib import Path
 from typing import Any, ClassVar, Dict, List, Optional, Tuple
 
 from .exceptions import InvalidConfigurationError
+from .unsigned import config_problems as _unsigned_config_problems
 
 _log = logging.getLogger(__name__)
 
@@ -41,7 +42,7 @@ _LAYER_ROLES = ("indicators", "positional_encoding", "vacuum_noise", "energy_gat
 #: layer must not import training (pinned equal by tests/test_config.py)
 _SCHEDULABLE_LAMBDA_KEYS = ('short', 'point', 'long', 'extended_trend', 'dir', 'var', 'vol',
                             'crps', 'soft_ece', 't_perp', 'casimir', 'hd', 'ife', 'vac_overflow', 'pnl',
-                            'trend_outer', 'dir_outer', 'nll_outer', 'coherence_outer')
+                            'trend_outer', 'dir_outer', 'nll_outer', 'coherence_outer', 'unsigned')
 #: Values of the keys whose default changed, as they were before the change (D-073, NT-323). A stored run's or
 #: bundle's config.yaml that does not record one was written before the default changed (or before the key existed),
 #: so it means this value: :meth:`Config.from_stored_dict`. Add a row here whenever a default changes.
@@ -59,6 +60,29 @@ MONITOR_THRESHOLDS_FILES = {"v1": "configs/monitor_thresholds_v1.yaml", "v2": "c
                             "v3": "configs/monitor_thresholds_v3.yaml"}
 
 
+#: ``MONITOR_THRESHOLDS`` paths that a STORED config named and that do not exist here (NT-366): a run directory or a
+#: bundle recorded the file its run read, and the file may be gone since (another machine, a moved checkout).
+#: :meth:`Config.from_stored_dict` loads such a config with a warning and the path kept as text, and
+#: :meth:`Config.validate` then accepts that text (so a copy of the stored config loads too), while a config written
+#: by hand that names a missing file is still refused. The trainer would still refuse the path when it builds the
+#: monitor (``load_thresholds``), before any step.
+_STORED_MISSING_THRESHOLDS: set = set()
+
+
+def _note_stored_missing_thresholds(value) -> None:
+    """Record ``value`` in :data:`_STORED_MISSING_THRESHOLDS`, with one warning, when it is a ``.yaml`` path (not a
+    version) whose file does not exist (NT-366)."""
+    if not isinstance(value, str) or not value or value != value.strip() or value in MONITOR_THRESHOLDS_FILES:
+        return
+    if Path(value).suffix.lower() not in (".yaml", ".yml") or monitor_thresholds_file(value).is_file():
+        return
+    if value not in _STORED_MISSING_THRESHOLDS:
+        warnings.warn(f"the stored config's MONITOR_THRESHOLDS={value!r} names a file that does not exist here "
+                      f"({monitor_thresholds_file(value)}); the config is loaded with the path kept as text, but a "
+                      "monitor cannot be built from it", UserWarning, stacklevel=3)
+    _STORED_MISSING_THRESHOLDS.add(value)
+
+
 def monitor_thresholds_file(value) -> Path:
     """The file a ``Config.MONITOR_THRESHOLDS`` value names. A version (``"v1"``, ``"v2"``) is its file under the
     project root. Any other value is a path: as given (absolute, or relative to the working directory) when that file
@@ -71,6 +95,28 @@ def monitor_thresholds_file(value) -> Path:
     if path.is_absolute() or path.is_file():
         return path
     return _PROJECT_ROOT / path
+
+#: Config.EPOCH_SELECT_METRIC (NT-103, D-053) -> the epoch-log value the served epoch minimises. EarlyStopping,
+#: model_checkpoint and the trainer's served epoch follow it (training/callbacks.py, training/trainer.py), and so do
+#: the readers of "the best epoch" (visualization/training_dashboard.py, notebook/longrun.py).
+EPOCH_SELECT_KEYS: Dict[str, str] = {"val_loss": "val_loss", "proper_scores": "val_proper_scores"}
+#: The objectives whose LossComponents carry the direction BCE and the CRPS that val_dir_loss and val_crps_loss log.
+PROPER_SCORE_OBJECTIVES = ("custom_loss", "pnl_utility")
+
+
+def epoch_select_key(source=None) -> str:
+    """The epoch-log key a run's served epoch minimises (NT-103): ``source`` is a Config, a stored config dict, a
+    metric name or None. A source without ``EPOCH_SELECT_METRIC`` (every run before NT-103) selected on ``val_loss``."""
+    if source is None or isinstance(source, str):
+        name = source or "val_loss"
+    elif isinstance(source, dict):
+        name = source.get("EPOCH_SELECT_METRIC") or "val_loss"
+    else:
+        name = getattr(source, "EPOCH_SELECT_METRIC", None) or "val_loss"
+    if name not in EPOCH_SELECT_KEYS:
+        raise InvalidConfigurationError(f"EPOCH_SELECT_METRIC must be one of {list(EPOCH_SELECT_KEYS)}, got {name!r}")
+    return EPOCH_SELECT_KEYS[name]
+
 
 #: the variance-context features of Config.VARIANCE_CONTEXT (NT-306), in channel order; computed by
 #: data/variance_context.py, read by the variance heads of models/gru_attention.py
@@ -421,7 +467,7 @@ class Config:
                          unit="count", ge=16, le=2048, step=1, log=True, tunable=True,
                          census_exempt="sizes the tf.data batches of the run; the census batch has its own size")
     EPOCHS: int = _f(20, "training", "maximum training epochs; EarlyStopping (EARLY) may stop sooner, and the "
-                     "best-validation epoch is served (D-011)", unit="epochs", ge=1, step=1)
+                     "best epoch by EPOCH_SELECT_METRIC is served (D-011, NT-103)", unit="epochs", ge=1, step=1)
     LR: float = _f(1e-3, "training", "main optimizer learning rate", unit="dimensionless", gt=0.0, le=1.0, log=True,
                    tunable=True)
     PATIENCE: int = _f(3, "training", "ReduceLROnPlateau patience (was EPOCHS: disabled)", unit="epochs", ge=0, step=1,
@@ -429,8 +475,18 @@ class Config:
                        "reads it back from the callback instead",
                        inactive_when=[({"CALLBACKS": Lacks("reduce_lr_on_plateau")},
                                        "CALLBACKS has no reduce_lr_on_plateau, so no scheduler uses the patience")])
-    EARLY: int = _f(6, "training", "EarlyStopping patience on val_loss (was EPOCHS: disabled)", unit="epochs", ge=0,
-                    step=1)
+    EARLY: int = _f(6, "training", "EarlyStopping patience on the EPOCH_SELECT_METRIC value (val_loss by default; "
+                    "was EPOCHS: disabled)", unit="epochs", ge=0, step=1)
+    EPOCH_SELECT_METRIC: str = _f("val_loss", "training",
+                                  "what the served epoch minimises (NT-103, D-053): 'val_loss' (D-011) or "
+                                  "'proper_scores', logged as val_proper_scores = val_dir_loss / its first-epoch value "
+                                  "+ val_crps_loss / its first-epoch value (the direction BCE and the CRPS summed over "
+                                  "the horizons, before their weights; first epoch of this fit). EarlyStopping (EARLY) "
+                                  "and model_checkpoint follow it; ReduceLROnPlateau stays on val_loss. "
+                                  "'proper_scores' needs DIRECTION_LOSS 'bce' and LOSS_NAME custom_loss or "
+                                  "pnl_utility; an unusable first-epoch value stops the run, and an epoch whose "
+                                  "validation pass masked a non-finite head or term gets no score (NaN)",
+                                  unit="name", choices=tuple(EPOCH_SELECT_KEYS))
     SHUFFLE_BUFFER: int = _f(2048, "training", "shuffle buffer of the training dataset, in windows (0 = the whole "
                              "training block: a full reshuffle every epoch); validation is never shuffled",
                              unit="sequences", ge=0, step=1)
@@ -572,6 +628,13 @@ class Config:
                                "via last_close and pred_scale) or 'model' (the variance head, stop-gradient). Not "
                                "an EWMA despite the name once used here (NT-087 repair round 1): every bar in the "
                                "window is weighted equally.", unit="name", choices=("realized_vol", "model"))
+    LAMBDA_UNSIGNED: float = _f(1.0, "loss_weights", "NT-320: weight of the unsigned head's loss (UNSIGNED_TARGETS): the "
+                                "binary cross-entropy of each (horizon, event) logit, averaged over the batch's labelled "
+                                "rows and over the events, summed over the horizons, the shape of the direction term "
+                                "(LAMBDA_DIR); calibrated with the other terms. Matters only with UNSIGNED_TARGETS "
+                                "non-empty", unit="weight", ge=0.0, tunable=True,
+                                inactive_when=[({"UNSIGNED_TARGETS": [[]]},
+                                                "no unsigned head: UNSIGNED_TARGETS is empty")])
 
     # ------------------------------------------------------------------ physics-inspired terms (T-perp / QBOX)
     T_PERP_DIM: int = _f(16, "physics", "width of the perpendicular projection", unit="count", ge=1, step=1,
@@ -715,6 +778,36 @@ class Config:
                                       "floor Bollinger's sqrt(var + 1e-8) has always put under its band width; 1-3 "
                                       "price ticks on the bundled file's folds) is the value NT-369 measured. Adopting "
                                       "it as the default needs a paired A/B (D-025)", unit="scaled", ge=0.0, le=0.01)
+    # NT-392, NT-394, NT-136: the indicator channels' numerics, three switches beside the ratio floor (default off)
+    INDICATOR_WARMUP: str = _f("off", "indicators", "the warm-up of the indicator states that start every window from "
+                               "an artificial 0 (RSI's gains and losses, ADX/DMI's directional moves, true range and DX "
+                               "average, CCI's mean deviation, Bollinger's variance) or from bar 0 alone (ATR's true "
+                               "range; NT-392). 'off' (default) is today's graph; 'fill' fills each such state's "
+                               "missing pre-window mass (1 - alpha)^t with the window's own level, so CCI after one "
+                               "move reads +-66.7 instead of +-1/(0.015 alpha) (+-1366 at period 40), %B 0.5 +- 0.25 "
+                               "instead of 0.5 +- 1/(4 sqrt(alpha)), RSI and DX shrink toward their neutral values by "
+                               "1 - (1 - alpha)^t, and ATR weighs bar 0's range as one bar. Keltner's ATR, MFI and OBV "
+                               "were measured and are left alone (no reach fell). The measured reach per channel is "
+                               "in runs/impl_logs/nt-392/. Adopting it needs a paired A/B (D-025)", unit="name",
+                               choices=("off", "fill"), ignore_case=True)
+    INDICATOR_VOLUME_FLOOR: float = _f(0.0, "indicators", "floor F_v under the volume EWMA that MFI and VWAP divide "
+                                       "by, in the model input's volume units (the training block's mean one-bar "
+                                       "volume; NT-394). 0 (default) is off: today's graph, where only an absolute "
+                                       "1e-8 guards a window whose first bars have no volume, so 1e-6 of volume noise "
+                                       "swings MFI across its range and a signed perturbation makes VWAP unbounded. "
+                                       "F_v > 0 changes a value only where the volume EWMA is below F_v, continuously, "
+                                       "toward MFI 50 and the bar's typical price; volume noise bounded by eps0 then "
+                                       "moves MFI by at most 200 eps0 / F_v points. 1e-3 never binds on the bundled "
+                                       "file (its smallest one-bar volume is 4.8e-3 of the mean). Its own switch, not "
+                                       "INDICATOR_RATIO_FLOOR's: volume units, not price. Adopting it needs a paired "
+                                       "A/B (D-025)", unit="fraction", ge=0.0, le=0.1)
+    INDICATOR_NORMALIZE: bool = _f(False, "indicators", "map every indicator channel to about unit scale by its "
+                                   "declared range or scale alone, (x - center) / scale, nothing fitted on data "
+                                   "(indicators.ChannelSpec, NT-136): the 0-100 oscillators to [-1, 1], CCI / 100, %B "
+                                   "to 2 %B - 1, the OBV oscillator / 2; the price channels keep the input price unit. "
+                                   "Off (default) is today's graph. TRUNK_INPUT_NORM standardize absorbs the map in "
+                                   "the trunk; it shows without it, and in the channel attention before it. Adopting "
+                                   "it needs a paired A/B (D-025)", unit="flag")
     META_ADJUST_BIAS: bool = _f(True, "indicators", "bias term of the meta_adjust Dense layer that produces the "
                                 "per-window shift (alpha = sigmoid(logit + 0.5*tanh(Wz + c))); the base logit and "
                                 "this bias are one unidentifiable direction trained by two different optimizers "
@@ -899,12 +992,14 @@ class Config:
         "'v3': configs/monitor_thresholds_v3.yaml (NT-357), v2 plus per-layout thresholds for the two overfitting "
         "detectors (the reference and the Binance timed layout; any other layout keeps v2's values). "
         "Otherwise the path of another frozen .yaml file (a new version is a new file, named by the study that uses "
-        "it), read as given when that file exists, else relative to the project root; a missing file is refused. "
+        "it), read as given when that file exists, else relative to the project root; a missing file is refused "
+        "(a stored config that names one loads with a warning and the path kept as text, NT-366). "
         "v1, v2 and v3 have the same hard alarms; v2 differs from v1 in six soft thresholds. monitor.json records the "
         "file, its sha256 and the run's layout. A stored config without the key reads as 'v1', the file every earlier "
         "run used "
-        "(STORED_CONFIG_FILL). Not part of a cell's resume identity (NT-083): the monitor changes no trained "
-        "number.",
+        "(STORED_CONFIG_FILL). A version whose hard alarms equal v1's is not part of a cell's resume identity "
+        "(NT-083): the monitor changes no trained number, and only a hard alarm stops a cell. A path is (NT-366): its "
+        "file may stop a cell where another would not.",
         unit="name")
 
     # ------------------------------------------------------------------ direction
@@ -973,6 +1068,17 @@ class Config:
                                 "the INPUT_SERIES channels of the window, which only the variance heads read. Needs a "
                                 "multi-series INPUT_SERIES and MODEL_NAME gru_attention; default on since D-073 (off "
                                 "reproduces the pre-D-073 heads)", unit="flag")
+    UNSIGNED_TARGETS: List[str] = _f([], "variance",
+                                     "NT-320: the unsigned events a head predicts, will the move be big in either "
+                                     "direction (core/unsigned.py): end_k1, end_k2 (|close[t+s]/close[t] - 1| beyond k "
+                                     "trailing sigmas times sqrt(s), sigma the RMS of the 60 one-bar log returns ending "
+                                     "at the decision bar t), path_k1, path_k2 (the high or the low of the next s bars "
+                                     "beyond the same), big20 (beyond 20 bps). Each event gets one logit per horizon: "
+                                     "a linear skip on the 7 VARIANCE_CONTEXT features set to the HAR logistic fitted "
+                                     "on the training block, plus a zero-initialised deep logit from the horizon's "
+                                     "tower, so the head starts at the logistic (models/unsigned_head.py); loss weight "
+                                     "LAMBDA_UNSIGNED. Empty (the default): no head, no extra output, today's graph. "
+                                     "Needs VARIANCE_CONTEXT", unit="name")
 
     # ------------------------------------------------------------------ paths
     MODEL_PATH: str = _f("nn_learnable_indicators_v3.weights.h5", "paths", "weights file: model_checkpoint writes "
@@ -1045,7 +1151,7 @@ class Config:
 
     # ================================================================== behaviour
     def __post_init__(self):
-        for name in ("EXTENDED_TREND_PERIODS", "HORIZON_STEPS"):
+        for name in ("EXTENDED_TREND_PERIODS", "HORIZON_STEPS", "UNSIGNED_TARGETS"):   # UNSIGNED_TARGETS: NT-320
             if isinstance(getattr(self, name), tuple):
                 setattr(self, name, list(getattr(self, name)))
         self.validate()
@@ -1165,6 +1271,8 @@ class Config:
             bad("DIR_DEADBAND_BPS must be >= 0")
         if self.DIRECTION_LOSS not in ("bce", "focal_dice"):
             bad(f"DIRECTION_LOSS must be 'bce' or 'focal_dice', got {self.DIRECTION_LOSS!r}")
+        if self.EPOCH_SELECT_METRIC == "proper_scores":
+            self._validate_proper_scores(bad)
         if self.NLL_KIND not in ("gaussian", "student_t"):
             bad(f"NLL_KIND must be 'gaussian' or 'student_t', got {self.NLL_KIND!r}")
         if self.NLL_STUDENT_DOF <= 2.0:
@@ -1212,6 +1320,8 @@ class Config:
                     f"of the [B, LOOKBACK, C] window), got {series}")
             if self.MODEL_NAME != "gru_attention":
                 bad(f"VARIANCE_CONTEXT is built into MODEL_NAME 'gru_attention' only, got {self.MODEL_NAME!r}")
+        for problem in _unsigned_config_problems(self):   # NT-320: UNSIGNED_TARGETS (core/unsigned.py)
+            bad(problem)
         if self.WINDOW_NORMALIZER == "window_sigma":
             # NT-107: the sigma feature rides as an extra channel of the 3-D window; the per-window division and the
             # output rescale are built into gru_attention only
@@ -1263,7 +1373,9 @@ class Config:
     def _validate_monitor_thresholds(self, bad) -> None:
         """``MONITOR_THRESHOLDS`` (NT-333) is a version of :data:`MONITOR_THRESHOLDS_FILES` or the path of an existing
         ``.yaml`` file (:func:`monitor_thresholds_file`), so a typo is refused before any training, not when the
-        monitor is built. Plain Python: the config layer does not import the training package."""
+        monitor is built. The one exception is a path a stored config named whose file is gone
+        (:data:`_STORED_MISSING_THRESHOLDS`, NT-366): it is kept as text, and building a monitor from it still fails.
+        Plain Python: the config layer does not import the training package."""
         value = self.MONITOR_THRESHOLDS
         names = ", ".join(repr(v) for v in MONITOR_THRESHOLDS_FILES)
         if not isinstance(value, str) or not value or value != value.strip():
@@ -1273,7 +1385,7 @@ class Config:
         if Path(value).suffix.lower() not in (".yaml", ".yml"):
             bad(f"MONITOR_THRESHOLDS={value!r} is neither a version ({names}) nor the path of a .yaml file")
         path = monitor_thresholds_file(value)
-        if not path.is_file():
+        if not path.is_file() and value not in _STORED_MISSING_THRESHOLDS:
             bad(f"MONITOR_THRESHOLDS={value!r}: no such file ({path}); a relative path is read from the working "
                 "directory, else from the project root")
 
@@ -1303,6 +1415,22 @@ class Config:
                                      label, hi)
                 if isinstance(inst, dict) and "fast" in inst and "slow" in inst and inst["fast"] >= inst["slow"]:
                     bad(f"{where}: MACD fast ({inst['fast']}) must be below slow ({inst['slow']})")
+
+    def _validate_proper_scores(self, bad) -> None:
+        """``EPOCH_SELECT_METRIC: proper_scores`` (NT-103) selects on val_dir_loss and val_crps_loss: refuse every
+        setting under which one of them is not a proper score or is not computed. Both are computed on every
+        validation step whatever their weights (losses.functions.custom_loss returns the per-horizon direction loss
+        and CRPS before LAMBDA_DIR, LAMBDA_DIR_OUTER and LAMBDA_CRPS multiply them), so a zero weight is no such
+        setting; the run-time cases (an unusable first epoch, a masked validation step) are the callback's
+        (training.callbacks.ProperScores)."""
+        if self.DIRECTION_LOSS != "bce":
+            bad(f"EPOCH_SELECT_METRIC 'proper_scores' needs DIRECTION_LOSS 'bce', got {self.DIRECTION_LOSS!r}: "
+                "val_dir_loss is then the focal + dice loss, which is not a proper scoring rule (its optimum is a "
+                "constant extreme, D-006)")
+        if self.LOSS_NAME not in PROPER_SCORE_OBJECTIVES:
+            bad(f"EPOCH_SELECT_METRIC 'proper_scores' needs LOSS_NAME {' or '.join(PROPER_SCORE_OBJECTIVES)}, got "
+                f"{self.LOSS_NAME!r}: only those objectives are known to compute the direction BCE and the CRPS that "
+                "val_dir_loss and val_crps_loss log")
 
     def _validate_loss_weight_schedule(self, bad) -> None:
         """LOSS_WEIGHT_SCHEDULE: ``{'lambda_<k>': {epoch: value}}`` with k a schedulable loss weight and
@@ -1406,6 +1534,7 @@ class Config:
         ``base_config`` and CLI configs keep today's defaults."""
         filled = dict(STORED_CONFIG_FILL)
         filled.update(data)
+        _note_stored_missing_thresholds(filled.get("MONITOR_THRESHOLDS"))
         cfg = cls.from_dict(filled, strict=strict)
         # NT-091: a stored record is read as it was trained; a validation rule added since (the protected end of the
         # data, data.processor.apply_data_end) warns about it instead of refusing it. Not a field: no identity,

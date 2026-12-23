@@ -1,0 +1,18 @@
+run 51186027207 branch nt-376 head 1c53adb38c: failure
+  seedscan (shard 5): success (14.2 min)
+    [notice] seedscan shard 5 other failures | 0: none
+    [notice] seedscan shard 5 | 800 tests; 0 unseeded: none
+  seedscan (shard 1): failure (8.9 min)
+    [notice] seedscan shard 1 other failures | 1: tests.test_probe_values_nt340::test_probe_values_equal_the_old_per_group_probe_within_float32_rounding - FileNotFoundError: [Errno 2] No such file or directory: '/home/runner/work/neural_trade/neural_trade/tests/fixtures/nt340_probe_values.json'
+    [notice] seedscan shard 1 | 817 tests; 1 unseeded: tests.test_served_epoch::test_the_learning_rate_of_each_epoch_is_read_at_its_start_whatever_the_callback_order
+    [failure]  | Process completed with exit code 1.
+  seedscan (shard 3): success (17.3 min)
+    [notice] seedscan shard 3 other failures | 0: none
+    [notice] seedscan shard 3 | 616 tests; 0 unseeded: none
+  seedscan (shard 4): success (17.1 min)
+    [notice] seedscan shard 4 other failures | 0: none
+    [notice] seedscan shard 4 | 877 tests; 0 unseeded: none
+  seedscan (shard 2): failure (7.1 min)
+    [notice] seedscan shard 2 other failures | 0: none
+    [notice] seedscan shard 2 | 1406 tests; 1 unseeded: tests.test_train_smoke::test_training_diagnostics_are_subsampled_but_the_loss_and_epoch_logs_are_complete
+    [failure]  | Process completed with exit code 1.

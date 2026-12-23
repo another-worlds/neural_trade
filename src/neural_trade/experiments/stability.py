@@ -44,6 +44,21 @@ gates, scaled NLL, a degenerate-baseline guard; pre-registered; the sha256 of th
 a failure), ``verdicts.json`` and ``failing_regions.json`` (machine-readable: ``core.guard`` refuses a
 configuration inside one and the sweep search spaces exclude them).
 
+**A dataset spec** (NT-209: ``--set KEY=VALUE`` or ``--config`` a config or scenario YAML; :data:`DATASET_SPEC_KEYS`)
+runs every case on another instrument, bar size, window or horizons (D-026: every new setup must pass). Lengths in
+minutes become bars by the bar size (core.dataset_spec); the scenario carries the bars, so a configuration case's own
+HORIZON_STEPS still wins. The spec reaches the case data (:func:`used_bar_start`), the scenario and so every cell, the
+dry run (n_eff per horizon and the horizons each n_eff gate judges; the thresholds file's expected n_eff table belongs
+to the reference setup and is not applied), the probe re-runs and a retry (from the stored launch), and is recorded in
+REPORT.md and verdicts.json. Without a spec (or with one that resolves to the defaults) nothing changes.
+
+**As each cell finishes** its verdict goes into ``verdicts_partial.json`` (NT-208), replaced atomically like every file
+the harness writes (utils.atomic, D-065). A launch killed before its verdicts.json is reported from that file by
+``--report-only <id>`` (:func:`report_partial`); the cells it never finished are "not a verdict", so
+``--retry-non-verdict <id>`` runs them. **A repeated cell** (NT-207 (5)): a launch that judges a (case, seed) that
+already holds a verdict in an earlier launch on the same profile and spec warns and lists the earlier verdicts in its
+REPORT; it is not refused, because a re-test after a fix is legitimate and the harness cannot tell it from a re-draw.
+
 **Failing regions** come only from configuration cases (the case's own overrides become the region's
 conditions, an exact point: the harness does not extrapolate). A data or fault case that fails is reported,
 with no region (the data are not a Config field).
@@ -116,6 +131,102 @@ PROFILES: Dict[str, Dict[str, Any]] = {
 }
 PROFILE_FOLDS = [-2]
 FAULT_TERMS = {"crps_loss": "crps_gaussian_loss"}      # masked counter name -> the losses.functions function
+NOT_REPRODUCED = "failure not reproduced on the re-run; no blame"     # NT-206: the REPORT's blame cell then
+PARTIAL_FILE = "verdicts_partial.json"    # NT-208: the verdicts so far, rewritten atomically as each cell finishes
+NOT_RUN_PREFIX = "not-run:"                # NT-208: the run id of a cell a stopped launch never finished
+
+# ------------------------------------------------------------------ the dataset spec (NT-209)
+# The Config fields a harness launch may set: the instrument, the bar size and the lengths, in wall-clock minutes or in
+# bars (core/dataset_spec.py; Config resolves the minutes to bars). CSV_PATH names the bars when --csv does not.
+DATASET_SPEC_KEYS = ("SYMBOL", "QUOTE_CURRENCY", "RESAMPLE_MINUTES", "WINDOW_MINUTES", "LOOKBACK", "HORIZON_MINUTES",
+                     "HORIZON_STEPS", "EXTENDED_TREND_MINUTES", "EXTENDED_TREND_PERIODS", "CSV_PATH")
+DATASET_SPEC_ALIASES = {"BAR_MINUTES": "RESAMPLE_MINUTES"}
+# What a resolved spec puts into the scenario: bars only, so a configuration case's own HORIZON_STEPS (in bars) still
+# wins over the spec's horizons (a HORIZON_MINUTES left in the config would re-resolve over it).
+_SPEC_OVERRIDE_FIELDS = ("SYMBOL", "QUOTE_CURRENCY", "RESAMPLE_MINUTES", "LOOKBACK", "HORIZON_STEPS",
+                         "EXTENDED_TREND_PERIODS")
+
+
+def load_dataset_spec(path=None, sets: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
+    """The dataset spec a harness launch was given (NT-209): the :data:`DATASET_SPEC_KEYS` of a config YAML (or of a
+    scenario YAML's ``overrides``), then ``sets`` (``--set KEY=VALUE``, already parsed) on top. ``BAR_MINUTES`` is
+    read as ``RESAMPLE_MINUTES``. Any other key is refused (ValueError) unless the file sets it to its Config default
+    (a full config such as configs/default.yaml): the harness stresses one dataset setup, the model is the default."""
+    from neural_trade.core.config import Config
+
+    given: Dict[str, Any] = {}
+    if path is not None:
+        import yaml
+
+        doc = yaml.safe_load(Path(path).read_text(encoding="utf-8")) or {}
+        if not isinstance(doc, Mapping):
+            raise ValueError(f"{path}: a config or scenario YAML must be a mapping")
+        raw = doc.get("overrides") if ("variants" in doc or "overrides" in doc) else doc
+        raw = {DATASET_SPEC_ALIASES.get(str(k), str(k)): v for k, v in dict(raw or {}).items()}
+        other = sorted(k for k in raw if k not in DATASET_SPEC_KEYS)
+        if other:
+            base, cfg = Config(), Config().override(**raw)      # unknown fields and invalid values raise here
+            differs = [k for k in other if getattr(cfg, k) != getattr(base, k)]
+            if differs:
+                raise ValueError(f"{path}: the stability harness takes a dataset spec only ({', '.join(DATASET_SPEC_KEYS)}"
+                                 f", BAR_MINUTES); these fields differ from the Config defaults: {differs}")
+        given.update({k: v for k, v in raw.items() if k in DATASET_SPEC_KEYS})
+    for k, v in (sets or {}).items():
+        key = DATASET_SPEC_ALIASES.get(str(k), str(k))
+        if key not in DATASET_SPEC_KEYS:
+            raise ValueError(f"--set {k}: the stability harness takes a dataset spec only "
+                             f"({', '.join(DATASET_SPEC_KEYS)}, BAR_MINUTES)")
+        given[key] = v
+    return given
+
+
+def resolve_dataset_spec(given: Optional[Mapping[str, Any]]) -> Dict[str, Any]:
+    """The setup a dataset spec stands for: ``{}`` when it resolves to the Config defaults (the reference setup; the
+    harness then runs exactly as without a spec), else ``{"given", "overrides", "setup"}``: what was given, the Config
+    overrides in bars the scenario carries, and the setup (core.dataset_spec, with the bars beside the minutes).
+
+    A length given in minutes is converted by the bar size and refused when it is not a whole number of bars (Config
+    does both); a length given in bars stays that many bars. Horizons given without trend lags get lags equal to the
+    horizons, as the reference setup has them (Config needs as many lags as horizons)."""
+    from neural_trade.core.config import Config
+    from neural_trade.core.dataset_spec import DatasetSpec, minutes_to_bars
+
+    g = {DATASET_SPEC_ALIASES.get(str(k), str(k)): v for k, v in (given or {}).items() if k != "CSV_PATH"}
+    if not g:
+        return {}
+    base = Config()
+    if not any(g.get(k) is not None for k in ("EXTENDED_TREND_MINUTES", "EXTENDED_TREND_PERIODS")) and \
+            any(g.get(k) is not None for k in ("HORIZON_MINUTES", "HORIZON_STEPS")):
+        bar = g.get("RESAMPLE_MINUTES") or base.RESAMPLE_MINUTES
+        if g.get("HORIZON_MINUTES") is not None:
+            lags = [minutes_to_bars(m, bar, "HORIZON_MINUTES") for m in g["HORIZON_MINUTES"]]
+        else:
+            lags = [int(h) for h in g["HORIZON_STEPS"]]
+        g["EXTENDED_TREND_PERIODS"] = lags
+    cfg = Config().override(**g)           # InvalidConfigurationError (a ValueError) names a bad value
+    over: Dict[str, Any] = {}
+    for k in _SPEC_OVERRIDE_FIELDS:
+        v = getattr(cfg, k)
+        v = [int(x) for x in v] if isinstance(v, (list, tuple)) else v
+        if v != getattr(base, k):
+            over[k] = v
+    if not over:
+        return {}
+    ds = DatasetSpec.from_config(cfg)
+    setup = {**ds.to_dict(), "window_bars": ds.window_bars, "horizon_bars": list(ds.horizon_bars),
+             "trend_bars": list(ds.trend_bars)}
+    return {"given": json.loads(json.dumps(dict(given or {}), default=str)), "overrides": over, "setup": setup}
+
+
+def describe_dataset_spec(dataset: Mapping[str, Any]) -> str:
+    """One line for the REPORT and the dry run: ``BTC/USDT 5-minute bars, window 60 min (12 bars), horizons ...``."""
+    s = dataset["setup"]
+    from neural_trade.core.dataset_spec import bar_label
+
+    hs = ", ".join(f"{m:g}" for m in s["horizon_minutes"])
+    return (f"{s['symbol']} {bar_label(s['bar_minutes'])} bars, window {s['window_minutes']:g} min "
+            f"({s['window_bars']} bars), horizons {hs} min ({', '.join(map(str, s['horizon_bars']))} bars), "
+            f"trend lags {', '.join(map(str, s['trend_bars']))} bars")
 
 
 def probe_overrides(profile: str, mode: str) -> Dict[str, Any]:
@@ -331,16 +442,21 @@ def _columns(df) -> Dict[str, str]:
     return cols
 
 
-def used_bar_start(n_bars: int, profile: str, case: Optional["Case"] = None) -> int:
+def used_bar_start(n_bars: int, profile: str, case: Optional["Case"] = None, *,
+                   dataset: Optional[Mapping[str, Any]] = None) -> int:
     """The first bar of the file that the run's windows use. The trainer builds windows only over the newest
     MAX_SEQUENCE_COUNT sequences (NT-177), so the first used bar is ``n - lookback - max horizon + 1 - MAX``
-    (Config defaults for the lookback and the horizons: no data case changes them)."""
+    (the lookback and the horizons of the dataset spec, NT-209, else the Config defaults: no data case changes
+    them). ``n_bars`` counts bars of the run's bar size."""
     from neural_trade.core.config import Config
 
     cfg = Config()
+    spec = dict((dataset or {}).get("overrides") or {})
+    lookback = int(spec.get("LOOKBACK", cfg.LOOKBACK))
+    horizon = int(max(spec.get("HORIZON_STEPS", cfg.HORIZON_STEPS)))
     mx = {**PROFILES[profile], **((case.layout.get(profile, {})) if case else {})}.get("MAX_SEQUENCE_COUNT",
                                                                                    cfg.MAX_SEQUENCE_COUNT)
-    return max(0, int(n_bars) - int(cfg.LOOKBACK) - int(max(cfg.HORIZON_STEPS)) + 1 - int(mx))
+    return max(0, int(n_bars) - lookback - horizon + 1 - int(mx))
 
 
 def transform_bars(df, spec: Mapping[str, Any]):
@@ -454,10 +570,12 @@ def _stamp() -> str:
 
 def build_scenario(cases: Sequence[Case], *, name: str, profile: str, seeds: Sequence[int],
                    case_csv: Mapping[str, str], folds: Sequence[int] = tuple(PROFILE_FOLDS),
-                   probe: Optional[str] = None) -> Dict[str, Any]:
+                   probe: Optional[str] = None, dataset: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
     """The engine scenario spec (a dict for ``Scenario.from_dict``): one variant per runnable case. ``probe`` is
-    a probe mode (:data:`PROBE_MODES`; None: the profile's default)."""
+    a probe mode (:data:`PROBE_MODES`; None: the profile's default). ``dataset`` is a resolved dataset spec
+    (:func:`resolve_dataset_spec`, NT-209): its overrides (bars) go under every case, whose own overrides win."""
     mode = probe or PROFILE_PROBE[profile]
+    spec_over = dict((dataset or {}).get("overrides") or {})
     variants = {}
     for c in cases:
         if not c.runnable:
@@ -469,14 +587,35 @@ def build_scenario(cases: Sequence[Case], *, name: str, profile: str, seeds: Seq
         variants[c.id] = v
     return {"schema_version": 1, "name": name,
             "description": f"stability harness ({profile} profile, NT-038): strict mode, probe {mode}, "
-                           f"{len(variants)} cases x {len(seeds)} seeds",
-            "overrides": {**COMMON_OVERRIDES, **PROFILES[profile], **probe_overrides(profile, mode)}, "variants": variants, "folds": list(folds),
+                           f"{len(variants)} cases x {len(seeds)} seeds"
+                           + (f"; dataset spec: {describe_dataset_spec(dataset)}" if spec_over else ""),
+            "overrides": {**COMMON_OVERRIDES, **PROFILES[profile], **spec_over, **probe_overrides(profile, mode)},
+            "variants": variants, "folds": list(folds),
             "seeds": [int(s) for s in seeds], "strategy": {"name": "calibrated_quantile", "params": {}},
             "backtest": {"random_seeds": 5}, "run": {"calibrate": True, "save_artifacts": False}}
 
 
-def write_case_data(cases: Sequence[Case], csv, out_dir, profile: str = "tiny") -> Dict[str, str]:
-    """``<out_dir>/data/<case>.csv`` for every runnable case with a data transform; {case id: path}."""
+def _rows_per_bar(frame, dataset: Optional[Mapping[str, Any]]) -> int:
+    """File rows per bar of the run: 1, or RESAMPLE_MINUTES over the file's own bar spacing when the dataset spec
+    resamples a finer file (a 1-minute file run on 5-minute bars: 5)."""
+    bar = ((dataset or {}).get("overrides") or {}).get("RESAMPLE_MINUTES")
+    if not bar or int(bar) <= 1:
+        return 1
+    import pandas as pd
+
+    from neural_trade.data.loaders import median_bar_minutes
+
+    col = next((c for c in frame.columns if str(c).lower() in ("timestamp", "datetime", "date", "time")), None)
+    if col is None:
+        return 1
+    spacing = median_bar_minutes(pd.to_datetime(frame[col], utc=True))
+    return max(1, int(round(float(bar) / spacing))) if spacing else 1
+
+
+def write_case_data(cases: Sequence[Case], csv, out_dir, profile: str = "tiny", *,
+                    dataset: Optional[Mapping[str, Any]] = None) -> Dict[str, str]:
+    """``<out_dir>/data/<case>.csv`` for every runnable case with a data transform; {case id: path}. ``dataset``
+    (NT-209) places the transforms by its window and horizons and its bar size."""
     import pandas as pd
 
     todo = [c for c in cases if c.runnable and c.data]
@@ -486,10 +625,12 @@ def write_case_data(cases: Sequence[Case], csv, out_dir, profile: str = "tiny") 
     base = pd.read_csv(resolve_data_path(csv))          # like the loader: a relative path also resolves from the project root
     d = Path(out_dir) / "data"
     d.mkdir(parents=True, exist_ok=True)
+    per_bar = _rows_per_bar(base, dataset)
     out = {}
     for c in todo:
         path = d / f"{c.id}.csv"
-        spec = {**c.data, "start": used_bar_start(len(base), profile, c)}
+        start = used_bar_start(len(base) // per_bar, profile, c, dataset=dataset) * per_bar
+        spec = {**c.data, "start": start}
         transform_bars(base, spec).to_csv(path, index=False)
         out[c.id] = str(path)
     return out
@@ -519,7 +660,9 @@ class Verdict:
     seed: int
     passed: bool
     checks: List[Check]
-    blamed: List[str] = field(default_factory=list)
+    # the loss terms blamed for a failure; None (NT-206): a failure the probe re-run did not reproduce, so no term is
+    # blamed and `blame_reason` says why
+    blamed: Optional[List[str]] = field(default_factory=list)
     status: str = "done"
     error: str = ""
     thresholds_sha256: str = ""
@@ -548,7 +691,8 @@ class Verdict:
         checks = [Check(c["name"], c.get("value"), c.get("limit"), bool(c["passed"]), c.get("detail", ""),
                         bool(c.get("evaluated", True)), bool(c.get("report_only", False))) for c in d.get("checks", [])]
         return cls(d["case"], d["run_id"], d.get("cell_key", ""), int(d.get("seed", -1)), bool(d["passed"]), checks,
-                   list(d.get("blamed") or []), d.get("status", "done"), d.get("error", ""),
+                   None if "blamed" in d and d["blamed"] is None else list(d.get("blamed") or []),
+                   d.get("status", "done"), d.get("error", ""),
                    d.get("thresholds_sha256", ""), bool(d.get("non_verdict", False)), d.get("kind", "primary"),
                    bool(d.get("probe", False)), d.get("rerun_of", ""), d.get("retry_of", ""),
                    d.get("blame_source", ""), d.get("blame_reason", ""), d.get("same_training"),
@@ -904,8 +1048,11 @@ def _variance_checks_v2(scores: Mapping[str, Any], T: Thresholds, add) -> None:
 
 
 def write_verdict(run_dir, verdict: Verdict) -> Path:
+    """The cell's ``stability_verdict.json``, replaced atomically (NT-208: a reader never sees half a file)."""
+    from neural_trade.utils.atomic import atomic_write_json
+
     p = Path(run_dir) / VERDICT_FILE
-    p.write_text(json.dumps(verdict.to_dict(), indent=2, default=str), encoding="utf-8", newline="\n")
+    atomic_write_json(p, verdict.to_dict())
     return p
 
 
@@ -942,6 +1089,9 @@ class HarnessResult:
     not_rerun: List[Verdict] = field(default_factory=list)              # failed cells left without a probe re-run (cap)
     probe_mode: str = "off"
     retry_of: str = ""                       # the launch whose non-verdict cells this launch re-ran
+    dataset_spec: Dict[str, Any] = field(default_factory=dict)          # NT-209: the resolved spec ({}: the defaults)
+    repeats: Dict[str, List[Dict[str, Any]]] = field(default_factory=dict)   # NT-207 (5): cells judged before
+    partial_note: str = ""                   # NT-208: reported from verdicts_partial.json after the launch stopped
 
     @property
     def passed(self) -> bool:
@@ -961,11 +1111,23 @@ class HarnessResult:
         return 1 if self.verdict_failed else (2 if self.non_verdict_cells else 0)
 
 
+def _dataset_and_csv(dataset: Optional[Mapping[str, Any]], csv):
+    """(resolved dataset spec, bars file) of a launch: ``dataset`` is what :func:`load_dataset_spec` returns (or a
+    resolved spec, which is kept); its CSV_PATH names the bars when ``csv`` is None."""
+    given = dict(dataset or {})
+    if csv is None and given.get("CSV_PATH"):
+        csv = given["CSV_PATH"]
+    resolved = dict(given) if "overrides" in given and "setup" in given else resolve_dataset_spec(given)
+    return resolved, csv
+
+
 def plan_cases(*, profile: str = "tiny", csv=None, case_ids: Optional[Sequence[str]] = None,
-               seeds: Sequence[int] = (0,), work_dir=None, probe: Optional[str] = None):
+               seeds: Sequence[int] = (0,), work_dir=None, probe: Optional[str] = None,
+               dataset: Optional[Mapping[str, Any]] = None):
     """A dry plan: every runnable case's cells through the engine's planner (the spec, every Config, the components
     and the data layout of the profile), nothing trained and no run directory written. ``work_dir`` receives the
-    case data files. Returns the planned cells; an unplannable case raises ScenarioError naming its cell."""
+    case data files. ``dataset``: a dataset spec (NT-209; :func:`load_dataset_spec` or resolved). Returns the planned
+    cells; an unplannable case raises ScenarioError naming its cell."""
     import tempfile
 
     from neural_trade.core.config import Config
@@ -974,19 +1136,25 @@ def plan_cases(*, profile: str = "tiny", csv=None, case_ids: Optional[Sequence[s
     from neural_trade.experiments.scenario import Scenario
     from neural_trade.experiments.store import RunStore
 
+    resolved, csv = _dataset_and_csv(dataset, csv)
     cases = [c for c in default_cases() if c.runnable and (not case_ids or c.id in set(case_ids))]
     csv = csv if csv is not None else Config().CSV_PATH
     with tempfile.TemporaryDirectory() as tmp:
         out = Path(work_dir) if work_dir is not None else Path(tmp)
-        case_csv = write_case_data(cases, csv, out, profile)
+        case_csv = write_case_data(cases, csv, out, profile, dataset=resolved)
         spec = build_scenario(cases, name="stab-plan", profile=profile, seeds=list(seeds),
-                              case_csv={**{c.id: str(csv) for c in cases}, **case_csv}, probe=probe)
+                              case_csv={**{c.id: str(csv) for c in cases}, **case_csv}, probe=probe, dataset=resolved)
         with regions_disabled():
             return Runner(Scenario.from_dict(spec), RunStore(Path(tmp) / "store")).plan()
 
 
-def expected_n_eff_for(T: Thresholds, profile: str, case_id: str) -> Optional[List[int]]:
-    """The thresholds file's expected n_eff per horizon for a case (v2's table); None when the file has none."""
+def expected_n_eff_for(T: Thresholds, profile: str, case_id: str, *,
+                       dataset: Optional[Mapping[str, Any]] = None) -> Optional[List[int]]:
+    """The thresholds file's expected n_eff per horizon for a case (v2's table); None when the file has none, or when
+    a dataset spec (NT-209) changes the setup: the table was planned on the reference setup, so a new setup's n_eff is
+    the planner's (the dry run shows it; the setup's SPEC names it)."""
+    if (dataset or {}).get("overrides"):
+        return None
     table = (T.expected_n_eff or {}).get(profile)
     if not table:
         return None
@@ -995,10 +1163,24 @@ def expected_n_eff_for(T: Thresholds, profile: str, case_id: str) -> Optional[Li
     return list(table["default_cases"]) if "default_cases" in table else None
 
 
+# the n_eff gates of the thresholds files (D-012): a check is judged on a horizon only at or above its gate
+N_EFF_GATES = ("min_n_eff", "min_n_eff_variance", "min_n_eff_variance_excess")
+
+
+def n_eff_gates(T: Thresholds, n_eff: Mapping[str, float]) -> Dict[str, Dict[str, Any]]:
+    """Per n_eff gate of the thresholds file: its bound and the horizons whose n_eff reaches it (NT-209: the gates
+    are applied to the n_eff of the spec's own horizons and scored block)."""
+    return {g: {"min": float(T.checks[g]), "judged_on": [h for h, n in n_eff.items() if float(n) >= float(T.checks[g])]}
+            for g in N_EFF_GATES if g in T.checks}
+
+
 def dry_run(*, profile: Optional[str] = None, csv=None, case_ids: Optional[Sequence[str]] = None,
-            seeds: Optional[Sequence[int]] = None, thresholds_path=None, probe: Optional[str] = None) -> Dict[str, Any]:
+            seeds: Optional[Sequence[int]] = None, thresholds_path=None, probe: Optional[str] = None,
+            dataset: Optional[Mapping[str, Any]] = None) -> Dict[str, Any]:
     """What a real run would do, per cell, without training (NT-191): the case, the seed, n_eff per horizon (the
-    planner's, beside the thresholds file's expected table), the probe mode, the steps per epoch and the epochs."""
+    planner's, beside the thresholds file's expected table), the probe mode, the steps per epoch and the epochs.
+    With a dataset spec (NT-209) it also shows the spec and, per cell, the horizons each n_eff gate judges; without
+    one the output is what it was before NT-209."""
     profile = profile or "tiny"
     if profile not in PROFILES:
         raise ValueError(f"profile must be one of {sorted(PROFILES)}, got {profile!r}")
@@ -1008,37 +1190,54 @@ def dry_run(*, profile: Optional[str] = None, csv=None, case_ids: Optional[Seque
     unknown = sorted(set(case_ids or ()) - {c.id for c in default_cases()})
     if unknown:
         raise ValueError(f"unknown case(s) {unknown}; known: {[c.id for c in default_cases()]}")
+    resolved, csv = _dataset_and_csv(dataset, csv)
     seed_list = [int(s) for s in seeds] if seeds else list(range(T.seeds))
-    planned = plan_cases(profile=profile, csv=csv, case_ids=case_ids, seeds=seed_list, probe=mode)
+    planned = plan_cases(profile=profile, csv=csv, case_ids=case_ids, seeds=seed_list, probe=mode, dataset=resolved)
     cells = []
     for pc in planned:
         cfg, case = pc.config, pc.cell.configuration.name
         horizons = [int(h) for h in cfg.HORIZON_STEPS]
         n_test, n_train = int(pc.fold["blocks"]["test"]["n"]), int(pc.fold["blocks"]["train"]["n"])
         n_eff = {f"h{i}": n_test // h for i, h in enumerate(horizons)}
-        expected = expected_n_eff_for(T, profile, case)
+        expected = expected_n_eff_for(T, profile, case, dataset=resolved)
         steps = -(-n_train // int(cfg.BATCH_SIZE))
-        cells.append({"case": case, "seed": int(pc.cell.seed), "cell": pc.key, "fold": pc.cell.fold,
-                      "n_eff": n_eff, "expected_n_eff": expected,
-                      "n_eff_matches_expected": None if expected is None else list(n_eff.values()) == expected,
-                      "probe": mode, "probe_rerun": "on a failing cell, PROBE_EVERY 1" if mode == "failed" else None,
-                      "train_windows": n_train, "batch_size": int(cfg.BATCH_SIZE), "epochs": int(cfg.EPOCHS),
-                      "steps_per_epoch": steps, "steps": steps * int(cfg.EPOCHS)})
-    return {"profile": profile, "probe": mode, "thresholds": T.path.name, "thresholds_sha256": T.sha256,
-            "seeds": seed_list, "n_cells": len(cells), "cells": cells}
+        cell = {"case": case, "seed": int(pc.cell.seed), "cell": pc.key, "fold": pc.cell.fold,
+                "n_eff": n_eff, "expected_n_eff": expected,
+                "n_eff_matches_expected": None if expected is None else list(n_eff.values()) == expected,
+                "probe": mode, "probe_rerun": "on a failing cell, PROBE_EVERY 1" if mode == "failed" else None,
+                "train_windows": n_train, "batch_size": int(cfg.BATCH_SIZE), "epochs": int(cfg.EPOCHS),
+                "steps_per_epoch": steps, "steps": steps * int(cfg.EPOCHS)}
+        if resolved:
+            cell.update(horizon_bars=horizons, lookback_bars=int(cfg.LOOKBACK), n_eff_gates=n_eff_gates(T, n_eff))
+        cells.append(cell)
+    out = {"profile": profile, "probe": mode, "thresholds": T.path.name, "thresholds_sha256": T.sha256,
+           "seeds": seed_list, "n_cells": len(cells), "cells": cells}
+    if resolved:
+        out["dataset_spec"] = {**resolved, "text": describe_dataset_spec(resolved), "csv": str(csv),
+                               "expected_n_eff": "not applicable: the thresholds file's table was planned on the "
+                                                 "reference setup; n_eff above is this setup's (name it in the SPEC)"}
+    return out
 
 
 # ------------------------------------------------------------------ the run: helpers
-def _run_spec(spec: Mapping[str, Any], st, trainer, names: List[str]):
-    """Run one scenario spec into the store; returns its index rows."""
+def _run_spec(spec: Mapping[str, Any], st, trainer, names: List[str], on_cell=None):
+    """Run one scenario spec into the store; returns its index rows. ``on_cell(run_dir)`` is called as each cell
+    finishes (its result.json written), before the next cell starts (NT-208)."""
     from neural_trade.core.guard import regions_disabled
     from neural_trade.experiments.runner import Runner
     from neural_trade.experiments.scenario import Scenario
 
+    class _CellHookRunner(Runner):
+        def run_cell(self, pc):
+            run_dir, status = super().run_cell(pc)
+            if on_cell is not None:
+                on_cell(Path(run_dir))
+            return run_dir, status
+
     scenario = Scenario.from_dict(dict(spec))
     names.append(scenario.name)
     with regions_disabled():     # the harness re-tests configurations inside known failing regions
-        Runner(scenario, st, trainer=trainer).run()
+        _CellHookRunner(scenario, st, trainer=trainer).run()
     return st.sync(scenario.name)
 
 
@@ -1052,27 +1251,80 @@ def _cell_spec(base: Mapping[str, Any], case_id: str, seed: int, name: str, extr
     return spec
 
 
+def _judge_one(run_dir: Path, case: Case, T: Thresholds, *, kind: str, probe: bool,
+               n_eff: Dict[str, Dict[str, float]]) -> Verdict:
+    """Judge one finished cell and write its verdict into its run directory; records its n_eff."""
+    if (run_dir / "result.json").is_file() and case.id not in n_eff:
+        sc = (json.loads((run_dir / "result.json").read_text(encoding="utf-8")).get("scores") or {})
+        found = {k.split("/")[0]: float(v) for k, v in sc.items() if re.fullmatch(r"h\d+/n_eff", k) and _finite(v)}
+        if found:
+            n_eff[case.id] = dict(sorted(found.items()))
+    v = evaluate_run(run_dir, case, T)
+    v.kind, v.probe = kind, probe
+    write_verdict(run_dir, v)
+    return v
+
+
 def _judge(rows, by_id: Mapping[str, Case], st, T: Thresholds, *, kind: str, probe: bool,
-           n_eff: Dict[str, Dict[str, float]], dirs: Dict[str, Path]) -> List[Verdict]:
+           n_eff: Dict[str, Dict[str, float]], dirs: Dict[str, Path],
+           judged: Optional[Mapping[str, Verdict]] = None) -> List[Verdict]:
     """Judge every row of a launch (a run directory without a result is a worker crash: not a verdict) and write
-    each verdict into its run directory."""
+    each verdict into its run directory. ``judged`` (run id -> verdict): cells already judged as they finished."""
     out: List[Verdict] = []
     for r in rows:
         case = by_id.get(r["configuration"])
         if case is None:
             continue
         run_dir = st.root / r["run_dir"]
-        if (run_dir / "result.json").is_file() and case.id not in n_eff:
-            sc = (json.loads((run_dir / "result.json").read_text(encoding="utf-8")).get("scores") or {})
-            found = {k.split("/")[0]: float(v) for k, v in sc.items() if re.fullmatch(r"h\d+/n_eff", k) and _finite(v)}
-            if found:
-                n_eff[case.id] = dict(sorted(found.items()))
-        v = evaluate_run(run_dir, case, T)
-        v.kind, v.probe = kind, probe
-        write_verdict(run_dir, v)
+        v = (judged or {}).get(r.get("run_id", ""))
+        if v is None:
+            v = _judge_one(run_dir, case, T, kind=kind, probe=probe, n_eff=n_eff)
         dirs[v.run_id] = run_dir
         out.append(v)
     return out
+
+
+class _PartialVerdicts:
+    """``verdicts_partial.json`` (NT-208): the launch's header and its verdicts so far, replaced atomically
+    (utils.atomic, D-065) after every cell, so a launch that is killed or times out can still be reported
+    (:func:`report_partial`) and its unfinished cells retried. ``complete`` turns true once verdicts.json exists."""
+
+    def __init__(self, path: Path, header: Mapping[str, Any]):
+        self.path, self.header = Path(path), dict(header)
+        self.sections: Dict[str, Dict[str, Verdict]] = {k: {} for k in ("verdicts", "reruns", "superseded",
+                                                                          "not_rerun")}
+        self.n_eff: Dict[str, Dict[str, float]] = {}
+        self.phase = "primary"
+
+    def put(self, v: Verdict, section: str = "verdicts", *, write: bool = True) -> None:
+        self.sections[section][v.run_id] = v
+        if write:
+            self.write()
+
+    def write(self, *, complete: bool = False) -> None:
+        from neural_trade.utils.atomic import atomic_write_json
+
+        atomic_write_json(self.path, {**self.header, "complete": complete, "phase": self.phase,
+                                      "written_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+                                      "n_eff": self.n_eff,
+                                      **{k: [v.to_dict() for v in sec.values()] for k, sec in self.sections.items()}})
+
+
+def _cell_hook(by_id: Mapping[str, Case], T: Thresholds, partial: _PartialVerdicts, judged: Dict[str, Verdict], *,
+               kind: str, probe: bool, n_eff: Dict[str, Dict[str, float]], section: str = "verdicts", extra=None):
+    """The ``on_cell`` of :func:`_run_spec`: judge the cell that just finished and add it to the partial file."""
+    def on_cell(run_dir: Path) -> None:
+        meta = json.loads((run_dir / "meta.json").read_text(encoding="utf-8"))
+        case = by_id.get((meta.get("engine") or {}).get("configuration"))
+        if case is None:
+            return
+        v = _judge_one(run_dir, case, T, kind=kind, probe=probe, n_eff=n_eff)
+        if extra is not None:
+            extra(v, run_dir)
+        judged[v.run_id] = v
+        partial.n_eff.update(n_eff)
+        partial.put(v, section)
+    return on_cell
 
 
 def _same_training_of(first_dir: Optional[Path], rerun_dir: Optional[Path]):
@@ -1093,6 +1345,12 @@ def _attribute(v: Verdict, run_dir: Optional[Path], *, mode: str, reran: bool, r
     from neural_trade.telemetry.epoch_logger import read_metrics
 
     if v.blamed:
+        return
+    if rerun is not None and rerun.passed and not rerun.non_verdict:
+        # NT-206: the probe re-run passed, so the failure was not reproduced and its probe sample describes a healthy
+        # run: it is no evidence about the failure
+        v.blamed, v.blame_source = None, ""
+        v.blame_reason = f"{NOT_REPRODUCED}: the probe re-run `{rerun.run_id}` passed"
         return
     sample = None
     if run_dir is not None and (Path(run_dir) / "metrics.jsonl").is_file():
@@ -1130,6 +1388,9 @@ def _load_origin(base: Path, ident: str) -> Dict[str, Any]:
         found = sorted(d.name for d in base.iterdir() if (d / "verdicts.json").is_file()) if base.is_dir() else []
         ident = found[-1] if found else ident
     d = base / ident
+    if (d / PARTIAL_FILE).is_file() and not (d / "verdicts.json").is_file():
+        raise ValueError(f"launch {ident!r} stopped before its verdicts.json: report it first "
+                         f"(`neural-trade stability --report-only {ident}`), then retry it")
     if not (d / "verdicts.json").is_file() or not (d / "scenario.json").is_file():
         raise ValueError(f"no such harness launch {ident!r} under {base}")
     doc = json.loads((d / "verdicts.json").read_text(encoding="utf-8"))
@@ -1140,20 +1401,58 @@ def _load_origin(base: Path, ident: str) -> Dict[str, Any]:
     return doc
 
 
+def find_repeats(base_out: Path, *, exclude: Sequence[str], profile: str, dataset: Optional[Mapping[str, Any]],
+                 cells: Sequence[Sequence[Any]]) -> Dict[str, List[Dict[str, Any]]]:
+    """The (case, seed) cells of ``cells`` that already hold a verdict in an earlier launch under ``base_out`` on the
+    same profile and dataset spec (NT-207 (5)): ``{"<case>:s<seed>": [{launch, run_id, passed, thresholds_sha256}]}``,
+    oldest launch first. A cell that was not a verdict holds none. A killed launch counts by its partial file."""
+    want = {(str(c), int(s)) for c, s in cells}
+    spec_over = dict((dataset or {}).get("overrides") or {})
+    found: Dict[str, Dict[str, Dict[str, Any]]] = {}
+    if not Path(base_out).is_dir():
+        return {}
+    for d in sorted(Path(base_out).iterdir()):
+        if d.name in set(exclude) or not d.is_dir():
+            continue
+        f = d / "verdicts.json" if (d / "verdicts.json").is_file() else d / PARTIAL_FILE
+        try:
+            doc = json.loads(f.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+        if doc.get("profile") != profile or dict((doc.get("dataset_spec") or {}).get("overrides") or {}) != spec_over:
+            continue
+        for x in doc.get("verdicts") or []:
+            run_id = str(x.get("run_id", ""))
+            if x.get("non_verdict") or run_id.startswith(NOT_RUN_PREFIX):
+                continue
+            key = (str(x.get("case")), int(x.get("seed", -1)))
+            if key in want:
+                found.setdefault(f"{key[0]}:s{key[1]}", {}).setdefault(run_id, {
+                    "launch": d.name, "run_id": run_id, "passed": bool(x.get("passed")),
+                    "thresholds_sha256": x.get("thresholds_sha256", "")})
+    return {k: list(v.values()) for k, v in sorted(found.items())}
+
+
 def run_harness(*, profile: Optional[str] = "tiny", csv=None, store="runs", case_ids: Optional[Sequence[str]] = None,
                 seeds: Optional[Sequence[int]] = None, thresholds_path=None, harness_id: Optional[str] = None,
                 trainer=None, out_root=None, probe: Optional[str] = None,
-                retry_non_verdict_of: Optional[str] = None, max_probe_reruns: int = MAX_PROBE_RERUNS) -> HarnessResult:
+                retry_non_verdict_of: Optional[str] = None, max_probe_reruns: int = MAX_PROBE_RERUNS,
+                dataset: Optional[Mapping[str, Any]] = None) -> HarnessResult:
     """Run the harness: write the data, run the cases as an engine scenario into ``store``, judge every cell,
     write the report. ``trainer`` replaces the engine trainer (tests). ``probe``: off | on | failed (None: the
-    profile's default, :data:`PROFILE_PROBE`). ``retry_non_verdict_of``: the id of an earlier launch (or ``latest``)
+    profile's default, :data:`PROBE_MODES`). ``retry_non_verdict_of``: the id of an earlier launch (or ``latest``)
     whose not-a-verdict cells are re-run as a new launch; its other verdicts are carried over unchanged.
     ``max_probe_reruns``: in mode ``failed`` at most this many failed cells are re-run with the probe in one launch;
-    the others are listed in the report as not re-run (cap)."""
+    the others are listed in the report as not re-run (cap). ``dataset``: the dataset spec (NT-209,
+    :func:`load_dataset_spec`): the instrument, bar size, window and horizons the cases run on; a retry keeps its
+    launch's. Each cell's verdict goes into ``verdicts_partial.json`` as the cell finishes (NT-208); a launch that
+    repeats a (case, seed) with a verdict in an earlier launch on the same profile and spec warns and says so in its
+    REPORT (NT-207 (5))."""
     if max_probe_reruns < 0:
         raise ValueError(f"max_probe_reruns must be >= 0, got {max_probe_reruns}")
     from neural_trade.core.config import Config
     from neural_trade.experiments.store import RunStore
+    from neural_trade.utils.atomic import atomic_write_json
 
     st = store if isinstance(store, RunStore) else RunStore(store)
     base_out = Path(out_root if out_root is not None else st.root) / STABILITY_DIR
@@ -1165,12 +1464,16 @@ def run_harness(*, profile: Optional[str] = "tiny", csv=None, store="runs", case
             raise ValueError("a retry takes the cases and the seeds of the launch it retries")
         if probe not in (None, origin["probe_mode"]):
             raise ValueError(f"launch {origin['id']} used --probe {origin['probe_mode']}; a retry keeps it")
+        if dataset:
+            raise ValueError(f"a retry keeps the dataset spec of launch {origin['id']}; give no --set or --config")
         profile, mode = origin["profile"], origin["probe_mode"]
+        resolved = dict(origin.get("dataset_spec") or {})
         if thresholds_path is None:
             thresholds_path = origin.get("thresholds_file")
     else:
         profile = profile or "tiny"
         mode = probe or PROFILE_PROBE.get(profile, "off")
+        resolved, csv = _dataset_and_csv(dataset, csv)
     if profile not in PROFILES:
         raise ValueError(f"profile must be one of {sorted(PROFILES)}, got {profile!r}")
     probe_overrides(profile, mode)                           # validates the mode
@@ -1202,10 +1505,20 @@ def run_harness(*, profile: Optional[str] = "tiny", csv=None, store="runs", case
         csv = csv if csv is not None else Config().CSV_PATH
         if not resolve_data_path(csv).is_file():             # refused before any run directory exists
             raise ValueError(f"the bars file {csv} does not exist")
-    out_dir = base_out / hid
-    out_dir.mkdir(parents=True, exist_ok=False)
     runnable = [c for c in all_cases if c.runnable]
     not_run = [c for c in all_cases if not c.runnable]
+    # NT-207 (5): the cells this launch will give a verdict that an earlier launch already judged
+    todo_cells = ([(d["case"], d["seed"]) for d in origin["verdicts"] if d.get("non_verdict")] if origin else
+                  [(c.id, s) for c in runnable for s in seed_list])
+    repeats = find_repeats(base_out, exclude=[hid] + ([origin["id"]] if origin else []), profile=profile,
+                           dataset=resolved, cells=todo_cells)
+    if repeats:
+        logger.warning("stability harness: %d (case, seed) cell(s) already hold a verdict in an earlier launch on the "
+                       "%s profile and this dataset spec: %s. This launch judges them again; its REPORT lists the "
+                       "earlier verdicts, and the first one of a pre-registered launch is the one that counts.",
+                       len(repeats), profile, ", ".join(f"{k} ({v[0]['launch']})" for k, v in repeats.items()))
+    out_dir = base_out / hid
+    out_dir.mkdir(parents=True, exist_ok=False)
     by_id = case_by_id(runnable)
     name = f"stab-{hid}"[:48]
     short = name[:40]
@@ -1214,58 +1527,85 @@ def run_harness(*, profile: Optional[str] = "tiny", csv=None, store="runs", case
     ran_names: List[str] = []
     reruns: List[Verdict] = [Verdict.from_dict(d) for d in (origin or {}).get("reruns", [])]
     superseded: List[Verdict] = [Verdict.from_dict(d) for d in (origin or {}).get("superseded", [])]
+    not_rerun: List[Verdict] = [Verdict.from_dict(d) for d in (origin or {}).get("not_rerun", [])]
     runner_trainer = trainer if trainer is not None else HarnessTrainer(runnable)
+    scenario_name = name
+    header = {"harness_id": hid, "profile": profile, "probe_mode": mode, "seeds": seed_list,
+              "retry_of": origin["id"] if origin else "", "thresholds_sha256": T.sha256, "thresholds_file": str(T.path),
+              "case_ids": [c.id for c in runnable], "not_run_ids": [c.id for c in not_run],
+              "max_probe_reruns": max_probe_reruns, "scenario": scenario_name,
+              **({"dataset_spec": resolved} if resolved else {}), **({"repeats": repeats} if repeats else {})}
+    partial = _PartialVerdicts(out_dir / PARTIAL_FILE, header)
+    partial.n_eff.update(n_eff)
+    for v in reruns:
+        partial.put(v, "reruns", write=False)
+    for v in not_rerun:
+        partial.put(v, "not_rerun", write=False)
+    judged: Dict[str, Verdict] = {}
     if origin is None:
-        case_csv = write_case_data(runnable, csv, out_dir, profile)
+        case_csv = write_case_data(runnable, csv, out_dir, profile, dataset=resolved)
         base_csv = {c.id: str(csv) for c in runnable if c.id not in case_csv}
         spec = build_scenario(runnable, name=name, profile=profile, seeds=seed_list,
-                              case_csv={**base_csv, **case_csv}, probe=mode)
-        (out_dir / "scenario.json").write_text(json.dumps(spec, indent=2, default=str), encoding="utf-8", newline="\n")
-        scenario_name = spec["name"]
-        new = _judge(_run_spec(spec, st, runner_trainer, ran_names), by_id, st, T, kind="primary", probe=(mode == "on"),
-                     n_eff=n_eff, dirs=dirs)
+                              case_csv={**base_csv, **case_csv}, probe=mode, dataset=resolved)
+        atomic_write_json(out_dir / "scenario.json", spec)
+        partial.write()
+        hook = _cell_hook(by_id, T, partial, judged, kind="primary", probe=(mode == "on"), n_eff=n_eff)
+        new = _judge(_run_spec(spec, st, runner_trainer, ran_names, on_cell=hook), by_id, st, T, kind="primary",
+                     probe=(mode == "on"), n_eff=n_eff, dirs=dirs, judged=judged)
         verdicts = list(new)
     else:
         spec = origin["spec"]
-        (out_dir / "scenario.json").write_text(json.dumps(spec, indent=2, default=str), encoding="utf-8", newline="\n")
-        scenario_name = name
+        atomic_write_json(out_dir / "scenario.json", spec)
         carried = [Verdict.from_dict(d) for d in origin["verdicts"]]
         todo = [v for v in carried if v.non_verdict]
-        if not todo:
-            raise ValueError(f"launch {origin['id']} has nothing to retry: no cell is 'not a verdict'")
         verdicts, new = [v for v in carried if not v.non_verdict], []
+        for v in verdicts:
+            partial.put(v, write=False)
+        for v in superseded:
+            partial.put(v, "superseded", write=False)
+        partial.write()
         for i, old in enumerate(todo):
-            sub = _cell_spec(spec, old.case, old.seed, f"{short}-r{i}", {})
-            got = _judge(_run_spec(sub, st, runner_trainer, ran_names), by_id, st, T, kind="retry", probe=(mode == "on"),
-                         n_eff=n_eff, dirs=dirs)
-            for g in got:
+            def mark(g, _run_dir, old=old):
                 g.retry_of = old.run_id
-                write_verdict(dirs[g.run_id], g)
+                write_verdict(_run_dir, g)
+                partial.put(old, "superseded", write=False)
+            hook = _cell_hook(by_id, T, partial, judged, kind="retry", probe=(mode == "on"), n_eff=n_eff, extra=mark)
+            sub = _cell_spec(spec, old.case, old.seed, f"{short}-r{i}", {})
+            got = _judge(_run_spec(sub, st, runner_trainer, ran_names, on_cell=hook), by_id, st, T, kind="retry",
+                         probe=(mode == "on"), n_eff=n_eff, dirs=dirs, judged=judged)
+            for g in got:
+                if g.retry_of != old.run_id:      # a row the hook did not see (it never finished): mark it here
+                    g.retry_of = old.run_id
+                    write_verdict(dirs[g.run_id], g)
             superseded.append(old)
             new += got
         verdicts += new
+    partial.phase = "probe re-runs" if mode == "failed" else "attribution"
+    partial.write()
     failing = [v for v in new if not v.passed and not v.non_verdict]
-    not_rerun: List[Verdict] = [Verdict.from_dict(d) for d in (origin or {}).get("not_rerun", [])]
     n_rerun = 0
     for v in failing:
         if v.status == "failed" and mode != "on" and is_setup_error(v.error):    # NT-199: nothing for a probe to show
             v.blame_reason = f"setup error ({v.error.split(':', 1)[0]}): no probe re-run, no loss term to blame"
             write_verdict(dirs[v.run_id], v)
+            partial.put(v)
             continue
         if mode == "failed" and n_rerun >= max_probe_reruns:
             v.blame_reason = f"{NOT_RERUN_CAP}: {max_probe_reruns} probe re-runs already in this launch"
             not_rerun.append(v)
             _attribute(v, None, mode="capped", reran=False)
+            partial.put(v, "not_rerun", write=False)
         elif mode == "failed":                    # once, with the probe on every step, for the blame
             n_rerun += 1
             sub = _cell_spec(spec, v.case, v.seed, f"{short}-p{len(reruns)}", probe_overrides(profile, "rerun"))
-            got = _judge(_run_spec(sub, st, runner_trainer, ran_names), by_id, st, T, kind="probe_rerun", probe=True, n_eff={},
-                         dirs=dirs)
+            got = _judge(_run_spec(sub, st, runner_trainer, ran_names), by_id, st, T, kind="probe_rerun", probe=True,
+                         n_eff={}, dirs=dirs)
             for g in got:
                 g.rerun_of = v.run_id
                 if not g.non_verdict:                 # NT-373: did the re-run train the failing run's numbers?
                     g.same_training, g.training_difference = _same_training_of(dirs.get(v.run_id), dirs[g.run_id])
                 write_verdict(dirs[g.run_id], g)
+                partial.put(g, "reruns", write=False)
             reruns += got
             crash = got[0].error if got and got[0].non_verdict else ("" if got else "no run was produced")
             _attribute(v, dirs[got[0].run_id] if got and not got[0].non_verdict else None, mode=mode, reran=True,
@@ -1273,8 +1613,25 @@ def run_harness(*, profile: Optional[str] = "tiny", csv=None, store="runs", case
         else:
             _attribute(v, dirs.get(v.run_id) if mode == "on" else None, mode=mode, reran=False)
         write_verdict(dirs[v.run_id], v)
+        partial.put(v)
     for sub_name in sorted(set(ran_names) | {scenario_name}):
         st.sync(sub_name)        # the index now carries the verdicts (stability/* scores)
+    res = _finish(out_dir, header, T, runnable, not_run, verdicts, reruns, superseded, not_rerun, n_eff, st)
+    partial.phase = "done"
+    partial.n_eff = dict(n_eff)
+    partial.write(complete=True)
+    return res
+
+
+def _finish(out_dir: Path, header: Mapping[str, Any], T: Thresholds, runnable: Sequence[Case], not_run: Sequence[Case],
+            verdicts: List[Verdict], reruns: List[Verdict], superseded: List[Verdict], not_rerun: List[Verdict],
+            n_eff: Dict[str, Dict[str, float]], st, *, partial_note: str = "") -> HarnessResult:
+    """Count the cases, write ``failing_regions.json``, ``verdicts.json`` and ``REPORT.md`` (each replaced atomically,
+    NT-208) and return the result. ``partial_note``: the launch stopped early and is reported from its partial file."""
+    from neural_trade.core.guard import REGIONS_SCHEMA_VERSION
+    from neural_trade.utils.atomic import atomic_write_json, atomic_write_text
+
+    seed_list = list(header["seeds"])
     verdicts.sort(key=lambda v: (v.case, v.seed))
     case_status = {c.id: _case_status([v for v in verdicts if v.case == c.id], len(seed_list)) for c in runnable}
     case_passed = {c: s == "PASS" for c, s in case_status.items()}
@@ -1286,21 +1643,86 @@ def run_harness(*, profile: Optional[str] = "tiny", csv=None, store="runs", case
             why = "; ".join(sorted({f"{k.name}" for v in fails for k in v.failed_checks})) or "no verdict"
             regions.append(region_for_case(c, str(report_path).replace("\\", "/"),
                                            f"the stability harness's case {c.id} failed: {why}"))
-    from neural_trade.core.guard import write_regions
-
-    write_regions(out_dir / "failing_regions.json", regions)
-    (out_dir / "verdicts.json").write_text(json.dumps(
-        {"harness_id": hid, "profile": profile, "probe_mode": mode, "seeds": seed_list, "retry_of": origin["id"] if origin else "",
-         "thresholds_sha256": T.sha256, "thresholds_file": str(T.path),
-         "case_ids": [c.id for c in runnable], "not_run_ids": [c.id for c in not_run], "n_eff": n_eff,
-         "verdicts": [v.to_dict() for v in verdicts], "reruns": [v.to_dict() for v in reruns],
-         "superseded": [v.to_dict() for v in superseded], "not_rerun": [v.to_dict() for v in not_rerun],
-         "max_probe_reruns": max_probe_reruns, "case_passed": case_passed, "case_status": case_status},
-        indent=2, default=str), encoding="utf-8", newline="\n")
-    result = HarnessResult(hid, out_dir, scenario_name, T.sha256, verdicts, not_run, case_passed, regions, report_path,
-                           n_eff, case_status, reruns, superseded, not_rerun, mode, origin["id"] if origin else "")
-    report_path.write_text(render_report(result, T, runnable, profile, seed_list, st), encoding="utf-8", newline="\n")
+    atomic_write_text(out_dir / "failing_regions.json",      # core.guard.write_regions's format, replaced atomically
+                      json.dumps({"schema_version": REGIONS_SCHEMA_VERSION, "regions": [r.to_dict() for r in regions]},
+                                 indent=2, sort_keys=True))
+    doc = {"harness_id": header["harness_id"], "profile": header["profile"], "probe_mode": header["probe_mode"],
+           "seeds": seed_list, "retry_of": header.get("retry_of", ""), "thresholds_sha256": T.sha256,
+           "thresholds_file": str(T.path), "case_ids": [c.id for c in runnable], "not_run_ids": [c.id for c in not_run],
+           "n_eff": n_eff, "verdicts": [v.to_dict() for v in verdicts], "reruns": [v.to_dict() for v in reruns],
+           "superseded": [v.to_dict() for v in superseded], "not_rerun": [v.to_dict() for v in not_rerun],
+           "max_probe_reruns": header["max_probe_reruns"], "case_passed": case_passed, "case_status": case_status}
+    for k in ("dataset_spec", "repeats"):
+        if header.get(k):
+            doc[k] = header[k]
+    if partial_note:
+        doc["reported_from_partial"] = partial_note
+    atomic_write_json(out_dir / "verdicts.json", doc)
+    result = HarnessResult(header["harness_id"], out_dir, header["scenario"], T.sha256, verdicts, list(not_run),
+                           case_passed, regions, report_path, n_eff, case_status, reruns, superseded, not_rerun,
+                           header["probe_mode"], header.get("retry_of", ""), dict(header.get("dataset_spec") or {}),
+                           dict(header.get("repeats") or {}), partial_note)
+    atomic_write_text(report_path, render_report(result, T, runnable, header["profile"], seed_list, st))
     return result
+
+
+def report_partial(*, store="runs", harness_id: str = "latest", out_root=None) -> HarnessResult:
+    """Report a launch that stopped before its verdicts.json (killed, timed out, a crash; NT-208) from its
+    ``verdicts_partial.json``: every verdict it holds counts as written; a (case, seed) cell without one is listed
+    "not a verdict" (the launch stopped before the cell finished), so ``--retry-non-verdict <id>`` runs exactly those
+    cells; a failed cell whose probe re-run never ran says so. Writes REPORT.md, verdicts.json and
+    failing_regions.json; ``latest`` is the newest launch with a partial file and no verdicts.json."""
+    from neural_trade.experiments.store import RunStore
+
+    st = store if isinstance(store, RunStore) else RunStore(store)
+    base_out = Path(out_root if out_root is not None else st.root) / STABILITY_DIR
+    ident = harness_id
+    if ident == "latest":
+        found = sorted(d.name for d in base_out.iterdir() if (d / PARTIAL_FILE).is_file()
+                       and not (d / "verdicts.json").is_file()) if base_out.is_dir() else []
+        if not found:
+            raise ValueError(f"no stopped harness launch under {base_out} (every launch with a {PARTIAL_FILE} has its "
+                             "verdicts.json)")
+        ident = found[-1]
+    d = base_out / ident
+    if (d / "verdicts.json").is_file():
+        raise ValueError(f"launch {ident!r} finished: its REPORT.md is final")
+    if not (d / PARTIAL_FILE).is_file():
+        raise ValueError(f"no such harness launch {ident!r} with a {PARTIAL_FILE} under {base_out}")
+    doc = json.loads((d / PARTIAL_FILE).read_text(encoding="utf-8"))
+    T = load_thresholds(doc["thresholds_file"])
+    if T.sha256 != doc["thresholds_sha256"]:
+        raise ValueError(f"launch {ident} was judged against thresholds sha256 {doc['thresholds_sha256']}; "
+                         f"{T.path.name} is now {T.sha256}")
+    ids = list(doc["case_ids"]) + list(doc.get("not_run_ids") or [])
+    all_cases = [c for c in default_cases() if c.id in set(ids)]
+    runnable = [c for c in all_cases if c.runnable]
+    not_run = [c for c in all_cases if not c.runnable]
+    seeds = [int(s) for s in doc["seeds"]]
+    mode = doc["probe_mode"]
+    sec = {k: [Verdict.from_dict(x) for x in doc.get(k) or []] for k in ("verdicts", "reruns", "superseded",
+                                                                           "not_rerun")}
+    verdicts = sec["verdicts"]
+    rows = ({r["run_id"]: st.root / r["run_dir"] for r in st.sync(doc["scenario"])}
+            if doc.get("scenario") and st.scenario_dir(doc["scenario"]).is_dir() else {})
+    for v in verdicts:
+        if v.passed or v.non_verdict or v.blamed or v.blamed is None or v.blame_reason:
+            continue
+        if mode == "failed":
+            v.blame_reason = "the launch stopped before this cell's probe re-run: no blame"
+        else:
+            _attribute(v, rows.get(v.run_id) if mode == "on" else None, mode=mode, reran=False)
+    have = {(v.case, v.seed) for v in verdicts}
+    stopped = [(c.id, s) for c in runnable for s in seeds if (c.id, s) not in have]
+    for case_id, seed in stopped:
+        verdicts.append(Verdict(case_id, f"{NOT_RUN_PREFIX}{case_id}:s{seed}", "", seed, False, [], [], "not run",
+                                "the launch stopped before this cell finished", T.sha256, non_verdict=True,
+                                blame_reason="not a verdict: the launch stopped before this cell finished"))
+    note = (f"the launch stopped in its {doc.get('phase', 'primary')} phase (its {PARTIAL_FILE} was last written "
+            f"{doc.get('written_utc', '?')}); reported from that file: {len(stopped)} cell(s) never finished")
+    header = {**doc, "harness_id": ident}
+    return _finish(d, header, T, runnable, not_run, verdicts, sec["reruns"], sec["superseded"], sec["not_rerun"],
+                   {k: dict(v) for k, v in (doc.get("n_eff") or {}).items()}, st, partial_note=note)
 
 
 def _blame_text(v: Verdict) -> str:
@@ -1338,9 +1760,18 @@ def render_report(res: HarnessResult, T: Thresholds, cases: Sequence[Case], prof
     L += [f"- thresholds: `{T.path.name}` ({T.name}), sha256 `{T.sha256}`",
           f"- profile: {profile}; seeds: {list(seeds)}; strict mode (STRICT_LOSS_MASKS); per-term probe: {probe_text}",
           f"- commit: `{git_sha()}`; scenario `{res.scenario}`; run store `{st.root}`, index `{st.index_path}`"]
+    if res.dataset_spec:
+        L.append(f"- dataset spec (NT-209): {describe_dataset_spec(res.dataset_spec)}; given as "
+                 f"`{json.dumps(res.dataset_spec.get('given') or {}, sort_keys=True)}`")
     if res.retry_of:
         L.append(f"- a retry launch: re-ran the not-a-verdict cells of `{res.retry_of}`; every other verdict is carried "
                  "over from it unchanged")
+    if res.partial_note:
+        L.append(f"- **a stopped launch** (NT-208): {res.partial_note}. Those cells are listed as not a verdict; "
+                 f"`neural-trade stability --retry-non-verdict {res.harness_id}` runs them")
+    if res.repeats:
+        L.append(f"- **repeated cells** (NT-207): {len(res.repeats)} (case, seed) cell(s) already held a verdict in an "
+                 "earlier launch on this profile and dataset spec; see \"Cells judged in an earlier launch\"")
     L += [f"- overall: **{overall}**"
           f" ({n_pass} of {len(res.case_passed)} cases passed; {n_fail} failed; {n_nv} case(s) not a verdict; "
           f"{len(res.not_run)} case(s) defined, not run)", ""]
@@ -1416,6 +1847,15 @@ def render_report(res: HarnessResult, T: Thresholds, cases: Sequence[Case], prof
             by = later.get(v.run_id)
             L.append(f"| {v.case} | {v.seed} | `{v.run_id}` | {v.error or '-'} | {f'`{by.run_id}`' if by else 'still open'} |")
         L.append("")
+    if res.repeats:
+        L += ["## Cells judged in an earlier launch", "",
+              "These (case, seed) cells already held a verdict in this run store, from an earlier launch on the same "
+              "profile and dataset spec (NT-207). The first verdict of a pre-registered launch is the one that counts; "
+              "a later launch is a re-test (another commit, a fix), not a second draw to choose from.", "",
+              "| cell | earlier launch | earlier run | earlier verdict |", "|---|---|---|---|"]
+        for key, earlier in res.repeats.items():
+            L += [f"| {key} | `{e['launch']}` | `{e['run_id']}` | {'PASS' if e['passed'] else 'FAIL'} |" for e in earlier]
+        L.append("")
     L += ["## Every cell", "", "| run | case | seed | verdict | checks (value / limit) |", "|---|---|---|---|---|"]
     for v in res.verdicts:
         cs = "; ".join(f"{c.name} {'n/a' if c.value is None else f'{c.value:.4g}'}/{c.limit}"
@@ -1444,4 +1884,6 @@ __all__ = ["COMMON_OVERRIDES", "NOT_A_VERDICT", "PROBE_MODES", "PROBE_SOURCE", "
            "THRESHOLDS_V2_FILE", "Thresholds", "Verdict", "VERDICT_FILE", "FUZZ_CONSTANT_BARS", "PROFILE_THRESHOLDS",
            "resolve_thresholds_path", "build_scenario", "default_cases", "evaluate_run",
            "fault_context", "file_sha256", "load_thresholds", "region_for_case", "render_report", "run_harness",
-           "transform_bars", "write_case_data", "write_verdict", "NOT_TRAINING_KEYS", "same_training"]
+           "transform_bars", "write_case_data", "write_verdict", "NOT_TRAINING_KEYS", "same_training",
+           "DATASET_SPEC_KEYS", "NOT_REPRODUCED", "PARTIAL_FILE", "describe_dataset_spec", "find_repeats",
+           "load_dataset_spec", "n_eff_gates", "report_partial", "resolve_dataset_spec"]

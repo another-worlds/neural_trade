@@ -239,6 +239,30 @@ def test_running_with_eta_and_partial_lines(tmp_path, spec, alive):
     assert p["horizon_steps"] == [10, 15, 20]
 
 
+def test_the_best_epoch_is_what_the_run_selects_on(tmp_path, spec, alive):
+    """NT-103: a run with EPOCH_SELECT_METRIC proper_scores is starred at its lowest val_proper_scores (epoch 2 here),
+    not at its lowest val loss (epoch 5); best_val_loss is the starred epoch's validation loss."""
+    now = time.time()
+    d = make_cell(tmp_path, spec, created=now - 600, epochs=5, partial=False)
+    (d / "config.yaml").write_text(Config(EPOCHS=20, EPOCH_SELECT_METRIC="proper_scores").to_yaml(), encoding="utf-8")
+    scores = [2.0, 1.5, 1.7, 1.8, 1.9]
+    rows = [dict(r, val_proper_scores=s) for r, s in zip(L.read_jsonl(d / "metrics.jsonl"), scores)]
+    (d / "metrics.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
+    p = prog(spec, tmp_path, now=now)
+    assert (p["select_key"], p["best_epoch"], p["best_select_value"]) == ("val_proper_scores", 2, 1.5)
+    assert p["best_val_loss"] == pytest.approx(6.9)
+    assert "best val_proper_scores: 1.5000 at epoch 2 (val loss 6.9000)" in "\n".join(L.summary_lines(p))
+    fig = L.progress_figure(p)
+    (star,) = [t for t in fig.data if t.name == "best epoch by val_proper_scores"]
+    assert list(star.x) == [2] and list(star.y) == [pytest.approx(6.9)]
+    assert any("star = best epoch by val_proper_scores" in (a.text or "") for a in fig.layout.annotations)
+    # the same rows under a val_loss config: the lowest val loss, as before
+    (d / "config.yaml").write_text(Config(EPOCHS=20).to_yaml(), encoding="utf-8")
+    p = prog(spec, tmp_path, now=now)
+    assert (p["select_key"], p["best_epoch"], p["best_val_loss"]) == ("val_loss", 5, pytest.approx(6.6))
+    assert "best val loss: 6.6000 at epoch 5" in "\n".join(L.summary_lines(p))
+
+
 def test_stalled_after_the_larger_of_three_epochs_and_30_minutes(tmp_path, spec, alive):
     now = time.time()
     make_cell(tmp_path, spec, created=now - 7200, epochs=3, mtime=now - 31 * 60)

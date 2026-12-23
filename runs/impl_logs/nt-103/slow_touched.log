@@ -1,0 +1,24 @@
+NT-103: the slow-marked tests the change touches were NOT run locally: the memory gate never gave GO.
+
+Command (each try; nt_scratch_1223/nt-103/run_tests.sh runs the gate first and pytest only on GO):
+  $PY -m pytest -p no:cacheprovider -n 2 -q -m slow tests/test_train_smoke.py tests/test_notebook_ui.py
+      tests/test_predictor_round_trip.py
+      tests/test_experiment_engine.py::test_a_real_scenario_trains_scores_and_resumes_through_the_cli
+      tests/test_live_panel_training.py
+      tests/test_indicator_report.py::test_a_trained_run_writes_an_offline_report_with_three_figures
+Code under test: nt-103 at cc672bf3 / cea46865, whose src, tests, scripts and configs equal 16e6ce9b (CI run 51184730894
+green).
+
+Eight tries, 2026-12-23 local time; each waited about 9 minutes and ended BUSY. The time is when the wait ended, with
+the gate's last reading:
+  03:37  commit 53.8 of 82.5 GB, our runs 5.5 GB in 4: another run started 27 s ago
+  03:46  commit 62.9 of 82.5 GB, our runs 13.5 GB in 8 (2 big): our runs above 13 GB, 2 big runs, commit above 62 GB
+  03:55  commit 68.2 of 82.5 GB, our runs 17.4 GB in 9 (2 big): our runs above 13 GB, 2 big runs, commit above 62 GB
+  04:05  commit 66.3 of 82.5 GB, our runs 16.0 GB in 7 (3 big): our runs above 13 GB, 3 big runs, commit above 62 GB
+  04:14  commit 64.3 of 82.5 GB, our runs 14.6 GB in 5 (3 big): our runs above 13 GB, 3 big runs, commit above 62 GB
+  04:26  commit 63.4 of 82.5 GB, our runs 13.3 GB in 7 (1 big): our runs above 13 GB, commit above 62 GB
+         (my CPU timing step_cost.py, a TensorFlow import without training, ran 04:17-04:31 and may be one of the 7)
+  04:41  commit 69.4 of 82.5 GB, our runs 19.4 GB in 12 (2 big): our runs above 13 GB, 2 big runs, commit above 62 GB
+  04:51  commit 66.9 of 82.5 GB, our runs 24.1 GB in 4 (2 big): our runs above 13 GB, 2 big runs, commit above 62 GB
+A reading at 04:52:57 (--timeout 0): commit 71.4 of 84.5 GB, our runs 30.7 GB in 8 (2 big), C: 11.7 GB free (needs
+12). No further try was queued.

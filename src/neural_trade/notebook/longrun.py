@@ -219,6 +219,15 @@ def _num(v) -> Optional[float]:
     return v if math.isfinite(v) else None
 
 
+def _select_key(run_dir: Path) -> str:
+    """The epoch-log key the run's served epoch minimises (NT-103): its config's EPOCH_SELECT_METRIC; ``val_loss`` for
+    a run before NT-103 or a config not written yet."""
+    from neural_trade.core.config import EPOCH_SELECT_KEYS
+
+    name = _config_value(run_dir, "EPOCH_SELECT_METRIC")
+    return EPOCH_SELECT_KEYS.get(name, "val_loss") if isinstance(name, str) else "val_loss"
+
+
 # ------------------------------------------------------------------ processes
 def pid_alive(pid: Optional[int]) -> bool:
     """Whether process ``pid`` is running. Never signals it (``os.kill(pid, 0)`` terminates a process
@@ -523,7 +532,8 @@ def progress(spec, store="runs", *, root=".", now: Optional[float] = None, gpu: 
         "scenario": sc.name, "state": "not started", "reason": "", "run_dir": None, "epochs_done": 0,
         "epochs_total": _spec_epochs(sc), "elapsed_s": None, "median_epoch_s": None, "sec_per_step": None, "eta_s": None,
         "eta_note": ETA_NOTE, "last_update_s": None, "stall_after_s": None, "lr": None, "lr_indicator": None,
-        "best_val_loss": None, "best_epoch": None, "rows": [], "table": epoch_table([]),
+        "best_val_loss": None, "best_epoch": None, "select_key": "val_loss", "best_select_value": None,
+        "rows": [], "table": epoch_table([]),
         "pid": last.get("pid") if last else None, "pid_alive": alive, "log": last.get("log") if last else None,
         "log_tail": tail(last["log"]) if last and last.get("log") else [], "result": None, "horizon_steps": None,
         "gpu": gpu_snapshot() if gpu else None,
@@ -559,11 +569,16 @@ def progress(spec, store="runs", *, root=".", now: Optional[float] = None, gpu: 
                result=result, horizon_steps=list(steps) if isinstance(steps, list) else None)
     if rows:
         out["lr"], out["lr_indicator"] = _num(rows[-1].get("lr")), _num(rows[-1].get("lr_indicator"))
-        vals = [(_num(r.get("val_loss")), int(r["epoch"])) for r in rows]
+        # the best epoch by what the run selects on (NT-103), earliest on a tie as EarlyStopping; best_val_loss is
+        # that epoch's validation loss
+        key = out["select_key"] = _select_key(run_dir)
+        vals = [(_num(r.get(key)), int(r["epoch"])) for r in rows]
         vals = [v for v in vals if v[0] is not None]
         if vals:
             best = min(vals)
-            out["best_val_loss"], out["best_epoch"] = best[0], best[1] + 1
+            out["best_epoch"], out["best_select_value"] = best[1] + 1, best[0]
+            out["best_val_loss"] = best[0] if key == "val_loss" else next(
+                (_num(r.get("val_loss")) for r in rows if int(r["epoch"]) == best[1]), None)
     if result is not None:
         status_word = result.get("status")
         out["state"] = "done" if status_word == "done" else "failed"
@@ -614,13 +629,17 @@ def _hms(s: Optional[float]) -> str:
 def summary_lines(prog: Dict[str, Any]) -> List[str]:
     """The progress in a few printable lines."""
     total = prog.get("epochs_total")
+    key = prog.get("select_key") or "val_loss"
+    best = (f"best val loss: {_fmt(prog['best_val_loss'], '.4f')} at epoch {prog['best_epoch'] or 'n/a'}"
+            if key == "val_loss" else
+            f"best {key}: {_fmt(prog.get('best_select_value'), '.4f')} at epoch {prog['best_epoch'] or 'n/a'} "
+            f"(val loss {_fmt(prog['best_val_loss'], '.4f')})")
     lines = [f"scenario {prog['scenario']}: {prog['state'].upper()} - {prog['reason']}",
              f"run directory: {prog.get('run_dir') or 'none yet'}",
              f"epochs: {prog['epochs_done']} / {total if total is not None else '?'}   elapsed: {_hms(prog['elapsed_s'])}"
              f"   median epoch: {_fmt(prog['median_epoch_s'], '.1f')} s   s/step: {_fmt(prog['sec_per_step'], '.4f')}",
              f"ETA: {_hms(prog['eta_s'])} ({prog['eta_note']})",
-             f"LR: {_fmt(prog['lr'], '.3g')}   indicator LR: {_fmt(prog['lr_indicator'], '.3g')}   best val loss: "
-             f"{_fmt(prog['best_val_loss'], '.4f')} at epoch {prog['best_epoch'] or 'n/a'}",
+             f"LR: {_fmt(prog['lr'], '.3g')}   indicator LR: {_fmt(prog['lr_indicator'], '.3g')}   {best}",
              f"last update: {_hms(prog['last_update_s'])} ago   pid: {prog.get('pid') or 'none'} "
              f"({'alive' if prog.get('pid_alive') else 'not running'})   log: {prog.get('log') or 'none'}"]
     g = prog.get("gpu")
@@ -673,7 +692,9 @@ def progress_figure(prog: Dict[str, Any], *, height: Optional[int] = None):
     def col(key):
         return [_num(r.get(key)) for r in rows]
 
-    titles = ("Total loss (validation solid, training dotted; star = best validation epoch)",
+    key = prog.get("select_key") or "val_loss"
+    star = "best validation epoch" if key == "val_loss" else f"best epoch by {key}"     # NT-103
+    titles = (f"Total loss (validation solid, training dotted; star = {star})",
               "Learning rate in effect at each epoch's end (log)",
               "Seconds per epoch (bars) and their median (line)",
               "Seconds per training step",
@@ -689,7 +710,7 @@ def progress_figure(prog: Dict[str, Any], *, height: Optional[int] = None):
                              line=dict(color=c_loss, dash=T.TRAIN_DASH), marker=dict(symbol="circle-open")),
                   row=1, col=1)
     if prog.get("best_epoch") is not None:
-        fig.add_trace(go.Scatter(x=[prog["best_epoch"]], y=[prog["best_val_loss"]], name="best validation epoch",
+        fig.add_trace(go.Scatter(x=[prog["best_epoch"]], y=[prog["best_val_loss"]], name=star,
                                  mode="markers", marker=dict(symbol="star", size=14, color=T.INK)), row=1, col=1)
 
     for key, name, color in (("lr", "main LR", c_lr), ("lr_indicator", "indicator LR", c_lri)):

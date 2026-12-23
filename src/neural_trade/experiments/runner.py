@@ -28,6 +28,11 @@ A cell whose directory has no result.json (interrupted) is kept as it is, indexe
 ``incomplete``, and trained again into a new directory. Cells run one at a time in this process;
 each starts from a cleared Keras session and a seeded state, so a resumed scenario reproduces
 the scores of an uninterrupted one. Run one runner per scenario at a time.
+
+**Seed ensembles (NT-315).** A scenario with ``ensemble:`` also scores, after its cells, each configuration x
+fold whose chosen seeds are all done as one ensemble, from the stored predictions (experiments.ensemble; CPU,
+nothing is trained). They are recorded under ``scenarios/<scenario>/ensembles/``, apart from the cells and the
+index, and listed in the report's ``ensembles``.
 """
 from __future__ import annotations
 
@@ -115,14 +120,18 @@ class RunReport:
     skipped: List[str] = field(default_factory=list)          # finished before this call
     ran: List[Dict[str, str]] = field(default_factory=list)   # {"cell", "status", "run_dir"}
     pending: List[str] = field(default_factory=list)          # not run (max_cells reached)
+    ensembles: Optional[Dict[str, Any]] = None                # NT-315: the scenario's seed ensembles, when it asks
 
     @property
     def failed(self) -> List[str]:
         return [r["cell"] for r in self.ran if r["status"] != "done"]
 
     def to_dict(self) -> Dict[str, Any]:
-        return {"scenario": self.scenario, "store": self.store, "index": self.index, "n_cells": self.n_cells,
-                "skipped": self.skipped, "ran": self.ran, "failed": self.failed, "pending": self.pending}
+        out = {"scenario": self.scenario, "store": self.store, "index": self.index, "n_cells": self.n_cells,
+               "skipped": self.skipped, "ran": self.ran, "failed": self.failed, "pending": self.pending}
+        if self.ensembles is not None:
+            out["ensembles"] = self.ensembles
+        return out
 
 
 def _utc() -> str:
@@ -262,6 +271,10 @@ class Runner:
                 if self.claim_cells:
                     self._claims().release(pc.key)
             report.ran.append({"cell": pc.key, "status": status, "run_dir": str(run_dir)})
+        if sc.ensemble:     # NT-315: score each configuration x fold whose chosen seeds are all done (CPU, no training)
+            from neural_trade.experiments.ensemble import score_ensembles
+
+            report.ensembles = score_ensembles(sc, self.store, retry_failed=retry_failed).to_dict()
         return report
 
     def _claims(self):
