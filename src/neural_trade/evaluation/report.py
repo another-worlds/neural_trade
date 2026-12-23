@@ -60,13 +60,21 @@ of the margin (|z| < 1.96: the win, or the loss, is inside the noise):
                 NT-127, covered only the first, and a report scored with it names that rule in
                 meta["noise_tests"]
     boot_z      the other ranked metrics (mcc auc bal_acc ece_pos, ev corr, pit_ks
-    boot_se     corr_var_err2_spearman): the margin over its standard error from a paired moving-block
-                bootstrap (BLOCK bars, BOOT_N resamples; the model and the baseline are rescored on the
-                same resampled bars). A z, not a percentile interval: ECE and PIT KS are biased upward in
-                resamples, which shifts a percentile interval but hardly changes the spread.
+    boot_se     corr_var_err2_spearman): since NT-446 the margin over its delete-a-chunk jackknife standard
+    boot_df     error: the block is cut into the same chunks as dm_z (at most DM_CHUNKS contiguous chunks of at
+                least DM_MIN_CHUNK bars), the model and the baseline are rescored with each chunk left out,
+                and the margin over the jackknife se is a t on chunks - 1 degrees of freedom (boot_df),
+                stored as the normal z with the same p-value; none on a block under 2 x DM_MIN_CHUNK bars.
+                Before NT-446 it was a paired moving-block bootstrap of max(BLOCK, BLOCK_PER_HORIZON x the
+                longest horizon) bars and BOOT_N resamples on a normal reference (meta["boot_block"]), which
+                under persistent volatility rejected a true null of the var / err^2 Spearman in about 0.11 of
+                the real blocks (runs/impl_logs/nt-446/interval_rule_study.md); a report scored with it names
+                that rule in meta["noise_tests"]. A z, not a percentile interval: ECE and PIT KS are biased
+                upward in subsamples, which shifts a percentile interval but hardly changes the spread.
 
-The markdown verdict: "beats" / "does not beat" (the point values), then "noise" when |z| < 1.96, or
-"significantly worse" when the model loses with z <= -1.96.
+The markdown verdict: "beats" / "does not beat" (the point values), then "noise" when |z| < 1.96,
+"significantly worse" when the model loses with z <= -1.96, or "not resolved" when the report has noise tests but
+this cell got no z (a block too short for two chunks).
 """
 from __future__ import annotations
 
@@ -88,7 +96,8 @@ from neural_trade.metrics.direction_labels import direction_labels_np, gaussian_
 # the Gaussian scores live in the metrics layer so the calibration fits with the same function (NT-438); re-exported
 from neural_trade.metrics.numpy_metrics import gaussian_crps, gaussian_nll  # noqa: F401
 from neural_trade.metrics.statistics import BLOCK, BLOCK_PER_HORIZON, BOOT_N, DM_CHUNKS, DM_MIN_CHUNK, Z95, auc_score
-from neural_trade.metrics.statistics import block_bootstrap_counts, bootstrap_block, dm_z
+from neural_trade.metrics.statistics import chunk_jackknife_weights, jackknife_se, t_to_normal_z, time_chunks
+from neural_trade.metrics.statistics import block_bootstrap_counts, bootstrap_block, dm_z  # noqa: F401  (re-exported)
 from neural_trade.metrics.statistics import DM_LAG_PER_STEP, long_run_variance  # noqa: F401  (re-exported: callers used them here)
 from neural_trade.metrics.statistics import ties, w_group_midranks, w_pearson, w_spearman
 
@@ -105,9 +114,28 @@ DOLLAR_METRICS = {"rmse", "mae", "crps", "rmse_zero", "mae_zero", "mean_pred", "
 NOISE_TESTS = {"dm_z": f"Diebold-Mariano, batch means: the mean loss difference over the standard error of the "
                        f"means of at most {DM_CHUNKS} contiguous chunks of at least {DM_MIN_CHUNK} scored bars, a t test "
                        "on chunks - 1 degrees of freedom, shown as the normal z with the same p-value (no z on a block "
-                       f"under {2 * DM_MIN_CHUNK} bars)",
-               "boot_z": f"paired moving-block bootstrap, block max({BLOCK}, {BLOCK_PER_HORIZON} x the longest horizon) bars, {BOOT_N} resamples: margin / its "
-                         "bootstrap standard error"}
+                       f"under {2 * DM_MIN_CHUNK} bars). On a short block \"noise\" is weak evidence: an oracle sigma "
+                       "against a constant one is told apart in 0.12 of the draws at 1,500 bars, 0.52 at 3,000 and "
+                       "0.86 at 4,500 (runs/impl_logs/nt-127/dm_floor_check.md)",
+               "boot_z": f"paired delete-a-chunk jackknife: the block cut into at most {DM_CHUNKS} contiguous chunks of "
+                         f"at least {DM_MIN_CHUNK} bars, the model and the baseline rescored with each chunk left out, "
+                         "margin / its jackknife standard error as a t on chunks - 1 degrees of freedom, shown as the "
+                         f"normal z with the same p-value (no z on a block under {2 * DM_MIN_CHUNK} bars; none for ECE, a "
+                         "sum of absolute values, which the jackknife cannot test)"}
+#: The rule of the ranked metrics before NT-446 (moving-block bootstrap on a normal reference): the name a report
+#: scored with it carries in meta["noise_tests"]["boot_z"] (kept here for tests and re-scoring).
+BOOT_Z_MBB_RULE = (f"paired moving-block bootstrap, block max({BLOCK}, {BLOCK_PER_HORIZON} x the longest horizon) bars, "
+                   f"{BOOT_N} resamples: margin / its bootstrap standard error")
+#: A cell of a report with noise tests that got no z (NT-446 (6)): it must not read like an established win.
+NOT_RESOLVED_CELL = ", not resolved (no noise test)"
+#: NT-446: the ranked metrics the delete-a-chunk jackknife cannot test, so their cells read "not resolved". ECE is a sum
+#: of absolute bin deviations: when the model and a baseline sit on the same side of every bin's up-rate in every
+#: leave-a-chunk-out rescoring, the margin does not move and its jackknife se is 0 (z +10.8 on class_prior h0 of run
+#: 20261202T223511Z, against +0.8 under the bootstrap: runs/impl_logs/nt-446/rescore_boot_latest.md).
+JACKKNIFE_UNTESTED = frozenset({"ece_pos"})
+#: NT-446 (5): what a "noise" verdict is worth on a short block (runs/impl_logs/nt-127/dm_floor_check.md).
+WEAK_EVIDENCE = ("On a short block \"noise\" is weak evidence: an oracle sigma is told apart from a constant one in 0.12 "
+                 "of 1,500-bar blocks and 0.52 of 3,000-bar ones (runs/impl_logs/nt-127/dm_floor_check.md).")
 #: (meta["noise_tests"] key, the markdown's name for its z, the metrics it tests)
 NOISE_TEST_CELLS = (("dm_z", "DM z", "the per-sample loss difference of RMSE and skill, MAE, Brier, accuracy, CRPS, NLL"),
                     ("boot_z", "boot z", "MCC, AUC, balanced accuracy, ECE, EV, corr, PIT KS, var / err^2 Spearman"))
@@ -416,13 +444,29 @@ def _boot_metric(frame: PredictionFrame, i: int, group: str, metric: str, labels
 
 
 def _boot_margin(metric: str, bm: np.ndarray, bb: np.ndarray, margin) -> Dict[str, Any]:
-    """The margin's bootstrap standard error and z (margin / se) from paired resampled metric values."""
+    """The margin's bootstrap standard error and z (margin / se) from paired resampled metric values: the rule
+    before NT-446 (moving-block resamples, normal reference); kept for re-scoring a report scored with it."""
     diffs = (bm - bb) if metric in HIGHER_IS_BETTER else (bb - bm)
     diffs = diffs[np.isfinite(diffs)]
     if len(diffs) < 20 or margin is None or not math.isfinite(margin):
         return {}
     se = float(diffs.std(ddof=1))
     return {"boot_se": se, "boot_z": float(margin / se) if se > 0 else None}
+
+
+def _jackknife_margin(metric: str, bm: np.ndarray, bb: np.ndarray, margin) -> Dict[str, Any]:
+    """NT-446: the margin's delete-a-chunk jackknife standard error from the paired metric values with each chunk
+    left out (rows of ``chunk_jackknife_weights``), and its z: margin / se is a t on chunks - 1 degrees of freedom,
+    stored as the normal z with the same two-sided p-value (``t_to_normal_z``), so |z| >= 1.96 keeps meaning p <= 0.05.
+    Empty when the margin is not finite; boot_z None when the se is 0 or fewer than two chunks are finite."""
+    if margin is None or not math.isfinite(margin):
+        return {}
+    diffs = (bm - bb) if metric in HIGHER_IS_BETTER else (bb - bm)
+    se, df = jackknife_se(diffs)
+    if df < 1 or not math.isfinite(se):
+        return {"boot_z": None}
+    z = t_to_normal_z(margin / se, df) if se > 0 else None
+    return {"boot_se": se, "boot_df": int(df), "boot_z": None if z is None else float(z)}
 
 
 def baseline_margin(metric: str, m, b) -> Dict[str, Any]:
@@ -981,8 +1025,10 @@ class EvalReport:
         if tests:
             # the tests this report was scored with, in their own words (NT-127: a report scored before the
             # batch-means rule keeps the name of the Bartlett rule its z came from)
-            how = "".join(f"\"{label}\" ({cells}): {tests[key]}. " for key, label, cells in NOISE_TEST_CELLS
-                          if tests.get(key))
+            how = "".join(f"\"{_cell_label(key, label, self.meta)}\" ({cells}): {tests[key]}. "
+                          for key, label, cells in NOISE_TEST_CELLS if tests.get(key))
+            if "weak evidence" not in how:      # NT-446 (5): a report scored before the note was added
+                how += WEAK_EVIDENCE + " "
         elif any(mg.get("dm_z") is not None for per_key in self.baseline_margins.values()
                  for per_h in per_key.values() for mg in per_h.values()):
             how = ("This report predates the current noise tests: its z divides the loss difference's sd by "
@@ -990,10 +1036,13 @@ class EvalReport:
                    "ranked metrics have none; re-score it with evaluate(). ")
         else:
             how = "This report has no noise test (written before it existed); re-score it with evaluate(). "
+        why = ("a block too short for two chunks, or ECE, which the jackknife cannot test"      # NT-446 (6)
+               if "boot_chunks" in self.meta else "a block too short for its test")
         L = ["", "## Against baselines (fit on the training block)", "",
              "Each cell: model vs baseline, the margin (positive = the model is better) and the verdict. "
              "\"noise\": |z| < 1.96, so the ordering is not established; \"significantly worse\": the model "
-             "loses with z <= -1.96. " + how
+             "loses with z <= -1.96; \"not resolved\": no noise test could be run on this cell (" + why
+             + "), so \"beats\" there is only the point values. " + how
              + "Rows that only restate the RMSE verdict for a constant prediction (EV, corr and "
              "skill against zero_delta / mean_delta) are left out; the JSON keeps every verdict.", "",
              "| baseline | metric | " + " | ".join(head) + " |", "|---|---|" + "---|" * len(head)]
@@ -1002,22 +1051,32 @@ class EvalReport:
                 if (name, key) in RESTATED_BASELINE_ROWS:
                     continue
                 metric = key.split("/", 1)[1]
-                cells = [_margin_cell(metric, self.margin(name, key, h), bool(per_h.get(h))) for h in self.horizons]
+                cells = [_margin_cell(metric, self.margin(name, key, h), bool(per_h.get(h)),
+                                      untested=NOT_RESOLVED_CELL if tests else "") for h in self.horizons]
                 L.append(f"| {name} | {key} | " + " | ".join(cells) + " |")
         return L
 
 
+def _cell_label(key: str, label: str, meta: Dict[str, Any]) -> str:
+    """The markdown's name for a test's z: "chunk z" for the ranked metrics of a report scored since NT-446 (its
+    meta records boot_chunks), else the name in NOISE_TEST_CELLS."""
+    return "chunk z" if key == "boot_z" and "boot_chunks" in (meta or {}) else label
+
+
 def margin_z(mg: Dict[str, Any]):
     """(z, test) of one baseline margin: the Diebold-Mariano z ("DM") when the metric is a mean per-sample loss,
-    else the block-bootstrap z ("boot"); (None, "") when neither was computed (e.g. an older report)."""
-    for key, test in (("dm_z", "DM"), ("boot_z", "boot")):
-        z = (mg or {}).get(key)
+    else the ranked metric's z: "chunk" for the delete-a-chunk jackknife (NT-446; the margin carries boot_df), "boot"
+    for the moving-block bootstrap of a report scored before it; (None, "") when none was computed (e.g. an older
+    report, or a block too short for two chunks)."""
+    mg = mg or {}
+    for key, test in (("dm_z", "DM"), ("boot_z", "chunk" if mg.get("boot_df") is not None else "boot")):
+        z = mg.get(key)
         if z is not None and math.isfinite(float(z)):
             return float(z), test
     return None, ""
 
 
-def _margin_cell(metric: str, mg: Dict[str, Any], beats: bool) -> str:
+def _margin_cell(metric: str, mg: Dict[str, Any], beats: bool, *, untested: str = "") -> str:
     fmt = _usd if metric in DOLLAR_METRICS else _fmt
     m, b, margin = mg.get("model"), mg.get("baseline"), mg.get("margin")
     verdict = "beats" if beats else "does not beat"
@@ -1027,14 +1086,15 @@ def _margin_cell(metric: str, mg: Dict[str, Any], beats: bool) -> str:
     size = f"{margin:+.2f}" if metric in DOLLAR_METRICS else f"{margin:+.4f}"
     if pct is not None and math.isfinite(pct):
         size += f", {pct:+.2f}%"
-    return f"{fmt(m)} vs {fmt(b)} ({size}): {verdict}{noise_suffix(*margin_z(mg))}"
+    return f"{fmt(m)} vs {fmt(b)} ({size}): {verdict}{noise_suffix(*margin_z(mg), untested=untested)}"
 
 
-def noise_suffix(z: Optional[float], test: str) -> str:
+def noise_suffix(z: Optional[float], test: str, *, untested: str = "") -> str:
     """', noise (DM z -1.23)' inside the noise, ', significantly worse (DM z -2.07)' for a real loss, else
-    ' (DM z +5.76)'; '' without a test."""
+    ' (DM z +5.76)'; without a z ``untested``: '' for a report without noise tests, NOT_RESOLVED_CELL for a cell of a
+    report that has them but could not test this one (NT-446 (6): it must not read like an established win)."""
     if z is None:
-        return ""
+        return untested
     tag = f"({test} z {z:+.2f})"
     if abs(z) < Z95:
         return f", noise {tag}"
@@ -1141,11 +1201,15 @@ def evaluate(frame: PredictionFrame, config, *, baselines=None, cal_frame: Optio
         report.unsigned = _unsigned.report_block(frame.meta["unsigned"], frame.horizon_steps)
     if baselines is not None:
         labels = direction_labels_np(frame.y, frame.last_close, deadband)
-        boot_block = bootstrap_block(frame.horizon_steps)    # scales with the longest horizon (80 up to h = 20)
-        W = block_bootstrap_counts(len(frame), block=boot_block)   # the same resampled bars for the model and every baseline
+        # NT-446: the ranked metrics' noise test is the delete-a-chunk jackknife over dm_z's chunks (cut over the
+        # block's bars in time order; a chunk is at least one longest horizon long), the same chunks for the model and
+        # every baseline. A block too short for two chunks gets no z, nor does ECE (JACKKNIFE_UNTESTED): their cells
+        # read "not resolved".
+        chunk = time_chunks(len(frame), int(max(frame.horizon_steps)))
+        W = chunk_jackknife_weights(len(frame), chunk) if chunk is not None else None
         boot_model: Dict[Any, Any] = {}
         meta["noise_tests"] = dict(NOISE_TESTS)
-        meta["boot_block"] = boot_block
+        meta["boot_chunks"] = int(chunk.max()) + 1 if chunk is not None else 0
         for name, bframe in baselines.predict(frame).items():
             scored = score_frame(bframe, deadband)
             report.baselines[name] = scored
@@ -1167,13 +1231,15 @@ def evaluate(frame: PredictionFrame, config, *, baselines=None, cal_frame: Optio
                         lb = _sample_loss(bframe, i, group, metric, labels)
                         mg["dm_z"] = (dm_z(lm, lb, int(frame.horizon_steps[i]))
                                       if lm is not None and lb is not None else None)
-                        if lm is None:
+                        if lm is None and W is not None and metric not in JACKKNIFE_UNTESTED:
                             if (i, group, metric) not in boot_model:
                                 boot_model[(i, group, metric)] = _boot_metric(frame, i, group, metric, labels, W)
                             bm = boot_model[(i, group, metric)]
                             bb = _boot_metric(bframe, i, group, metric, labels, W) if bm is not None else None
                             if bb is not None:
-                                mg.update(_boot_margin(metric, bm, bb, mg["margin"]))
+                                mg.update(_jackknife_margin(metric, bm, bb, mg["margin"]))
+                        elif lm is None:
+                            mg["boot_z"] = None    # a block too short for two chunks, or a metric the jackknife cannot test
                         margins[key][h] = mg
             report.beats_baseline[name] = beats
             report.baseline_margins[name] = margins

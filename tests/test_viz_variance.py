@@ -353,7 +353,7 @@ def test_beta_zero_is_stated_in_the_subtitle_and_errors_are_y(market, raw_heads,
     bare = _fig(_beta_frame(market, {h: 0.0 for h in H}, split="cal"))
     lines = _sub_lines(bare)
     assert "β = 0 on every horizon (delta shrinkage): the served delta is 0, so error = y" in lines
-    assert any("by construction" in s for s in lines) and len(lines) == 6
+    assert any("by construction" in s for s in lines) and len(lines) == 7     # + the interval line (NT-015 (4))
 
 
 def test_beta_zero_note_names_only_the_zero_horizons_and_needs_evidence(market, raw_heads, plain_fig):
@@ -558,7 +558,7 @@ def test_text_fits_a_1000_px_output(market, raw_heads):
 def test_pit_band_is_drawn_as_edges_and_its_key_matches(market, plain_fig):
     from scipy.stats import norm
 
-    from neural_trade.visualization.analytics_variance import lrv_factor
+    from neural_trade.metrics import statistics as ST
 
     fig = plain_fig
     assert not any(s.layer == "above" for s in fig.layout.shapes)
@@ -567,11 +567,14 @@ def test_pit_band_is_drawn_as_edges_and_its_key_matches(market, plain_fig):
         e = market["y"][:, j - 1] - market["delta"][:, j - 1]
         pit = norm.cdf(e / market["sigma"][:, j - 1])
         edges = np.linspace(0, 1, 21)
-        vif = np.mean([lrv_factor((pit >= a) & (pit < b), 3 * k) for a, b in zip(edges[:-1], edges[1:])])
-        hw = 1.96 * np.sqrt(0.05 * 0.95 * vif / len(pit)) / 0.05
+        hw = np.array([1.96 * np.sqrt(0.05 * 0.95 * ST.lrv_factor((pit >= a) & (pit < b), 3 * k) / len(pit)) / 0.05
+                       for a, b in zip(edges[:-1], edges[1:])])  # each bin's own overlap factor (NT-015 (3))
         tr = _traces(fig, 2, j, "noise range")[0]
         assert None in tr.y                                  # two separate edges, nothing filled
-        assert [v for v in tr.y if v is not None] == pytest.approx([1 - hw, 1 - hw, 1 + hw, 1 + hw])
+        want = list(np.repeat(np.maximum(0, 1 - hw), 2)) + list(np.repeat(1 + hw, 2))
+        assert [v for v in tr.y if v is not None] == pytest.approx(want, abs=2e-5)   # one step per bin (NT-015 (3))
+        assert [v for v in tr.x if v is not None] == pytest.approx(2 * list(np.repeat(edges, 2)[1:-1]))
+        assert len(set(np.round(hw, 4))) > 1                 # a band per bin, not one width
         assert tr.line.color == T.NEUTRAL and tr.line.width <= 1.25
         bars = [t for t in _traces(fig, 2, j) if t.type == "bar"]
         assert len(bars) == 1 and bars[0].marker.color == T.HORIZON_COLORS[H[j - 1]]
@@ -727,6 +730,21 @@ def test_log_ticks_refuse_a_range_a_log_axis_cannot_show():
         with pytest.raises(ValueError):
             _log_ticks(lo, hi, 200)
     assert 1.0 in _log_ticks(0.5, 2.0, 200)
+
+
+def test_subtitle_names_the_interval_methods_and_that_their_size_is_not_held(market, plain_fig):
+    """NT-015 (4), NT-446: the subtitle names rows 1-4's rules and says that their size is not held when volatility
+    regimes last (no rule tried held it on NT-446's blocks), and, when the realised-vol baseline is drawn, the chunk
+    rule of the rank-correlation difference (7,236 samples = 10 chunks; "not resolved" under 1,440)."""
+    base = "intervals: bootstrap / Bartlett, too narrow when vol regimes last (NT-446)"
+    lines = [s for s in _sub_lines(plain_fig) if s.startswith("intervals:")]
+    assert lines == [base + " · ρ difference: chunk t, 10 chunks"]       # the realised-vol baseline from X_raw
+    bare = _fig(_frame(market["y"], market["delta"], market["sigma"]))
+    assert [s for s in _sub_lines(bare) if s.startswith("intervals:")] == [base]   # no baseline, no ρ difference
+    short = _fig(_frame(market["y"][:1400], market["delta"][:1400], market["sigma"][:1400],
+                        X_raw=market["windows"][:1400]))
+    assert [s for s in _sub_lines(short) if s.startswith("intervals:")] == [base + " · ρ difference: not resolved"]
+    assert _traces(short, 2, 1, "noise range")                           # the PIT band needs no chunks
 
 
 # ------------------------------------------------------------------ missing and extreme values (NT-443)

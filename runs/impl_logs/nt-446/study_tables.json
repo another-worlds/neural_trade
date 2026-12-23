@@ -1,0 +1,126 @@
+{
+ "boot_z": {
+  "chosen": "chunks",
+  "why": "rule 3: the passing candidate with the best power / width",
+  "resolved_from": 1500,
+  "long_ok": {
+   "MBB 80": false,
+   "MBB 720": false,
+   "chunks": true
+  },
+  "merit": {
+   "MBB 80": 0.7946666666666665,
+   "MBB 720": 0.7766666666666666,
+   "chunks": 0.6544166666666668
+  }
+ },
+ "reliability": {
+  "chosen": "clusters max(80, 2h)",
+  "why": "rule 2: today's rule passes at 7,236 and 14,851",
+  "resolved_from": 7236,
+  "long_ok": {
+   "HAC lag h": false,
+   "clusters max(80, 2h)": true,
+   "chunks": true
+  },
+  "merit": {
+   "HAC lag h": -0.07723578230871822,
+   "clusters max(80, 2h)": -0.0841080713061122,
+   "chunks": -0.09398531287702042
+  }
+ },
+ "decile_mean": {
+  "chosen": "NW lag 2h",
+  "why": "rule 2: today's rule passes at 7,236 and 14,851",
+  "resolved_from": 7236,
+  "long_ok": {
+   "NW lag 2h": true,
+   "chunks": true
+  },
+  "merit": {
+   "NW lag 2h": -0.0004297888515699676,
+   "chunks": -0.0004994200280349748
+  }
+ },
+ "skill": {
+  "chosen": "NW lag 2h",
+  "why": "rule 5: no candidate passes at 7,236 and 14,851; size not held",
+  "resolved_from": null,
+  "long_ok": {
+   "NW lag 2h": false,
+   "chunks": false
+  }
+ },
+ "corr": {
+  "chosen": "Bartlett design effect",
+  "why": "rule 5: no candidate passes at 7,236 and 14,851; size not held",
+  "resolved_from": null,
+  "long_ok": {
+   "Bartlett design effect": false,
+   "chunks": false
+  }
+ },
+ "pit": {
+  "chosen": "mean Bartlett factor 3h",
+  "why": "rule 5: no candidate passes at 7,236 and 14,851; size not held",
+  "resolved_from": null,
+  "long_ok": {
+   "mean Bartlett factor 3h": false,
+   "Bartlett factor 3h per bin": false,
+   "chunks per bin": false
+  }
+ },
+ "tails": {
+  "chosen": "Wilson, Bartlett factor 3h",
+  "why": "rule 5: no candidate passes at 7,236 and 14,851; size not held",
+  "resolved_from": null,
+  "long_ok": {
+   "Wilson, Bartlett factor 3h": false,
+   "Wilson, chunk factor, t": false
+  }
+ },
+ "coverage": {
+  "chosen": "Bartlett factor 3h",
+  "why": "rule 5: no candidate passes at 7,236 and 14,851; size not held",
+  "resolved_from": null,
+  "long_ok": {
+   "Bartlett factor 3h": false,
+   "Bartlett factor over the window": false
+  }
+ },
+ "rms": {
+  "chosen": "circular bootstrap 3h",
+  "why": "rule 5: no candidate passes at 7,236 and 14,851; size not held",
+  "resolved_from": null,
+  "long_ok": {
+   "circular bootstrap 3h": false,
+   "chunks": false
+  }
+ },
+ "rank_diff": {
+  "chosen": "chunks",
+  "why": "rule 3: the passing candidate with the best power / width",
+  "resolved_from": 1500,
+  "long_ok": {
+   "circular bootstrap 200": false,
+   "chunks": true
+  },
+  "merit": {
+   "circular bootstrap 200": -0.04463876579693092,
+   "chunks": -0.05789218371791478
+  }
+ },
+ "confidence_gap": {
+  "chosen": "MBB 80 percentile",
+  "why": "rule 2: today's rule passes at 7,236 and 14,851",
+  "resolved_from": 3000,
+  "long_ok": {
+   "MBB 80 percentile": true,
+   "chunks": true
+  },
+  "merit": {
+   "MBB 80 percentile": -0.0572478336642186,
+   "chunks": -0.06656737393858551
+  }
+ }
+}

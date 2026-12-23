@@ -41,6 +41,7 @@ from __future__ import annotations
 import numpy as np
 
 from neural_trade.metrics.statistics import auc_difference, roc_points  # noqa: F401  (moved here in NT-027)
+from neural_trade.metrics.statistics import reliability_bins, short_block_note
 from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
 from neural_trade.visualization.analytics_common import (DESIGN_PX, DOWN_COLOR, UP_COLOR, _labels, inner_ticks,
@@ -74,28 +75,10 @@ def reliability_rows(labels, probs, t_index=None, *, block: int = CI_BLOCK, n_bi
     deadband mask). The 95% interval uses a block-clustered standard error: the residuals y - ybar of the
     bin are summed within contiguous blocks of ``block`` bars, SE = sqrt(sum of squared block sums) / n.
     It is never narrower than the i.i.d. binomial error. A bin whose labels are all equal falls back to a
-    Wilson interval on n / steps effective samples.
+    Wilson interval on n / steps effective samples. Since NT-015 the calibration explorer's table is the same
+    function (``metrics.statistics.reliability_bins``); NT-446's study kept this rule (size at most 0.069).
     """
-    labels, probs = np.asarray(labels, float), np.asarray(probs, float)
-    t_index = np.arange(len(labels)) if t_index is None else np.asarray(t_index)
-    order = np.argsort(probs, kind="mergesort")
-    rows = []
-    for idx in np.array_split(order, n_bins):
-        n = len(idx)
-        if n == 0:
-            continue
-        y = labels[idx]
-        m = float(y.mean())
-        if 0.0 < m < 1.0:
-            sums = np.bincount((t_index[idx] // max(1, int(block))).astype(np.int64), weights=y - m)
-            se = max(float(np.sqrt(np.sum(sums * sums))) / n, float(np.sqrt(m * (1 - m) / n)))
-            lo, hi = max(0.0, m - S.Z95 * se), min(1.0, m + S.Z95 * se)
-        else:
-            _, lo, hi = S.wilson(y.sum(), n, steps=steps)
-            lo, hi = float(lo), float(hi)
-            se = (hi - lo) / (2 * S.Z95)
-        rows.append((float(probs[idx].mean()), m, n, lo, hi, se))
-    return np.array(rows, float).reshape(-1, 6)
+    return reliability_bins(labels, probs, t_index, n_bins=n_bins, steps=steps, block=block)
 
 
 def table_ece(rows) -> float:
@@ -309,6 +292,7 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
                             raw=raw, betas=betas)
           for h in hs}
     const_h = [h for h in hs if st[h]["gauss_const"]]
+    rel_note = short_block_note("reliability bars", len(frame))     # NT-446 rule 4 (the bars' hover); '' from 7,236 on
 
     # row 1: one P(up) axis for all three columns; the tails beyond it are folded into the end bins
     p_lo, p_hi = _hist_range([st[h]["p_cal"] for h in hs if st[h]["n"]])
@@ -505,8 +489,8 @@ def direction_analytics_figure(frame, config=None, *, bins: int = 25, height: in
                 customdata=np.c_[np.arange(1, len(tc) + 1), tc[:, 2], tc[:, 3], tc[:, 4]],
                 hovertemplate=(f"{h} {what}, bin %{{customdata[0]:.0f}}<br>mean P(up) %{{x:.3f}}"
                                "<br>observed up-rate %{y:.3f}<br>95% CI %{customdata[2]:.3f}-%{customdata[3]:.3f}"
-                               f" (clustered in {s['block']}-bar blocks)"
-                               "<br>n %{customdata[1]:,.0f}<extra></extra>")), 3, j)
+                               f" (clustered in {s['block']}-bar blocks)" + (f"<br>{rel_note}" if rel_note else "")
+                               + "<br>n %{customdata[1]:,.0f}<extra></extra>")), 3, j)
         fig.update_xaxes(title_text="mean predicted P(up) in the bin", range=[rel_lo, rel_hi], row=3, col=j)
         fig.update_yaxes(title_text="observed up-rate" if first else None, range=[rel_lo, rel_hi], row=3, col=j)
 

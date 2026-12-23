@@ -145,7 +145,7 @@ session.batch_figure().show()
 
 Baselines are fitted on the train block (the rv_gauss and HAR variance references on the cal block); the confidence threshold and calibration come from the cal block. The
 report scores the served heads and the raw price heads (before delta shrinkage) side by side; the baseline table
-gives the model and baseline values, the margin, a noise test (HAC Diebold-Mariano or block bootstrap) and the
+gives the model and baseline values, the margin, a noise test (Diebold-Mariano on batch means, or a delete-a-chunk jackknife for the ranked metrics: NT-127, NT-446) and the
 verdict.
 """),
     ("code", """

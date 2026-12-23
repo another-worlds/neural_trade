@@ -31,6 +31,7 @@ from typing import Any, Dict, Optional
 
 import numpy as np
 
+from neural_trade.metrics.statistics import short_block_note
 from neural_trade.visualization import labels as L
 from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
@@ -503,7 +504,8 @@ def confidence_analytics_figure(frame, config=None, *, height: Optional[int] = N
     # px layout: the subtitle's lines and row 1's heading in the top margin; between rows the tick labels, the
     # x title, the next row's heading (its title above its keys) and the two-line panel titles
     height = int(height or 2100)
-    margin = dict(t=232, b=70, l=64, r=24)
+    held_note = short_block_note("confidence gap", N)      # NT-446 rule 4: '' from 3,000 bars on; one more line
+    margin = dict(t=232 + (18 if held_note else 0), b=70, l=64, r=24)
     plot_h = height - margin["t"] - margin["b"]
     fig = _grid(4, titles, row_heights=[0.27, 0.27, 0.27, 0.19], vspace=GAP_PX / plot_h, cols=n_h)
     for a in fig.layout.annotations:
@@ -685,7 +687,8 @@ def confidence_analytics_figure(frame, config=None, *, height: Optional[int] = N
            + f" · 10 deciles x {n_h} horizons at 95%: {max(1, n_h // 2)}-{n_h - 1} outside a reference by chance is "
              "expected<br>"
            + src.replace(", split at", ",<br>split at", 1)
-           + "; row 3 gap: the same for the strategies' confidence, split at this block's median")
+           + "; row 3 gap: the same for the strategies' confidence, split at this block's median"
+           + (f"<br>{held_note}" if held_note else ""))
     T.note_on_empty(fig, "fewer than 20 samples outside the deadband")
     T.apply(fig, title="Direction confidence: is a more decided call a more accurate one?", subtitle=sub,
             height=height, legend_top=False)

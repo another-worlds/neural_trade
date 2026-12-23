@@ -1,0 +1,289 @@
+{
+ "tests": [
+  "tests/test_interval_toolkit.py::test_t_to_normal_z_fallback_joins_the_exact_tail_where_both_exist",
+  "tests/test_interval_toolkit.py::test_batch_means_chunks_are_cut_over_the_scored_bars_when_unscored_bars_bunch",
+  "tests/test_interval_toolkit.py::test_chunk_labels_cut_like_batch_means_and_time_chunks_follow_the_dm_rule",
+  "tests/test_interval_toolkit.py::test_jackknife_of_a_mean_equals_batch_means_and_the_t_interval_uses_k_minus_1_df",
+  "tests/test_interval_toolkit.py::test_chunk_intervals_hold_their_size_where_short_bandwidths_do_not",
+  "tests/test_interval_toolkit.py::test_the_figure_helpers_live_in_the_shared_module_and_the_figures_import_them_from_there",
+  "tests/test_interval_toolkit.py::test_moved_helpers_unit",
+  "tests/test_interval_toolkit.py::test_reliability_table_and_the_direction_rows_call_one_function_with_identical_half_widths",
+  "tests/test_interval_toolkit.py::test_pit_band_is_per_bin_and_wider_at_the_edges_on_overlapping_heavy_tailed_data",
+  "tests/test_interval_toolkit.py::test_reliability_bins_never_go_below_the_binomial_band_and_cluster_by_max_80_2h",
+  "tests/test_interval_toolkit.py::test_the_rank_correlation_difference_is_the_hand_jackknife",
+  "tests/test_nt446_report.py::test_ranked_metrics_use_the_delete_a_chunk_jackknife_recomputed_independently",
+  "tests/test_nt446_report.py::test_a_new_report_names_the_chunk_rule_and_a_stored_old_one_keeps_its_bootstrap",
+  "tests/test_nt446_report.py::test_a_cell_no_test_could_resolve_does_not_read_like_an_established_win",
+  "tests/test_nt446_report.py::test_ece_gets_no_jackknife_z_and_its_cells_read_not_resolved",
+  "tests/test_viz_variance.py::test_pit_band_is_drawn_as_edges_and_its_key_matches",
+  "tests/test_viz_variance.py::test_subtitle_names_the_interval_methods_and_that_their_size_is_not_held",
+  "tests/test_viz_tables.py::test_baseline_table_shows_values_margins_and_noise",
+  "tests/test_viz_misc.py::test_reliability_bands_account_for_overlapping_outcomes",
+  "tests/test_eval_metrics.py::test_ranked_metrics_get_a_paired_bootstrap_noise_flag",
+  "tests/test_viz_delta.py::test_delta_analytics_uses_the_raw_heads_when_given",
+  "tests/test_viz_delta.py::test_points_beyond_the_range_sit_in_a_shaded_margin_inside_the_axes",
+  "tests/test_viz_delta.py::test_every_sample_is_drawn_once_and_inside_the_axes",
+  "tests/test_viz_delta.py::test_scatter_x_axis_spans_the_predictions_not_the_outcomes",
+  "tests/test_viz_delta.py::test_scatter_x_range_is_fenced_against_a_burst_of_extreme_predictions",
+  "tests/test_viz_delta.py::test_served_beta_is_derived_and_drawn",
+  "tests/test_viz_delta.py::test_no_served_rolling_correlation_duplicate",
+  "tests/test_viz_delta.py::test_titles_name_the_slope_through_zero_and_give_rank_correlation",
+  "tests/test_viz_delta.py::test_trimmed_fit_drops_the_top_half_percent",
+  "tests/test_viz_delta.py::test_binned_ci_is_overlap_adjusted",
+  "tests/test_viz_delta.py::test_figure_uses_the_overlap_adjusted_ci",
+  "tests/test_viz_delta.py::test_correlation_band_matches_a_circular_shift_null",
+  "tests/test_viz_delta.py::test_served_skill_band_keeps_95_percent_coverage_across_volatility_regimes",
+  "tests/test_viz_delta.py::test_rolling_rows_carry_a_no_skill_band_and_the_block_value",
+  "tests/test_viz_delta.py::test_skill_interval_matches_a_block_bootstrap_on_heavy_tailed_predictions",
+  "tests/test_viz_delta.py::test_skill_intervals_in_the_table_and_row_titles",
+  "tests/test_viz_delta.py::test_table_errors_skill_and_sign_agreement",
+  "tests/test_viz_delta.py::test_table_cells_avoid_the_greater_than_sign",
+  "tests/test_viz_delta.py::test_skill_cells_use_status_colours_only_with_a_symbol",
+  "tests/test_viz_delta.py::test_magnitude_ordering_raw_vs_served_is_stated",
+  "tests/test_viz_delta.py::test_no_dotted_lines_dotted_means_training",
+  "tests/test_viz_delta.py::test_reference_lines_have_legend_entries",
+  "tests/test_viz_delta.py::test_diagonal_and_block_mean_swatches_look_different",
+  "tests/test_viz_delta.py::test_every_row_has_its_own_legend_heading",
+  "tests/test_viz_delta.py::test_axis_titles_on_every_row",
+  "tests/test_viz_delta.py::test_rolling_x_axis_is_in_hours",
+  "tests/test_viz_delta.py::test_colours_by_role",
+  "tests/test_viz_delta.py::test_no_empty_panel_and_size_budget_on_a_full_size_block",
+  "tests/test_viz_delta.py::test_without_raw_heads_the_figure_says_it_shows_the_served_delta",
+  "tests/test_viz_delta.py::test_beta_zero_row5_draws_nothing_and_says_why",
+  "tests/test_viz_delta.py::test_beta_zero_on_every_horizon_shrinks_row5_to_a_strip",
+  "tests/test_viz_delta.py::test_beta_zero_row4_heading_is_the_raw_heads_not_same_for_served",
+  "tests/test_viz_delta.py::test_beta_zero_table_and_footer_say_n_a_not_a_measured_zero",
+  "tests/test_viz_delta.py::test_beta_zero_on_one_horizon_only_marks_that_horizon",
+  "tests/test_viz_delta.py::test_is_flat_ignores_missing_values",
+  "tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_is_not_measured",
+  "tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_has_no_scatter_statistics",
+  "tests/test_viz_delta.py::test_without_raw_heads_every_row_with_nothing_to_draw_is_a_strip",
+  "tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_on_one_horizon_marks_that_column",
+  "tests/test_viz_delta.py::test_short_block_and_constant_prediction_still_draw",
+  "tests/test_statistics_module.py::test_no_other_auc_implementation_in_src",
+  "tests/test_statistics_module.py::test_statistics_module_holds_auc_delong_bootstrap_and_long_run_variance",
+  "tests/test_statistics_module.py::test_auc_score_matches_sklearn_and_report_and_figures_agree_with_it",
+  "tests/test_statistics_module.py::test_evaluation_report_and_figures_import_the_shared_module"
+ ],
+ "baseline": {
+  "tests/test_interval_toolkit.py::test_t_to_normal_z_fallback_joins_the_exact_tail_where_both_exist": "PASS",
+  "tests/test_interval_toolkit.py::test_batch_means_chunks_are_cut_over_the_scored_bars_when_unscored_bars_bunch": "PASS",
+  "tests/test_interval_toolkit.py::test_chunk_labels_cut_like_batch_means_and_time_chunks_follow_the_dm_rule": "PASS",
+  "tests/test_interval_toolkit.py::test_jackknife_of_a_mean_equals_batch_means_and_the_t_interval_uses_k_minus_1_df": "PASS",
+  "tests/test_interval_toolkit.py::test_chunk_intervals_hold_their_size_where_short_bandwidths_do_not": "PASS",
+  "tests/test_interval_toolkit.py::test_the_figure_helpers_live_in_the_shared_module_and_the_figures_import_them_from_there": "PASS",
+  "tests/test_interval_toolkit.py::test_moved_helpers_unit": "PASS",
+  "tests/test_interval_toolkit.py::test_reliability_table_and_the_direction_rows_call_one_function_with_identical_half_widths": "PASS",
+  "tests/test_interval_toolkit.py::test_pit_band_is_per_bin_and_wider_at_the_edges_on_overlapping_heavy_tailed_data": "PASS",
+  "tests/test_interval_toolkit.py::test_reliability_bins_never_go_below_the_binomial_band_and_cluster_by_max_80_2h": "PASS",
+  "tests/test_interval_toolkit.py::test_the_rank_correlation_difference_is_the_hand_jackknife": "PASS",
+  "tests/test_nt446_report.py::test_ranked_metrics_use_the_delete_a_chunk_jackknife_recomputed_independently": "PASS",
+  "tests/test_nt446_report.py::test_a_new_report_names_the_chunk_rule_and_a_stored_old_one_keeps_its_bootstrap": "PASS",
+  "tests/test_nt446_report.py::test_a_cell_no_test_could_resolve_does_not_read_like_an_established_win": "PASS",
+  "tests/test_nt446_report.py::test_ece_gets_no_jackknife_z_and_its_cells_read_not_resolved": "PASS",
+  "tests/test_viz_variance.py::test_pit_band_is_drawn_as_edges_and_its_key_matches": "PASS",
+  "tests/test_viz_variance.py::test_subtitle_names_the_interval_methods_and_that_their_size_is_not_held": "PASS",
+  "tests/test_viz_tables.py::test_baseline_table_shows_values_margins_and_noise": "PASS",
+  "tests/test_viz_misc.py::test_reliability_bands_account_for_overlapping_outcomes": "PASS",
+  "tests/test_eval_metrics.py::test_ranked_metrics_get_a_paired_bootstrap_noise_flag": "PASS",
+  "tests/test_viz_delta.py::test_delta_analytics_uses_the_raw_heads_when_given": "PASS",
+  "tests/test_viz_delta.py::test_points_beyond_the_range_sit_in_a_shaded_margin_inside_the_axes": "PASS",
+  "tests/test_viz_delta.py::test_every_sample_is_drawn_once_and_inside_the_axes": "PASS",
+  "tests/test_viz_delta.py::test_scatter_x_axis_spans_the_predictions_not_the_outcomes": "PASS",
+  "tests/test_viz_delta.py::test_scatter_x_range_is_fenced_against_a_burst_of_extreme_predictions": "PASS",
+  "tests/test_viz_delta.py::test_served_beta_is_derived_and_drawn": "PASS",
+  "tests/test_viz_delta.py::test_no_served_rolling_correlation_duplicate": "PASS",
+  "tests/test_viz_delta.py::test_titles_name_the_slope_through_zero_and_give_rank_correlation": "PASS",
+  "tests/test_viz_delta.py::test_trimmed_fit_drops_the_top_half_percent": "PASS",
+  "tests/test_viz_delta.py::test_binned_ci_is_overlap_adjusted": "PASS",
+  "tests/test_viz_delta.py::test_figure_uses_the_overlap_adjusted_ci": "PASS",
+  "tests/test_viz_delta.py::test_correlation_band_matches_a_circular_shift_null": "PASS",
+  "tests/test_viz_delta.py::test_served_skill_band_keeps_95_percent_coverage_across_volatility_regimes": "PASS",
+  "tests/test_viz_delta.py::test_rolling_rows_carry_a_no_skill_band_and_the_block_value": "PASS",
+  "tests/test_viz_delta.py::test_skill_interval_matches_a_block_bootstrap_on_heavy_tailed_predictions": "PASS",
+  "tests/test_viz_delta.py::test_skill_intervals_in_the_table_and_row_titles": "PASS",
+  "tests/test_viz_delta.py::test_table_errors_skill_and_sign_agreement": "PASS",
+  "tests/test_viz_delta.py::test_table_cells_avoid_the_greater_than_sign": "PASS",
+  "tests/test_viz_delta.py::test_skill_cells_use_status_colours_only_with_a_symbol": "PASS",
+  "tests/test_viz_delta.py::test_magnitude_ordering_raw_vs_served_is_stated": "PASS",
+  "tests/test_viz_delta.py::test_no_dotted_lines_dotted_means_training": "PASS",
+  "tests/test_viz_delta.py::test_reference_lines_have_legend_entries": "PASS",
+  "tests/test_viz_delta.py::test_diagonal_and_block_mean_swatches_look_different": "PASS",
+  "tests/test_viz_delta.py::test_every_row_has_its_own_legend_heading": "PASS",
+  "tests/test_viz_delta.py::test_axis_titles_on_every_row": "PASS",
+  "tests/test_viz_delta.py::test_rolling_x_axis_is_in_hours": "PASS",
+  "tests/test_viz_delta.py::test_colours_by_role": "PASS",
+  "tests/test_viz_delta.py::test_no_empty_panel_and_size_budget_on_a_full_size_block": "PASS",
+  "tests/test_viz_delta.py::test_without_raw_heads_the_figure_says_it_shows_the_served_delta": "PASS",
+  "tests/test_viz_delta.py::test_beta_zero_row5_draws_nothing_and_says_why": "PASS",
+  "tests/test_viz_delta.py::test_beta_zero_on_every_horizon_shrinks_row5_to_a_strip": "PASS",
+  "tests/test_viz_delta.py::test_beta_zero_row4_heading_is_the_raw_heads_not_same_for_served": "PASS",
+  "tests/test_viz_delta.py::test_beta_zero_table_and_footer_say_n_a_not_a_measured_zero": "PASS",
+  "tests/test_viz_delta.py::test_beta_zero_on_one_horizon_only_marks_that_horizon": "PASS",
+  "tests/test_viz_delta.py::test_is_flat_ignores_missing_values": "PASS",
+  "tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_is_not_measured": "PASS",
+  "tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_has_no_scatter_statistics": "PASS",
+  "tests/test_viz_delta.py::test_without_raw_heads_every_row_with_nothing_to_draw_is_a_strip": "PASS",
+  "tests/test_viz_delta.py::test_without_raw_heads_a_zero_served_delta_on_one_horizon_marks_that_column": "PASS",
+  "tests/test_viz_delta.py::test_short_block_and_constant_prediction_still_draw": "PASS",
+  "tests/test_statistics_module.py::test_no_other_auc_implementation_in_src": "PASS",
+  "tests/test_statistics_module.py::test_statistics_module_holds_auc_delong_bootstrap_and_long_run_variance": "PASS",
+  "tests/test_statistics_module.py::test_auc_score_matches_sklearn_and_report_and_figures_agree_with_it": "PASS",
+  "tests/test_statistics_module.py::test_evaluation_report_and_figures_import_the_shared_module": "PASS"
+ },
+ "table": [
+  [
+   "jackknife factor (K-1)/K dropped",
+   "killed",
+   [
+    "tests/test_eval_metrics.py::test_ranked_metrics_get_a_paired_bootstrap_noise_flag",
+    "tests/test_interval_toolkit.py::test_jackknife_of_a_mean_equals_batch_means_and_the_t_interval_uses_k_minus_1_df",
+    "tests/test_interval_toolkit.py::test_the_rank_correlation_difference_is_the_hand_jackknife",
+    "tests/test_nt446_report.py::test_ranked_metrics_use_the_delete_a_chunk_jackknife_recomputed_independently"
+   ]
+  ],
+  [
+   "jackknife interval on a normal reference",
+   "killed",
+   [
+    "tests/test_interval_toolkit.py::test_jackknife_of_a_mean_equals_batch_means_and_the_t_interval_uses_k_minus_1_df",
+    "tests/test_interval_toolkit.py::test_the_rank_correlation_difference_is_the_hand_jackknife"
+   ]
+  ],
+  [
+   "report chunks of 80 bars",
+   "killed",
+   [
+    "tests/test_nt446_report.py::test_a_cell_no_test_could_resolve_does_not_read_like_an_established_win",
+    "tests/test_nt446_report.py::test_a_new_report_names_the_chunk_rule_and_a_stored_old_one_keeps_its_bootstrap",
+    "tests/test_nt446_report.py::test_ranked_metrics_use_the_delete_a_chunk_jackknife_recomputed_independently"
+   ]
+  ],
+  [
+   "'not resolved' dropped from the baseline table",
+   "killed",
+   [
+    "tests/test_nt446_report.py::test_a_cell_no_test_could_resolve_does_not_read_like_an_established_win",
+    "tests/test_viz_tables.py::test_baseline_table_shows_values_margins_and_noise"
+   ]
+  ],
+  [
+   "reliability clusters ignore the horizon (80 bars always)",
+   "killed",
+   [
+    "tests/test_interval_toolkit.py::test_reliability_bins_never_go_below_the_binomial_band_and_cluster_by_max_80_2h"
+   ]
+  ],
+  [
+   "PIT band halved",
+   "killed",
+   [
+    "tests/test_interval_toolkit.py::test_pit_band_is_per_bin_and_wider_at_the_edges_on_overlapping_heavy_tailed_data",
+    "tests/test_viz_variance.py::test_pit_band_is_drawn_as_edges_and_its_key_matches"
+   ]
+  ],
+  [
+   "decile bars on independent samples",
+   "killed",
+   [
+    "tests/test_viz_delta.py::test_figure_uses_the_overlap_adjusted_ci"
+   ]
+  ],
+  [
+   "one chunk allowed (no 'not resolved')",
+   "killed",
+   [
+    "tests/test_interval_toolkit.py::test_chunk_labels_cut_like_batch_means_and_time_chunks_follow_the_dm_rule",
+    "tests/test_nt446_report.py::test_a_cell_no_test_could_resolve_does_not_read_like_an_established_win"
+   ]
+  ],
+  [
+   "jackknife weights keep only chunk k",
+   "killed",
+   [
+    "tests/test_eval_metrics.py::test_ranked_metrics_get_a_paired_bootstrap_noise_flag",
+    "tests/test_interval_toolkit.py::test_jackknife_of_a_mean_equals_batch_means_and_the_t_interval_uses_k_minus_1_df",
+    "tests/test_interval_toolkit.py::test_the_rank_correlation_difference_is_the_hand_jackknife",
+    "tests/test_nt446_report.py::test_ranked_metrics_use_the_delete_a_chunk_jackknife_recomputed_independently"
+   ]
+  ],
+  [
+   "'not resolved' dropped from the markdown",
+   "killed",
+   [
+    "tests/test_eval_metrics.py::test_ranked_metrics_get_a_paired_bootstrap_noise_flag",
+    "tests/test_nt446_report.py::test_a_cell_no_test_could_resolve_does_not_read_like_an_established_win",
+    "tests/test_nt446_report.py::test_ece_gets_no_jackknife_z_and_its_cells_read_not_resolved"
+   ]
+  ],
+  [
+   "ECE tested by the jackknife again",
+   "killed",
+   [
+    "tests/test_eval_metrics.py::test_ranked_metrics_get_a_paired_bootstrap_noise_flag",
+    "tests/test_nt446_report.py::test_ece_gets_no_jackknife_z_and_its_cells_read_not_resolved"
+   ]
+  ],
+  [
+   "reliability band below the binomial one (floor dropped)",
+   "killed",
+   [
+    "tests/test_interval_toolkit.py::test_reliability_bins_never_go_below_the_binomial_band_and_cluster_by_max_80_2h"
+   ]
+  ],
+  [
+   "PIT band one width for every bin (the mean factor)",
+   "killed",
+   [
+    "tests/test_interval_toolkit.py::test_pit_band_is_per_bin_and_wider_at_the_edges_on_overlapping_heavy_tailed_data",
+    "tests/test_viz_variance.py::test_pit_band_is_drawn_as_edges_and_its_key_matches"
+   ]
+  ],
+  [
+   "t critical value -> normal 1.96",
+   "killed",
+   [
+    "tests/test_interval_toolkit.py::test_chunk_intervals_hold_their_size_where_short_bandwidths_do_not",
+    "tests/test_interval_toolkit.py::test_jackknife_of_a_mean_equals_batch_means_and_the_t_interval_uses_k_minus_1_df",
+    "tests/test_interval_toolkit.py::test_the_rank_correlation_difference_is_the_hand_jackknife"
+   ]
+  ],
+  [
+   "boot z on a normal reference (t not mapped)",
+   "killed",
+   [
+    "tests/test_nt446_report.py::test_ranked_metrics_use_the_delete_a_chunk_jackknife_recomputed_independently"
+   ]
+  ],
+  [
+   "new report named 'boot z'",
+   "killed",
+   [
+    "tests/test_nt446_report.py::test_a_new_report_names_the_chunk_rule_and_a_stored_old_one_keeps_its_bootstrap"
+   ]
+  ],
+  [
+   "reliability clusters of one bar",
+   "killed",
+   [
+    "tests/test_interval_toolkit.py::test_reliability_bins_never_go_below_the_binomial_band_and_cluster_by_max_80_2h",
+    "tests/test_viz_misc.py::test_reliability_bands_account_for_overlapping_outcomes"
+   ]
+  ],
+  [
+   "calibration explorer back on its HAC band",
+   "killed",
+   [
+    "tests/test_interval_toolkit.py::test_reliability_table_and_the_direction_rows_call_one_function_with_identical_half_widths"
+   ]
+  ],
+  [
+   "skill interval without the overlap lag",
+   "killed",
+   [
+    "tests/test_interval_toolkit.py::test_moved_helpers_unit",
+    "tests/test_viz_delta.py::test_skill_interval_matches_a_block_bootstrap_on_heavy_tailed_predictions"
+   ]
+  ]
+ ]
+}

@@ -1,5 +1,16 @@
 # NT-127: size and power of Diebold-Mariano rules (400 draws per design, seed 127)
 
+> **Note (2026-12-23, NT-446 (8), added after the study; the tables below are unchanged).** The selection rule this
+> study pre-registered (`dm_rule_study.py`'s docstring) failed every candidate: no rule held a size of at most 0.08
+> in every size design, the 1,500-bar design included, and also reached an oracle power of at least 0.80 at 7,236
+> bars (batch means K = 5 comes closest: NLL 0.085 at 1,500 bars). The rule the report uses, batch means with
+> K = min(10, n // 720) chunks, was chosen afterwards. It was checked on fresh draws of the same simulator in
+> `dm_floor_check.md` (seed 1270; the requirements in `dm_floor_check.py`'s docstring, committed before that run), and
+> by the verifier's own nulls on real disjoint blocks and on a regime-switch design
+> (`D:/Разобрать/nt/nt_scratch_1223/qa127/QA_REPORT.md`, check 2: at most 0.065 in every cell but one extreme one,
+> 0.093). Commit a30b448f's message records the failure too; it names K = 5's oracle power (0.877 / 0.805) as the
+> reason, where by the table K = 5 fails on its NLL size of 0.085 at 1,500 bars.
+
 Size: two-sided 5% rejection rate under the null (Monte Carlo sd 0.011 at a true 0.05; criterion 1 needs <= 0.08 for CRPS and NLL in the main design). Power: share of draws with z >= 1.96 for the better forecast. Each cell: CRPS / NLL.
 
 Process check: sd of log RV60 0.947 (file 0.98); acf at 60 / 200 / 600 bars 0.767 / 0.509 / 0.341 (file 0.725 / 0.50 / 0.32).
