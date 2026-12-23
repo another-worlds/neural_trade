@@ -368,16 +368,17 @@ class RunStore:
     def ensemble_rows(self, scenario: Optional[str] = None, *, status: Optional[str] = None,
                       latest: bool = True) -> List[Dict[str, Any]]:
         """The seed ensembles' rows (:func:`read_ensemble`), read from their directories: a reader that asks for
-        ensembles by name. ``latest``: one row per ensemble id, its newest attempt (by ``created_utc``, then
-        directory name); ``status`` filters after that."""
+        ensembles by name. ``latest``: one row per ensemble id, its newest attempt (by ``created_utc``, then the
+        attempt number: ``<id>``, ``<id>-r2``, ..., ``<id>-r10``, which the name's length orders before its text);
+        ``status`` filters after that."""
         rows = [read_ensemble(d, self.root)[0] for d in self.ensemble_dirs(scenario)]
         if latest:
             newest: Dict[str, Dict[str, Any]] = {}
             for r in rows:
                 key = (r.get("scenario"), r["run_id"])
                 old = newest.get(key)
-                if old is None or (str(r.get("created_utc") or ""), r["run_dir"]) > (str(old.get("created_utc") or ""),
-                                                                                     old["run_dir"]):
+                if old is None or (str(r.get("created_utc") or ""), len(r["run_dir"]), r["run_dir"]) > (
+                        str(old.get("created_utc") or ""), len(old["run_dir"]), old["run_dir"]):
                     newest[key] = r
             rows = list(newest.values())
         return [r for r in rows if status is None or r["status"] == status]

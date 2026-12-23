@@ -161,6 +161,55 @@ def _close_windows(config, windows) -> np.ndarray:
     return X if X.ndim == 2 else np.ascontiguousarray(X[..., series.index("close")])
 
 
+#: An engine record's result file (experiments.store.RESULT_FILE). The engine writes a record's files in this order:
+#: ensemble.json, the scorer's files, calibration/, and this one last, with the status.
+RECORD_RESULT_FILE = "result.json"
+
+
+def check_record_done(record_dir, rec: Mapping[str, Any]) -> None:
+    """Refuse an ensemble record (``rec`` is its ensemble.json) unless its result.json says done: EnsembleError naming
+    the record and its state.
+
+    * **no result.json**: never scored, when the directory holds nothing else; **interrupted**, when it holds part
+      of the scoring's output (calibration/ included). Either may also be a scoring that still runs.
+    * **refused**: result.json says failed, and the record names no reference member: its members were refused before
+      scoring (experiments.ensemble records the refusal that way, with the member at fault in the error).
+    * **failed**: result.json says failed while scoring.
+    * a result.json that does not read, or any other status.
+
+    A done record of members trained with ``run: {calibrate: false}`` rightly has no calibration/ and passes."""
+    d = Path(record_dir)
+    where, tail = f"ensemble record {d}", "; only a done ensemble is served"
+    if rec.get("kind") == BUNDLE_KIND:
+        raise EnsembleError(f"{d}: a saved ensemble bundle, not an engine record: load it with EnsembleBundle.load")
+    path = d / RECORD_RESULT_FILE
+    if not path.is_file():
+        held = sorted(p.name for p in d.iterdir() if p.name != BUNDLE_FILE)
+        if held:
+            raise EnsembleError(f"{where}: interrupted: it holds {held} but no {RECORD_RESULT_FILE}, which the engine "
+                                f"writes last (its scoring stopped, or still runs){tail}")
+        raise EnsembleError(f"{where}: no {RECORD_RESULT_FILE}: never scored (stopped before its scoring, or still "
+                            f"runs){tail}")
+    try:
+        result = json.loads(path.read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise EnsembleError(f"{where}: its {RECORD_RESULT_FILE} does not read ({type(exc).__name__}: {exc}){tail}"
+                            ) from exc
+    result = result if isinstance(result, dict) else {}
+    status = result.get("status")
+    if status == "done":
+        return
+    error = result.get("error")
+    why = f" ({error.get('type', 'Error')}: {error.get('message', '')})" if isinstance(error, dict) and error else ""
+    if status == "failed" and rec.get("reference_member") is None:
+        state = f"refused: its members were refused before scoring{why}"
+    elif status == "failed":
+        state = f"failed while scoring{why}"
+    else:
+        state = f"status {status!r}, not done"
+    raise EnsembleError(f"{where}: {state}{tail}")
+
+
 @dataclass
 class EnsembleBundle:
     """k member bundle directories (training.artifacts.ArtifactBundle) and the ensemble's own CalibrationPipeline
@@ -174,10 +223,13 @@ class EnsembleBundle:
     def from_record(cls, record_dir, *, members_root=None) -> "EnsembleBundle":
         """The bundle of an ensemble the engine scored (experiments.ensemble): its record names the member run
         directories, whose ``artifacts/`` are the member bundles (trained with ``run: {save_artifacts: true}``), and
-        its ``calibration/`` is the ensemble's pipeline. ``members_root``: where the members' store is now, when it
-        moved (default: the store the record names)."""
+        its ``calibration/`` is the ensemble's pipeline (a record of members trained with ``run: {calibrate: false}``
+        has none, and serves without one). Only a done record is served: :func:`check_record_done` refuses any other,
+        naming it and its state. ``members_root``: where the members' store is now, when it moved (default: the store
+        the record names)."""
         d = Path(record_dir)
         rec = json.loads((d / "ensemble.json").read_text(encoding="utf-8"))
+        check_record_done(d, rec)
         root = Path(members_root) if members_root is not None else Path(rec.get("member_store") or ".")
         members = []
         for m in rec.get("members") or []:
@@ -294,4 +346,5 @@ class EnsemblePredictor:
 
 
 __all__ = ["BUNDLE_FILE", "EnsembleBundle", "EnsembleError", "EnsemblePredictor", "MEMBER_FREE_FIELDS", "MIN_MEMBERS",
-           "PROB_CLIP", "combine_heads", "heads_of_batch", "mean_logit_prob", "member_mean", "member_spread"]
+           "PROB_CLIP", "RECORD_RESULT_FILE", "check_record_done", "combine_heads", "heads_of_batch",
+           "mean_logit_prob", "member_mean", "member_spread"]
