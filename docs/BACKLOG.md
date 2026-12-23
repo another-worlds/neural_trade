@@ -521,6 +521,7 @@ changes).
 | [NT-498](#nt-498) | P3 | bug | implementer | todo | The rescore's predictions hash and the panel's fingerprint: five leftovers of NT-445 |
 | [NT-459](#nt-459) | P3 | feature | implementer-maths | todo | Seed ensembles and a served HAR do not mix: the ensemble's members get no history |
 | [NT-499](#nt-499) | P3 | bug | implementer | todo | The analytics figures: labels that say "prediction" and "delta" over raw-head numbers, and five leftovers of NT-020's QA |
+| [NT-500](#nt-500) | P2 | bug | implementer | in-progress | A technical-analysis rule loses its random null in the comparison figure, and a scenario accepts strategy parameters that fail only at scoring |
 
 ## Items
 
@@ -1290,7 +1291,10 @@ report whose bounds are all finite must not change (a stored run's report compar
 
 **Random-null follow-ups: one mean-size definition, labels with the size, the CLI prints the matched null**
 
-- **status:** in-progress (2026-12-23 09:01: implemented on nt-151 90466d9f (implementer, 148,129 tokens for the four,
+- **status:** in-progress (2026-12-23 09:43, the lead: `qa` PASS on 90466d9f (30 of 30 strategy and cost pairs
+  identical to the base, the null's size recomputed, the hold cap checked by hand; 281k tokens, 41 min); merged
+  locally, `done` after a green CI on the merged head and the executed notebooks; its follow-up is NT-500).
+  Earlier: in-progress (2026-12-23 09:01: implemented on nt-151 90466d9f (implementer, 148,129 tokens for the four,
   97 min), scoring record equal, all its mutants killed; the branch stands on nt-023, so it merges after NT-023's
   repair; QA: qa running).
   Earlier: in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
@@ -1603,7 +1607,10 @@ at W + max(H) - 1, accepted at W + max(H); the mutant `<` for `<=` survives toda
 
 **Strategy study spec: values of cal-fitted strategies are not checked at load**
 
-- **status:** in-progress (2026-12-23 09:01: implemented on nt-151 90466d9f (implementer, 148,129 tokens for the four,
+- **status:** in-progress (2026-12-23 09:43, the lead: `qa` PASS on 90466d9f (30 of 30 strategy and cost pairs
+  identical to the base, the null's size recomputed, the hold cap checked by hand; 281k tokens, 41 min); merged
+  locally, `done` after a green CI on the merged head and the executed notebooks; its follow-up is NT-500).
+  Earlier: in-progress (2026-12-23 09:01: implemented on nt-151 90466d9f (implementer, 148,129 tokens for the four,
   97 min), scoring record equal, all its mutants killed; the branch stands on nt-023, so it merges after NT-023's
   repair; QA: qa running).
   Earlier: in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
@@ -2761,7 +2768,10 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Strategy parameters: refuse derived thresholds, YAML params only for their own strategy, YAML random_seeds respected**
 
-- **status:** in-progress (2026-12-23 09:01: implemented on nt-151 90466d9f (implementer, 148,129 tokens for the four,
+- **status:** in-progress (2026-12-23 09:43, the lead: `qa` PASS on 90466d9f (30 of 30 strategy and cost pairs
+  identical to the base, the null's size recomputed, the hold cap checked by hand; 281k tokens, 41 min); merged
+  locally, `done` after a green CI on the merged head and the executed notebooks; its follow-up is NT-500).
+  Earlier: in-progress (2026-12-23 09:01: implemented on nt-151 90466d9f (implementer, 148,129 tokens for the four,
   97 min), scoring record equal, all its mutants killed; the branch stands on nt-023, so it merges after NT-023's
   repair; QA: qa running).
   Earlier: in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
@@ -10133,7 +10143,10 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
 
 **Backtest leftovers of NT-081 and NT-145: a silent fallback, two unpinned rules, three labels**
 
-- **status:** in-progress (2026-12-23 09:01: implemented on nt-151 90466d9f (implementer, 148,129 tokens for the four,
+- **status:** in-progress (2026-12-23 09:43, the lead: `qa` PASS on 90466d9f (30 of 30 strategy and cost pairs
+  identical to the base, the null's size recomputed, the hold cap checked by hand; 281k tokens, 41 min); merged
+  locally, `done` after a green CI on the merged head and the executed notebooks; its follow-up is NT-500).
+  Earlier: in-progress (2026-12-23 09:01: implemented on nt-151 90466d9f (implementer, 148,129 tokens for the four,
   97 min), scoring record equal, all its mutants killed; the branch stands on nt-023, so it merges after NT-023's
   repair; QA: qa running).
   Earlier: in-progress (2026-12-23 07:24, the lead, D-088: the strategy-parameter batch NT-151 + NT-079 + NT-057 +
@@ -10889,3 +10902,23 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
   6. A test fails when the direction figure's row gap shrinks: QA's mutants `direction_old_gap` and
      `direction_gap_100` survive today, and the second one overlaps visibly at 900 px.
 - **source:** `qa` on NT-020 (2026-12-23), `nt_scratch_1223/qa020/QA_REPORT.md`.
+
+### NT-500
+
+**A technical-analysis rule loses its random null in the comparison figure, and a scenario accepts strategy parameters that fail only at scoring**
+
+- **status:** in-progress (2026-12-23 09:45, the lead, D-088: the author of NT-151, branch `nt-500` from `nt-151`
+  90466d9f; QA: the lead, or `qa` in one call with the merge batch).
+- **priority / type / role:** P2 / bug / implementer
+- **area:** src/neural_trade/visualization/trade_analytics.py, experiments/scenario.py, cli.py, strategies/, tests/
+- **depends on:** NT-151 (merged with it)
+- **why:** QA of NT-151 (2026-12-23, `nt_scratch_1223/qa151/QA_REPORT.md`): (F1) `_is_baseline` drops the null for
+  everything tagged "baseline", the three technical-analysis rules included, so the comparison figure loses their
+  marker and text (D-014); (F2) `Scenario.validate` refuses only three fitted keys, so a scenario with `sigma_star` or
+  `entry_quantile: 1.5` passes validation and fails at scoring, after every cell has trained.
+- **acceptance:** (1) A technical-analysis rule keeps its null in the figure; buy_and_hold, always_flat and
+  random_signal have none (test). (2) A scenario's strategy parameters are checked when it is loaded, like a study's;
+  every committed scenario loads as before. (3) `neural-trade backtest` exits 2 with one line for a hold cap that is
+  not a whole number, an unknown strategy and a missing parameter file. (4) `max_hold` and `size` of
+  calibrated_quantile refuse NaN and values that are not positive. (5) Tests kill QA's four surviving mutants.
+- **source:** QA of NT-151 (F1, F2, B1, B2, B3)
