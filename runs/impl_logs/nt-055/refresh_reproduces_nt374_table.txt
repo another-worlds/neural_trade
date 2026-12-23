@@ -1,0 +1,37 @@
+# base d4eb3748effe3685b43334f542f489f7c6df25df, working tree with scripts/ci_shards.py (uncommitted at the time)
+$ python scripts/ci_shards.py weights runs/impl_logs/nt-374/junit_unsharded_main.xml runs/impl_logs/nt-374/junit_unsharded_census.xml
+WEIGHTS = {
+    "tests/test_preflight_maths.py": 328, "tests/test_attention_head_pool.py": 236,
+    "tests/test_sweep.py": 218, "tests/test_control_panel_repair2.py": 200,
+    "tests/test_stability.py": 195, "tests/test_stability_harness.py": 174,
+    "tests/test_model_variants.py": 157, "tests/test_cpu_pins_nt354.py": 125,
+    "tests/test_horizons_n.py": 121, "tests/test_preflight.py": 104,
+    "tests/test_nt041_repair.py": 94, "tests/test_train_smoke.py": 88,
+    "tests/test_monitor_mode.py": 86, "tests/test_calib_zero_weights.py": 81,
+    "tests/desk/test_strategy_api.py": 76, "tests/test_stored_config_fill.py": 72,
+    "tests/test_calib_fail_loud.py": 70, "tests/test_calib_gradient_mode.py": 70,
+    "tests/test_pnl_utility.py": 68, "tests/test_probe_values_nt340.py": 61,
+    "tests/test_stored_prediction_checks_nt367.py": 60, "tests/test_training_monitor.py": 60,
+    "tests/test_monitor_layouts.py": 58, "tests/test_control_panel.py": 56,
+    "tests/test_eval_metrics.py": 50, "tests/test_viz_training.py": 45,
+    "tests/test_window_sigma.py": 45, "tests/test_variance_context.py": 37,
+    "tests/test_deterministic_gru.py": 34, "tests/test_preflight_run.py": 32,
+    "tests/test_temperature_scaling.py": 32, "tests/test_direction_skip_init.py": 30,
+    "tests/test_viz_indicators.py": 29, "tests/test_experiment_engine.py": 28,
+    "tests/test_viz_confidence.py": 28, "tests/test_control_panel_repair.py": 26,
+    "tests/test_bench_window_free.py": 25, "tests/test_custom_loss.py": 25,
+    "tests/test_rescore.py": 24, "tests/test_viz_variance.py": 24,
+    "tests/test_data_plan.py": 22, "tests/desk/test_lab_figures.py": 21,
+    "tests/test_calibration_pass.py": 21, "tests/test_epoch_metrics.py": 20,
+    "tests/test_viz_trading.py": 20, "tests/test_nt309_honest_baselines.py": 19,
+    "tests/test_ohlcv_input.py": 19, "tests/test_nt033_baselines.py": 18,
+    "tests/test_lr_range.py": 17, "tests/test_horizons_n_viz.py": 16,
+    "tests/test_viz_direction.py": 14, "tests/desk/test_execution.py": 13,
+    "tests/test_direction_signal.py": 13, "tests/test_trunk_input_norm.py": 13,
+    "tests/test_atomic_write.py": 12, "tests/test_frozen_twin.py": 12,
+    "tests/desk/test_market_store.py": 11, "tests/registries/test_indicators_ohlcv.py": 11,
+    "tests/test_comparator.py": 11, "tests/registries/test_models.py": 10,
+    "tests/test_served_epoch.py": 10,
+}
+# total 3930 s over 161 files
+# identical to the WEIGHTS table of scripts/ci_shards.py (and to ci.yml's at d4eb3748): True
