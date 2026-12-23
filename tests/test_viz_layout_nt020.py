@@ -11,7 +11,7 @@ import numpy as np
 import pytest
 
 from tests._viz_layout import (annotation_boxes, clipped, legend_boxes, overlaps, plot_area, tick_labels_too_wide,
-                               title_too_wide, x_title_too_wide)
+                               title_box, title_too_wide, too_close, x_title_boxes, x_title_too_wide)
 
 WIDTHS = (900, 1000, 1100)
 
@@ -83,6 +83,16 @@ def test_no_title_or_note_overlaps_or_leaves_the_figure(figs, name, width):
     assert not overlaps(boxes), overlaps(boxes)
     assert not clipped(boxes, width, fig.layout.height)
     assert not title_too_wide(fig, width)
+
+
+@pytest.mark.parametrize("name", ["direction", "delta", "delta_no_raw", "confidence", "coherence"])
+@pytest.mark.parametrize("width", (*WIDTHS, 1520))
+def test_panel_headings_keep_clear_of_the_subtitle_and_the_x_titles(figs, name, width):
+    """A panel heading is a legend with its title on its own line (NT-023): the row gaps hold both lines, so it
+    never touches the figure's subtitle or the x titles of the row above."""
+    fig = figs[name]
+    bad = too_close(legend_boxes(fig, width), [title_box(fig, width)] + x_title_boxes(fig, width))
+    assert not bad, bad
 
 
 @pytest.mark.parametrize("width", WIDTHS)
