@@ -1,0 +1,153 @@
+{
+  "lambda_values_final": {
+    "lambda_point": 1.1978636980056763,
+    "lambda_extended_trend": 0.0,
+    "lambda_dir": 0.818934977054596,
+    "lambda_vol": 0.10000000149011612,
+    "lambda_short": 1.8462024927139282,
+    "lambda_long": 1.2120915651321411,
+    "lambda_var": 0.33624687790870667,
+    "lambda_trend_outer": 1.0,
+    "lambda_dir_outer": 1.0,
+    "lambda_coherence_outer": 1.0,
+    "lambda_nll_outer": 1.0,
+    "lambda_crps": 0.9100756645202637,
+    "lambda_soft_ece": 0.0,
+    "lambda_t_perp": 0.10000000149011612,
+    "lambda_casimir": 0.10000000149011612,
+    "lambda_hd": 0.10000000149011612,
+    "lambda_ife": 0.10000000149011612,
+    "lambda_vac_overflow": 0.10000000149011612,
+    "lambda_pnl": 0.0
+  },
+  "calibration_lambdas": {
+    "lambda_short": 1.8462024664358572,
+    "lambda_point": 1.1978637466806599,
+    "lambda_long": 1.212091551189253,
+    "lambda_extended_trend": 0.0,
+    "lambda_dir": 0.8189349880296823,
+    "lambda_var": 0.33624686595208336,
+    "lambda_vol": 0.1,
+    "lambda_crps": 0.9100756806074638,
+    "lambda_soft_ece": 0.0,
+    "lambda_t_perp": 0.10000000149011612,
+    "lambda_casimir": 0.10000000149011612,
+    "lambda_hd": 0.10000000149011612,
+    "lambda_ife": 0.10000000149011612,
+    "ref_loss": 0.5644552623319518
+  },
+  "calibration_report": {
+    "h0": {
+      "coverage90": 0.9022288061410006,
+      "width90": 317.5116348641171,
+      "temperature": 1.3142166022813706,
+      "target": 0.9,
+      "n": 14851
+    },
+    "h1": {
+      "coverage90": 0.9020267995421184,
+      "width90": 387.16740828756906,
+      "temperature": 1.8407730339793131,
+      "target": 0.9,
+      "n": 14851
+    },
+    "h2": {
+      "coverage90": 0.89764998989967,
+      "width90": 449.20900238261027,
+      "temperature": 1.6663821602660267,
+      "target": 0.9,
+      "n": 14851
+    }
+  },
+  "fold": {
+    "train": 43200,
+    "val": 30000,
+    "cal": 30000,
+    "test": 14851,
+    "gap": 80
+  },
+  "epochs_run": 8,
+  "weights_epoch": 2,
+  "weights_val_loss": 7.646491527557373,
+  "weights_source": "best validation epoch, restored by EarlyStopping (stopped at epoch 8)",
+  "var_scale": 0.6409061849117279,
+  "weighted_direction_quantiles": {
+    "0.05": 0.45479190127778796,
+    "0.1": 0.46989651166625446,
+    "0.2": 0.4847623296604981,
+    "0.5": 0.5051635976390891,
+    "0.8": 0.523027177508855,
+    "0.9": 0.533735729634673,
+    "0.95": 0.5455804965860673
+  },
+  "format_version": 1,
+  "neural_trade_version": "0.3.0",
+  "pred_scale": 108.98202525622705,
+  "pred_mean": -1.5944027898341049,
+  "normalizer": {
+    "kind": "window_relative",
+    "scale": 108.98202525622705,
+    "input_series": [
+      "open",
+      "high",
+      "low",
+      "close",
+      "volume"
+    ],
+    "vol_scale": 0.998445987701416,
+    "variance_context": {
+      "features": [
+        "log_rv_15",
+        "log_rv_60",
+        "log_rv_240",
+        "log_rv_1440",
+        "tod_sin",
+        "tod_cos",
+        "weekend"
+      ],
+      "rv_windows_bars": [
+        15,
+        60,
+        240,
+        1440
+      ],
+      "train_mean": [
+        -15.07866645263301,
+        -14.910862168007426,
+        -14.778944412315333,
+        -14.598128775799715,
+        0.0,
+        0.0,
+        0.31537037037037036
+      ],
+      "train_std": [
+        1.0113494706004058,
+        0.8698000992948914,
+        0.7481948573848847,
+        0.4703026541432262,
+        0.7071067812619775,
+        0.7071067812619775,
+        0.4646632112216609
+      ],
+      "n_missing_history": {
+        "train": 0,
+        "val": 0,
+        "cal": 0,
+        "test": 0
+      }
+    }
+  },
+  "has_calibration": true,
+  "env": {
+    "python": "3.10.21",
+    "platform": "Windows-10-10.0.19045-SP0",
+    "numpy": "1.23.0",
+    "pandas": "2.3.3",
+    "sklearn": "1.7.2",
+    "git": "63b55d33-dirty",
+    "host_sha1": "287b3e95955e",
+    "tensorflow": "2.10.0",
+    "cuda_build": "64_112",
+    "cudnn_build": "64_8"
+  }
+}

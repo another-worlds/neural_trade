@@ -1,0 +1,45 @@
+V1: not confirmed
+V2: confirmed
+rail: True
+D1: not shown equal
+
+V1                                                             +0.0202 [+0.0032, +0.0372] up 14/15, worst -0.0020, sd 0.0262  (97.5 %; break-even correlation 0.026651906949059875 / None)
+V2                                                             +0.0074 [+0.0036, +0.0112] up 15/15, worst +0.0002, sd 0.0059  (97.5 %; break-even correlation 0.1554149849783066 / 0.062309287603727094)
+scale - none                                                   +0.0128 [+0.0001, +0.0256] up 8/15, worst -0.0041, sd 0.0230
+har - none, both centred on the network's forecast of the move +0.0202 [+0.0057, +0.0347] up 14/15, worst -0.0020, sd 0.0262
+har - scale, both centred on the network's forecast of the move +0.0074 [+0.0041, +0.0106] up 15/15, worst +0.0001, sd 0.0059
+har - none, 10 min                                             +0.0198 [+0.0010, +0.0386] up 14/15, worst -0.0009, sd 0.0339
+har - scale, 10 min                                            +0.0061 [+0.0028, +0.0094] up 15/15, worst +0.0007, sd 0.0060
+har - none, 15 min                                             +0.0202 [+0.0057, +0.0347] up 14/15, worst -0.0020, sd 0.0262
+har - scale, 15 min                                            +0.0074 [+0.0041, +0.0106] up 15/15, worst +0.0002, sd 0.0059
+har - none, 20 min                                             +0.0199 [+0.0048, +0.0351] up 14/15, worst -0.0027, sd 0.0274
+har - scale, 20 min                                            +0.0079 [+0.0046, +0.0113] up 14/15, worst -0.0003, sd 0.0061
+direction, network - its start, today's move                   +0.0004 [-0.0038, +0.0046] up 8/15, worst -0.0131, sd 0.0075
+direction, 19 indicators - network, today's move               -0.0045 [-0.0105, +0.0016] up 4/15, worst -0.0211, sd 0.0109
+direction, network - 0.5, today's move                         +0.0318 [+0.0244, +0.0393] up 15/15, worst +0.0105, sd 0.0134
+direction, network - its start, the later move                 +0.0005 [-0.0035, +0.0045] up 7/15, worst -0.0106, sd 0.0072
+direction, 19 indicators - network, the later move             -0.0042 [-0.0097, +0.0014] up 5/15, worst -0.0180, sd 0.0101
+direction, network - 0.5, the later move                       +0.0302 [+0.0234, +0.0371] up 15/15, worst +0.0112, sd 0.0124
+
+level, CRPSS at 10, 15, 20 min, none  0.1098 0.1079 0.1071; central 90 and 99 % hold at 15 min 89.7 96.6
+level, CRPSS at 10, 15, 20 min, scale 0.1235 0.1208 0.1191; central 90 and 99 % hold at 15 min 88.7 96.4
+level, CRPSS at 10, 15, 20 min, har   0.1296 0.1281 0.1270; central 90 and 99 % hold at 15 min 88.0 96.4
+the head's scale [0.921, 0.932, 0.917]; rank correlation of the network's logit with its start [0.87, 0.836, 0.826]
+{"trades_a_day": 50.401454447511945, "gross_per_round_trip_bps": 0.4280387707503734, "growth_at_zero_cost": {"mean": 0.02142259909599328, "lo": -0.010823329622294441, "hi": 0.053668527814281, "sd": 0.058228608752795945, "up": 12, "n": 15, "worst": -0.1332638394006599, "level": 0.95}, "buy_and_hold": {"mean": -0.03242418940957011, "lo": -0.09059049067374365, "hi": 0.025742111854603428, "sd": 0.1050347418583722, "up": 7, "n": 15, "worst": -0.2842137028599605, "level": 0.95}, "rank_among_random_entries": 64.66666666666667}
+
+block, day, CRPSS at 15 min none / scale / har, AUC network / start / 19 indicators (mean of three horizons), growth at zero cost
+b108 2021-03-18  0.0381 0.0359 0.0361  0.5350 0.5348 0.5246  +2.3 %
+b119 2021-07-10  0.3454 0.4247 0.4463  0.5528 0.5659 0.5788  +8.1 %
+b129 2021-10-21  0.0136 0.0131 0.0159  0.5349 0.5316 0.5260  +8.8 %
+b140 2022-02-11  0.0816 0.1110 0.1135  0.5400 0.5326 0.5249  +5.1 %
+b151 2022-06-05  0.0424 0.0383 0.0495  0.5175 0.5211 0.5173  -5.6 %
+b161 2022-09-16  0.0650 0.0715 0.0752  0.5236 0.5176 0.5212  +5.6 %
+b171 2022-12-28  0.5366 0.5812 0.5869  0.5165 0.5002 0.5147  -1.4 %
+b182 2023-04-21  0.0337 0.0329 0.0423  0.5397 0.5402 0.5409  -13.3 %
+b193 2023-08-12  0.1800 0.1865 0.1943  0.5463 0.5530 0.5252  +1.3 %
+b203 2023-11-23  0.0226 0.0269 0.0361  0.5476 0.5446 0.5489  +3.7 %
+b214 2024-03-16  0.0416 0.0644 0.0676  0.5225 0.5277 0.5196  +7.7 %
+b225 2024-07-07  0.0188 0.0183 0.0210  0.5450 0.5415 0.5323  +7.0 %
+b236 2024-10-28  0.0283 0.0261 0.0390  0.5159 0.5077 0.5049  +1.1 %
+b246 2025-02-09  0.1002 0.1093 0.1240  0.5292 0.5358 0.5180  +1.4 %
+b257 2025-06-02  0.0712 0.0711 0.0741  0.5105 0.5170 0.5125  +0.4 %

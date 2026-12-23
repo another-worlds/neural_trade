@@ -1,0 +1,25 @@
+block, first scored day; spread of 15-minute moves in the training, calibration and scored minutes (bps); factor k of the head's sigma; CRPSS har - none, scale - none, har - scale
+  b108 2021-03-18   75.5  49.6  39.2  k 1.095  -0.0020 -0.0022 +0.0002
+  b119 2021-07-10   77.2  49.0  28.6  k 0.676  +0.1010 +0.0794 +0.0216
+  b129 2021-10-21   34.2  34.1  34.4  k 0.985  +0.0023 -0.0004 +0.0028
+  b140 2022-02-11   39.4  41.0  32.4  k 0.764  +0.0318 +0.0294 +0.0024
+  b151 2022-06-05   25.2  30.9  52.9  k 0.816  +0.0071 -0.0041 +0.0112
+  b161 2022-09-16   36.2  29.8  34.3  k 0.809  +0.0102 +0.0064 +0.0037
+  b171 2022-12-28   36.6  14.7   8.8  k 0.617  +0.0503 +0.0446 +0.0057
+  b182 2023-04-21   24.3  19.9  29.6  k 0.898  +0.0086 -0.0009 +0.0094
+  b193 2023-08-12   22.1  11.8  20.9  k 0.769  +0.0143 +0.0065 +0.0078
+  b203 2023-11-23   16.0  22.4  16.0  k 1.333  +0.0135 +0.0043 +0.0092
+  b214 2024-03-16   26.6  38.4  37.8  k 1.421  +0.0261 +0.0228 +0.0033
+  b225 2024-07-07   24.8  23.2  29.2  k 0.888  +0.0022 -0.0005 +0.0026
+  b236 2024-10-28   25.4  20.6  26.3  k 0.963  +0.0107 -0.0022 +0.0130
+  b246 2025-02-09   28.4  33.9  19.6  k 0.932  +0.0239 +0.0092 +0.0147
+  b257 2025-06-02   27.2  19.8  15.8  k 1.014  +0.0028 -0.0001 +0.0029
+
+the two largest gains, ['b171', 'b119'], hold 50% of the sum; medians: har +0.0107, scale +0.0043, rest +0.0057
+har - none without them, 97.5%: +0.0116 [+0.0044, +0.0189] up 12/13; scale - none without them, 95%: +0.0052 [-0.0009, +0.0114] up 6/13
+rank correlation of HAR's gain with |log(scored / training spread)| 0.24 (p 0.39); of k with calibration / training spread 0.49 (p 0.07)
+blocks that V1 would need at this mean and spread, in 4 cases of 5: 29
+
+direction, network - its start (mean of three horizons):
+  today move: 23 Binance -0.0000 [-0.0012, +0.0011] up 11/23; 15 other years +0.0004 [-0.0038, +0.0046] up 8/15; all 38 +0.0001 [-0.0015, +0.0018] up 19/38
+  later move: 23 Binance -0.0001 [-0.0011, +0.0010] up 9/23; 15 other years +0.0005 [-0.0035, +0.0045] up 7/15; all 38 +0.0001 [-0.0014, +0.0017] up 16/38
