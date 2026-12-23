@@ -601,3 +601,129 @@ def test_registry_passes_the_new_options_through(viz_frame):
     fig = Visualizations.build("variance_analytics", viz_frame, None, raw_delta=viz_frame.delta, windows=windows)
     assert any((t.name or "").startswith("RMS error around the raw") for t in fig.data)
     assert any((t.name or "").startswith("baseline") for t in fig.data)
+
+
+# ------------------------------------------------------------------ degenerate blocks (NT-139, NT-213)
+Z = 1.6448536269514722
+
+
+def _plain_frame(n, *, sigma=None, seed=3, intervals="gauss"):
+    """n samples of a Gaussian error with sigma 60-240 and intervals served delta +/- 1.645 sigma
+    (``intervals``: "gauss", "full" on h2 only, "nan" on every horizon, or None)."""
+    rng = np.random.default_rng(seed)
+    sig = rng.uniform(60, 240, (n, 3)) if sigma is None else np.broadcast_to(np.asarray(sigma, float), (n, 3)).copy()
+    delta = rng.normal(0, 20, (n, 3))
+    y = delta + rng.normal(0, 1, (n, 3)) * np.maximum(sig, 1.0)
+    iv = {h: (delta[:, i] - Z * sig[:, i], delta[:, i] + Z * sig[:, i]) for i, h in enumerate(H)} if intervals else None
+    if intervals == "full":
+        iv["h2"] = (delta[:, 2] - 1e9, delta[:, 2] + 1e9)
+    elif intervals == "nan":
+        iv = {h: (np.full(n, np.nan), np.full(n, np.nan)) for h in H}
+    return _frame(y, delta, sig, intervals=iv)
+
+
+def test_full_conformal_coverage_builds_with_a_finite_positive_tail_range():
+    """NT-139 (1): a conformal interval that covers every sample has a miss ratio of 0, which used to
+    become the lower end of row 3's log range (ZeroDivisionError in _log_ticks)."""
+    from neural_trade.visualization.analytics_variance import variance_summary
+
+    frame = _plain_frame(3000, intervals="full")
+    assert variance_summary(frame)["h2"]["cov_conf"] == 1.0
+    fig = _fig(frame)
+    for col in (1, 2, 3):
+        lo, hi = fig.get_subplot(3, col).yaxis.range
+        assert np.isfinite(lo) and np.isfinite(hi) and 10 ** lo > 0 and hi > lo
+        assert fig.get_subplot(3, col).yaxis.type == "log"
+    # the zero ratio is a gap, not a point at the axis' end, and the title says why
+    conf = [t for t in _traces(fig, 3, 3) if t.name == "conformal 90% interval"]
+    assert len(conf) == 1 and not np.isfinite(np.asarray(conf[0].y, float)).any()
+    assert "no miss" in _title(fig, 3, 3) and "no miss" not in _title(fig, 3, 1)
+
+
+def test_variance_analytics_registry_entry_survives_full_coverage_on_a_short_block():
+    """NT-213: model_analytics.variance_analytics raised ZeroDivisionError on qa-deep's NT-042 variants
+    A and C, whose 333-sample test blocks have conformal coverage 1.000 on h0 and h2 (the same row-3
+    log range as NT-139)."""
+    from neural_trade.visualization.model_analytics import variance_analytics
+
+    frame = _plain_frame(333, intervals="gauss", seed=11)
+    lo, hi = frame.intervals["h0"]
+    frame.intervals["h0"] = (lo - 1e6, hi + 1e6)
+    frame.intervals["h2"] = (frame.intervals["h2"][0] - 1e6, frame.intervals["h2"][1] + 1e6)
+    fig = variance_analytics(frame, None)
+    assert "no miss" in _title(fig, 3, 1) and "no miss" in _title(fig, 3, 3)
+    assert "no miss" not in _title(fig, 3, 2)
+
+
+@pytest.mark.parametrize("n", [1, 2, 7])
+def test_tiny_blocks_build_and_say_they_are_too_short(n):
+    """NT-139 (2): frames of 1, 2 and 7 samples build; the subtitle says the block is too short."""
+    fig = _fig(_plain_frame(n))
+    assert f"too few samples ({n})" in fig.layout.title.text
+    assert "nan" not in " ".join(a.text for a in fig.layout.annotations).lower()
+    assert "too few samples" not in _fig(_plain_frame(40)).layout.title.text
+
+
+def test_zero_first_half_width_prints_n_a_not_a_made_up_change():
+    """NT-139 (3): a mean width of 0 on the first half has no relative change: n/a."""
+    from neural_trade.visualization.analytics_variance import variance_summary
+
+    n = 400
+    frame = _plain_frame(n)
+    sig = np.sqrt(frame.variance_scaled["h1"]) * frame.pred_scale
+    sig[: n // 2] = 0.0
+    frame.variance_scaled["h1"] = (sig / frame.pred_scale) ** 2
+    lo, hi = frame.intervals["h1"]
+    mid = (lo + hi) / 2
+    frame.intervals["h1"] = (np.where(np.arange(n) < n // 2, mid, lo), np.where(np.arange(n) < n // 2, mid, hi))
+    r = variance_summary(frame)["h1"]
+    assert r["width_gauss_halves"][0] == 0.0 and r["width_conf_halves"][0] == 0.0
+    t = _title(_fig(frame), 5, 2)
+    assert "conformal n/a · Gaussian n/a" in t
+    assert "n/a" not in _title(_fig(frame), 5, 1)
+
+
+def test_all_nan_intervals_show_no_conformal_coverage():
+    """NT-139 (4): NaN bounds are not misses: no conformal coverage, no conformal lines or marker."""
+    from neural_trade.visualization.analytics_variance import variance_summary
+
+    frame = _plain_frame(600, intervals="nan")
+    summ = variance_summary(frame)
+    assert all("cov_conf" not in summ[h] and "width_conf" not in summ[h] for h in H)
+    fig = _fig(frame)
+    for col in (1, 2, 3):
+        assert "no conformal intervals" in _title(fig, 4, col)
+    names = {t.name for t in fig.data if _has_data(t)}
+    assert not names & {"conformal interval", "conformal width", "conformal 90% interval"}
+
+
+def test_partly_nan_intervals_score_coverage_on_the_finite_samples_only():
+    from neural_trade.visualization.analytics_variance import variance_summary
+
+    frame = _plain_frame(600)
+    full = variance_summary(frame)["h0"]
+    lo, hi = (np.array(a) for a in frame.intervals["h0"])
+    y = frame.y[:, 0]
+    lo[::3] = np.nan
+    frame.intervals["h0"] = (lo, hi)
+    r = variance_summary(frame)["h0"]
+    ok = np.isfinite(lo)
+    assert r["n_conf"] == ok.sum() == 400
+    assert r["cov_conf"] == pytest.approx(np.mean((y >= lo)[ok] & (y <= hi)[ok]))
+    assert full["n_conf"] == 600
+    assert "(400 of 600 finite)" in _title(_fig(frame), 4, 1)
+
+
+def test_constant_variance_builds_with_n_a_rank_correlations():
+    fig = _fig(_plain_frame(500, sigma=100.0))
+    for col in (1, 2, 3):
+        assert "head n/a" in _title(fig, 1, col)
+
+
+def test_log_ticks_refuse_a_range_a_log_axis_cannot_show():
+    from neural_trade.visualization.analytics_variance import _log_ticks
+
+    for lo, hi in ((0.0, 2.0), (np.nan, 2.0), (0.5, np.inf), (2.0, 2.0)):
+        with pytest.raises(ValueError):
+            _log_ticks(lo, hi, 200)
+    assert 1.0 in _log_ticks(0.5, 2.0, 200)
