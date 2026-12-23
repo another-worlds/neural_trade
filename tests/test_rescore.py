@@ -303,6 +303,11 @@ def test_rescore_writes_cells_leaderboard_study_and_meta_into_a_new_directory(tm
     sc = Scenario.from_yaml(st.spec)
     assert meta["scenario_spec_hash"] == sc.spec_hash and meta["git_sha"] and meta["n_configurations"] == 4
     assert sorted(c["cell_key"] for c in meta["cells"]) == sorted(c.key for c in sc.cells())
+    for c in meta["cells"]:     # NT-445: the hash of each predictions file the rescore read, for the leaderboard
+        run = st.store.root / c["run_dir"]
+        assert c["predictions_sha256"] == {f: hashlib.sha256((run / f).read_bytes()).hexdigest()
+                                           for f in sorted(PREDICTION_FILES.values())}
+        assert c["bar_minutes"] == 1.0
     assert yaml.safe_load((d / "study.yaml").read_text(encoding="utf-8")) == StrategyStudy.from_dict(STUDY).to_dict()
 
     # a second re-score goes into another new directory
