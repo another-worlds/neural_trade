@@ -59,7 +59,7 @@ import numpy as np
 from neural_trade.visualization import labels as L
 from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
-from neural_trade.visualization.analytics_common import _grid, _rolling_mean
+from neural_trade.visualization.analytics_common import _grid, _rolling_mean, resolve_raw_heads
 
 Z90 = 1.6448536269514722            # two-sided 90% Gaussian quantile
 BOOT_BLOCK_HORIZONS = 3              # block length of the per-bin RMS bootstrap, in horizons
@@ -415,6 +415,8 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
     from scipy.stats import norm
 
     n = len(frame)
+    # the raw heads as every analytics figure resolves them: given, carried by the frame, or served / beta
+    raw_delta, _ = resolve_raw_heads(frame, raw_delta)
     summ = variance_summary(frame, raw_delta=raw_delta, windows=windows, rv_bars=rv_bars, seed=seed)
     u, rv_len = realised_vol_scale(frame, windows, rv_bars)
     hs = T.horizons_of(frame)           # one column per horizon (NT-042)

@@ -50,7 +50,8 @@ import numpy as np
 from neural_trade.visualization import labels as L
 from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
-from neural_trade.visualization.analytics_common import _rolling_corr, _rolling_mean
+from neural_trade.visualization.analytics_common import (DESIGN_PX, _rolling_corr, _rolling_mean, inner_ticks,
+                                                         resolve_raw_heads, table_rows_px, text_px)
 
 SERVED_COLOR = T.OTHER_SERIES[1]     # the served delta (beta x raw): one colour in every row
 TOP_PCT = 99.5                        # "top 0.5% |prediction|": the leverage points
@@ -60,9 +61,13 @@ BAND_POINTS = 400                     # a band of rolling means is smooth: fewer
 TABLE_PX = 230                        # header + nine metric rows (plotly pads each row a little)
 ROW_SHARES = (0.29, 0.25, 0.23, 0.23)  # rows 2-5: shares of the height below the table
 VSPACE = 0.058                        # gap between rows (share of the default plot height, kept in px)
+TITLE2_PX = 16                        # the second line of the panel titles (rows 2-4 at notebook widths, NT-020)
+HEAD_LIFT_PX = 21 + TITLE2_PX         # a row heading's lift above its row: over the two-line panel titles
+FOOT_LINE_PX = 14                     # one line of the footer under the table (11 px text)
+MARGIN_L, MARGIN_R = 64, 24
 STRIP_PX = 40                         # a row with nothing to draw on any horizon (e.g. row 5 with beta = 0 on all)
 FLAT_KEY = {2: "flat_d", 3: "flat_d", 4: "flat_d", 5: "flat_s"}   # rows 2-4 plot the head, row 5 the served delta
-NOTE_HEADROOM = 0.30                  # scatter y axis: room above the data for the in-panel note
+NOTE_HEADROOM = 0.40                  # scatter y axis: room above the data for the in-panel note (5 lines)
 IQR_FENCE = 6.0                       # scatter x range: never beyond 6 IQR from the quartiles
 EDGE_X, EDGE_Y = 0.03, 0.045          # scatter: shaded margins beyond the plotted range (share of its span)
 OUT_NAME = "beyond the plotted range (in the shaded margin; in every statistic)"
@@ -321,6 +326,8 @@ def delta_analytics_figure(frame, config=None, *, raw_delta: Optional[Dict[str, 
     """
     from plotly.subplots import make_subplots
 
+    # the raw heads as every analytics figure resolves them: given, carried by the frame, or served / beta
+    raw_delta, _ = resolve_raw_heads(frame, raw_delta)
     served_known = raw_delta is not None
     raw = raw_delta if served_known else frame.delta
     n = len(frame)
@@ -356,22 +363,29 @@ def delta_analytics_figure(frame, config=None, *, raw_delta: Optional[Dict[str, 
 
     titles = [f"Per-horizon errors on the {block} block: n = {n:,} samples"
               + (f" ({n * minutes / 1440:.1f} days of {minutes:g}-min bars)" if minutes else "")]
-    titles += [flat_d_title(h, 2, f"{ctx['labels'][h]}: corr {_f(st[h]['corr'], '+.3f')}, "
+    # two short lines per title: a column is ~240 px wide in a 900 px notebook (NT-020)
+    titles += [flat_d_title(h, 2, f"{ctx['labels'][h]}: corr {_f(st[h]['corr'], '+.3f')}<br>"
                                   f"rank {_f(st[h]['rank'], '+.3f')} (noise ±{st[h]['band']:.3f})")
                for h in hs]
     titles += [flat_d_title(h, 3, f"fit {_f(st[h]['slope'], '+.2f')} · w/o top 0.5% {_f(st[h]['slope_trim'], '+.2f')}"
-                                  + (f" · served β {_f(st[h]['beta'], '.3f')}" if served_known else ""))
+                                  + (f"<br>served β {_f(st[h]['beta'], '.3f')}" if served_known else ""))
                for h in hs]
     titles += [flat_d_title(h, 4, f"noise ±{corr_band(w, st[h]['deff']):.2f} (n_eff ≈ {w / st[h]['deff']:.0f} / "
-                                  f"window) · block {_f(st[h]['corr'], '+.3f')}") for h in hs]
+                                  f"window)<br>block {_f(st[h]['corr'], '+.3f')}") for h in hs]
     titles += [skill_title(h) for h in hs]
 
-    # pixel layout: the table and the gaps keep their px height; a strip row shortens the figure
-    top_m, bottom_m = 132, 44
+    # pixel layout: the table and the gaps keep their px height; a strip row shortens the figure. The table
+    # takes the height its rows need at the narrowest layout width (DESIGN_PX), the gaps the two-line panel
+    # titles and, under the table, the footer's lines
+    top_m, bottom_m = 150, 44
     plot_px = height - top_m - bottom_m
-    gap_px = VSPACE * plot_px
+    rows_tab, foot = _table_rows(st, config, served_known), _footer(st, served_known)
+    table_need = 24 + sum(table_rows_px(rows_tab, _TABLE_WIDTHS[:1] + [1] * n_h, DESIGN_PX - MARGIN_L - MARGIN_R,
+                                        size=11, row_px=21)) + 6
+    foot_px = FOOT_LINE_PX * len(foot)
+    gap_px = max(VSPACE * plot_px + TITLE2_PX, foot_px + 90)
     avail = plot_px - 4 * gap_px
-    table_px = min(0.35 * avail, TABLE_PX)
+    table_px = max(min(0.35 * avail, TABLE_PX), table_need)
     rows_px = [(avail - table_px) * r for r in ROW_SHARES]
     cut = [k for k, row in enumerate(FLAT_KEY) if strips[row] and rows_px[k] > STRIP_PX]
     if cut:
@@ -387,7 +401,7 @@ def delta_analytics_figure(frame, config=None, *, raw_delta: Optional[Dict[str, 
     for a in fig.layout.annotations:
         a.update(font=dict(size=12, color=T.INK_2))
 
-    _add_table(fig, st, config, served_known, 4.0 / plot_px)
+    _add_table(fig, st, config, served_known, 4.0 / plot_px, rows_tab, foot)
     first = T.legend_once()
     x_titles = {2: f"predicted move ({L.quote()}), {ctx['head']}", 3: f"predicted move ({L.quote()}), decile mean",
                 4: ctx["x_unit"], 5: ctx["x_unit"]}
@@ -409,7 +423,7 @@ def delta_analytics_figure(frame, config=None, *, raw_delta: Optional[Dict[str, 
     T.note_on_empty(fig, EMPTY_NOTE)
     T.apply(fig, title="Price heads (delta)", height=height, subtitle=_subtitle(st, served_known, block),
             legend_top=False)
-    fig.update_layout(margin=dict(t=top_m, b=bottom_m, l=64, r=24), showlegend=True)
+    fig.update_layout(margin=dict(t=top_m, b=bottom_m, l=MARGIN_L, r=MARGIN_R), showlegend=True)
     span = (f", {w} bars ≈ {w * ctx['per_x']:.1f} h" if minutes else f", {w} samples")
     flat_note = _flat_rows_note(st, ctx)
     heads = {
@@ -480,7 +494,7 @@ def _strip_note(st, served_known: bool) -> str:
 def _heading(fig, key: str, row: int, title: str, note: str, plot_px: float, *, lift: bool = True):
     """The row's heading: its legend (title, then the keys) above the subplot titles. A row with no
     legend key gets the same heading as text (plotly draws no legend title without items)."""
-    y_up = 21.0 / plot_px if lift else 0.0                 # above the subplot titles
+    y_up = HEAD_LIFT_PX / plot_px if lift else 0.0         # above the (two-line) subplot titles
     if not note and any(t.legend == key and t.showlegend is not False for t in fig.data if t.type != "table"):
         T.panel_legend(fig, key, row, 1, title)
         fig.layout[key].y = fig.layout[key].y + y_up
@@ -567,15 +581,19 @@ def _scatter_panel(fig, j, h, q, ctx, first):
         fig.add_shape(type="rect", x0=x0, x1=x1, y0=y0, y1=y1, xref=xref, yref=yref, layer="below",
                       line=dict(width=0), fillcolor=T.rgba(T.NEUTRAL, 0.13))
     fig.add_hline(y=0, line=dict(color=T.NEUTRAL, width=1), row=2, col=j, exclude_empty_subplots=False)
-    fig.update_xaxes(range=list(ax_x), row=2, col=j)
+    # ticks and their gridlines only inside the clear box: none in a shaded margin or in the note's headroom
+    fig.update_xaxes(range=list(ax_x), tickvals=inner_ticks(*xr, margin=0.02), row=2, col=j)
     # headroom above the top margin holds the note, so it never covers a point
-    fig.update_yaxes(range=[ax_y[0], ax_y[1] + NOTE_HEADROOM * (yr[1] - yr[0])], row=2, col=j)
+    fig.update_yaxes(range=[ax_y[0], ax_y[1] + NOTE_HEADROOM * (yr[1] - yr[0])],
+                     tickvals=inner_ticks(*yr, margin=0.02), row=2, col=j)
     eps, big = q["episodes"], q["biggest"]
-    lines = [f"{int(out.sum())} points beyond the plotted range (◇ in the shaded margin)",
-             f"top 0.5% |pred| (> {q['thr']:,.0f} {L.quote()}): {int(q['top'].sum())} in {len(eps)} "
-             f"episode{'s' if len(eps) != 1 else ''}"]
+    # short lines: the note stays inside its panel (~240 px) in a 900 px notebook
+    lines = [f"{int(out.sum())} beyond the plotted range (◇, shaded)",
+             f"top 0.5% |pred| (> {q['thr']:,.0f} {L.quote()}): {int(q['top'].sum())},",
+             f"in {len(eps)} episode{'s' if len(eps) != 1 else ''}"]
     if big is not None:
-        lines.append(f"largest {big[2]:+,.0f} {L.quote()}, samples {big[0]}-{big[1]}")
+        lines[-1] += f"; largest {big[2]:+,.0f} {L.quote()}"
+        lines.append(f"at samples {big[0]}-{big[1]}")
     lines.append(f"without them: corr {_f(q['corr_trim'], '+.3f')}, fit {_f(q['slope_trim'], '+.2f')}")
     fig.add_annotation(x=0.01, y=0.99, xref=f"{xref} domain", yref=f"{yref} domain", text="<br>".join(lines),
                        showarrow=False, xanchor="left", yanchor="top", align="left",
@@ -745,7 +763,7 @@ def _block_line(fig, row, col, x_ends, v, color, show, legend, group, name):
 
 
 def _subtitle(st, served_known: bool, block: str) -> str:
-    """Three short lines (the figure autosizes to the notebook width)."""
+    """Four short lines: each fits a 900 px notebook (the figure autosizes to the notebook width)."""
     if served_known:
         lines = ["x = raw price head. Served delta = β × raw; β = least-squares slope through 0 fitted on the "
                  "calibration block, clipped to [0, 1].",
@@ -756,16 +774,17 @@ def _subtitle(st, served_known: bool, block: str) -> str:
         lines = ["x = served delta (raw heads not supplied: pass raw_delta= to compare the heads with what is served).",
                  f"Fits are least-squares slopes through 0 on the {block} block. "
                  "Skill = 1 - MSE / MSE(predict 0): below 0 is worse than predicting no move."]
-    lines.append("Targets overlap (h-bar moves, 1 bar apart): noise bands use N / deff effective samples, deff = "
-                 + " / ".join(f"{st[h]['deff']:.1f}" for h in list(st))
+    lines.append("Targets overlap (h-bar moves, 1 bar apart): noise bands use N / deff effective samples,")
+    lines.append("deff = " + " / ".join(f"{st[h]['deff']:.1f}" for h in list(st))
                  + " (Bartlett); binned CIs and skill ± are Newey-West (lag 2 × horizon).")
     return "<br>".join(lines)
 
 
-def _add_table(fig, st, config, served_known: bool, px: float):
-    """Metrics as rows, horizons as columns (in the order of the panel columns below)."""
-    import plotly.graph_objects as go
+_TABLE_WIDTHS = [1.6]        # the label column against 1 per horizon: the labels stay on one line at 900 px
 
+
+def _table_rows(st, config, served_known: bool):
+    """The table's columns of cell texts (labels first), with their ink colours and the header (one list each)."""
     na = "n/a"
     rows: List[Tuple[str, List[Tuple[str, str]]]] = []
 
@@ -808,7 +827,7 @@ def _add_table(fig, st, config, served_known: bool, px: float):
     add("share above 0: prediction / realised",
         [(f"{na if st[h]['flat_d'] else _pct(np.mean(st[h]['d'] > 0))} / {_pct(np.mean(st[h]['y'] > 0))}", T.INK_2)
          for h in list(st)])
-    add("sign(Δ) matches the side of P(up) vs ½ (if independent)",  # no ">": plotly tables mis-size it
+    add("sign(Δ) = side of P(up) vs ½ (if independent)",  # no ">": plotly tables mis-size it
         [(f"{na} (Δ {const(st[h])})", T.MUTED) if st[h]["flat_d"]
          else (f"{_pct(st[h]['agree'])} ({_pct(st[h]['agree_indep'])})", T.INK_2) for h in list(st)])
 
@@ -817,13 +836,21 @@ def _add_table(fig, st, config, served_known: bool, px: float):
     colors = [[T.INK_2] * len(rows)] + [[r[1][k][1] for r in rows] for k in range(n_h)]
     header = ["<b>per horizon</b>" + ("" if served_known else " (x = served delta)")] + [
         f"<b>{T.horizon_label(h, config)}</b>" for h in list(st)]
-    fig.add_trace(go.Table(
-        columnwidth=[1.35] + [1] * n_h,
-        header=dict(values=header, fill_color=T.SURFACE, line_color=T.GRID, height=24, align=["left"] + ["right"] * n_h,
-                    font=dict(color=[T.INK] + [T.HORIZON_COLORS[h] for h in list(st)], size=11)),
-        cells=dict(values=values, fill_color=T.PAPER, line_color=T.GRID, font=dict(color=colors, size=11),
-                   align=["left"] + ["right"] * n_h, height=21)), 1, 1)
+    return _TableText(values, colors, header)
 
+
+class _TableText(list):
+    """The table's cell texts (a list of columns, as ``table_rows_px`` takes them) with colours and header."""
+
+    def __init__(self, values, colors, header):
+        super().__init__(values)
+        self.colors, self.header = colors, header
+
+
+def _footer(st, served_known: bool) -> List[str]:
+    """The lines under the table: magnitude ordering (raw vs served) and the sign agreement on all horizons,
+    items joined into lines that fit the plot width at DESIGN_PX."""
+    n_h = len(st)
     # cross-horizon: magnitude ordering (raw vs served) and sign agreement on all horizons
     # a comparison with a head that does not vary (beta = 0: served delta is 0) holds or fails by
     # construction: n/a, not a measured 0% or 100%
@@ -844,8 +871,8 @@ def _add_table(fig, st, config, served_known: bool, px: float):
         why = "served delta is 0" if all(st[h]["served_zero"] for h in flat_s) else "served delta does not vary"
     if served_known:
         ro = shares("flat_d", "d")
-        first = "Magnitude ordering, share of samples: " + " · ".join(
-            f"{lab}: raw {r} → served {s}" for lab, r, s in zip(labels, ro, so))
+        first = [f"{lab}: raw {r} → served {s}" for lab, r, s in zip(labels, ro, so)]
+        first[0] = "Magnitude ordering, share of samples: " + first[0]
         if not flat_s:
             second = "The served ordering reflects the per-horizon β, not the model. "
         elif len(flat_s) == len(list(st)):
@@ -854,19 +881,52 @@ def _add_table(fig, st, config, served_known: bool, px: float):
             second = (f"Served: n/a with {', '.join(flat_s)} ({why}); elsewhere the served "
                       "ordering reflects the per-horizon β, not the model. ")
     else:
-        first = "Magnitude ordering of the served deltas, share of samples: " + " · ".join(
-            f"{lab}: {s}" for lab, s in zip(labels, so))
-        second = ("Served deltas: the ordering reflects the per-horizon β, not the model; "
+        first = [f"{lab}: {s}" for lab, s in zip(labels, so)]
+        first[0] = "Magnitude ordering of the plotted deltas, share of samples: " + first[0]
+        second = ("If these are the served deltas, their ordering reflects the per-horizon β, not the model; "
                   "pass raw_delta= for the heads. ")
         if flat_s:
-            second = f"Served deltas: n/a with {', '.join(flat_s)} ({why}); pass raw_delta= for the heads. "
+            second = (f"n/a with {', '.join(flat_s)} ({why}); if these are the served deltas, β is 0 or the head "
+                      "does not vary there; pass raw_delta= for the heads. ")
     flat_d = [h for h in list(st) if st[h]["flat_d"]]
     if flat_d:
         second += f"sign(Δ) agrees with P(up) > ½ on all {n_h} horizons: n/a (Δ does not vary on {', '.join(flat_d)})."
     else:
         agree_all = np.all(np.stack([(st[h]["d"] > 0) == st[h]["p_up"] for h in list(st)], 1), axis=1)
         second += f"sign(Δ) agrees with P(up) > ½ on all {n_h} horizons: {_pct(float(np.mean(agree_all)))} of samples."
+    return _wrap_items(first, MARGIN_L + MARGIN_R) + _wrap_items(second.rstrip().split(". "), MARGIN_L + MARGIN_R,
+                                                                    sep=". ")
+
+
+def _wrap_items(items, margins: float, *, sep: str = " · ", size: float = 11.0) -> List[str]:
+    """``items`` joined by ``sep`` into lines no wider than the plot at DESIGN_PX (a lone item may be wider)."""
+    lines, cur = [], ""
+    for it in items:
+        trial = f"{cur}{sep}{it}" if cur else it
+        if cur and text_px(trial, size) > DESIGN_PX - margins:
+            lines.append(cur + (sep.rstrip() if sep != " · " else ""))
+            cur = it
+        else:
+            cur = trial
+    return lines + ([cur] if cur else [])
+
+
+def _add_table(fig, st, config, served_known: bool, px: float, rows=None, foot=None):
+    """Metrics as rows, horizons as columns (in the order of the panel columns below), and the footer under it."""
+    import plotly.graph_objects as go
+
+    rows = _table_rows(st, config, served_known) if rows is None else rows
+    foot = _footer(st, served_known) if foot is None else foot
+    n_h = len(st)
+    values, colors, header = list(rows), rows.colors, rows.header
+    fig.add_trace(go.Table(
+        columnwidth=_TABLE_WIDTHS + [1] * n_h,
+        header=dict(values=header, fill_color=T.SURFACE, line_color=T.GRID, height=24, align=["left"] + ["right"] * n_h,
+                    font=dict(color=[T.INK] + [T.HORIZON_COLORS[h] for h in list(st)], size=11)),
+        cells=dict(values=values, fill_color=T.PAPER, line_color=T.GRID, font=dict(color=colors, size=11),
+                   align=["left"] + ["right"] * n_h, height=21)), 1, 1)
+
     y0 = fig.data[-1].domain.y[0]           # the footer sits just under the table, in the gap above row 2
     fig.add_annotation(x=0.0, y=y0 - px, xref="paper", yref="paper", xanchor="left", yanchor="top",
-                       text=first + "<br>" + second, showarrow=False, align="left",
+                       text="<br>".join(foot), showarrow=False, align="left",
                        font=dict(size=11, color=T.INK_2))
