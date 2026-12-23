@@ -17,7 +17,8 @@ if __name__ == "__main__":
         lose = [r for r in rows if r["money"] < 0]
         o["hold_percent_per_block"] = next(100 * float(np.expm1(r["money"])) for r in rows if r["strategy"] == "buy_and_hold")
         o["losers"] = dict(sharpe10_with_few_trades=rho([r["b"] for r in lose], [-r["n"] for r in lose]), sharpe10_with_money=rho([r["b"] for r in lose], [r["money"] for r in lose]),
-                           sharpe10_with_sharpe0=rho([r["b"] for r in lose], [r["a"] for r in lose]))
+                           sharpe10_with_sharpe0=rho([r["b"] for r in lose], [r["a"] for r in lose]),
+                           money_with_few_trades=rho([r["money"] for r in lose], [-r["n"] for r in lose]))
         d = [r for r in rows if r["strategy"] == "calibrated_quantile"]
         if len(d) > 3:
             o["default_strategy_six_networks"] = dict(sharpe10_with_few_trades=rho([r["b"] for r in d], [-r["n"] for r in d]), sharpe10_with_sharpe0=rho([r["b"] for r in d], [r["a"] for r in d]))

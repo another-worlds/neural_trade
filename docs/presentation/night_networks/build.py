@@ -58,7 +58,12 @@ def trio(r, m="mean"):
     return dict(est=r[m], lo=r["lo"], hi=r["hi"])
 
 
-def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, luck, yard):
+def unseen_effect_missed(uns):
+    """The best blend's measured gain is below the minimum effect that was written before its run."""
+    return uns["tests"]["U1"]["mean"] < uns["tests"]["U1"]["effect"]
+
+
+def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, luck, yard, cond):
     """The rows of the overview: every rule that was written before its run. s: ok, weak (held, with a caveat of the check), no, wait."""
     d4 = lambda r, m="diff": ci(r, 4, m)  # noqa: E731
     d2 = lambda r: ci(r, 2, "diff")  # noqa: E731
@@ -95,6 +100,7 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, luck, yard):
     assert [lz[k]["verdict"] == "needs a repair" for k in ("Z1", "Z2", "Z3", "Z4")] == [True, False, False, False]
     if skip:
         skip_cells = [(k, skip[k]["s"], w, skip[k]["r"]) for k, _, w, _ in skip_cells]
+    held_by = lambda p, d: "{}–{} %, девять групп на двух биржах".format(*(num(100 * f(r[p]["t, one scale"] for k, m in cond.items() if k not in ("V1", "V2") for r in m["groups"].values()), d) for f in (min, max)))  # noqa: E731
     return [
         row("Новые дни", "лучшие модели ночи", "направление не лучше, размер лучше", [
             ("U1", no(U["U1"]["passed"]), "направление: лучшая смесь против нынешней сети", ci(U["U1"])),
@@ -110,10 +116,10 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, luck, yard):
         row("Случайные сделки", "честно ли сравнение", "по доходу ошибается вдвое чаще", [
             ("Z1", "no", "обычная стратегия, по доходу", false("Z1")), ("Z2", "ok", "обычная стратегия, по Шарпу без издержек", false("Z2")),
             ("Z3", "ok", "позиция по волатильности, по доходу", false("Z3")), ("Z4", "weak", "позиция по волатильности, по Шарпу без издержек", false("Z4") + "; чуть ниже порога 7,5 %")]),
-        row("Издержки в таблице", "вопрос L", "с издержками порядок честнее", [
+        row("Издержки в таблице", "вопрос L", "считать надо, способ не выбран", [
             ("Y1", "weak" if yard["A"]["Y1"] else "no", "после издержек зарабатывают хотя бы три строки с прогнозом", f"{yard['A']['forecast_rows_that_earn']} из {yard['A']['forecast_rows']}, но шесть из них держат биткоин, пока он рос"),
             ("Y2", "weak" if yard["A"]["Y2"] else "no", "Шарп после издержек ставит убыточные строки в порядке потерь", f"не в том порядке {num(100 * yard['A']['wrong_pairs'], 1)} % пар, можно было 5 %"),
-            ("Y3", "weak" if yard["A"]["Y3"] else "no", "нынешний порядок хоть как-то связан с деньгами после издержек", f"связь {sg(yard['A']['rank_corr_a_money'], 2)}, на втором наборе {sg(yard['B']['rank_corr_a_money'], 2)}")]),
+            ("Y3", "weak" if yard["A"]["Y3"] else "no", "нынешний порядок хоть как-то связан с деньгами после издержек", f"связь {sg(yard['A']['rank_corr_a_money'], 2)}, может быть случайной; на втором наборе {sg(yard['B']['rank_corr_a_money'], 2)}")]),
         row("Глубина и годы", "восемь лет минут", "помогло только долгое обучение", [
             *[(k, no(W[k]["passes"]), w, d4(W[k])) for k, w in (("W1", "направление: глубокая сеть против линейной"), ("W2", "то же с 2023 года"), ("W3", "размер движения"), ("W4", "то же с 2023 года"))],
             *[(k, no(S[k]["passes"]), w, d4(S[k])) for k, w in (("S1", "направление после долгого обучения"), ("S2", "то же с 2023 года"), ("S3", "долгое обучение против ранней остановки"))]]),
@@ -127,9 +133,10 @@ def tests(uns, sn, pol, sl, lp, dh, fr, tm, sh, nul, fair, skip, luck, yard):
                                               ("F2", no(fr["size: refit - layout"]["passes"]), "размер движения", d4(fr["size: refit - layout"]))]),
         row("Минута сделки", "ждать лучшей цены", "с 2023 года экономия не доказана", [("M1", no(tm["M1"]), "любая сделка, с 2023 года", ci(tm["tests"]["sym uninformed late"], 2) + " б.п."),
                                                   ("M2", no(tm["M2"]), "сделки медленных правил, с 2023 года", ci(tm["tests"]["sym rules late"], 2) + " б.п.")]),
-        row("Форма разброса", "нормальная или своя", "точнее, но меньше порога", [
+        row("Форма разброса", "нормальная или своя", "крупные движения описаны вернее", [
             ("S1", no(sh["S1"]["passed"]), "своя форма против нормальной, Bitstamp", ci(sh["S1"])), ("S2", no(sh["S2"]["passed"]), "тяжёлые хвосты против нормальной, Bitstamp", ci(sh["S2"])),
-            ("S3", no(sh["S3"]["passed"]), "своя форма вокруг прогноза нынешней сети, Binance", ci(sh["S3"]))]),
+            ("S3", no(sh["S3"]["passed"]), "своя форма вокруг прогноза нынешней сети, Binance", ci(sh["S3"])),
+            ("V1", no(cond["V1"]), "интервал 99 % с тяжёлыми хвостами в тихие и бурные минуты", f"держит {held_by('99', 1)}"), ("V2", "weak" if cond["V2"] else "no", "интервал 90 % там же", f"держит {held_by('90', 1)}, можно от 87 до 93 %")]),
         row("Покупка после обвала", "четыре условия сразу", "прибыль была, теперь около нуля", [("✕4", "weak", "все четыре условия выполнены, последнее только по знаку", "прибыль зависит от цены исполнения")]),
         row("Индикаторы на вход", "в нынешней сети", skip_note, skip_cells)]
 
@@ -152,8 +159,8 @@ def main():
     if fair and fair["quarters"] < 26:
         fair = None
     pol = dict(tests=fu["tests"], first=first["tests"])
-    yard, first_rows = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/extra.json")
-    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, None, luck, yard)
+    yard, rails, cond = load("yardstick_s1/out/verdicts.json"), load("yardstick_s1/out/rails.json"), load("shape_s1/out/conditional.json")
+    grid = tests(uns, sn, pol, sl, lp, dh, fr["tests"], tm, sh, nul, fair, None, luck, yard, cond)
     count = {s: sum(c["s"] == s for r in grid for c in r["cells"]) for s in ("ok", "weak", "no", "wait")}
 
     # 1. the size of the move, block by block (CRPSS at 15 minutes: how much smaller the error is than with a constant spread)
@@ -236,10 +243,12 @@ def main():
         ("По Шарпу после издержек 10 б.п.", "Шарп после издержек", luck["side"]["calibrated_quantile, Sharpe ratio, 10 bps"]))]
     assert lucky[0]["lo"] > 5 and lucky[1]["lo"] < 5 < lucky[1]["hi"] and lucky[2]["lo"] > 50
 
-    # 9. question L: the first row of the leaderboard under each rule, its account after 10 bps per side, percent per 10-day block
-    top_rows = [dict(rule=k, set=t, v=v, row=r and r["row"].split()[1], sharpe0=r and r["sharpe0"], n=dict(A=9, B=5)[t]) for k in ("a", "b", "hold") for t in "AB"
-                for r, v in [(None, first_rows[t]["hold_percent_per_block"]) if k == "hold" else (first_rows[t][k], first_rows[t][k]["percent_per_block"])]]
-    assert top_rows[0]["v"] < -20 and top_rows[1]["v"] < -10 and 0 < top_rows[2]["v"] < top_rows[4]["v"] and abs(top_rows[3]["v"]) < 1 and first_rows["A"]["losers"]["sharpe10_with_few_trades"] > .9
+    # 9. question L: who would win the leaderboard, with its guard-rails, at cost 0 and at 10 bps per side
+    W0 = next(r for r in rails["B 0"]["rows"] if r["row"] == rails["B 0"]["winner"])
+    assert [rails[k]["winner"] for k in ("A 0", "A 10", "B 10")] == [None] * 3 and W0["percent_after_costs"] < -10 and np.mean(W0["ranks"]) > 90
+    assert not any(r["beats_holding"] for k in ("A 0", "A 10") for r in rails[k]["rows"]) and all(r["percent"] < 0 for r in rails["B 10"]["rows"]) and yard["A"]["Y2"] is False
+    crown = dict(hold={k: v["holding_percent"] for k, v in rails.items()}, rows={k: len(v["rows"]) for k, v in rails.items()}, name=W0["row"].split()[1], sharpe=W0["sharpe"], before=W0["percent"], after=W0["percent_after_costs"],
+                 rank=float(np.mean(W0["ranks"])))
 
     # 9. the graphics card through the night
     with open(EXP / "hyp_night_v1/queue_log.tsv", encoding="utf-8") as f:
@@ -252,12 +261,14 @@ def main():
     leads = {"HAR - default network, size at 15 min": ("Формула HAR вместо прогноза сети", "Формула HAR", "rule"), "size networks - HAR": ("Сети на восьми годах против HAR", "Сети против HAR", "net"),
              "best blend - default network, direction": ("Лучшая смесь для направления", "Смесь, направление", "net"), "learned products in the network trained on profit": ("Произведения в сети на прибыли", "Произведения", "net"),
              "buying after a crash": ("Покупка после обвала", "После обвала", "rule"), "five slow rules - buy and hold": ("Пять правил против «держать»", "Правила и «держать»", "rule")}
+    more = {"best blend - default network, direction": "чтобы отличить от нуля; порог, записанный заранее, такой эффект не пройдёт никогда",
+            "learned products in the network trained on profit": f"со случайностью старта сети; без неё {span(need['need']['learned products in the network trained on profit']['years_days_only'])}"}
     power = dict(observed=need["years_observed"], observed_text=num(need["years_observed"], 1),
-                 rows=[dict(label=a, short=b, color=c, years=need["need"][k]["years"], text=span(need["need"][k]["years"])) for k, (a, b, c) in leads.items()])
-    assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .25 and all(r["years"] > 4 for r in power["rows"][3:])
+                 rows=sorted((dict(label=a, short=b, color=c, years=need["need"][k]["years"], text=span(need["need"][k]["years"]), more=more.get(k, "")) for k, (a, b, c) in leads.items()), key=lambda r: r["years"]))
+    assert set(leads) == set(need["need"]) and power["rows"][0]["years"] < .25 and all(r["years"] > 4 for r in power["rows"][3:]) and unseen_effect_missed(uns)
 
     data = dict(grid=grid, tails=tails, power=power, count=count, size=size, level=level, direction=direction, calls=calls, cost=cost, inputs=inputs, crash=crash, curves={k: curves["curves"][k] + [curves["stats"][k]["total"] + 1] for k in ("hold", "best5", "both", "both_worst")},
-                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, luck=lucky, top_rows=top_rows, jobs=jobs, built=datetime.now().isoformat(timespec="minutes"))
+                week=curves["week"] + ["2025-07-20"], policy=policy, periods=periods, train=train, timing=timing, planted=planted, luck=lucky, crown=crown, jobs=jobs, built=datetime.now().isoformat(timespec="minutes"))
     U1, U4 = uns["tests"]["U1"], uns["tests"]["U4"]
     m1 = tm["tests"]["sym uninformed late"]
     words = dict(
@@ -272,7 +283,7 @@ def main():
         n_drop=str(len(re.findall(r"^\| T\d \|", (EXP / "deep_history_s1/SPEC.md").read_text(encoding="utf-8"), re.M))), thin=f"{100 * extra['k'] / extra['rms'] - 100:.0f}".replace("-", ""), new_n=str(U1["n"]), cells_all=str(len(list((EXP / "ind_skip_s2/cell_specs").glob("*")))), quarters=str(lp["kinds"]["dir"]["diff"]["learned - textbook"]["all"]["n"]),
         frozen=num(exact["frozen"]["cost 10"]["sharpe"], 2), learned=num(exact["learned"]["cost 10"]["sharpe"], 2), firm=str(sum(sl[k]["seeds_and_days"][0] > 0 for k in ("F1", "F2", "F3"))),
         h1_old=sg(sn["tests"]["H1"]["diff"], 4), h1_new=sg(sn["same_scale"]["H1"]["diff"], 4),
-        l_rows=str(yard["A"]["rows"]), l_now=num(-top_rows[0]["v"], 0), l_cost=num(top_rows[2]["v"], 1), l_hold=num(top_rows[4]["v"], 1),
+        l_now=num(-crown["after"], 0),
         closed=str(len(re.findall(r'\("[\d-]+", "[\d-]+"\)', re.search(r"^CLOSED = .*$", (EXP / "unseen_days_s2/plan.py").read_text(encoding="utf-8"), re.M).group(0)))))
 
     words["pf_words"] = f"Моменты она выбирает лучше, чем те же позиции в случайные дни: {words['pf_mean']} % в год против {words['pf_mid']} %. " + (

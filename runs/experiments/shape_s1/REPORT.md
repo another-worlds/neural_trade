@@ -1,6 +1,7 @@
 # shape_s1: REPORT (stage 1, CPU, 2026-12-23)
 
-**Checked independently at 10:03** (`qa-deep`: S1 to S3 and the t formula recomputed, PASS). The tables of the tails and of `extra.py` were not part of that check.
+**Checked independently at 10:03** (`qa-deep`: S1 to S3 and the t formula recomputed, PASS) **and at 10:36** (the Binance half of `extra.py`, 42 cells, reproduced exactly). The Bitstamp half of
+`extra.py` and the table by calm and wild minutes were checked by nobody but their author.
 
 **Answer.** The shape taken from the calibration block predicts better than a Gaussian on 260 of 261 Bitstamp blocks and on 23 of 23 Binance blocks, but the gain in CRPSS
 is below what the SPEC asked for: +0.0013 and +0.0016 against +0.002. **All three tests fail.** What the study does show is where the Gaussian is wrong: in the
@@ -44,13 +45,31 @@ degrees of freedom by a factor of 0.86.
 
 (CRPSS here is against the calibration block's spread, so its level differs from the other reports.)
 
-So the one-scale repair buys CRPS and pays with the tails. One fixed t shape with one scale per horizon gives the whole gain in CRPS and keeps the tails nearly right.
+So the one-scale repair buys CRPS and pays with the tails. At 15 minutes one fixed t shape with one scale gives the whole gain in CRPS and keeps the tails nearly right.
+
+## Does one shape hold in calm and wild minutes alike? (`conditional.py`, rules registered at 10:37, e9dabb62, before it ran)
+
+**Yes, both rules pass in all nine groups on both markets.** 15 minutes; t with 4.5 degrees of freedom, one scale from the calibration block.
+
+| minutes | Binance, the network's sigma, 42 cells: 99% interval holds | the 90% interval | Bitstamp, HAR's sigma, 87 blocks: 99% | 90% |
+|---|---|---|---|---|
+| calmest fifth by predicted size | 99.0% | 92.6% | 98.6% | 90.5% |
+| wildest fifth | 98.7% | 88.5% | 98.4% | 89.3% |
+| the three fifths between | 98.6 to 98.8% | 89.6 to 90.6% | 98.7 to 98.8% | 90.9% |
+| 12 to 17 UTC, the worst hours | 98.3% | **87.4%** | 98.6% | 89.9% |
+| the other three sessions | 98.8 to 99.0% | 89.9 to 91.4% | 98.6 to 98.8% | 90.6 to 90.9% |
+
+- V1 asked for 98.0 to 99.5% and V2 for 87 to 93% in every group. The nearest miss is 87.4% on Binance between 12 and 17 UTC: in the American morning the network's sigma is a little too small.
+- The Gaussian with one scale holds its "99%" in 94.8 to 97.1% of the minutes, the sigma as it comes, without a scale, in 96.8 to 98.2%. At
+  99% both promise too much in every group.
+- These are means over blocks that were all scored before. A single block misses by more (table of the tails above).
 
 ## What it means for the project
 
 - **NT-438:** a sigma scaled by CRPS is about 16% below the standard deviation. It must not be read as one: not for position sizes, not for stops, not for the probability of a large
   move. The switch should say so, or keep the unscaled sigma beside it.
-- **A better form of the same repair:** serve a t with 4.5 degrees of freedom, one scale per horizon. No training, one more constant. Proposed as NT-457.
+- **A better form of the same repair:** serve a t with 4.5 degrees of freedom, one scale per horizon. No training, one more constant. It holds its intervals in calm and wild minutes and at every
+  hour. Proposed as NT-457.
 - **The existing switch `NLL_KIND: student_t`** (NT-100, never compared) is a different thing: it changes what the variance head learns. `seriesnet_s1` found only +0.0007 in the choice of
   the target, so no gain of that kind is expected from it here.
 
@@ -58,4 +77,4 @@ So the one-scale repair buys CRPS and pays with the tails. One fixed t shape wit
 
 - A Gaussian CRPS is the project's metric; a t or an empirical shape needs its own formula in the scorer (`run.py` has both, checked against numerical integration to about 1e-12).
 - Blocks and calibration days as everywhere this night: no closed Binance block was scored, days of some lie in calibration blocks.
-- The shape is taken as the same at every minute. Whether it changes with the hour or with the level of sigma was not looked at.
+- 10 and 20 minutes were not looked at by group, only 15.

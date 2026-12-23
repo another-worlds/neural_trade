@@ -39,9 +39,11 @@ if __name__ == "__main__":
     for name, r in (("HAR - default network, size at 15 min", har["har - net"]), ("size networks - HAR", har["size - har"]), ("best blend - default network, direction", unseen["U1"])):
         n = blocks(r)
         out[name] = dict(blocks=n, years=n * BLOCK_DAYS / 365.25)
-    out["learned products in the network trained on profit"] = dict(years=years(f1["diff"], f1["lo"], f1["hi"]))
+    luck = load("policynet_s1/out/seedluck.json")["tests"]["F1"]        # the interval with the luck of the seeds, measured in that study, and its years taken as single cases
+    out["learned products in the network trained on profit"] = dict(years=years(f1["diff"], *luck["seeds_and_days"]), years_days_only=years(f1["diff"], f1["lo"], f1["hi"]),
+                                                                    years_if_each_year_is_one_case=years(*(luck["years"][k] for k in ("mean", "lo", "hi"))))
     out["buying after a crash"] = dict(years=years(crash["net_bps"], *crash["ci_trades"]), trades=crash["n"])
     out["five slow rules - buy and hold"] = dict(years=years(*five))
     for k, v in out.items():
-        print(f"{k:52s} {v['years']:6.2f} years" + (f" = {v['blocks']} blocks of {BLOCK_DAYS:.1f} days" if "blocks" in v else ""))
+        print(f"{k:52s} {v['years']:6.2f} years" + (f" = {v['blocks']} blocks of {BLOCK_DAYS:.1f} days" if "blocks" in v else "") + "".join(f"; {q} {x:.1f}" for q, x in v.items() if q.startswith("years_")))
     json.dump(dict(block_days=BLOCK_DAYS, years_observed=YEARS, need=out), open(HERE / "power.json", "w", encoding="utf-8"), indent=1)

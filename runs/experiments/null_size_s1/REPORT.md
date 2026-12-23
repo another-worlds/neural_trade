@@ -49,7 +49,7 @@ among the best 5%. Intervals: 2,000 draws of the 23 blocks.
 
 ## What a guard-rail against luck would cost (`guard.py`, after the results)
 
-Written after the independent check; not checked by anybody else.
+Written after the independent check; the table was checked at 10:36 (the check's own version agrees within about 2 points; without skill it gets 53.9, 28.3, 10.3 and 5.2%).
 
 The default strategy, 486 trades in a block, five blocks. "Passes" means a mean rank by return of at least the line; the columns with an edge take the random returns as normal (off by 3
 ranks on average).
@@ -71,8 +71,8 @@ default strategy is 0.4 to 0.5 bps per trade (`vol_sizing_s1`); a round trip at 
    mean return errs on the safe side.
 2. **Decide what the guard-rail is for.** To beat the median random strategy, 50 is right. To keep luck out, it needs 70 to 75 over five blocks, at the cost in the table.
 3. **Do not compare losing strategies by their net Sharpe ratio.** For question L, option (b) as worded (rank by net Sharpe at 10 bps per side) has this property among rows with similar
-   losses. On real rows it is small: 7% of the pairs of losing rows (`yardstick_s1`, measured afterwards). Option (c) (rank at cost 0, disqualify what loses at 10 bps), or a ranking by net return, does not
-   have it.
+   losses. On real rows it puts 7.4% of the pairs of losing rows in the wrong order, more than the 5% allowed in advance (`yardstick_s1`, measured afterwards). Option (c) (rank at cost 0,
+   disqualify what loses at 10 bps), or a ranking by net return, does not have it.
 
 ## How it was checked
 

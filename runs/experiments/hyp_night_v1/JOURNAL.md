@@ -22,9 +22,9 @@ worth another test (NT-450, 451, 452, 454, 455, 457). Every result here is explo
 | [tail_reversal_s1](../tail_reversal_s1/REPORT.md) | buying after the largest 4-hour falls | +124 bps a trade on 94 trades, zero not excluded at the worst prices, +0.3 bps on the Binance year (7 trades): a lead | yes |
 | [timing_null_s1](../timing_null_s1/REPORT.md) | do the slow strategies choose their moments better than random moments? | the manual search: not shown, the same search earns as much in 17% of the markets without a trend (N3 fails); the network trained on its profit: better than its own positions moved (N4, p 0.0014), its whole training repeated on such markets is running (N5) | N1 to N4 yes |
 | [null_size_s1](../null_size_s1/REPORT.md) | is the project's own comparison with random trades honest when it is read as a 5% test? | by return 9.7% false alarms for the default strategy (Z1, needs a repair); no error beyond the 7.5% set in advance for Z2 to Z4, though Z4's 7.2% excludes 5%; by Sharpe ratio after 10 bps useless (80%) | yes |
-| [yardstick_s1](../yardstick_s1/REPORT.md) | how would the leaderboard's real rows be ordered under each way of counting costs (question L)? | today's first row loses a quarter of the account in ten days after costs; by net Sharpe at 10 bps the first row earns (Y1, Y3 pass, thinly; Y2 fails: 7.4% of the pairs of losers against 5%) | no |
+| [yardstick_s1](../yardstick_s1/REPORT.md) | who would win the leaderboard under each way of counting costs (question L)? | with its guard-rails: on nine blocks nobody, no row beats holding; on five blocks today's rule crowns a strategy that loses 12.1% of the account per ten-day block after costs, with costs counted nobody wins. (b) and (c) cannot be told apart; (b) fails its own test (Y2: 7.4% against 5%) | yes, the framing corrected |
 | [timing_s1](../timing_s1/REPORT.md) | may the forecast choose the minute of a trade that must happen anyway? | saved 3 bps until 2022, nothing shown since (M1, M2 fail) | yes |
-| [shape_s1](../shape_s1/REPORT.md) | is a Gaussian the right shape around the predicted size? | the right shape gives +0.0013 to +0.0016 CRPSS, below the +0.002 asked (S1 to S3 fail); but a Gaussian "99%" interval holds 96 to 98% | S1 to S3 yes, the tails no |
+| [shape_s1](../shape_s1/REPORT.md) | is a Gaussian the right shape around the predicted size? | the right shape gives +0.0013 to +0.0016 CRPSS, below the +0.002 asked (S1 to S3 fail); but a Gaussian "99%" interval holds 96 to 98%, and one t shape holds 98.3 to 99.0% in calm and wild minutes and at every hour (V1, V2 pass) | S1 to S3 and the Binance tails yes, V1 and V2 no |
 | [long_linear_s1](../long_linear_s1/REPORT.md) | indicators against trailing returns over 91 months | price indicators +0.005 AUC; the signal fades from 0.59 (2019) to 0.52 (2025) | yes |
 | `har_anchor_s1/encompass.json` | does the variance head know anything beyond HAR? | almost nothing | yes |
 | [ind_skip_s2](../ind_skip_s2/SPEC.md) (NT-450) | 19 scale-free indicators as the input of the default network's direction skip | running: 5 of 16 cells | |
@@ -42,25 +42,27 @@ worth another test (NT-450, 451, 452, 454, 455, 457). Every result here is explo
 
 ## How much new data would confirm each lead (`power.py`)
 
-For 80% power, if the true effect is the one measured tonight. The leads were picked because they looked good, so every number is a lower bound. Not checked by anybody else.
+For 80% power to tell the lead from zero, if the true effect is the one measured tonight. The leads were picked because they looked good, so every number is a lower bound. Checked at 10:36:
+the formula and the rows reproduce; two rows needed the remarks below.
 
 | lead | new data needed |
 |---|---|
 | HAR in the place of the variance head | 5 blocks of 10 days (7 weeks): exactly the five blocks that no choice has used |
 | size networks trained on eight years, over HAR | 18 blocks (half a year) |
-| the best blend for direction | 80 blocks (2.3 years) |
-| learned products in the network trained on profit | 4.5 years |
+| the best blend for direction | 80 blocks (2.3 years), to tell it from zero; at the measured +0.006 it can pass its own minimum effect of +0.010 with no amount of data |
 | buying after a crash | 7.2 years |
+| learned products in the network trained on profit | 11.5 years with the luck of the seeds that the study measured (4.5 without it, about 38 if each year counts as one case) |
 | five slow rules over buy and hold | 101 years |
 
 **Consequence for question B.** Binance minutes of 2017 to 2025 hold the same days as the Bitstamp file that every study of tonight used. They can test changes of the
 network, whose arms were never scored on those days. They cannot confirm the trading leads, only their fills. Those need years of new bitcoin data, or other coins, which is
 wider than the MVP (VISION) and the owner's decision.
 
-**For question L (costs in the yardstick), measured on real rows** (`yardstick_s1`: six networks times nine strategies on nine blocks, 57 rows; repeated on five blocks). Today's order (Sharpe
-at cost 0) puts first a strategy that loses 25.9% of the account per 10-day block at 10 bps per side (12.1% on the second set). Option (b) puts first one that earns 1.8% (holding: 4.0%). So the
-night's numbers support (b) for choosing a strategy. Two properties to know: among losing rows (b) orders by the number of trades (0.94), not by skill, so networks stay judged by CRPS and
-AUC; and 7% of the pairs of losing rows stand in the opposite order to the money (5% was allowed in advance), so losers are better shown by their money.
+**For question L (costs in the yardstick), measured on real rows** (`yardstick_s1`: six networks times nine strategies on nine blocks, 57 rows with holding; repeated on five blocks, 19 rows).
+With the leaderboard's own guard-rails, on the first set nobody wins under any option, because no strategy beats holding, not even at cost 0. On the second, today's rule (Sharpe ratio at cost 0)
+crowns a strategy that loses 12.1% of the account per 10-day block at 10 bps per side; with the costs counted, by (b) or by (c), nobody wins. So the numbers say: count the costs. They do not
+separate (b) from (c), and (b) failed its own test: 7.4% of the pairs of losing rows stand in the opposite order to their money, 5% was allowed in advance. After costs any order, by money
+too, is mostly the order of the number of trades, so networks stay judged by CRPS and AUC under every option. The evidence for a difference between the rules is one row on five blocks.
 
 ## Proposed backlog lines (numbers NT-451 to NT-459)
 
@@ -78,8 +80,8 @@ AUC; and 7% of the pairs of losing rows stand in the opposite order to the money
   minutes after its start, when the loss weights are calibrated (the GPU pool grows from 3.3 to 10 GB). 9 of the 14 starts of such cells tonight were stopped
   because the page file filled disk C:, four of them around that moment and five in the first three minutes. Find what the calibration allocates and bound it.
 - **NT-457, stage 2, no training.** Serve the size of the move as a t with 4.5 degrees of freedom and one scale per horizon in the place of a Gaussian. On the 42 stored cells it
-  has the CRPS of the scaled Gaussian and more (0.0633 against 0.0618; as served 0.0528), and its "99%" interval holds 98.7% against 96.2%. Needs a t formula in the scorer, and a
-  test on blocks that `shape_s1` has not used.
+  has the CRPS of the scaled Gaussian and more (0.0633 against 0.0618; as served 0.0528), and its "99%" interval holds 98.7% against 96.2%, in calm and wild minutes and at every hour
+  alike (98.3 to 99.0%). Needs a t formula in the scorer, and a test on blocks that `shape_s1` has not used.
 - **NT-458, a metric, small, after a decision.** `percentile_sharpe_gross` beside `percentile_gross_return`, a test on markets with random hour directions (`null_size_s1/run.py`), and the
   guard-rail's line if it is to keep luck out (`guard.py` has the price of 60, 70 and 75). Not for strategies that scale with volatility: there the score is the mean return
   (`timing_null_s1`).
@@ -94,6 +96,8 @@ AUC; and 7% of the pairs of losing rows stand in the opposite order to the money
 - **The owner's page** said more than the reports in 11 places; an independent check found them at 08:36, before the page was sent, and they are corrected.
 - **`null_size_s1` was told to the owner too strongly** (09:53): that the leaderboard's test promises 5% and errs in 9.7%. The guard-rail is a median rule and promises no such thing. An
   independent check found it at 10:03; corrected here and to the owner.
+- **Question L was answered too strongly to the owner** (10:25: "the first row loses 26%, count costs by (b)"). The leaderboard's guard-rails had been left out: neither that row nor the one
+  that (b) puts first would win. An independent check found it at 10:36; corrected to the owner at 10:37, and here.
 - **Low priority that was none.** Eight scripts of the night asked Windows for a low priority with a call that failed silently, so the CPU studies ran at normal priority until 10:01,
   though the other session had been told otherwise. The call is corrected.
 - **A test that passed too easily.** `timing_null_s1` was planned with the Sharpe ratio as its score. Checked on markets without a trend after its two passes, it raised three times
