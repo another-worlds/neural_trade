@@ -310,7 +310,8 @@ def cmd_scenario(args) -> int:
         logger.error("scenario refused, nothing was run: %s", exc)
         return 2
     print(json.dumps(report.to_dict(), indent=2))  # noqa: T201 - the command's result, for scripting
-    return 1 if report.failed or (report.ensembles or {}).get("failed") else 0
+    ens = report.ensembles or {}     # NT-478: an ensemble store not writable ("error") fails it, after the report
+    return 1 if report.failed or ens.get("failed") or ens.get("error") else 0
 
 
 def _plan_options(runner, cells) -> dict:
@@ -398,7 +399,7 @@ def _scenario_ensemble(args, store) -> int:
     for p in report.pending:
         logger.warning("ensemble %s waits for its cells %s", p["cell_key"], p["missing"])
     print(json.dumps(report.to_dict(), indent=2, default=str))  # noqa: T201 - the command's result
-    return 1 if report.failed else 0
+    return 1 if report.failed or report.error else 0       # NT-478: report.error, an out-store not writable
 
 
 def _scenario_rescore(args, store) -> int:

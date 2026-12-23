@@ -212,6 +212,50 @@ def test_heavy_files_never_count_as_missing(cre, repo, capsys):
     assert cre.main(["--repo", str(repo)]) == 0
 
 
+# a seed ensemble's record (NT-315): experiments/ensemble.py writes it under <store>/scenarios/<s>/ensembles/<id>/
+ENS = "ens-hygiene__f-7__k3-fef257c2-ea9dd3"
+ENS_DIR = f"runs/experiments/ens/store/scenarios/ens_s/ensembles/{ENS}"
+ENS_LIGHT = ("ensemble.json", "result.json", "eval_report_dev.json", "eval_report_dev.md",
+             "calibration/pipeline_meta.json", "calibration/temperature_params.json",
+             "calibration/online_calibrator.json")
+ENS_HEAVY = ("predictions_oos.npz", "predictions_cal.npz", "calibration/conformal_h0.joblib")
+
+
+def test_a_cited_ensemble_record_with_untracked_light_files_fails_and_the_list_stages_them(cre, repo, capsys):
+    """NT-478 (3): an ensemble id resolves to its record directories, the first attempt and a retry (``-r2``, also
+    the form it is cited in); their light files must be tracked, and the heavy ones never count."""
+    _write(repo, "runs/experiments/ens/REPORT.md", f"The ensemble `{ENS}-r2` gains +0.016 in h1 AUC.\n")
+    light = []
+    for d in (ENS_DIR, f"{ENS_DIR}-r2"):
+        light += [_write(repo, f"{d}/{name}") for name in ENS_LIGHT]
+        for name in ENS_HEAVY:
+            _write(repo, f"{d}/{name}")
+    assert cre.main(["--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL {ENS} (cited in runs/experiments/ens/REPORT.md)\n" in out
+    for rel in light:
+        assert f"  untracked {rel}\n" in out
+    assert not any(name in out for name in ENS_HEAVY)
+    assert cre.main(["--repo", str(repo), "--list-untracked"]) == 0
+    assert capsys.readouterr().out.splitlines() == sorted(light)
+    _git(repo, "add", "runs/experiments/ens/REPORT.md", *light)
+    _git(repo, "commit", "-q", "-m", "ensemble")
+    assert cre.main(["--repo", str(repo)]) == 0
+    assert capsys.readouterr().out.splitlines() == ["check_run_evidence: 1 cited run id in 1 file, all tracked"]
+
+
+def test_a_cited_ensemble_record_needs_its_ensemble_and_result_files_in_git(cre, repo, capsys):
+    """An ensemble record has no config.yaml or meta.json: ensemble.json and result.json are what it must track."""
+    _write(repo, "docs/STATUS.md", f"- the ensemble {ENS}: done\n")
+    _git(repo, "add", "docs/STATUS.md", _write(repo, f"{ENS_DIR}/result.json"))
+    _git(repo, "commit", "-q", "-m", "half a record")
+    assert cre.main(["--repo", str(repo)]) == 1
+    out = capsys.readouterr().out
+    assert f"FAIL {ENS} (cited in docs/STATUS.md)\n  absent    {ENS_DIR}/ensemble.json\n" in out
+    assert "config.yaml" not in out and "meta.json" not in out and f"{ENS_DIR}/result.json" not in out
+    assert cre.CITATION.findall(f"tokens-{ENS[4:]} or ({ENS}) or {ENS}x") == [ENS]
+
+
 def test_a_directory_outside_any_git_work_tree_exits_2(cre, git_env, capsys):
     plain = git_env / "plain"
     plain.mkdir()

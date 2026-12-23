@@ -20,15 +20,22 @@ k forward passes and k models in memory for every prediction.
   ensemble's own temperature is then fitted on its calibration block.
 * **Price.** The mean of the members' raw deltas ($), then the ensemble's own shrinkage beta, fitted on its
   calibration block (D-007): each member's beta was fitted to that member's noise, and the mean of k heads has less.
-* **Variance**, in ``variance_scaled`` units (sigma_$ = sqrt(var) * pred_scale): the mixture's,
-  ``mean_i v_i + (1/k) sum_i (d_i - mean_j d_j)^2 / pred_scale^2``, with d_i the members' SERVED deltas ($). Each
-  member's forecast as the project serves and scores it is N(d_i, v_i) (the report scores the served delta with
-  sigma; the conformal interval is around it), and the ensemble's distribution is their equal-weight mixture. The raw
-  heads do not enter the second term: across seeds they differ mostly by their own noise (D-007: they overfit), and
-  each v_i was fitted (NLL) around its own raw head, so it holds that noise already; the raw heads' spread would count
-  it twice (about s^2 + t^2 + t^2 (k-1)/k against s^2 + t^2/k for heads with independent errors of variance t^2).
-  No cap is applied: every v_i is in [VAR_FLOOR, VAR_CAP] already (core.postprocess.sanitize_var), the mixture is at
-  least their mean, and it passes VAR_CAP only if the served deltas spread by more than sqrt(VAR_CAP) target sds.
+* **Variance**, in ``variance_scaled`` units (sigma_$ = sqrt(var) * pred_scale): the variance of the members'
+  equal-weight mixture, ``mean_i v_i + (1/k) sum_i (d_i - mean_j d_j)^2 / pred_scale^2``, with d_i the members'
+  SERVED deltas ($). Each member's forecast as the project serves and scores it is N(d_i, v_i) (the report scores the
+  served delta with sigma; the conformal interval is around it). The raw heads do not enter the second term: across
+  seeds they differ mostly by their own noise (D-007: they overfit), and each v_i was fitted (NLL) around its own raw
+  head, so it holds that noise already; the raw heads' spread would count it twice (about s^2 + t^2 + t^2 (k-1)/k
+  against s^2 + t^2/k for heads with independent errors of variance t^2). No cap is applied: every v_i is in
+  [VAR_FLOOR, VAR_CAP] already (core.postprocess.sanitize_var), the mixture's variance is at least their mean, and it
+  passes VAR_CAP only if the served deltas spread by more than sqrt(VAR_CAP) target sds.
+* **What is scored and served** is not the mixture itself but a Gaussian with the mixture's variance, centred on the
+  ensemble's own served delta: beta_ens times the mean of the raw deltas, beta_ens fitted on the ensemble's
+  calibration block (Price, above; the raw mean itself when no shrinkage is fitted). The mixture is centred on
+  the mean of the members' served deltas, ``mean_i beta_i raw_i``, so the Gaussian takes the mixture's variance
+  around another centre; the two centres differ where the members' betas differ from beta_ens. The report's CRPS,
+  NLL and PIT read that Gaussian, as they read a single cell's, and the conformal interval is centred on the same
+  served delta.
 * **Exactness.** Every mean is taken over the members' values sorted per anchor, ``s_0 + sum_i (s_i - s_0) / k``, so
   the result does not depend on the members' order, and k identical members give that member bit for bit.
 """
@@ -177,7 +184,9 @@ def check_record_done(record_dir, rec: Mapping[str, Any]) -> None:
     * **failed**: result.json says failed while scoring.
     * a result.json that does not read, or any other status.
 
-    A done record of members trained with ``run: {calibrate: false}`` rightly has no calibration/ and passes."""
+    Whether a done record needs its calibration/ is not decided here but by its members' bundles
+    (:meth:`EnsembleBundle.from_record`): ``run.calibrate`` is the pre-training loss-weight calibration, and every
+    engine cell fits its post-hoc pipeline whatever its value."""
     d = Path(record_dir)
     where, tail = f"ensemble record {d}", "; only a done ensemble is served"
     if rec.get("kind") == BUNDLE_KIND:
@@ -210,6 +219,30 @@ def check_record_done(record_dir, rec: Mapping[str, Any]) -> None:
     raise EnsembleError(f"{where}: {state}{tail}")
 
 
+#: A member bundle's files (training.artifacts.ArtifactBundle): its meta.json says whether it holds a pipeline.
+MEMBER_META_FILE = "meta.json"
+MEMBER_CALIBRATION_DIR = "calibration"
+
+
+def member_calibrated(bundle_dir, name: Optional[str] = None) -> bool:
+    """Whether a member bundle holds a calibration pipeline (its meta.json ``has_calibration``). Refuses
+    (EnsembleError, naming the member) a bundle whose meta.json does not read, or that says it has one while its
+    ``calibration/`` is gone: ArtifactBundle.load would then serve that member without it, its raw delta as the served
+    one, and the ensemble's spread of served deltas would change without a word."""
+    d = Path(bundle_dir)
+    who = f"member {name}" if name else f"member bundle {d}"
+    try:
+        meta = json.loads((d / MEMBER_META_FILE).read_text(encoding="utf-8"))
+    except (OSError, ValueError) as exc:
+        raise EnsembleError(f"{who}: its bundle's {MEMBER_META_FILE} does not read ({type(exc).__name__}: {exc})"
+                            ) from exc
+    has = bool(isinstance(meta, dict) and meta.get("has_calibration"))
+    if has and not (d / MEMBER_CALIBRATION_DIR).is_dir():
+        raise EnsembleError(f"{who}: its bundle {d} says it has a calibration pipeline, but its "
+                            f"{MEMBER_CALIBRATION_DIR}/ is gone: it would serve its raw delta as the served one")
+    return has
+
+
 @dataclass
 class EnsembleBundle:
     """k member bundle directories (training.artifacts.ArtifactBundle) and the ensemble's own CalibrationPipeline
@@ -223,26 +256,39 @@ class EnsembleBundle:
     def from_record(cls, record_dir, *, members_root=None) -> "EnsembleBundle":
         """The bundle of an ensemble the engine scored (experiments.ensemble): its record names the member run
         directories, whose ``artifacts/`` are the member bundles (trained with ``run: {save_artifacts: true}``), and
-        its ``calibration/`` is the ensemble's pipeline (a record of members trained with ``run: {calibrate: false}``
-        has none, and serves without one). Only a done record is served: :func:`check_record_done` refuses any other,
-        naming it and its state. ``members_root``: where the members' store is now, when it moved (default: the store
-        the record names)."""
+        its ``calibration/`` is the ensemble's pipeline. Only a done record is served: :func:`check_record_done`
+        refuses any other, naming it and its state.
+
+        The engine fits the ensemble's pipeline exactly when its members have theirs, and every engine cell fits one
+        (``run.calibrate`` is the pre-training loss-weight calibration, not this): so a record of calibrated members
+        (their bundles' ``has_calibration``) without its ``calibration/`` is refused, naming the record, and so is a
+        calibrated member whose own ``calibration/`` is gone (:func:`member_calibrated`). Only members without a
+        pipeline give a record without one, which serves without one. ``members_root``: where the members' store is
+        now, when it moved (default: the store the record names)."""
         d = Path(record_dir)
         rec = json.loads((d / "ensemble.json").read_text(encoding="utf-8"))
         check_record_done(d, rec)
         root = Path(members_root) if members_root is not None else Path(rec.get("member_store") or ".")
-        members = []
+        members, calibrated = [], []
         for m in rec.get("members") or []:
             art = root / m["run_dir"] / "artifacts"
-            if not (art / "meta.json").is_file():
+            if not (art / MEMBER_META_FILE).is_file():
                 raise EnsembleError(f"member {m.get('run_id')}: no artifact bundle at {art} (train the members with "
                                     "run: {save_artifacts: true})")
             members.append(art)
+            if member_calibrated(art, m.get("run_id")):
+                calibrated.append(m.get("run_id"))
         calib = None
         if (d / "calibration").is_dir():
             from neural_trade.calibration import CalibrationPipeline
 
             calib = CalibrationPipeline.load(str(d / "calibration"))
+        elif calibrated:
+            raise EnsembleError(f"ensemble record {d}: its members {calibrated} serve through their own calibration "
+                                "pipelines, so the engine fitted and scored the ensemble's own, but the record's "
+                                "calibration/ is gone: it would serve without the ensemble's temperature, delta "
+                                "shrinkage and conformal intervals; score the ensemble again (score_members, or "
+                                "scenario ensemble with another --out-store)")
         meta = {k: rec.get(k) for k in ("ensemble_id", "scenario", "configuration", "fold", "k", "seeds")}
         meta["member_run_ids"] = [m.get("run_id") for m in rec.get("members") or []]
         return cls(members, calib, meta)
@@ -284,11 +330,14 @@ class EnsemblePredictor:
     :data:`MEMBER_FREE_FIELDS`, and the same target scale and mean (fitted on their training block)."""
 
     def __init__(self, bundle: EnsembleBundle, predictors: Optional[Sequence[Any]] = None):
-        from neural_trade.serving.predictor import Predictor
-
         self.bundle = bundle
-        self.members = list(predictors) if predictors is not None else [Predictor.from_artifacts(m)
-                                                                         for m in bundle.members]
+        if predictors is None:
+            for m in bundle.members:        # a member bundle whose pipeline is gone would serve its raw delta
+                member_calibrated(m)
+            from neural_trade.serving.predictor import Predictor
+
+            predictors = [Predictor.from_artifacts(m) for m in bundle.members]
+        self.members = list(predictors)
         if len(self.members) < MIN_MEMBERS:
             raise EnsembleError(f"an ensemble needs at least {MIN_MEMBERS} member bundles, got {len(self.members)}")
         first = self.members[0]
@@ -351,4 +400,4 @@ class EnsemblePredictor:
 
 __all__ = ["BUNDLE_FILE", "EnsembleBundle", "EnsembleError", "EnsemblePredictor", "MEMBER_FREE_FIELDS", "MIN_MEMBERS",
            "PROB_CLIP", "RECORD_RESULT_FILE", "check_record_done", "combine_heads", "heads_of_batch",
-           "mean_logit_prob", "member_mean", "member_spread"]
+           "mean_logit_prob", "member_calibrated", "member_mean", "member_spread"]

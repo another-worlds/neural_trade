@@ -1,0 +1,21 @@
+worktree head: 95157a82b6b865ea404c71fd2e858fa62c6a59dd 10:13:24
+baseline                                 baseline RED    64s  13 passed, 1 warning, 1 error in 33.91s
+       ERROR tests/test_seed_ensemble.py::test_the_scenario_path_records_a_refused_ensemble_and_lists_a_missing_member
+latest_is_oldest                         KILLED       43s  1 failed, 1 warning in 10.57s
+       FAILED tests/test_seed_ensemble.py::test_the_newest_attempt_of_an_ensemble_is_ordered_by_its_number
+sweep_keeps_option                       KILLED       47s  1 failed, 1 warning in 18.39s
+       FAILED tests/test_seed_ensemble.py::test_a_sweep_never_scores_ensembles - Ass...
+option_in_spec_hash                      KILLED       44s  1 failed, 1 warning in 15.91s
+       FAILED tests/test_seed_ensemble.py::test_every_shipped_scenario_keeps_its_hashes_with_the_option
+option_in_settings                       KILLED       40s  1 failed, 1 warning in 16.01s
+       FAILED tests/test_seed_ensemble.py::test_every_shipped_scenario_keeps_its_hashes_with_the_option
+N1_record_calibration_not_required       KILLED       35s  1 failed, 1 warning in 11.16s
+       FAILED tests/test_seed_ensemble.py::test_a_record_of_calibrated_members_without_its_calibration_is_refused_by_name
+N2_member_calibration_dir_not_checked    KILLED       43s  1 failed, 1 warning in 14.34s
+       FAILED tests/test_seed_ensemble.py::test_a_calibrated_member_without_its_own_calibration_is_refused_by_name
+N3_commit_prefix_not_merged              KILLED       58s  1 failed, 1 warning in 11.92s
+       FAILED tests/test_seed_ensemble.py::test_a_record_of_members_from_different_commits_says_so_in_its_row_and_the_log[commits0-True]
+N6_ensemble_needs_config_and_meta        KILLED       87s  1 failed, 1 warning in 25.28s
+       FAILED tests/test_run_evidence.py::test_a_cited_ensemble_record_needs_its_ensemble_and_result_files_in_git
+end 10:21:07
+mutants exit 0
