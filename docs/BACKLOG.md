@@ -2803,7 +2803,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Leaderboard: superseded cells and duplicate (fold, seed) pairs**
 
-- **status:** in-progress (2026-12-23 04:44: QA on e2a37c5f (`qa`, Opus 5.5 medium, 263,275 tokens, 120 min with the
+- **status:** in-progress (2026-12-23 06:13: repair round 1 done on nt-168 54f1cc5f, code e1988135, CI green (run
+  51213121270); implementer 334k tokens in all, repair included; QA round 2: qa running on the changed points).
+  Earlier: in-progress (2026-12-23 04:44: QA on e2a37c5f (`qa`, Opus 5.5 medium, 263,275 tokens, 120 min with the
   waits): every number, all 46 boards and 20 of 21 mutants pass; FAIL on one point, the notebook panel: a refused
   supersede record leaves the old board drawn with only a log line. Repair round 1 with the same implementer (178,060
   tokens, 75.5 min so far) in `D:/Разобрать/nt/nt_168fix`. Findings: NT-445).
@@ -2857,7 +2859,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **Leaderboard: read a recorded zero-cost rescore; stored-spec fallback independent of file mtime**
 
-- **status:** in-progress (2026-12-23 04:44: QA on e2a37c5f (`qa`, Opus 5.5 medium, 263,275 tokens, 120 min with the
+- **status:** in-progress (2026-12-23 06:13: repair round 1 done on nt-168 54f1cc5f, code e1988135, CI green (run
+  51213121270); implementer 334k tokens in all, repair included; QA round 2: qa running on the changed points).
+  Earlier: in-progress (2026-12-23 04:44: QA on e2a37c5f (`qa`, Opus 5.5 medium, 263,275 tokens, 120 min with the
   waits): every number, all 46 boards and 20 of 21 mutants pass; FAIL on one point, the notebook panel: a refused
   supersede record leaves the old board drawn with only a log line. Repair round 1 with the same implementer (178,060
   tokens, 75.5 min so far) in `D:/Разобрать/nt/nt_168fix`. Findings: NT-445). Was: in-progress (2026-12-23 02:43: implemented in NT-168's batch, QA running). Was: in-progress (2026-12-23 01:27): one batch of three leaderboard items (NT-168, NT-171, NT-364), `implementer` (Opus 5.5 medium) on `nt-168` from ed9cf439, worktree `D:/Разобрать/nt/nt_168`; QA: `qa`. Was: todo
@@ -6782,7 +6786,9 @@ knob; and the docstring at `strategies.py:272-275` says "could never trade", whi
 
 **The leaderboard's alarms column names the thresholds file that watched each cell**
 
-- **status:** in-progress (2026-12-23 04:44: QA on e2a37c5f (`qa`, Opus 5.5 medium, 263,275 tokens, 120 min with the
+- **status:** in-progress (2026-12-23 06:13: repair round 1 done on nt-168 54f1cc5f, code e1988135, CI green (run
+  51213121270); implementer 334k tokens in all, repair included; QA round 2: qa running on the changed points).
+  Earlier: in-progress (2026-12-23 04:44: QA on e2a37c5f (`qa`, Opus 5.5 medium, 263,275 tokens, 120 min with the
   waits): every number, all 46 boards and 20 of 21 mutants pass; FAIL on one point, the notebook panel: a refused
   supersede record leaves the old board drawn with only a log line. Repair round 1 with the same implementer (178,060
   tokens, 75.5 min so far) in `D:/Разобрать/nt/nt_168fix`. Findings: NT-445). Was: in-progress (2026-12-23 02:43: implemented in NT-168's batch, QA running). Was: in-progress (2026-12-23 01:27): one batch of three leaderboard items (NT-168, NT-171, NT-364), `implementer` (Opus 5.5 medium) on `nt-168` from ed9cf439, worktree `D:/Разобрать/nt/nt_168`; QA: `qa`. Was: todo (filed 2026-12-04 night by the lead, from NT-333's implementer report)
