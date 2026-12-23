@@ -17,6 +17,7 @@ import numpy as np
 
 from neural_trade.visualization.aliases import add_plot_aliases
 from neural_trade.visualization.qbox_dashboard import _qbox_dashboard_html
+from neural_trade.visualization import theme as T
 
 from typing import TYPE_CHECKING
 
@@ -53,7 +54,7 @@ def training_curves_figure(history, *, title=None, n_epochs=None):
 
     # Add 50% dotted lines to metrics subplot (row 2)
     if epochs:
-        fig.add_hline(y=0.5, line_dash="dot", line_color="#888888", row=2, col=1, annotation_text="50%", annotation_position="right")
+        fig.add_hline(y=0.5, line_dash=T.REF_DASH, line_color=T.NEUTRAL, row=2, col=1, annotation_text="50%", annotation_position="right")
 
     # Calculate axis range with padding
     if epochs:
@@ -204,7 +205,7 @@ def make_interactive_plot_callback(
 
                     # Add 50% dotted lines to metrics subplot (row 2)
                     if batches:
-                        fig.add_hline(y=0.5, line_dash="dot", line_color="#888888", row=2, col=1, annotation_text="50%", annotation_position="right")
+                        fig.add_hline(y=0.5, line_dash=T.REF_DASH, line_color=T.NEUTRAL, row=2, col=1, annotation_text="50%", annotation_position="right")
 
                     # Calculate axis range with padding to prevent data touching borders
                     if batches:

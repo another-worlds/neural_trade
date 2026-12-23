@@ -731,3 +731,18 @@ def test_short_block_and_constant_prediction_still_draw(viz_config):
     assert T.empty_panels(fig) == []
     text = " ".join(_titles(fig))
     assert "has no deciles" in text and "has no correlation" in text and "raw price head is 0" in text
+
+
+def test_the_row2_heading_keeps_clear_of_the_footer_under_the_table(fig_block):
+    """Notebook 04 (NT-023 repair): 'Every sample (raw price head)' sat directly under the footer's last line
+    ('The served ordering reflects ...'). The footer is an obstacle: its last line (14 px a line, from its top)
+    ends at least 8 px above the top of row 2's heading (its title line and one key row, 40 px, lifted with the
+    legend)."""
+    fig = fig_block
+    plot_px = _plot_px(fig)
+    foot = next(a for a in fig.layout.annotations if a.yref == "paper" and a.yanchor == "top" and a.x == 0.0
+                and "ordering" in (a.text or ""))
+    foot_bottom = (1 - foot.y) * plot_px + 14 * (foot.text.count("<br>") + 1)          # px from the plot top
+    leg = fig.layout.legend2
+    head_top = (1 - leg.y) * plot_px - 40                                               # the legend grows upward
+    assert head_top - foot_bottom >= 8, (foot_bottom, head_top)

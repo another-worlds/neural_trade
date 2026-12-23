@@ -346,7 +346,7 @@ def test_take_profit_and_stop_levels_are_told_apart(viz_backtest):
     ts = _other(viz_backtest, "threshold_spike", {"p_long": 0.55, "p_short": 0.45, "min_confidence": 0.0})
     res, bars = ts[0], ts[1]
     assert all(np.isfinite(t.tp) and np.isfinite(t.sl) for t in res.trades)
-    both = 0
+    both, facing, placed = 0, 0, 0
     for t0 in res.trades[5::max(1, len(res.trades) // 6)][:6]:
         lo, hi = max(0, t0.entry_bar - 150), min(len(bars), t0.entry_bar + 150)
         fig = _fig(ts, start=lo, end=hi)
@@ -375,11 +375,15 @@ def test_take_profit_and_stop_levels_are_told_apart(viz_backtest):
                 t = next(t for t in want if abs(getattr(t, level) - y) <= 1e-3 * abs(y)
                          and x in (max(t.entry_bar, lo), min(t.exit_bar, hi - 1)))
                 assert pos.endswith("right") if x == max(t.entry_bar, lo) != min(t.exit_bar, hi - 1) else True
+                # first choice: the side facing the entry price (below a level above it, above one below it)
+                facing += pos.startswith("bottom" if getattr(t, level) > t.entry_price else "top")
+                placed += 1
                 n_got += 1
         left_out = re.search(r"(\d+) level labels? left out", fig.layout.title.text)
         assert n_got + (int(left_out.group(1)) if left_out else 0) == n_want     # drawn or said to be left out
         both += drawn == 2
     assert both
+    assert facing > placed / 2, (facing, placed)       # the other side only where the facing one is taken
     only_stop = _fig(viz_backtest, start=100, end=400)          # calibrated_quantile: stops only, no labels
     assert not [t for t in only_stop.data if (t.name or "").endswith("level label")]
 

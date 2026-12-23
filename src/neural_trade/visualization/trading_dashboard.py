@@ -150,6 +150,57 @@ def _stack(fig, heights: Sequence[float], titles: Sequence[str], gap: float = 0.
     return refs
 
 
+# Heading sizes in px (NT-023 repair, after QA): a panel heading is its legend, the title on one line (12 px bold)
+# and the keys in rows under it (10 px). The sizes are estimates on the safe side for the narrowest notebook width.
+_HEAD_TITLE_PX, _HEAD_ROW_PX, _HEAD_PAD_PX = 20, 19, 6
+_KEY_BASE_PX, _KEY_CHAR_PX = 46, 6.0          # one key: the 30 px swatch and its padding, then its text
+_TICK_HALF_PX = 10                            # the panel above's bottom tick label reaches this far below its box
+_TITLE_PX, _SUB_LINE_PX, _MARGIN_B = 34, 19, 48     # subtitle lines measured at 19 px in the render
+
+
+def _key_rows(fig, legend: str, row_px: float) -> int:
+    """How many rows the keys of ``legend`` take in a row ``row_px`` wide (greedy, as plotly wraps them)."""
+    names = [t.name or "" for t in fig.data
+             if (getattr(t, "legend", None) or "legend") == legend and t.showlegend is not False and t.name]
+    rows, cur = 0, None
+    for n in names:
+        w = _KEY_BASE_PX + _KEY_CHAR_PX * len(n)
+        if cur is None or cur + w > row_px:
+            rows, cur = rows + 1, w
+        else:
+            cur += w
+    return rows
+
+
+def _heading_px(fig, i: int, row_px: float) -> float:
+    legend = "legend" if i == 0 else f"legend{i + 1}"
+    return _HEAD_TITLE_PX + _HEAD_ROW_PX * _key_rows(fig, legend, row_px) + _HEAD_PAD_PX
+
+
+def _fit_headings(fig, heights: Sequence[float], fig_h: int, margin_r: int, sub_lines: int,
+                  width_px: int = None) -> int:
+    """Size the top margin and the gaps between the panels so each heading (title line plus as many key rows as
+    its keys need at ``width_px``) fits: the first above the plot under the subtitle, each other one between
+    its panel and the bottom tick label of the panel above. Sets the y-axis domains and the legends' anchors;
+    returns the top margin in px."""
+    width_px = width_px or _LABEL_LAYOUT_PX
+    row_px = width_px - 64 - margin_r
+    heads = [_heading_px(fig, i, row_px) for i in range(len(heights))]
+    margin_t = int(np.ceil(_TITLE_PX + _SUB_LINE_PX * sub_lines + heads[0]))
+    plot_h = fig_h - margin_t - _MARGIN_B
+    gaps = [(heads[i] + _TICK_HALF_PX) / plot_h for i in range(1, len(heights))]
+    room = 1.0 - sum(gaps)
+    total = sum(heights)
+    top = 1.0
+    for i, h in enumerate(heights):
+        dom = [max(0.0, top - room * h / total), top]
+        fig.update_layout({("yaxis" if i == 0 else f"yaxis{i + 1}"): dict(domain=dom)})
+        fig.update_layout({("legend" if i == 0 else f"legend{i + 1}"): dict(y=dom[1] + 0.002)})
+        if i + 1 < len(heights):
+            top = dom[0] - gaps[i]
+    return margin_t
+
+
 def _trade_rows(trades, lo, hi):
     """Trades that overlap bars [lo, hi): opened before the window and closed inside it included."""
     return [t for t in trades if t.exit_bar >= lo and t.entry_bar < hi]
@@ -659,7 +710,7 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
                        hovertemplate="weighted P(up) %{y:.3f}<extra></extra>"), "signal")
         for _series, role, v, _ in lines:
             if role != "exit":
-                _hline(fig, ax["signal"], v, T.INK_2, "6px,3px", 1.5)
+                _hline(fig, ax["signal"], v, T.INK_2, T.REF_DASH, 1.5)
         # the decision bar (the close the strategy decided at; the fill is the next bar's open)
         dser = p[:, pi] if decide_series == "primary" else w
         dec = [(int(d["bar"]), d["side"]) for d in (getattr(result, "decisions", None) or ())
@@ -734,7 +785,7 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
         bh = held * (c[lo:hi] / p0 - 1.0)       # held, no costs
         bh_ret = c[hi - 1] / p0 - 1.0
         add(go.Scatter(**_line(bh, lo, max_line_points), mode="lines", name="buy & hold (no costs)",
-                       line=dict(color=T.NEUTRAL, width=1.5),     # a benchmark curve: solid, as in the strategy comparison
+                       line=dict(color=T.NEUTRAL, width=1.5, dash=T.SERIES_DASH),   # a second curve beside the solid strategy
                        hovertemplate=f"buy & hold {since} %{{y:,.0f}}{L.amount_suffix()} ({_usd(held)} held, no costs)<extra></extra>"),
             "pre")
         ends.append((bh[-1], f"buy & hold {_usd(bh[-1], signed=True)}"))
@@ -816,18 +867,19 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     groups.append(third)
     fig_h = height or (1500 if has_sig else 950)
     margin_r = _RIGHT_MARGIN + 8 * (len(L.quote()) + 1)      # the end labels carry the quote code
+    sub_lines = len([ln for g in groups for ln in _wrap(g)]) + (1 if detail else 0)   # + a possible note
+    margin_t = _fit_headings(fig, heights, fig_h, margin_r, sub_lines)
     if detail:
         # the price axis of a detail view is fixed (what autorange with the clip would give), so the level labels
-        # can be placed in pixels; the top margin assumes one more subtitle line than now (a possible note on
-        # left-out labels), which only makes the panel smaller, so a place found here stays free
-        n_lines = len([ln for g in groups for ln in _wrap(g)]) + 1
+        # can be placed in pixels; the top margin (``_fit_headings``) holds one more subtitle line than now (a
+        # possible note on left-out labels), so the layout the labels are placed on is the one drawn
         y_rng = _price_range(bars if has_bars else None, lo, hi, trades, entered, exited,
                              (lo_px - pad, hi_px + pad) if has_bars else None)
         if y_rng is not None:
             yaxis("price", range=list(y_rng), autorange=False)
         if level_labels and y_rng is not None:
             dropped = _draw_level_labels(fig, add, level_labels, entered, exited, size_in, size_out, lo, hi, y_rng,
-                                         fig.layout.yaxis.domain, fig_h, 76 + 16 * n_lines, margin_r)
+                                         fig.layout.yaxis.domain, fig_h, margin_t, margin_r)
             if dropped:
                 one = dropped == 1
                 third.append(f"{dropped} level {'label' if one else 'labels'} left out where {'it' if one else 'they'} "
@@ -835,7 +887,7 @@ def trading_dashboard_figure(result, bars=None, signals=None, strategy=None, *, 
     lines_sub = [ln for g in groups for ln in _wrap(g)]
     T.apply(fig, title=title or f"{result.strategy}", subtitle="<br>".join(lines_sub), height=fig_h, legend_top=False)
     bar_min = getattr(result.config, "bar_minutes", 1.0)
-    fig.update_layout(hovermode="x unified", hoversubplots="axis", margin=dict(t=76 + 16 * len(lines_sub), r=margin_r),
+    fig.update_layout(hovermode="x unified", hoversubplots="axis", margin=dict(t=margin_t, r=margin_r),
                       xaxis=dict(title_text=f"bar of the {block} block ({bar_min:g}-minute bars)", showspikes=True,
                                  spikemode="across", range=[lo - 0.5, hi - 0.5], autorange=False))
     return fig

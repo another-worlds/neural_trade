@@ -139,6 +139,10 @@ REF_DASH = "6px,3px"
 # A second reference in the same panel (e.g. the calibration block's up-rate beside this block's): a
 # dash-dot that still differs from solid at legend-swatch length.
 REF2_DASH = "dashdot"
+# A second (or third) series of the same quantity in one panel, never a reference line's pattern (NT-021 (7),
+# NT-023): cumulative gross beside net, buy & hold beside the strategy, a repeated strategy colour.
+SERIES_DASH = "12px,4px"
+SERIES2_DASH = "8px,3px,2px,3px"
 
 FONT = 'system-ui, -apple-system, "Segoe UI", Roboto, sans-serif'
 TEMPLATE_NAME = "neural_trade"
@@ -284,16 +288,19 @@ def trace_has_data(t) -> bool:
 
 
 def _annotated(fig, ref: str) -> bool:
-    """True when an annotation sits inside panel ``ref`` (a "not logged" note): referenced to the panel's own
-    axis or domain, or placed in paper coordinates strictly inside the panel's box. A subplot title sits on
+    """True when an annotation sits inside panel ``ref`` (a "not logged" note): in the panel's own data
+    coordinates, or in its domain or in paper coordinates strictly inside the panel's box. A subplot title sits on
     the box's top edge, so it does not count."""
     ax = fig.layout["yaxis" + ref[1:]]
     xa = fig.layout["xaxis" + ((ax.anchor or "x")[1:])]
     xd, yd = xa.domain or (0, 1), ax.domain or (0, 1)
     for a in fig.layout.annotations or ():
-        yr = a.yref or "y"
-        if yr in (ref, ref + " domain"):
+        yr, xr = a.yref or "y", a.xref or "x"
+        if yr == ref:                                     # placed in the panel's own data coordinates
             return True
+        if yr == ref + " domain" and a.y is not None and 0 < a.y < 1:   # inside the panel, not a heading above it
+            if not xr.endswith(" domain") or a.x is None or 0 <= a.x <= 1:
+                return True
         if yr == "paper" and (a.xref or "x") == "paper" and a.x is not None and a.y is not None:
             if xd[0] <= a.x <= xd[1] and yd[0] < a.y < yd[1]:
                 return True

@@ -610,7 +610,7 @@ def runs_comparison_figure(df, metrics: Optional[Sequence[str]] = None, *, title
         pl, pr = _pads(a, b, right_txt, left_txt, panel_px)
         fig.update_xaxes(range=[a - pl * (b - a), b + pr * (b - a)], row=r, col=c)
 
-    fig.update_xaxes(tickformat=".3~r", exponentformat="none", zeroline=False)
+    fig.update_xaxes(tickformat=".4~f", exponentformat="none", zeroline=False)   # fixed decimals: a float drift at 0 prints 0
     fig.update_yaxes(tickmode="array", tickvals=list(range(n_runs)), ticktext=labels, range=[n_runs - 0.5, -0.5],
                      showgrid=False, zeroline=False, tickfont=dict(size=11, color=T.INK_2))
     n_ann = len(fig.layout.annotations)

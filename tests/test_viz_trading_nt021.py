@@ -193,7 +193,16 @@ def test_sign_right_carries_a_wilson_interval_on_the_effective_count(viz_backtes
     right, lo, hi, ne = (int(g) for g in m.groups())
     _, w_lo, w_hi = S.wilson(right / 100 * ne, ne)
     assert abs(lo - 100 * w_lo) <= 1 and abs(hi - 100 * w_hi) <= 1 and lo <= right <= hi
-    assert ne < res.summary["n_trades"] or ne == res.summary["n_trades"]
+    # n_eff counted here, independently: the h1 windows [decision bar, + 15) of the scored trades, picked greedily
+    # in time order without overlap (this fixture trades every few bars, so they overlap and n_eff < n)
+    assert " of " not in m.group(0)                      # every scored trade calls a side, so all of them count
+    steps, n_bars = 15, len(bars.close)
+    starts = sorted(t.entry_bar - 1 for t in res.trades if t.entry_bar - 1 + steps < n_bars)
+    want, last = 0, None
+    for b in starts:
+        if last is None or b - last >= steps:
+            want, last = want + 1, b
+    assert ne == want < len(starts), (ne, want, len(starts))
 
 
 def test_gross_uses_a_dash_no_reference_line_uses(viz_backtest):
@@ -235,3 +244,58 @@ def test_the_dashboard_names_the_block_it_shows(viz_backtest):
             text = fig.layout.title.text + fig.layout.xaxis.title.text
             assert f"whole {name} block" in text and f"bar of the {name} block" in text
             assert f"{other} block" not in text
+
+
+def _rows_at(fig, legend, row_px):
+    """Key rows of ``legend`` at ``row_px``, counted here (40 px a key plus 6 px a character, a little under the
+    figure's own estimate, so the check is not the figure's arithmetic repeated)."""
+    rows, cur = 0, None
+    for t in fig.data:
+        if (t.legend or "legend") != legend or t.showlegend is False or not t.name:
+            continue
+        w = 40 + 6.0 * len(t.name)
+        rows, cur = (rows + 1, w) if cur is None or cur + w > row_px else (rows, cur + w)
+    return rows
+
+
+def test_headings_with_wrapped_keys_cover_neither_the_subtitle_nor_the_panel_above(viz_backtest):
+    """QA of NT-023 at f78e832f: at 900 px a detail view with TP, TP1 and stop keys wraps the price keys to two
+    rows; the heading grew up over the subtitle, and every heading sat on the bottom tick label of the panel
+    above. The top margin holds the title, the subtitle and the first heading with all its key rows; each gap
+    holds its heading plus half a tick label."""
+    from neural_trade.visualization.trading_dashboard import trading_dashboard_figure
+
+    res, bars, sig, strat = _other(viz_backtest, "liberal")
+    t0 = next(t for t in res.trades if "tp1_offset" in t.info)
+    wrapped = 0
+    for half in (15, 60, 300):
+        lo, hi = max(0, t0.entry_bar - half), min(len(bars), t0.entry_bar + half)
+        fig = trading_dashboard_figure(res, bars, sig, strat, start=lo, end=hi)
+        m = fig.layout.margin
+        row_px = 900 - 64 - m.r
+        plot_h = fig.layout.height - m.t - 48
+        legends = ["legend"] + [f"legend{i}" for i in range(2, 9) if f"legend{i}" in fig.layout]
+        heads = [18 + 19 * _rows_at(fig, lg, row_px) for lg in legends]
+        wrapped += _rows_at(fig, "legend", row_px) > 1
+        sub_lines = fig.layout.title.text.count("<br>")          # the subtitle's lines (the first <br> opens it)
+        assert m.t >= 22 + 18 * sub_lines + heads[0], (lo, hi, m.t, sub_lines, heads[0])   # ~19 px a subtitle line
+        doms = [fig.layout["yaxis" if i == 0 else f"yaxis{i + 1}"].domain for i in range(len(legends))]
+        for i in range(1, len(doms)):
+            gap = (doms[i - 1][0] - doms[i][1]) * plot_h
+            assert gap >= heads[i] + 7, (legends[i], gap, heads[i])
+    assert wrapped                                     # the case QA found: the price keys take two rows at 900 px
+
+
+def test_notebook_09_draws_the_dashboard_of_the_dev_block():
+    """NT-211 (3): build.py passes block="dev" to notebook 09's dashboard (the generated source, not the saved
+    notebook, so a rebuild cannot hide its loss)."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "scripts" / "notebooks" / "build.py"
+    spec = importlib.util.spec_from_file_location("nb_build_nt211", path)
+    build = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(build)
+    book = build.build(["09_candidate_run"])["09_candidate_run"]
+    calls = [ln for _, src, _ in build.cell_sources(book) for ln in src.splitlines() if "explorer.dashboard(" in ln]
+    assert calls and all('block="dev"' in ln for ln in calls), calls
