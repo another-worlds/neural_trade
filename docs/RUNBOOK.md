@@ -298,6 +298,14 @@ workflows only from the default branch, and `master` has no `.github/` yet (NT-0
 numbers are in-sample.** Out-of-sample backtests: notebook `02_backtest` (the test block) or
 `scripts/backtest_gate.py`.
 
+`--params FILE` (the `strategy.params.from_file` format, e.g. `configs/strategies/enhanced_default.yaml`) is checked
+before the bundle loads, and a refusal exits 2 (NT-151): the file's `params` belong to its own `strategy` (the default
+strategy when it names none), so `--strategy` naming another one beside them is refused; a threshold the strategy sets
+from the calibration block (calibrated_quantile's `long_above`, `short_below`, `median`, any `fitted_fields` entry) and
+a value of the wrong kind are refused, naming the key. The file's `backtest.random_seeds` holds unless `--random-seeds`
+is given (default 100). The printout gives, beside the net percentile among the matched random null, its gross
+percentile, its seeds, its position size and its 5-95% band of net returns (NT-057).
+
 ## Experiments and gates
 
 | Task | Command |
@@ -615,8 +623,10 @@ New experiments go here, not into the frozen set.
   `configs/strategy_studies/`): `name`, `description`, `entries: [{id, strategy, params, backtest,
   grid}]`; `grid: {knob: [values]}` expands into one configuration per combination with ids like
   `cq[entry_quantile=0.8]`. Unknown keys, unregistered strategies, unknown strategy or backtest
-  knobs, knobs a calibrated strategy fits on cal (long_above, short_below, median), engine-owned
-  backtest fields and repeated ids are refused before anything runs (exit 2). Every configuration is
+  knobs, knobs a calibrated strategy fits on cal (long_above, short_below, median, and every `fitted_fields`
+  entry such as sigma_star or gate), values of the wrong kind or out of a strategy's range at any grid point
+  (calibrated_quantile's entry_quantile in (0.5, 1), a variance strategy's quantiles in (0, 1); NT-079, checked
+  without a cal block), engine-owned backtest fields and repeated ids are refused before anything runs (exit 2). Every configuration is
   backtested on every `done` cell of the scenario spec (same config hash and run.calibrate) that has
   stored predictions, exactly as the scorer does it (the same `scorer.fit_and_backtest`: knobs
   fitted on the cell's cal block only, next-open fills, the scenario's `backtest:` costs with the

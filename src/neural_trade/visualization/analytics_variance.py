@@ -78,8 +78,8 @@ _BAND = T.rgba(T.NEUTRAL, 0.28)      # "range expected from noise" fill (row 4, 
 _BAND_EDGE_DASH = "dash"             # row 2: the noise range as two thin grey edges over the bars
 # Grey reference lines use explicit dash patterns, never dotted: dotted (T.TRAIN_DASH) means training
 # in this package. Row 2's uniform density is a solid 1-px grey line, apart from the dashed band edges.
-REF_DASH = "5px,4px"                 # rows 3-4: ratio 1 and the 90% target (= calibration_plots.REF_DASH)
-DIAG_DASH = "6px,3px"                # row 1: the diagonal RMS = sigma (= analytics_delta.DIAG_DASH, y = x)
+REF_DASH = T.REF_DASH                # rows 3-4: ratio 1 and the 90% target (the theme's, NT-023)
+DIAG_DASH = T.REF_DASH               # row 1: the diagonal RMS = sigma, a reference line (NT-023)
 _LOG_TICKS = (0.1, 0.25, 0.5, 0.75, 1, 2, 5, 10, 20, 50, 100)
 _ROWS = 5
 

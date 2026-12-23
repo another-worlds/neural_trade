@@ -32,8 +32,14 @@ SUMMARY_COLS = ["n_trades", "total_return", "sharpe_net", "max_drawdown", "hit_r
 
 
 def hold_cap(value) -> Optional[int]:
-    """The explorer's hold-cap field as ``BacktestConfig.max_hold``: 0 or empty means no cap (None)."""
-    return int(value) if value else None
+    """The explorer's hold-cap field as ``BacktestConfig.max_hold``: 0 or empty means no cap (None). Any other value
+    goes through unchanged, so ``BacktestConfig`` refuses one that is not a whole number >= 1 instead of it being
+    cut to an int here (NT-468: 30.7 became a 30-bar cap)."""
+    if value is None or (isinstance(value, str) and not value.strip()):
+        return None
+    if not isinstance(value, bool) and isinstance(value, (int, float)) and value == 0:
+        return None
+    return value
 
 
 def trade_stats(result) -> Dict[str, float]:
@@ -108,8 +114,10 @@ def _table(rows: Dict[str, Dict[str, Any]]) -> pd.DataFrame:
 _METRIC_ROWS = (
     ("n_trades", "trades", "{:,.0f}"),
     ("total_return", "net return (after costs)", "{:+.2%}"),
-    ("gross_return", "gross return (before costs)", "{:+.2%}"),
-    ("gross_pnl", "gross P&L before costs ($)", "{:+,.0f}"),
+    # two measures (NT-468): the zero-cost book of the same decisions (NT-145), and the P&L of the net-sized
+    # trades with their costs added back (NT-409); they agree only at zero cost
+    ("gross_return", "return at zero cost (same decisions)", "{:+.2%}"),
+    ("gross_pnl", "trades' P&L with costs added back ($)", "{:+,.0f}"),
     ("costs_paid", "costs paid ($)", "{:,.0f}"),
     ("fees_paid", "of which fees ($)", "{:,.0f}"),
     ("sharpe_net", "Sharpe after costs (annualised)", "{:+.2f}"),
@@ -363,7 +371,7 @@ class BacktestExplorer:
                                                                         config=res.config)
             if n == "random_signal":
                 labels[n] = (f"random_signal ({100 * strat.trade_rate:.0f}%/bar, {strat.hold_bars}-bar hold, "
-                             f"seed {strat.seed})")
+                             f"size {strat.size_frac:.2f}, seed {strat.seed})")
             runs[n] = res
         return runs, strategy_comparison_figure(runs, self.bars, labels=labels)
 
@@ -468,6 +476,7 @@ class BacktestExplorer:
 
         from neural_trade.strategy import BacktestConfig, Strategies
         from neural_trade.strategy.backtest import before_costs_return
+        from neural_trade.strategy.strategies import fitted_params
 
         if self._w is not None:
             return self._w["box"]
@@ -495,9 +504,12 @@ class BacktestExplorer:
         def rebuild(_=None):
             cls = Strategies.get(strategy.value)
             inst = cls() if not hasattr(cls, "from_calibration") else cls.from_calibration(self.cal_signals)
+            fitted = set(fitted_params(cls))
             items = []
             for f in dataclasses.fields(cls):
-                if f.name in _DERIVED or typing.get_origin(f.type) is typing.ClassVar or f.name == "name":
+                # thresholds the calibration block sets are not knobs: build_strategy refuses them (NT-151)
+                if f.name in _DERIVED or f.name in fitted or typing.get_origin(f.type) is typing.ClassVar \
+                        or f.name == "name":
                     continue
                 wid = _field_widget(f, getattr(inst, f.name))
                 if wid is not None:

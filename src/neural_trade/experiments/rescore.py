@@ -180,8 +180,9 @@ class StrategyStudy:
 
 
 def _entry(e: Any, i: int, bad) -> Dict[str, Any]:
-    from neural_trade.strategy.params import _check_keys, build_backtest_config, build_strategy
-    from neural_trade.strategy.strategies import Strategies
+    from neural_trade.strategy.params import (_check_keys, build_backtest_config, build_strategy,
+                                              check_strategy_params)
+    from neural_trade.strategy.strategies import Strategies, fitted_params
 
     at = f"entries[{i}]"
     if not isinstance(e, Mapping):
@@ -210,9 +211,10 @@ def _entry(e: Any, i: int, bad) -> Dict[str, Any]:
         bad(f"{at}: {exc}")
     calibrated = hasattr(cls, "from_calibration")
     derived = sorted(set(params) | set(grid)) if calibrated else []
-    derived = [k for k in derived if k in DERIVED_STRATEGY_PARAMS]
+    derived = [k for k in derived if k in DERIVED_STRATEGY_PARAMS or k in fitted_params(cls)]
     if derived:
-        bad(f"{at}: {derived}: {sname!r} sets these from each cell's calibration block (set entry_quantile instead)")
+        bad(f"{at}: {derived}: {sname!r} sets these from each cell's calibration block"
+            + (" (set entry_quantile instead)" if set(derived) & set(DERIVED_STRATEGY_PARAMS) else ""))
     reserved = {k: RESERVED_BACKTEST[k] for k in backtest if k in RESERVED_BACKTEST}
     if reserved:
         bad(f"{at}.backtest sets engine-owned fields: " + "; ".join(f"{k} ({why})" for k, why in reserved.items()))
@@ -220,12 +222,14 @@ def _entry(e: Any, i: int, bad) -> Dict[str, Any]:
         build_backtest_config(backtest)
     except (InvalidConfigurationError, ValueError, TypeError) as exc:
         bad(f"{at}.backtest: {exc}")
-    if not calibrated:                   # a from_calibration strategy is built per cell, on its cal block
-        for point in itertools.product(*grid.values()) if grid else [()]:
-            try:
-                build_strategy(sname, {**params, **dict(zip(grid, point))})
-            except (InvalidConfigurationError, ValueError, TypeError) as exc:
-                bad(f"{at}: {exc}")
+    # a from_calibration strategy is built per cell, on its cal block; its values are checked here without one
+    # (NT-079: a value out of range or of the wrong kind is refused at load, not in the middle of the rescore)
+    check = check_strategy_params if calibrated else build_strategy
+    for point in itertools.product(*grid.values()) if grid else [()]:
+        try:
+            check(sname, {**params, **dict(zip(grid, point))})
+        except (InvalidConfigurationError, ValueError, TypeError) as exc:
+            bad(f"{at}: {exc}")
     return {"id": eid, "strategy": sname, "params": params, "backtest": backtest, "grid": grid}
 
 

@@ -283,17 +283,18 @@ def test_one_horizon_spike_does_not_squeeze_the_decision_band(viz_backtest):
 
 def test_the_horizon_range_band_is_named_for_what_it_aggregates(viz_backtest):
     """Views of 801-1500 bars draw the per-bar min-max across the horizons (no bucket); longer views
-    bucket the bars too, and the legend and hover say so."""
+    bucket the bars too, and the legend and hover say so. The key is short (NT-021 (1)); the hover says
+    it is across the horizons."""
     fig = _fig(viz_backtest, start=1000, end=2000)                 # 1000 bars: not detail, 1 bar per point
-    (band,) = [t for t in fig.data if (t.name or "").startswith("h0-h2 range")]
-    assert band.name == "h0-h2 range (min-max across horizons)" and band.dx == 1
+    (band,) = [t for t in fig.data if (t.name or "").startswith("h0-h2 min-max")]
+    assert band.name == "h0-h2 min-max" and band.dx == 1
     templates = " ".join(t.hovertemplate for t in fig.data if t.legendgroup == "h-range")
-    assert "h0-h2 max %{y:.3f}" in templates and "h0-h2 min %{y:.3f}" in templates
-    assert "over 1 bars" not in templates and "per 1 bars" not in band.name
+    assert "h0-h2 max across horizons %{y:.3f}" in templates and "h0-h2 min across horizons %{y:.3f}" in templates
+    assert "over 1 bars" not in templates and "1-bar" not in band.name
     full = _fig(viz_backtest)                                      # 3000 bars: 2-bar buckets
-    (band,) = [t for t in full.data if (t.name or "").startswith("h0-h2 range")]
-    assert band.name == "h0-h2 range (min-max across horizons and 2-bar buckets)" and band.dx == 2
-    assert any("h0-h2 max over 2 bars" in (t.hovertemplate or "") for t in full.data)
+    (band,) = [t for t in full.data if (t.name or "").startswith("h0-h2 min-max")]
+    assert band.name == "h0-h2 min-max, 2-bar buckets" and band.dx == 2
+    assert any("h0-h2 max across horizons over 2 bars" in (t.hovertemplate or "") for t in full.data)
 
 
 def _other(viz_backtest, name, params=None):
@@ -351,20 +352,28 @@ def test_take_profit_and_stop_levels_are_told_apart(viz_backtest):
         top, bottom = np.max(bars.high[lo:hi]), np.min(bars.low[lo:hi])
         pad = 0.05 * (top - bottom)                              # the price axis: the bars plus 5%
         trades = [t for t in res.trades if t.exit_bar >= lo and t.entry_bar < hi]
-        drawn = 0
+        drawn, n_want, n_got = 0, 0, 0
         for level, line, tag in (("tp", tp, "TP"), ("sl", sl, "stop")):
-            want = sorted((max(t.entry_bar, lo), getattr(t, level) > t.entry_price) for t in trades
-                          if bottom - pad <= getattr(t, level) <= top + pad)       # levels on the axis
+            want = [t for t in trades if bottom - pad <= getattr(t, level) <= top + pad]   # levels on the axis
+            n_want += len(want)
             labs = [tr for tr in fig.data if tr.name == f"{line.name} label"]
             if not want:
                 assert not labs
+                continue
+            if not labs:                                         # every one of them left out (NT-021 (2))
                 continue
             (lab,) = labs
             drawn += 1
             assert set(lab.text) == {tag} and lab.legendgroup == line.legendgroup and lab.showlegend is False
             assert lab.hoverinfo == "skip" and min(lab.x) >= lo
-            got = sorted((x, pos == "bottom right") for x, pos in zip(lab.x, lab.textposition))
-            assert got == want                                   # on its segment, facing the entry price
+            for x, y, pos in zip(lab.x, lab.y, lab.textposition):
+                # on a segment of its own level: at its start (text to the right) or its end (text to the left)
+                t = next(t for t in want if abs(getattr(t, level) - y) <= 1e-3 * abs(y)
+                         and x in (max(t.entry_bar, lo), min(t.exit_bar, hi - 1)))
+                assert pos.endswith("right") if x == max(t.entry_bar, lo) != min(t.exit_bar, hi - 1) else True
+                n_got += 1
+        left_out = re.search(r"(\d+) level labels? left out", fig.layout.title.text)
+        assert n_got + (int(left_out.group(1)) if left_out else 0) == n_want     # drawn or said to be left out
         both += drawn == 2
     assert both
     only_stop = _fig(viz_backtest, start=100, end=400)          # calibrated_quantile: stops only, no labels

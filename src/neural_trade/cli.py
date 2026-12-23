@@ -200,18 +200,30 @@ def cmd_backtest(args) -> int:
     import pandas as pd
 
     from neural_trade.core.costs import cost_profile_of
+    from neural_trade.core.exceptions import InvalidConfigurationError
+    from neural_trade.strategy import Bars, SignalFrame, backtest, build_backtest_config, build_strategy, var_scale_from
+    from neural_trade.strategy.params import backtest_params, check_strategy_params, load_params, resolve_strategy
+
+    # the params file is checked before the bundle loads (NT-151): its params belong to its own strategy, and its
+    # backtest.random_seeds holds unless --random-seeds is given
+    try:
+        params = load_params(args.params) if args.params else {}
+        name, strategy_params = resolve_strategy(params, args.strategy, source=str(args.params or "--params"))
+        check_strategy_params(name, strategy_params)
+        bt_params = backtest_params(params, random_seeds=args.random_seeds)
+        build_backtest_config(bt_params)
+    except InvalidConfigurationError as exc:
+        logger.error("backtest refused, nothing was run: %s", exc)
+        return 2
+
     from neural_trade.serving.predictor import Predictor
-    from neural_trade.strategy import (Bars, SignalFrame, Strategies, backtest, build_backtest_config, build_strategy,
-                                       load_params, var_scale_from)
 
     predictor = Predictor.from_artifacts(args.artifacts)
     batch, df, anchors = predictor.predict_windows_frame(pd.read_csv(args.csv), batch_size=args.batch_size)
     frame = batch.to_prediction_frame(predictor.bundle.pred_scale, predictor.bundle.pred_mean)
-    params = load_params(args.params) if args.params else {}
-    strategy = build_strategy(args.strategy or params.get("strategy", Strategies.default), params.get("params"),
+    strategy = build_strategy(name, strategy_params,
                               calibration=predictor.bundle.meta.get("weighted_direction_quantiles"))
-    bcfg = build_backtest_config({**(params.get("backtest") or {}), "random_seeds": args.random_seeds,
-                                  "bar_minutes": float(predictor.config.RESAMPLE_MINUTES)},
+    bcfg = build_backtest_config({**bt_params, "bar_minutes": float(predictor.config.RESAMPLE_MINUTES)},
                                  cost_profile=cost_profile_of(predictor.config))
     var_scale = predictor.bundle.meta.get("var_scale")
     if var_scale is None:
@@ -229,13 +241,25 @@ def cmd_backtest(args) -> int:
 
             fig = Visualizations.build("plotly_trading", res, predictor.config, bars=bars)
             fig.write_html(str(out / "backtest.html"), include_plotlyjs="cdn")
+    print(json.dumps(backtest_printout(res), indent=2, default=float))  # noqa: T201 - the command's result
+    return 0
+
+
+def backtest_printout(res) -> dict:
+    """What ``neural-trade backtest`` prints: the run's summary and, beside the net percentile among the matched
+    random null, the null's size, its seeds, its 5-95% band of net returns and the gross percentile (NT-057; before
+    only in ``--out backtest.json``)."""
     s = res.summary
     rnd = res.baselines.get("random_same_freq", {})
-    print(json.dumps({"strategy": res.strategy, "n_trades": s["n_trades"], "total_return": s["total_return"],  # noqa: T201
-                      "sharpe_net": s["sharpe_net"], "max_drawdown": s["max_drawdown"], "hit_rate": s["hit_rate"],
-                      "buy_and_hold_return": res.baselines["buy_and_hold"]["total_return"],
-                      "random_percentile_return": rnd.get("percentile_total_return")}, indent=2, default=float))
-    return 0
+    return {"strategy": res.strategy, "n_trades": s["n_trades"], "total_return": s["total_return"],
+            "sharpe_net": s["sharpe_net"], "max_drawdown": s["max_drawdown"], "hit_rate": s["hit_rate"],
+            "buy_and_hold_return": res.baselines["buy_and_hold"]["total_return"],
+            "random_percentile_return": rnd.get("percentile_total_return"),
+            "random_percentile_gross_return": rnd.get("percentile_gross_return"),
+            "random_seeds": rnd.get("n_seeds"),
+            "random_size_frac": rnd.get("size_frac"),
+            "random_p05_total_return": rnd.get("random_p05_total_return"),
+            "random_p95_total_return": rnd.get("random_p95_total_return")}
 
 
 def cmd_scenario(args) -> int:
@@ -679,7 +703,8 @@ def build_parser() -> argparse.ArgumentParser:
     b.add_argument("--params", default=None, help="strategy/backtest YAML (strategy.params.from_file format)")
     b.add_argument("--out", default=None)
     b.add_argument("--plot", action="store_true", help="write backtest.html into --out")
-    b.add_argument("--random-seeds", type=int, default=100)
+    b.add_argument("--random-seeds", type=int, default=None,
+                   help="random-null seeds (default: the params file's backtest.random_seeds, else 100)")
     b.add_argument("--batch-size", type=int, default=None, help="prediction batch (default: the training batch)")
     b.set_defaults(func=cmd_backtest)
 
