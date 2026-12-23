@@ -13,10 +13,17 @@ One column per horizon, five rows:
    (``mean |z| / std z``, 0.80 for any Gaussian; excess kurtosis).
 3. **Tails.** How often ``|error| > k sigma``, as a multiple of the Gaussian rate, on a log axis that
    always reaches below 1x. A PIT hump with ``std(z)`` near 1 comes from heavy tails, which this row
-   shows directly.
+   shows directly. A level with no exceedance has rate 0 (a gap on the log axis): its 95% upper bound
+   is drawn as an open triangle, and only levels with an exceedance set the axis' lower end.
 4. **Coverage over time.** Trailing coverage of the conformal interval and of the Gaussian
    +/-1.645 sigma interval, with the range expected from noise.
 5. **Width over time.** The trailing mean width of both intervals (sharpness).
+
+Missing and extreme values (NT-443): a sample whose interval has a NaN bound is left out of the conformal
+numbers, never counted as a miss; the trailing lines average the finite samples of each window and break
+where fewer than :data:`MIN_FINITE_SHARE` of the window is finite, and every readout that skips samples
+says so. A sigma at the :data:`SIGMA_FLOOR` clamp gives no z: the z readouts (rows 2-3) are over the other
+samples, or n/a with the reason.
 
 Errors are measured around the SERVED delta (``frame.delta``: beta x raw head), as ``eval_report``
 does, so the numbers match the report. The variance head was trained on the raw head's errors; pass
@@ -57,7 +64,7 @@ import numpy as np
 from neural_trade.visualization import labels as L
 from neural_trade.visualization import stats as S
 from neural_trade.visualization import theme as T
-from neural_trade.visualization.analytics_common import _grid, _rolling_mean
+from neural_trade.visualization.analytics_common import _grid, _rolling_mean, resolve_raw_heads
 from neural_trade.metrics.statistics import circular_block_indices as _circular_blocks  # noqa: F401  (NT-015)
 from neural_trade.metrics.statistics import lrv_factor  # noqa: F401  (moved to metrics.statistics in NT-015)
 from neural_trade.metrics.statistics import (chunk_jackknife_ci, chunk_jackknife_weights, dm_chunks, time_chunks,
@@ -71,7 +78,10 @@ LRV_LAG_HORIZONS = 3                 # lags of the long-run-variance factor, in 
 BOOT_REPS = 300
 K_GRID = np.round(np.arange(0.5, 3.51, 0.25), 2)   # |z| thresholds of the tail row
 MAX_LINE_POINTS = 1500               # rolling lines are thinned to at most this many points
-MIN_SAMPLES = 10                     # below this the subtitle says the block is too short to read
+MIN_SAMPLES = 10                     # below this the subtitle and every panel say the block is too short
+SIGMA_FLOOR = 1e-12                  # z = error / max(sigma, SIGMA_FLOOR): a sigma at the floor gives no z
+MIN_FINITE_SHARE = 0.5               # rows 4-5: a trailing window needs at least this share of finite
+                                     # samples (samples whose interval has both bounds); fewer: a break
 
 _BAND = T.rgba(T.NEUTRAL, 0.28)      # "range expected from noise" fill (row 4, drawn below the lines)
 _BAND_EDGE_DASH = "dash"             # row 2: the noise range as two thin grey edges over the bars
@@ -223,6 +233,34 @@ def _mean(v) -> float:
     return float(v.mean()) if v.size else np.nan
 
 
+def _z_scores(e, sig):
+    """(z, n_z): ``e / sigma`` over the samples whose sigma is finite and above :data:`SIGMA_FLOOR`, in time
+    order, and how many there are. A sigma at the floor gives no z (``e / 1e-12`` is the clamp's number, not
+    a measurement), so those samples are left out, never filled in."""
+    e, sig = np.asarray(e, float), np.asarray(sig, float)
+    ok = np.isfinite(sig) & (sig > SIGMA_FLOOR)
+    if ok.all():
+        return e / np.maximum(sig, SIGMA_FLOOR), int(len(e))
+    return e[ok] / sig[ok], int(ok.sum())
+
+
+_NO_Z = f"no z: σ ≤ {SIGMA_FLOOR:g} on every sample (n/a)"     # a panel line (rows 2-3) where no sample has a z
+
+
+def _z_subtitle(summ, hs, n: int) -> str:
+    """The subtitle line naming the horizons whose sigma sits at the clamp ('' when none does)."""
+    parts = []
+    for h in hs:
+        n_z = summ[h]["n_z"]
+        if n_z == 0:
+            parts.append(f"{h} has no z (n/a)")
+        elif n_z < n:
+            parts.append(f"{h}: z over {n_z:,} of {n:,} samples")
+    if not parts:
+        return ""
+    return f"z = error / σ is not computed where σ ≤ {SIGMA_FLOOR:g} (rows 2-3): " + "; ".join(parts)
+
+
 def _rel_change(after: float, before: float) -> float:
     """``after / before - 1``, NaN when ``before`` is 0 or not finite (a change from 0 is undefined)."""
     if not (np.isfinite(after) and np.isfinite(before)) or before <= 0:
@@ -264,12 +302,13 @@ def variance_summary(frame, *, raw_delta: Optional[Dict[str, np.ndarray]] = None
         steps = S.horizon_steps(frame, h)
         sig, mu, y = frame.sigma(h), np.asarray(frame.delta[h], float), frame.y[:, i]
         e = y - mu
-        z = e / np.maximum(sig, 1e-12)
-        std_z = float(z.std()) if n else np.nan
+        # z is a measurement only where sigma is above the clamp; elsewhere it is error / 1e-12
+        z, n_z = _z_scores(e, sig)
+        std_z = float(z.std()) if n_z else np.nan
         with np.errstate(invalid="ignore", divide="ignore"):
             # the kurtosis of a constant is undefined: NaN, printed as n/a
             kurt = float(kurtosis(z)) if std_z > 0 else np.nan
-        r = dict(steps=steps, n=n, std_z=std_z, mean_abs_z=_mean(np.abs(z)),
+        r = dict(steps=steps, n=n, n_z=n_z, std_z=std_z, mean_abs_z=_mean(np.abs(z)),
                  # shape alone (scale removed): sqrt(2 / pi) = 0.798 for any Gaussian
                  mean_abs_z_over_std=_mean(np.abs(z)) / std_z if std_z > 0 else np.nan,
                  excess_kurtosis=kurt, p_z3=_mean(np.abs(z) > 3),
@@ -402,6 +441,8 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
     from scipy.stats import norm
 
     n = len(frame)
+    # the raw heads as every analytics figure resolves them: given, carried by the frame, or served / beta
+    raw_delta, _ = resolve_raw_heads(frame, raw_delta)
     summ = variance_summary(frame, raw_delta=raw_delta, windows=windows, rv_bars=rv_bars, seed=seed)
     u, rv_len = realised_vol_scale(frame, windows, rv_bars)
     hs = T.horizons_of(frame)           # one column per horizon (NT-042)
@@ -436,6 +477,7 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
     for h in hs:
         r = summ[h]
         titles.append(head(h, f"std z {_num(r['std_z'], '.2f')} · excess kurtosis {_signed(r['excess_kurtosis'], '+.2f')}",
+                           _NO_Z if r["n_z"] == 0 else
                            f"shape: mean |z| ÷ std z {_num(r['mean_abs_z_over_std'], '.2f')} (Gaussian 0.80)"))
     for h in hs:
         r = summ[h]
@@ -443,7 +485,7 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
         # a conformal interval that never misses has ratio 0, which a log axis cannot show: say so
         no_miss = " · conformal: no miss (ratio 0, off the log axis)" if r.get("cov_conf") == 1.0 else ""
         titles.append(head(h, f"|z| > 3: {_pct(r['p_z3'])} vs {_pct(r['gauss_p_z3'])} Gaussian ({_num(ratio, '.1f')}×)",
-                           f"|z| > 2.58: {_pct(r['p_z258'])} vs 1.00%{no_miss}"))
+                           _NO_Z + no_miss if r["n_z"] == 0 else f"|z| > 2.58: {_pct(r['p_z258'])} vs 1.00%{no_miss}"))
     for h in hs:
         r = summ[h]
         g0, g1 = r["cov_gauss_halves"]
@@ -460,7 +502,8 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
         g0, g1 = r["width_gauss_halves"]
         if "width_conf" in r:
             c0, c1 = r["width_conf_halves"]
-            titles.append(head(h, f"mean width: conformal {_num(r['width_conf'], ',.0f')} · Gaussian "
+            part = "" if r["n_conf"] == n else " (finite only)"
+            titles.append(head(h, f"mean width: conformal {_num(r['width_conf'], ',.0f')}{part} · Gaussian "
                                   f"{_num(r['width_gauss'], ',.0f')} {L.quote()}",
                                f"2nd half vs 1st: conformal {_signed(_rel_change(c1, c0), '+.0%')} · Gaussian "
                                f"{_signed(_rel_change(g1, g0), '+.0%')}"))
@@ -482,6 +525,9 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
     if n < MIN_SAMPLES:
         sub_lines.insert(1, f"too few samples ({n}) for these statistics: every number and band below is "
                             "noise; n/a where it cannot be computed")
+    z_line = _z_subtitle(summ, hs, n)
+    if z_line:
+        sub_lines.insert(1, z_line)
     zero = _zero_beta_horizons(frame, raw_delta)
     if zero:
         where = "every horizon" if len(zero) == len(hs) else ", ".join(zero)
@@ -500,13 +546,14 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
 
     rv_name = f"baseline: {rv_len}-bar realised vol × √horizon"
     tail_lo, tail_hi = [], []
+    upper_only = False                  # some level of row 3 has no exceedance in some column
     for j, h in enumerate(hs, start=1):
         i, c = j - 1, T.HORIZON_COLORS[h]
         r = summ[h]
         steps = r["steps"]
         sig, mu, y = frame.sigma(h), np.asarray(frame.delta[h], float), frame.y[:, i]
         e = y - mu
-        z = e / np.maximum(sig, 1e-12)
+        z, n_z = _z_scores(e, sig)          # rows 2-3: only samples whose sigma is above the floor
         block = BOOT_BLOCK_HORIZONS * steps
         lags = LRV_LAG_HORIZONS * steps
 
@@ -553,61 +600,80 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
         pit = norm.cdf(z)
         counts, edges = np.histogram(pit, bins=20, range=(0.0, 1.0))
         width = edges[1] - edges[0]
-        dens = counts / max(n, 1) / width
-        hwb, fac = pit_band(pit, edges, lags)              # one step per bin (NT-015 (3))
-        fig.add_trace(go.Bar(x=(edges[:-1] + width / 2).astype(np.float32), y=dens.astype(np.float32), width=width,
-                             name="PIT density", legendgroup="pit", showlegend=False,
-                             marker=dict(color=c, line=dict(width=0)),
-                             customdata=np.column_stack([edges[:-1], edges[1:], counts]),
-                             hovertemplate="PIT %{customdata[0]:.2f} to %{customdata[1]:.2f}<br>density %{y:.2f}"
-                                           "<br>n %{customdata[2]:,.0f}<extra></extra>"), 2, j)
+        dens = counts / max(n_z, 1) / width
+        if n_z:      # without a single z there is no histogram and no band to draw; the title says why
+            fig.add_trace(go.Bar(x=(edges[:-1] + width / 2).astype(np.float32), y=dens.astype(np.float32),
+                                 width=width, name="PIT density", legendgroup="pit", showlegend=False,
+                                 marker=dict(color=c, line=dict(width=0)),
+                                 customdata=np.column_stack([edges[:-1], edges[1:], counts]),
+                                 hovertemplate="PIT %{customdata[0]:.2f} to %{customdata[1]:.2f}<br>density %{y:.2f}"
+                                               "<br>n %{customdata[2]:,.0f}<extra></extra>"), 2, j)
         fig.add_trace(go.Scatter(x=[0, 1], y=[1, 1], mode="lines", name="uniform", legendgroup="uniform",
                                  showlegend=False, line=dict(color=T.NEUTRAL, width=1),
                                  hovertemplate="uniform density 1<extra></extra>"), 2, j)
-        # step lines over the bin edges, two separate edges: each bin's own band (wider where its hits come
-        # in bursts, as the tails' do in volatility regimes)
-        sx = np.round(np.repeat(edges, 2)[1:-1], 6).tolist()
-        lo_b = np.round(np.repeat(np.maximum(0.0, 1 - hwb), 2), 5).tolist()
-        hi_b = np.round(np.repeat(1 + hwb, 2), 5).tolist()
-        cd = np.round(np.repeat(np.c_[hwb, fac], 2, axis=0), 4).tolist()
-        fig.add_trace(go.Scatter(
-            x=sx + [None] + sx, y=lo_b + [None] + hi_b, customdata=cd + [[None, None]] + cd,
-            mode="lines", name="noise range if calibrated", legendgroup="pit-band", showlegend=False,
-            line=dict(color=T.NEUTRAL, dash=_BAND_EDGE_DASH, width=1),
-            hovertemplate="a calibrated σ keeps this bin inside 1 ± %{customdata[0]:.2f} (95%, overlap factor "
-                          "%{customdata[1]:.1f}; too narrow when volatility regimes last)<extra></extra>"), 2, j)
+        if n_z:
+            # step lines over the bin edges, two separate edges: each bin's own band (wider where its hits come
+            # in bursts, as the tails' do in volatility regimes)
+            hwb, fac = pit_band(pit, edges, lags)              # one step per bin (NT-015 (3))
+            sx = np.round(np.repeat(edges, 2)[1:-1], 6).tolist()
+            lo_b = np.round(np.repeat(np.maximum(0.0, 1 - hwb), 2), 5).tolist()
+            hi_b = np.round(np.repeat(1 + hwb, 2), 5).tolist()
+            cd = np.round(np.repeat(np.c_[hwb, fac], 2, axis=0), 4).tolist()
+            fig.add_trace(go.Scatter(
+                x=sx + [None] + sx, y=lo_b + [None] + hi_b, customdata=cd + [[None, None]] + cd,
+                mode="lines", name="noise range if calibrated", legendgroup="pit-band", showlegend=False,
+                line=dict(color=T.NEUTRAL, dash=_BAND_EDGE_DASH, width=1),
+                hovertemplate="a calibrated σ keeps this bin inside 1 ± %{customdata[0]:.2f} (95%, overlap factor "
+                              "%{customdata[1]:.1f}; too narrow when volatility regimes last)<extra></extra>"), 2, j)
 
         # 3: tails - observed rate of |z| > k over the Gaussian rate, with 95% CIs on the effective count
         p0 = 2 * norm.sf(K_GRID)
-        obs = np.array([np.mean(np.abs(z) > k) for k in K_GRID])
-        ne = np.array([n / lrv_factor(np.abs(z) > k, lags) for k in K_GRID])
+        obs = np.array([np.mean(np.abs(z) > k) if n_z else np.nan for k in K_GRID])
+        ne = np.array([n_z / lrv_factor(np.abs(z) > k, lags) for k in K_GRID])
         _, wlo, whi = S.wilson(obs * ne, ne)
         ratio = T.positive(obs / p0)
-        fig.add_trace(go.Scatter(
-            x=K_GRID, y=ratio, mode="lines+markers", name="observed ÷ Gaussian", legendgroup="tail",
-            showlegend=False, line=dict(color=c, width=2), marker=dict(size=6, color=c),
-            error_y=dict(type="data", symmetric=False, array=np.maximum(whi / p0 - obs / p0, 0),
-                         arrayminus=np.maximum(obs / p0 - np.maximum(wlo, 1e-12) / p0, 0),
-                         thickness=1, width=3, color=c),
-            customdata=np.column_stack([100 * obs, 100 * p0, wlo / p0, whi / p0]),
-            hovertemplate="|z| > %{x:.2f}: %{customdata[0]:.2f}% of samples vs %{customdata[1]:.2f}% Gaussian"
-                          "<br>ratio %{y:.2f} (95% CI %{customdata[2]:.2f} to %{customdata[3]:.2f})"
-                          "<extra></extra>"), 3, j)
-        # the log range takes only positive, finite values: a zero rate is a gap, never the axis' end
-        tail_lo += [float(v) for v in (wlo / p0) if v > 0 and np.isfinite(v)]
-        tail_hi += [float(v) for v in (whi / p0) if v > 0 and np.isfinite(v)]
+        if n_z:
+            fig.add_trace(go.Scatter(
+                x=K_GRID, y=ratio, mode="lines+markers", name="observed ÷ Gaussian", legendgroup="tail",
+                showlegend=False, line=dict(color=c, width=2), marker=dict(size=6, color=c),
+                error_y=dict(type="data", symmetric=False, array=np.maximum(whi / p0 - obs / p0, 0),
+                             arrayminus=np.maximum(obs / p0 - np.maximum(wlo, 1e-12) / p0, 0),
+                             thickness=1, width=3, color=c),
+                customdata=np.column_stack([100 * obs, 100 * p0, wlo / p0, whi / p0]),
+                hovertemplate="|z| > %{x:.2f}: %{customdata[0]:.2f}% of samples vs %{customdata[1]:.2f}% Gaussian"
+                              "<br>ratio %{y:.2f} (95% CI %{customdata[2]:.2f} to %{customdata[3]:.2f})"
+                              "<extra></extra>"), 3, j)
+            # Axis rule: a level with no exceedance has ratio 0 (a gap on the log axis) and a lower bound of 0;
+            # its Wilson lower bound is then a rounding residue (about 1e-17), not a measurement, so only levels
+            # with at least one exceedance give the axis a lower limit. Their upper bounds always count: an
+            # upper bound without a lower one is information, drawn as an open triangle below.
+            seen = obs > 0
+            tail_lo += [float(v) for v in (wlo / p0)[seen] if v > 0 and np.isfinite(v)]
+            tail_hi += [float(v) for v in (whi / p0) if v > 0 and np.isfinite(v)]
+            if not seen.all():
+                upper_only = True
+                kz, ub = K_GRID[~seen], (whi / p0)[~seen]
+                fig.add_trace(go.Scatter(
+                    x=kz, y=ub, mode="markers", name="no exceedance: 95% upper bound", legendgroup="tail-ub",
+                    showlegend=False, marker=dict(size=8, symbol="triangle-down-open", color=c, line=dict(width=1.5)),
+                    customdata=np.column_stack([ne[~seen]]),
+                    hovertemplate=f"|z| > %{{x:.2f}}: no sample of {n_z:,} (rate 0, below the log axis)"
+                                  "<br>95% upper bound: ratio %{y:.2f} (Wilson, %{customdata[0]:,.0f} effective "
+                                  "samples)<extra></extra>"), 3, j)
         fig.add_trace(go.Scatter(x=[float(K_GRID[0]), float(K_GRID[-1])], y=[1, 1], mode="lines",
                                  name="Gaussian rate (ratio 1)", legendgroup="gauss1", showlegend=False,
                                  line=dict(color=T.NEUTRAL, dash=REF_DASH, width=1), hoverinfo="skip"), 3, j)
+        partial = "cov_conf" in r and r["n_conf"] < n      # some samples have no finite interval
         if "cov_conf" in r:
             miss = 1 - r["cov_conf"]
             if miss > 0:      # no miss: ratio 0 has no place on a log axis; the panel title says so
                 tail_lo.append(miss / 0.10)
                 tail_hi.append(miss / 0.10)
+            over = f" of the {r['n_conf']:,} samples with a finite interval (of {n:,})" if partial else ""
             fig.add_trace(go.Scatter(
                 x=[Z90], y=T.positive([miss / 0.10]), mode="markers", name="conformal 90% interval", legendgroup="conf",
                 showlegend=False, marker=dict(size=10, symbol="diamond", color=c, line=dict(color=T.PAPER, width=1)),
-                hovertemplate=f"conformal 90% interval misses {100 * miss:.2f}% (nominal 10%)<br>"
+                hovertemplate=f"conformal 90% interval misses {100 * miss:.2f}%{over} (nominal 10%)<br>"
                               "ratio %{y:.2f}<extra></extra>"), 3, j)
 
         # 4: trailing coverage with the range expected from noise around 0.90
@@ -628,11 +694,17 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
                                  hovertemplate=f"90% target; noise range ±{hw_c:.3f} (overlap factor {vif_c:.1f}). "
                                                "Pointwise 95%: over a long block the<br>trailing line leaves "
                                                "it now and then by chance alone<extra></extra>"), 4, j)
+        # Trailing lines with missing bounds: the mean over the window's finite samples, and a break where
+        # fewer than MIN_FINITE_SHARE of the w samples are finite (one NaN would otherwise blank the line)
+        min_fin = int(np.ceil(MIN_FINITE_SHARE * w))
+        fin_note = (f"<br>over the window's samples with a finite interval (drawn where at least {min_fin} of "
+                    f"{w} are)") if partial else ""
         if c_in is not None:
-            x, cov = _rolling_mean(c_in, w)
+            x, cov = _rolling_mean(c_in, w, min_finite=min_fin)
             fig.add_trace(go.Scatter(**_thin_line(x, cov), mode="lines", name="conformal interval", legendgroup="conf-cov",
                                      showlegend=False, line=dict(color=c, width=1.5),
-                                     hovertemplate="sample %{x}<br>conformal coverage %{y:.3f}<extra></extra>"), 4, j)
+                                     hovertemplate="sample %{x}<br>conformal coverage %{y:.3f}" + fin_note
+                                                   + "<extra></extra>"), 4, j)
         x, covg = _rolling_mean(g_in, w)
         fig.add_trace(go.Scatter(**_thin_line(x, covg), mode="lines", name="Gaussian ±1.645σ",
                                  legendgroup="gauss-cov", showlegend=False,
@@ -641,10 +713,11 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
 
         # 5: trailing mean interval width
         if c_w is not None:
-            x, wc = _rolling_mean(c_w, w)
+            x, wc = _rolling_mean(c_w, w, min_finite=min_fin)
             fig.add_trace(go.Scatter(**_thin_line(x, wc), mode="lines", name="conformal width", legendgroup="conf-cov",
                                      showlegend=False, line=dict(color=c, width=1.5),
-                                     hovertemplate="sample %{x}<br>conformal width %{y:,.0f}" + L.amount_suffix() + "<extra></extra>"), 5, j)
+                                     hovertemplate="sample %{x}<br>conformal width %{y:,.0f}" + L.amount_suffix()
+                                                   + fin_note + "<extra></extra>"), 5, j)
         x, wg = _rolling_mean(2 * Z90 * sig, w)
         fig.add_trace(go.Scatter(**_thin_line(x, wg), mode="lines", name="Gaussian width", legendgroup="gauss-cov",
                                  showlegend=False, line=dict(color=c, width=1.5, dash=T.ALT_DASH),
@@ -703,6 +776,9 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
     if has_iv:
         _key(fig, 3, "legend3", "conformal 90% interval: miss rate ÷ 10%", "conf", mode="markers",
              marker=dict(size=10, symbol="diamond", color=ink))
+    if upper_only:
+        _key(fig, 3, "legend3", "no exceedance: 95% upper bound", "tail-ub", mode="markers",
+             marker=dict(size=8, symbol="triangle-down-open", color=ink, line=dict(width=1.5)))
     _key(fig, 3, "legend3", "Gaussian rate (ratio 1)", "gauss1", line=dict(color=T.NEUTRAL, dash=REF_DASH, width=1))
     if has_iv:
         _key(fig, 4, "legend4", "conformal interval", "conf-cov", line=dict(color=ink, width=1.5))
@@ -745,4 +821,11 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
                        text=f"<b>5 · Interval width, trailing {w} samples</b><br>"
                             f"<span style='font-size:11px;color:{T.INK_2}'>line styles as in row 4: {styles}</span>",
                        font=dict(color=T.INK, size=12))
+    if n < MIN_SAMPLES:
+        # the curves are drawn, so every panel carries the warning, not only the subtitle
+        for row in range(1, _ROWS + 1):
+            for col in range(1, n_h + 1):
+                fig.add_annotation(text=f"too few samples ({n}): noise", x=0.5, y=0.92, xref="x domain",
+                                   yref="y domain", xanchor="center", yanchor="top", showarrow=False,
+                                   font=dict(color=T.INK_2, size=11), bgcolor=T.rgba(T.PAPER, 0.8), row=row, col=col)
     return fig

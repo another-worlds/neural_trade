@@ -745,3 +745,185 @@ def test_subtitle_names_the_interval_methods_and_that_their_size_is_not_held(mar
                         X_raw=market["windows"][:1400]))
     assert [s for s in _sub_lines(short) if s.startswith("intervals:")] == [base + " · ρ difference: not resolved"]
     assert _traces(short, 2, 1, "noise range")                           # the PIT band needs no chunks
+
+
+# ------------------------------------------------------------------ missing and extreme values (NT-443)
+def _qa_frame(n=2000, *, sigma=None, seed=5, y=None, delta=None):
+    """QA's frames of NT-139 (qa139/degen.py): sigma 60-240 (or constant), error N(0, max(sigma, 50)),
+    intervals served delta +/- 1.645 sigma; ``y``/``delta`` scalars make them constant."""
+    rng = np.random.default_rng(seed)
+    sig = rng.uniform(60, 240, (n, 3)) if sigma is None else np.full((n, 3), float(sigma))
+    d = rng.normal(0, 20, (n, 3)) if delta is None else np.full((n, 3), float(delta))
+    yy = d + rng.normal(0, 1, (n, 3)) * np.maximum(sig, 50) if y is None else np.full((n, 3), float(y))
+    iv = {h: (d[:, i] - Z * sig[:, i], d[:, i] + Z * sig[:, i]) for i, h in enumerate(H)}
+    return _frame(yy, d, sig, intervals=iv)
+
+
+def _nan_part(frame, h="h0"):
+    lo, hi = (np.array(a, float) for a in frame.intervals[h])
+    lo[::4] = np.nan
+    hi[1::5] = np.nan
+    frame.intervals[h] = (lo, hi)
+    return frame
+
+
+def _row3_ticks(fig):
+    ax = fig.get_subplot(3, 1).yaxis
+    return list(ax.tickvals), ax.range
+
+
+@pytest.mark.parametrize("case", ["const_sigma", "nan_part", "nan_all", "zero_width", "deadband"])
+def test_tail_axis_ignores_lower_bounds_no_exceedance_supports(case):
+    """NT-443 (1): a level with no exceedance has a Wilson lower bound of about 1e-17 (a rounding residue);
+    it used to set row 3's log range (17 decades, the single tick 1x). Now only levels with an exceedance
+    give the axis its lower limit: the range stays within a few decades and shows at least two ticks."""
+    frame = {"const_sigma": lambda: _qa_frame(sigma=100.0),
+             "nan_part": lambda: _nan_part(_qa_frame()),
+             "nan_all": lambda: _plain_frame(2000, intervals="nan"),
+             "zero_width": lambda: _qa_frame(),
+             "deadband": lambda: _qa_frame(y=0.0, delta=0.0)}[case]()
+    if case == "zero_width":
+        frame.intervals = {h: (frame.delta[h].copy(), frame.delta[h].copy()) for h in H}
+    with np.errstate(all="ignore"):
+        fig = _fig(frame)
+    ticks, (lo, hi) = _row3_ticks(fig)
+    assert len(ticks) >= 2, ticks
+    assert lo >= np.log10(0.5) - 3 and hi - lo <= 4, (lo, hi)
+    for col in (1, 2, 3):
+        assert tuple(fig.get_subplot(3, col).yaxis.range) == (lo, hi)
+
+
+def test_tail_levels_without_an_exceedance_show_their_upper_bound(plain_fig):
+    """NT-443 (1): the upper bound of a level with no exceedance is information: an open triangle at it,
+    inside the axis, with a key; no triangle where every level has an exceedance."""
+    from scipy.stats import norm
+
+    from neural_trade.visualization.analytics_variance import K_GRID
+
+    frame = _qa_frame(sigma=100.0)             # z ~ N(0, 1) on 2,000 samples: k = 3.5 is rarely exceeded
+    fig = _fig(frame)
+    tri = [t for t in fig.data if _has_data(t) and t.name == "no exceedance: 95% upper bound"]
+    lo, hi = fig.get_subplot(3, 1).yaxis.range
+    expected = {}
+    for i, h in enumerate(H):
+        z = np.abs(frame.y[:, i] - frame.delta[h]) / 100.0
+        empty = [round(float(k), 2) for k in K_GRID if not np.any(z > k)]
+        if empty:
+            expected[i + 1] = empty
+    assert expected, "the frame must have a level without an exceedance"
+    assert {_row_col(t)[1]: [round(float(k), 2) for k in t.x] for t in tri} == expected
+    for t in tri:
+        assert all(10 ** lo <= v <= 10 ** hi for v in t.y)
+        assert all(v > 1.0 / (2 * norm.sf(k)) / 2000 for k, v in zip(t.x, t.y))   # above a one-sample rate
+        assert "no sample" in t.hovertemplate and "upper bound" in t.hovertemplate
+    assert any(t.name == "no exceedance: 95% upper bound" and not _has_data(t) for t in fig.data)   # the key
+    assert not any(t.name == "no exceedance: 95% upper bound" for t in plain_fig.data)   # every level seen
+
+
+def test_trailing_lines_average_the_finite_samples_and_break_only_on_sparse_windows():
+    """NT-443 (2): with NaN bounds scattered through the block the trailing coverage and width lines are the
+    means over each window's finite samples (one NaN used to blank the whole line), and break only where
+    fewer than MIN_FINITE_SHARE of the window is finite."""
+    from neural_trade.visualization.analytics_common import _rolling_mean
+    from neural_trade.visualization.analytics_variance import MIN_FINITE_SHARE
+
+    n, w = 2000, 500
+    frame = _nan_part(_qa_frame(n))
+    lo, hi = frame.intervals["h0"]
+    y = frame.y[:, 0]
+    ok = np.isfinite(lo) & np.isfinite(hi)
+    lo2, hi2 = lo.copy(), hi.copy()
+    lo2[1200:1500] = np.nan                  # a stretch where windows fall below the finite share
+    frame.intervals["h0"] = (lo2, hi2)
+    ok = np.isfinite(lo2) & np.isfinite(hi2)
+    fig = _fig(frame, window=w)
+    cov = [t for t in _traces(fig, 4, 1) if t.name == "conformal interval"][0]
+    wid = [t for t in _traces(fig, 5, 1) if t.name == "conformal width"][0]
+    inside = ((y >= lo2) & (y <= hi2)).astype(float)
+    need = int(np.ceil(MIN_FINITE_SHARE * w))
+    exp_c, exp_w, cnt = [], [], []
+    for end in range(w - 1, n):
+        s = slice(end - w + 1, end + 1)
+        k = ok[s].sum()
+        cnt.append(k)
+        exp_c.append(inside[s][ok[s]].mean() if k >= need else np.nan)
+        exp_w.append((hi2 - lo2)[s][ok[s]].mean() if k >= need else np.nan)
+    step = cov.dx
+    got_c, got_w = np.asarray(cov.y, float), np.asarray(wid.y, float)
+    np.testing.assert_allclose(got_c, np.asarray(exp_c)[::step], rtol=1e-5, equal_nan=True)
+    np.testing.assert_allclose(got_w, np.asarray(exp_w)[::step], rtol=1e-5, equal_nan=True)
+    assert np.isfinite(got_c).mean() > 0.5 and np.isnan(got_c).any()    # drawn, with a break
+    # the rule and the finite-only reading are stated where the numbers are read
+    assert f"at least {need} of {w}" in cov.hovertemplate and "finite" in wid.hovertemplate
+    assert "(finite only)" in _title(fig, 5, 1) and "finite" in _title(fig, 4, 1)
+    miss = [t for t in _traces(fig, 3, 1) if t.name == "conformal 90% interval"][0]
+    assert f"of the {ok.sum():,} samples with a finite interval" in miss.hovertemplate
+    # untouched horizons say nothing of it
+    assert "finite" not in _title(fig, 5, 2) and "finite" not in [t for t in _traces(fig, 4, 2)
+                                                                   if t.name == "conformal interval"][0].hovertemplate
+    # the helper: without a missing value both forms give the same numbers, bit for bit
+    v = np.random.default_rng(0).normal(size=900)
+    assert np.array_equal(_rolling_mean(v, 50)[1], _rolling_mean(v, 50, min_finite=25)[1])
+
+
+def test_intervals_on_some_horizons_only_draw_conformal_lines_there_only():
+    """NT-443 (2), QA's mutant has_iv_shared: a frame whose intervals are usable on h0 and h2 and missing
+    (all NaN) or absent on h1 draws rows 4-5's conformal lines on h0 and h2 only."""
+    for absent in (False, True):
+        frame = _plain_frame(1500)
+        if absent:
+            frame.intervals = {h: v for h, v in frame.intervals.items() if h != "h1"}
+        else:
+            frame.intervals["h1"] = (np.full(1500, np.nan), np.full(1500, np.nan))
+        fig = _fig(frame)
+        for row, name in ((4, "conformal interval"), (5, "conformal width")):
+            cols = sorted(_row_col(t)[1] for t in _traces(fig, row) if t.name == name)
+            assert cols == [1, 3], (absent, row, cols)
+        assert "no conformal intervals" in _title(fig, 4, 2) and "conformal" in _title(fig, 4, 1)
+
+
+@pytest.mark.parametrize("share_zero", [1.0, 0.25])
+def test_sigma_at_the_clamp_gives_no_standardised_number(share_zero):
+    """NT-443 (3): with sigma 0 the title printed "std z 50425368539601.43", the 1e-12 clamp's number.
+    A sigma at the floor gives no z: n/a with the reason when every sample has it, else the z readouts are
+    over the other samples and say so."""
+    from neural_trade.visualization.analytics_variance import variance_summary
+
+    n = 2000
+    frame = _qa_frame(n)
+    sig = np.sqrt(frame.variance_scaled["h1"]) * frame.pred_scale
+    zero = np.arange(n) < int(share_zero * n)
+    sig[zero] = 0.0
+    frame.variance_scaled["h1"] = (sig / frame.pred_scale) ** 2
+    r = variance_summary(frame)["h1"]
+    fig = _fig(frame)
+    t2, t3 = _title(fig, 2, 2), _title(fig, 3, 2)
+    sub = fig.layout.title.text
+    if share_zero == 1.0:
+        assert r["n_z"] == 0 and not np.isfinite(r["std_z"])
+        assert "std z n/a" in t2 and "no z: σ ≤ 1e-12 on every sample (n/a)" in t2 and "no z: σ ≤ 1e-12" in t3
+        assert "h1 has no z (n/a)" in sub and "z = error / σ is not computed where σ ≤ 1e-12" in sub
+        assert not [t for t in _traces(fig, 2, 2) if t.name == "PIT density"]
+        assert not [t for t in _traces(fig, 3, 2) if t.name == "observed ÷ Gaussian"]
+    else:
+        e = frame.y[~zero, 1] - frame.delta["h1"][~zero]
+        z = e / sig[~zero]
+        assert r["n_z"] == (~zero).sum()
+        assert r["std_z"] == pytest.approx(z.std()) and r["p_z3"] == pytest.approx(np.mean(np.abs(z) > 3))
+        assert f"h1: z over {(~zero).sum():,} of {n:,} samples" in sub and "no z" not in t2
+    assert "h0" not in sub.split("not computed")[-1] and "no z" not in _title(fig, 2, 1)
+    assert "not computed" not in _fig(_qa_frame(n)).layout.title.text
+    ticks, (lo, hi) = _row3_ticks(fig)
+    assert hi <= np.log10(200)                # no clamp-made 2,579x point stretches the axis
+
+
+@pytest.mark.parametrize("n", [1, 2, 7])
+def test_tiny_blocks_carry_the_warning_in_every_panel(n):
+    """NT-443 (5): at 1-7 samples the curves are drawn, so every panel (row 1 included) says the block is
+    too short, not the subtitle only."""
+    fig = _fig(_plain_frame(n))
+    notes = [a for a in fig.layout.annotations if (a.text or "").startswith(f"too few samples ({n})")]
+    where = {(a.xref, a.yref) for a in notes}
+    assert len(notes) == 15 and len(where) == 15
+    assert ("x domain", "y domain") in where           # row 1, column 1
+    assert not [a for a in _fig(_plain_frame(40)).layout.annotations if "too few samples" in (a.text or "")]
