@@ -226,20 +226,15 @@ def test_binned_ci_is_overlap_adjusted():
 
 
 def test_figure_uses_the_overlap_adjusted_ci(fig_block, block):
-    """NT-446: the decile bars are the chunk rule's (4,000 samples = 5 chunks, t on 4 df)."""
-    from neural_trade.metrics.statistics import time_chunks
-    from neural_trade.visualization.analytics_delta import binned_means, binned_means_chunked
+    from neural_trade.visualization.analytics_delta import binned_means
 
     frame, raw = block
     for j, h in enumerate(H, start=1):
         (tr,) = _named(fig_block, 3, j, "decile mean")
-        y = frame.y[:, j - 1]
-        t = binned_means_chunked(raw[h], y, time_chunks(len(y), STEPS[j - 1]), 10)
-        iid = binned_means(raw[h], y, 10)
+        t = binned_means(raw[h], frame.y[:, j - 1], 10, steps=STEPS[j - 1])
+        iid = binned_means(raw[h], frame.y[:, j - 1], 10)
         assert np.allclose(tr.error_y.array, t[:, 3] - t[:, 1], rtol=1e-4)
         assert np.median(np.asarray(tr.error_y.array) / (iid[:, 3] - iid[:, 1])) > 1.4
-    short = binned_means_chunked(raw["h0"][:1400], frame.y[:1400, 0], time_chunks(1400, 10), 10)
-    assert np.all(np.isnan(short[:, 2:4])) and np.all(np.isfinite(short[:, :2]))   # under 1,440: not resolved
 
 
 def test_correlation_band_matches_a_circular_shift_null():
@@ -325,17 +320,15 @@ def test_skill_interval_matches_a_block_bootstrap_on_heavy_tailed_predictions():
 
 
 def test_skill_intervals_in_the_table_and_row_titles(fig_block, block):
-    """NT-446: the block skill's ± is the chunk rule's."""
-    from neural_trade.metrics.statistics import chunk_skill_half_width, time_chunks
+    from neural_trade.visualization.analytics_delta import skill_half_width
 
     frame, raw = block
     raw_row, srv_row = _row(fig_block, "skill vs predicting 0: raw")[0], _row(fig_block, "skill vs predicting 0: served")[0]
     titles = " | ".join(_titles(fig_block))
     for i, h in enumerate(H):
         y = frame.y[:, i]
-        chunk = time_chunks(len(y), STEPS[i])
-        hw_raw = chunk_skill_half_width(y, raw[h], chunk)
-        hw_srv = chunk_skill_half_width(y, frame.delta[h], chunk)
+        hw_raw = skill_half_width(y, raw[h], steps=STEPS[i])
+        hw_srv = skill_half_width(y, frame.delta[h], steps=STEPS[i])
         assert f"± {hw_raw:.4f}" in raw_row[i] and f"± {hw_srv:.4f}" in srv_row[i]
         skill = 1 - np.mean((y - frame.delta[h]) ** 2) / np.mean(y ** 2)
         assert f"block skill {skill:+.4f} ± {hw_srv:.4f}" in titles

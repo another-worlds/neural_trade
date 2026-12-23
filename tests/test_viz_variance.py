@@ -567,9 +567,8 @@ def test_pit_band_is_drawn_as_edges_and_its_key_matches(market, plain_fig):
         e = market["y"][:, j - 1] - market["delta"][:, j - 1]
         pit = norm.cdf(e / market["sigma"][:, j - 1])
         edges = np.linspace(0, 1, 21)
-        chunk = ST.time_chunks(len(pit), k)                  # NT-446: 7,236 bars = 10 chunks
-        hw = np.array([ST.chunk_mean_band(((pit >= a) & ((pit < b) if b < 1 else (pit <= b))).astype(float),
-                                          chunk)[1] / 0.05 for a, b in zip(edges[:-1], edges[1:])])
+        hw = np.array([1.96 * np.sqrt(0.05 * 0.95 * ST.lrv_factor((pit >= a) & (pit < b), 3 * k) / len(pit)) / 0.05
+                       for a, b in zip(edges[:-1], edges[1:])])  # each bin's own overlap factor (NT-015 (3))
         tr = _traces(fig, 2, j, "noise range")[0]
         assert None in tr.y                                  # two separate edges, nothing filled
         want = list(np.repeat(np.maximum(0, 1 - hw), 2)) + list(np.repeat(1 + hw, 2))
@@ -733,14 +732,16 @@ def test_log_ticks_refuse_a_range_a_log_axis_cannot_show():
     assert 1.0 in _log_ticks(0.5, 2.0, 200)
 
 
-def test_subtitle_names_the_interval_method_and_says_not_resolved_on_a_short_block(market, plain_fig):
-    """NT-015 (4), NT-446: the subtitle names the chunk rule (7,236 samples = 10 chunks); a block under 1,440 samples
-    draws no band in rows 1-3 and says so."""
-    line = [s for s in _sub_lines(plain_fig) if s.startswith("intervals:")]
-    assert line == ["intervals: rows 1-3 chunk t, 10 chunks of ~723 samples (wider than the old ones) · row 4 Bartlett"]
-    short = _fig(_frame(market["y"][:1400], market["delta"][:1400], market["sigma"][:1400]))
-    assert [s for s in _sub_lines(short) if s.startswith("intervals:")] == [
-        "intervals: rows 1-3 not resolved (under 1,440 samples no interval holds its size) · row 4 Bartlett"]
-    assert not _traces(short, 2, 1, "noise range")                       # no PIT band
-    rms = _traces(short, 1, 1, "RMS error per")[0]
-    assert np.all(np.isnan(np.asarray(rms.error_y.array, float)))        # no RMS intervals
+def test_subtitle_names_the_interval_methods_and_that_their_size_is_not_held(market, plain_fig):
+    """NT-015 (4), NT-446: the subtitle names rows 1-4's rules and says that their size is not held when volatility
+    regimes last (no rule tried held it on NT-446's blocks), and, when the realised-vol baseline is drawn, the chunk
+    rule of the rank-correlation difference (7,236 samples = 10 chunks; "not resolved" under 1,440)."""
+    base = "intervals: bootstrap / Bartlett, too narrow in lasting volatility regimes (NT-446)"
+    lines = [s for s in _sub_lines(plain_fig) if s.startswith("intervals:")]
+    assert lines == [base + " · ρ difference: chunk t, 10 chunks"]       # the realised-vol baseline from X_raw
+    bare = _fig(_frame(market["y"], market["delta"], market["sigma"]))
+    assert [s for s in _sub_lines(bare) if s.startswith("intervals:")] == [base]   # no baseline, no ρ difference
+    short = _fig(_frame(market["y"][:1400], market["delta"][:1400], market["sigma"][:1400],
+                        X_raw=market["windows"][:1400]))
+    assert [s for s in _sub_lines(short) if s.startswith("intervals:")] == [base + " · ρ difference: not resolved"]
+    assert _traces(short, 2, 1, "noise range")                           # the PIT band needs no chunks

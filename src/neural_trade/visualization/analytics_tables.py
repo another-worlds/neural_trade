@@ -22,8 +22,8 @@ Pure functions returning pandas DataFrames (``run_settings_table`` also reads th
 
 Consecutive 1-minute samples have overlapping targets, so every interval uses n_eff = N / bars ahead
 (:mod:`neural_trade.visualization.stats`), like the evaluation report; the price-head correlation band
-is the delta figure's chunk band (NT-446: ``metrics.statistics.chunk_corr_band``), so both print the same +/-, and
-"not resolved" on a block under 1,440 samples. A served delta
+uses the delta figure's N / deff (Bartlett design effect), so both print the same +/- (too narrow when volatility
+regimes last; no rule NT-446 tried held its size on both of its designs). A served delta
 with beta = 0 is the constant 0: its correlation, sign and magnitude ordering print ``ZERO_BETA_NA``
 (or the raw heads' values, labelled so), never the 0.0 / 1.0 fallback, and its Gaussian readout (the
 constant 0.5) ``GAUSS_CONST_NA``. Tables with metrics as rows and
@@ -52,8 +52,7 @@ from neural_trade.evaluation.report import (
 from neural_trade.metrics.direction_labels import direction_labels_np
 from neural_trade.metrics.statistics import auc_score
 from neural_trade.visualization import stats as S
-from neural_trade.visualization.analytics_delta import corr_band, design_effect  # noqa: F401  (re-exported)
-from neural_trade.metrics.statistics import NOT_RESOLVED, chunk_corr_band, time_chunks
+from neural_trade.visualization.analytics_delta import corr_band, design_effect
 
 __all__ = ["classification_table", "delta_quality_table", "magnitude_ordering_table", "alignment_table",
            "baseline_table", "trailing_move_table", "run_settings_table", "styled", "scored_counts_text",
@@ -69,10 +68,6 @@ FIXED_LOSS_SCALE = {"LAMBDA_INTER": 0.1, "LAMBDA_VOL": 0.1}
 
 
 # ------------------------------------------------------------------ helpers
-
-def _band_or_nr(half: float):
-    """A band's half-width, or "not resolved" when no interval holds its size on this block (NT-446)."""
-    return half if np.isfinite(half) else NOT_RESOLVED
 
 def _deadband(config, deadband_bps) -> float:
     if deadband_bps is not None:
@@ -227,8 +222,9 @@ def delta_quality_table(frame, config=None, *, raw_delta: Optional[Dict[str, np.
     Without either, the frame's deltas are labelled "model" (a served frame holds beta x raw, a raw
     frame the heads; ``df.attrs["caption"]`` says so). ``tail``: the correlation "without the largest
     predictions" drops |prediction| above this quantile, to show how much a few outliers carry. The
-    correlation noise band is the delta figure's: the chunk t band of the correlation (NT-446,
-    ``metrics.statistics.chunk_corr_band``; "not resolved" under 1,440 samples). "LS slope" is the
+    correlation noise band is the delta figure's: 95% on N / deff effective samples, deff the Bartlett
+    design effect of the head and the outcome (analytics_delta.design_effect); too narrow when volatility regimes
+    last (NT-446). "LS slope" is the
     unconstrained least-squares slope of the realised move on the head; the calibration fits
     clip(slope, 0, 1) on the calibration block, shown next to it.
     """
@@ -268,8 +264,8 @@ def delta_quality_table(frame, config=None, *, raw_delta: Optional[Dict[str, np.
         na = _constant_na(d, sv == "served") if br is None else None
         cs = {k: na for k in ("corr", "corr_spearman", "share_pred_up")} if na is not None else (br or bs)
         c += [(f"corr, Pearson{rw}", cs["corr"]),
-              ("corr noise band +/- (95%, chunk t)", na if na is not None else _band_or_nr(
-                  chunk_corr_band(d, y, time_chunks(len(y), steps))[1])),
+              ("corr noise band +/- (95%, N / deff, Bartlett)",
+               na if na is not None else corr_band(len(y), design_effect(d, y, steps))),
               (f"corr, Spearman{rw}", cs["corr_spearman"]),
               (f"corr without the {100 * (1 - tail):g}% largest |prediction|{rw}",
                na if na is not None else _corr(d[keep], y[keep])),

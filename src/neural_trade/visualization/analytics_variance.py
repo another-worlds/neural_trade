@@ -3,13 +3,13 @@ and do the 90% intervals hold their coverage and width over time.
 
 One column per horizon, five rows:
 
-1. **Size and rank.** RMS error per equal-count bin of the predicted sigma, with 95% chunk-jackknife
+1. **Size and rank.** RMS error per equal-count bin of the predicted sigma, with 95% block-bootstrap
    intervals, against the diagonal (a calibrated sigma has RMS error = sigma) and against a free
    baseline: the trailing realised volatility of the raw input window times sqrt(horizon bars), the
    same scale the conformal intervals use (``interval_scale("realized_vol")``). The panel title gives
    both rank correlations with the squared error and a chunk-jackknife interval of their difference.
-2. **Shape.** The PIT histogram with the range a calibrated sigma would still show from noise, per bin
-   (two thin grey step edges over the bars). The titles separate scale (``std z``) from shape
+2. **Shape.** The PIT histogram with the range a calibrated sigma would still show from noise, one step per
+   bin (two thin grey step edges over the bars). The titles separate scale (``std z``) from shape
    (``mean |z| / std z``, 0.80 for any Gaussian; excess kurtosis).
 3. **Tails.** How often ``|error| > k sigma``, as a multiple of the Gaussian rate, on a log axis that
    always reaches below 1x. A PIT hump with ``std(z)`` near 1 comes from heavy tails, which this row
@@ -29,18 +29,20 @@ solid (the uniform PIT density); none is dotted, because dotted means training i
 Uncertainty: consecutive 1-minute samples have overlapping targets (a horizon of h bars shares h - 1
 bars with its neighbour), so nothing here treats the N samples as independent.
 
-* Rows 1-3 and the rank-correlation difference (NT-446, ``runs/impl_logs/nt-446/interval_rule_study.md``): volatility
-  regimes outlast any short block or lag, so the intervals use NT-127's chunks (``metrics.statistics``): at most 10
-  contiguous chunks of at least 720 samples and a t on chunks - 1 df. Row 1's RMS per sigma bin and the
-  rank-correlation difference: the delete-a-chunk jackknife. Row 2's PIT band: each bin's share with its chunk
-  standard error, one step per bin (NT-015 (3)), so the tails, whose hits come in bursts, get the wider band. Row 3:
-  Wilson on n / the chunk factor. On a block under 1,440 samples none of them is drawn ("not resolved"). The
-  circular block bootstrap of 3 horizons and of 200 samples, and the Bartlett factor over 3 horizons of lags, which
-  they replace, were too narrow there.
-* Row 4: the variance of a mean of 0/1 indicators is inflated by a Bartlett long-run-variance
+* Row 1: circular block bootstrap (blocks of :data:`BOOT_BLOCK_HORIZONS` horizons; sigma bins held
+  fixed).
+* Rows 2-4: the variance of a mean of 0/1 indicators is inflated by a Bartlett long-run-variance
   factor estimated from the indicator's own autocorrelation over :data:`LRV_LAG_HORIZONS` horizons
-  of lags (a HAC estimate). Row 4 uses the wider of the two indicators' factors for its one band, and the band is
-  pointwise: over a long block the trailing line leaves it now and then by chance alone.
+  of lags (a HAC estimate). Row 2 takes each PIT bin's own factor, one step per bin (NT-015 (3)), so a bin whose
+  hits come in bursts (the tails, in volatility regimes) gets the wider band. Row 4 uses the wider of the two
+  indicators' factors for its one band, and the band is pointwise: over a long block the trailing line leaves it
+  now and then by chance alone.
+* These rules do not hold their size when volatility regimes last for hours: NT-446's study
+  (``runs/impl_logs/nt-446/interval_rule_study.md``) measured every one of them, and the chunk rule tried beside
+  them, above 8% at a nominal 5% on its blocks, so the figure keeps them and its subtitle says so.
+* The rank-correlation difference in row 1's titles: the delete-a-chunk jackknife over NT-127's chunks
+  (``metrics.statistics``: at most 10 contiguous chunks of at least 720 samples, a t on chunks - 1 df; NT-446),
+  "not resolved" on a block under 1,440 samples.
 
 Layout: the gap between rows is fixed in pixels (row heading, keys and two-line panel titles above
 each panel), so any ``height`` keeps the headings clear of the previous row's axis titles; the text
@@ -58,8 +60,8 @@ from neural_trade.visualization import theme as T
 from neural_trade.visualization.analytics_common import _grid, _rolling_mean
 from neural_trade.metrics.statistics import circular_block_indices as _circular_blocks  # noqa: F401  (NT-015)
 from neural_trade.metrics.statistics import lrv_factor  # noqa: F401  (moved to metrics.statistics in NT-015)
-from neural_trade.metrics.statistics import (chunk_jackknife_ci, chunk_jackknife_weights, chunk_mean_band, chunk_wilson,
-                                             dm_chunks, rms_jackknife_ci, time_chunks, w_spearman)
+from neural_trade.metrics.statistics import (chunk_jackknife_ci, chunk_jackknife_weights, dm_chunks, time_chunks,
+                                             w_spearman)
 
 Z90 = 1.6448536269514722            # two-sided 90% Gaussian quantile
 BOOT_BLOCK_HORIZONS = 3              # block length of the per-bin RMS bootstrap, in horizons
@@ -98,17 +100,21 @@ MIN_HEIGHT = 1500                    # below this the panels get too short; smal
 
 
 # ------------------------------------------------------------------ statistics
-def pit_band(pit, edges, chunk) -> np.ndarray:
-    """[bins] half-width, in density units, of the band a calibrated sigma keeps each PIT bin of ``edges`` inside
-    (95%): the chunk rule of the bin's share (``metrics.statistics.chunk_mean_band``: the share's chunk standard
-    error, a t on chunks - 1 df), so a bin whose hits come in bursts (the tails, in volatility regimes) gets a wider
-    band than the centre (NT-015 (3), NT-446). NaN everywhere when the block is too short for two chunks."""
+def pit_band(pit, edges, lags: int) -> tuple:
+    """([bins] half-width in density units, [bins] factor): the band a calibrated sigma keeps each PIT bin of
+    ``edges`` inside (95%), from the bin's binomial variance inflated by its own indicator's Bartlett factor over
+    ``lags`` lags (:func:`lrv_factor`), so a bin whose hits come in bursts (the tails, in volatility regimes) gets a
+    wider band than the centre (NT-015 (3)). The figure before NT-015 used one band, from the mean factor over the
+    bins. Its size is not held when volatility regimes last (NT-446's study): the subtitle says so."""
     pit = np.asarray(pit, float)
-    out = []
+    n = max(len(pit), 1)
+    hw, fac = [], []
     for a, b in zip(edges[:-1], edges[1:]):
-        inside = ((pit >= a) & ((pit < b) if b < edges[-1] else (pit <= b))).astype(float)
-        out.append(chunk_mean_band(inside, chunk)[1] / (b - a))
-    return np.array(out, float)
+        w = b - a
+        f = lrv_factor((pit >= a) & (pit < b), lags)
+        fac.append(f)
+        hw.append(1.96 * np.sqrt(w * (1 - w) * f / n) / w)
+    return np.array(hw, float), np.array(fac, float)
 
 
 def binned_rms(x, e, n_bins: int = 12, *, block: int = 1, reps: int = BOOT_REPS, seed: int = 0) -> np.ndarray:
@@ -139,20 +145,6 @@ def binned_rms(x, e, n_bins: int = 12, *, block: int = 1, reps: int = BOOT_REPS,
         lo, hi = np.nanpercentile(boot, [2.5, 97.5], axis=0)
     return np.column_stack([[x[p].mean() for p in parts], [x[p].min() for p in parts],
                             [x[p].max() for p in parts], rms, lo, hi, cnt])
-
-
-def binned_rms_chunked(x, e, chunk, n_bins: int = 12) -> np.ndarray:
-    """:func:`binned_rms` with each bin's 95% interval from the delete-a-chunk jackknife of its RMS
-    (``metrics.statistics.rms_jackknife_ci``, the t on chunks - 1 df; NT-446); ``chunk`` None (a block under 1,440
-    samples): NaN bounds, "not resolved"."""
-    t = binned_rms(x, e, n_bins, reps=0)
-    x, e2 = np.asarray(x, float), np.asarray(e, float) ** 2
-    order = np.argsort(x, kind="mergesort")
-    for b, p in enumerate(q for q in np.array_split(order, n_bins) if len(q)):
-        m = np.full(len(e2), np.nan)
-        m[p] = e2[p]
-        t[b, 4], t[b, 5] = rms_jackknife_ci(m, chunk)[1:]
-    return t
 
 
 def spearman_diff_chunk_ci(a, b, target, chunk):
@@ -309,11 +301,13 @@ def variance_summary(frame, *, raw_delta: Optional[Dict[str, np.ndarray]] = None
 
 
 def _interval_line(n: int, hs, summ) -> str:
-    """The subtitle line that names the intervals' method (NT-015 (4), NT-446)."""
-    k = max(dm_chunks(n, summ[h]["steps"]) for h in hs) if hs else 0
-    if k < 2:
-        return "intervals: rows 1-3 not resolved (under 1,440 samples no interval holds its size) · row 4 Bartlett"
-    return f"intervals: rows 1-3 chunk t, {k} chunks of ~{n // k:,} samples (wider than the old ones) · row 4 Bartlett"
+    """The subtitle line that names the intervals' methods (NT-015 (4)) and says that rows 1-4's do not hold their size
+    when volatility regimes last (NT-446's study); the rank-correlation difference's chunk rule when it is shown."""
+    line = "intervals: bootstrap / Bartlett, too narrow in lasting volatility regimes (NT-446)"
+    if any("rv_minus_head_ci" in summ[h] for h in hs):
+        k = max(dm_chunks(n, summ[h]["steps"]) for h in hs)
+        line += f" · ρ difference: {f'chunk t, {k} chunks' if k >= 2 else 'not resolved'}"
+    return line
 
 
 def _zero_beta_horizons(frame, raw_delta=None) -> list:
@@ -434,7 +428,8 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
             titles.append(head(h, f"{lab} ρ: head {_signed(r['spearman_head'])} · "
                                   f"{r['rv_bars']}-bar vol {_signed(r['spearman_rv'])}",
                                f"vol − head {_signed(r['spearman_rv'] - r['spearman_head'])}, "
-                               f"95% CI {_signed(ci[0])} to {_signed(ci[1])}"))
+                               + (f"95% CI {_signed(ci[0])} to {_signed(ci[1])}" if np.isfinite(ci).all()
+                                  else "95% CI not resolved")))
         else:
             titles.append(head(h, f"{lab} ρ: head {_signed(r['spearman_head'])}",
                                "no raw input windows: no realised-vol baseline"))
@@ -512,11 +507,11 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
         sig, mu, y = frame.sigma(h), np.asarray(frame.delta[h], float), frame.y[:, i]
         e = y - mu
         z = e / np.maximum(sig, 1e-12)
+        block = BOOT_BLOCK_HORIZONS * steps
         lags = LRV_LAG_HORIZONS * steps
-        chunk = time_chunks(n, steps)                      # NT-446: None on a block too short for two chunks
 
         # 1: RMS error per sigma bin (+ baseline, + raw-head view)
-        t = binned_rms_chunked(sig, e, chunk, n_bins)       # NT-446: NaN bounds when not resolved
+        t = binned_rms(sig, e, n_bins, block=block, seed=seed + j)
         xs = [t[:, 0]]
         fig.add_trace(go.Scatter(
             x=t[:, 0], y=t[:, 3], mode="lines+markers", name="RMS error per σ bin", legendgroup="rms",
@@ -526,7 +521,7 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
             customdata=np.column_stack([t[:, 1], t[:, 2], t[:, 4], t[:, 5], t[:, 6]]),
             hovertemplate="predicted σ bin %{customdata[0]:,.0f}" + L.amount_suffix() + " to %{customdata[1]:,.0f}" + L.amount_suffix() + " "
                           "(mean %{x:,.0f}" + L.amount_suffix() + ")<br>RMS error %{y:,.1f}" + L.amount_suffix() + " (95% CI %{customdata[2]:,.0f}" + L.amount_suffix() + " to "
-                          "%{customdata[3]:,.0f}" + L.amount_suffix() + ", chunk jackknife)<br>n %{customdata[4]:,.0f}<extra></extra>"),
+                          "%{customdata[3]:,.0f}" + L.amount_suffix() + ", block bootstrap)<br>n %{customdata[4]:,.0f}<extra></extra>"),
             1, j)
         if raw_delta is not None:
             tr = binned_rms(sig, y - np.asarray(raw_delta[h], float), n_bins, reps=0)
@@ -559,7 +554,7 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
         counts, edges = np.histogram(pit, bins=20, range=(0.0, 1.0))
         width = edges[1] - edges[0]
         dens = counts / max(n, 1) / width
-        hwb = pit_band(pit, edges, chunk)                  # per bin (NT-015 (3)); NaN: not resolved
+        hwb, fac = pit_band(pit, edges, lags)              # one step per bin (NT-015 (3))
         fig.add_trace(go.Bar(x=(edges[:-1] + width / 2).astype(np.float32), y=dens.astype(np.float32), width=width,
                              name="PIT density", legendgroup="pit", showlegend=False,
                              marker=dict(color=c, line=dict(width=0)),
@@ -569,25 +564,24 @@ def variance_analytics_figure(frame, config=None, *, window: int = 500, height: 
         fig.add_trace(go.Scatter(x=[0, 1], y=[1, 1], mode="lines", name="uniform", legendgroup="uniform",
                                  showlegend=False, line=dict(color=T.NEUTRAL, width=1),
                                  hovertemplate="uniform density 1<extra></extra>"), 2, j)
-        if np.isfinite(hwb).all():
-            # step lines over the bin edges, two separate edges: each bin's own band (wider where its hits come
-            # in bursts, as the tails' do in volatility regimes)
-            sx = np.round(np.repeat(edges, 2)[1:-1], 6).tolist()
-            lo_b = np.round(np.repeat(np.maximum(0.0, 1 - hwb), 2), 5).tolist()
-            hi_b = np.round(np.repeat(1 + hwb, 2), 5).tolist()
-            cd = np.round(np.repeat(hwb, 2), 5).tolist()
-            fig.add_trace(go.Scatter(
-                x=sx + [None] + sx, y=lo_b + [None] + hi_b, customdata=cd + [None] + cd,
-                mode="lines", name="noise range if calibrated", legendgroup="pit-band", showlegend=False,
-                line=dict(color=T.NEUTRAL, dash=_BAND_EDGE_DASH, width=1),
-                hovertemplate="a calibrated σ keeps this bin inside 1 ± %{customdata:.2f} (95%, chunk t)"
-                              "<extra></extra>"), 2, j)
+        # step lines over the bin edges, two separate edges: each bin's own band (wider where its hits come
+        # in bursts, as the tails' do in volatility regimes)
+        sx = np.round(np.repeat(edges, 2)[1:-1], 6).tolist()
+        lo_b = np.round(np.repeat(np.maximum(0.0, 1 - hwb), 2), 5).tolist()
+        hi_b = np.round(np.repeat(1 + hwb, 2), 5).tolist()
+        cd = np.round(np.repeat(np.c_[hwb, fac], 2, axis=0), 4).tolist()
+        fig.add_trace(go.Scatter(
+            x=sx + [None] + sx, y=lo_b + [None] + hi_b, customdata=cd + [[None, None]] + cd,
+            mode="lines", name="noise range if calibrated", legendgroup="pit-band", showlegend=False,
+            line=dict(color=T.NEUTRAL, dash=_BAND_EDGE_DASH, width=1),
+            hovertemplate="a calibrated σ keeps this bin inside 1 ± %{customdata[0]:.2f} (95%, overlap factor "
+                          "%{customdata[1]:.1f}; too narrow when volatility regimes last)<extra></extra>"), 2, j)
 
         # 3: tails - observed rate of |z| > k over the Gaussian rate, with 95% CIs on the effective count
         p0 = 2 * norm.sf(K_GRID)
         obs = np.array([np.mean(np.abs(z) > k) for k in K_GRID])
-        tw = np.array([chunk_wilson((np.abs(z) > k).astype(float), chunk)[1:3] for k in K_GRID])
-        wlo, whi = tw[:, 0], tw[:, 1]                       # NT-446: Wilson on n / the chunk factor, t; NaN: not resolved
+        ne = np.array([n / lrv_factor(np.abs(z) > k, lags) for k in K_GRID])
+        _, wlo, whi = S.wilson(obs * ne, ne)
         ratio = T.positive(obs / p0)
         fig.add_trace(go.Scatter(
             x=K_GRID, y=ratio, mode="lines+markers", name="observed ÷ Gaussian", legendgroup="tail",

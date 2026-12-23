@@ -13,7 +13,7 @@ from neural_trade.evaluation.frame import HORIZONS, PredictionFrame
 from neural_trade.evaluation.report import ZERO_BETA_NA
 from neural_trade.visualization import analytics_tables as AT
 from neural_trade.visualization import stats as S
-from neural_trade.metrics.statistics import chunk_corr_band, time_chunks
+from neural_trade.visualization.analytics_delta import corr_band, design_effect
 
 BETAS = {"h0": 0.2, "h1": 0.02, "h2": 0.25}
 ZERO = {"h0": 0.0, "h1": 0.0, "h2": 0.0}       # the calibration's delta shrink served nothing (beta = 0)
@@ -110,10 +110,10 @@ def test_delta_quality_table_raw_served_and_zero(viz_frame, viz_config):
         assert math.isclose(col["MAE (USDT), zero prediction"], np.mean(np.abs(y)))
         assert math.isclose(col["shrink beta (served = beta x raw)"], BETAS[h])   # least squares served / raw
         assert math.isclose(col["corr, Pearson, raw heads"], np.corrcoef(y, raw[h])[0, 1])
-        # the delta figure's band: the chunk t band of the correlation (NT-446; 3,000 samples = 4 chunks)
+        # the delta figure's band: N / deff effective samples, deff the Bartlett design effect
         steps = S.horizon_steps(viz_frame, h)
-        assert math.isclose(col["corr noise band +/- (95%, chunk t)"],
-                            chunk_corr_band(raw[h], y, time_chunks(len(y), steps))[1])
+        assert math.isclose(col["corr noise band +/- (95%, N / deff, Bartlett)"],
+                            corr_band(len(y), design_effect(raw[h], y, steps)))
         assert math.isclose(col["mean predicted (USDT), raw heads"], raw[h].mean())
         assert math.isclose(col["mean predicted (USDT), served"], BETAS[h] * raw[h].mean())
         assert math.isclose(col["share predicted up (delta > 0), raw heads"], np.mean(raw[h] > 0))
@@ -168,7 +168,7 @@ def test_delta_quality_table_at_beta_zero_shows_the_raw_heads_correlations_not_t
     assert "beta = 0 for h0, h1, h2" in df.attrs["caption"] and "no correlation" in df.attrs["caption"]
     # without the raw heads the served rows say why they are empty, and 0 x a negative head prints as 0.00
     bare = AT.delta_quality_table(served, viz_config, delta_scale=ZERO, digits=None, usd_digits=None)
-    for label in ("corr, Pearson, served", "corr, Spearman, served", "corr noise band +/- (95%, chunk t)",
+    for label in ("corr, Pearson, served", "corr, Spearman, served", "corr noise band +/- (95%, N / deff, Bartlett)",
                   "corr without the 0.5% largest |prediction|, served", "share predicted up (delta > 0), served"):
         assert bare.loc[label].tolist() == [ZERO_BETA_NA] * 3, label
     assert all(math.copysign(1.0, v) == 1.0 for v in bare.loc["min predicted (USDT), served"])

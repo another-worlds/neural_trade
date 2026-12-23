@@ -36,13 +36,13 @@ shrinks to a text strip (the figure is shorter by the difference): row 5 with be
 horizon, rows 2-5 when the plotted head does not vary on any horizon.
 
 Uncertainty. Consecutive 1-minute samples have overlapping targets (h - 1 shared bars), and volatility regimes last
-far longer than that, so N samples carry far fewer independent outcomes. The block's intervals (the correlation's
-noise band, the decile means, the skill) use NT-127's chunks since NT-446 (``metrics.statistics``: at most 10
-contiguous chunks of at least 720 samples, the chunk standard error, a t on chunks - 1 df; none on a block under 1,440
-samples, "not resolved"): the Bartlett and Newey-West rules before them were too narrow when volatility regimes last
-(``runs/impl_logs/nt-446/interval_rule_study.md``). The skill's error is that of the linearised loss ratio
-(``metrics.statistics.skill_half_width``), so a heavy-tailed head's own spread counts. The rolling rows' bands stay on
-the effective sample count of a window, w / deff, deff = 1 + 2 sum_k acf_pred(k) acf_outcome(k) (Bartlett).
+far longer than that, so N samples carry far fewer independent outcomes. Correlation bands use the effective sample
+count N / deff, with deff = 1 + 2 sum_k acf_pred(k) acf_outcome(k) (Bartlett); the binned means use a Newey-West
+(Bartlett kernel, lag 2 x horizon bars) standard error per bin; the skill intervals are Newey-West on the linearised
+loss ratio (``skill_half_width``), so a heavy-tailed head's own spread counts. NT-446's study
+(``runs/impl_logs/nt-446/interval_rule_study.md``) found the decile means' Newey-West band holding its size; for the
+correlation band and the skill interval no candidate held it on both designs, so they keep their rules and the
+subtitle says they are too narrow when volatility regimes last.
 """
 from __future__ import annotations
 
@@ -57,8 +57,6 @@ from neural_trade.visualization.analytics_common import _rolling_corr, _rolling_
 from neural_trade.metrics.statistics import acf as _acf  # noqa: F401  (moved to metrics.statistics in NT-015)
 from neural_trade.metrics.statistics import design_effect, newey_west_var_of_mean  # noqa: F401  (NT-015; re-exported)
 from neural_trade.metrics.statistics import skill_half_width, skill_vs_zero  # noqa: F401  (NT-015; re-exported)
-from neural_trade.metrics.statistics import (chunk_corr_band, chunk_mean_band, chunk_skill_half_width, dm_chunks,
-                                             time_chunks)
 
 SERVED_COLOR = T.OTHER_SERIES[1]     # the served delta (beta x raw): one colour in every row
 TOP_PCT = 99.5                        # "top 0.5% |prediction|": the leverage points
@@ -74,7 +72,7 @@ NOTE_HEADROOM = 0.30                  # scatter y axis: room above the data for 
 IQR_FENCE = 6.0                       # scatter x range: never beyond 6 IQR from the quartiles
 EDGE_X, EDGE_Y = 0.03, 0.045          # scatter: shaded margins beyond the plotted range (share of its span)
 OUT_NAME = "beyond the plotted range (in the shaded margin; in every statistic)"
-BINNED_NAME = "decile mean ± 95% CI (chunk t)"
+BINNED_NAME = "decile mean ± 95% CI (overlap-adjusted)"
 DIAG_NAME = "y = x (face value)"
 DIAG_DASH = "6px,3px"                 # short dashes: tells y = x apart from the solid block-mean line
 MEAN_NAME = "block mean (no skill)"
@@ -110,27 +108,6 @@ def binned_means(x, y, n_bins: int = N_BINS, *, steps: int = 1) -> np.ndarray:
         v = max(newey_west_var_of_mean(e, lag) * len(e) ** 2, v0 / m)   # never below one sample's worth
         half = S.Z95 * np.sqrt(v) / m
         n_eff = m * v0 / v if v > 0 else float(m)
-        rows.append((float(x[idx].mean()), mu, mu - half, mu + half, m, n_eff))
-    return np.array(rows).reshape(-1, 6)
-
-
-def binned_means_chunked(x, y, chunk, n_bins: int = N_BINS) -> np.ndarray:
-    """:func:`binned_means` under the chunk rule (NT-446): each decile's mean of y with the chunk standard error of
-    its members (``metrics.statistics.chunk_mean_band``), never below one sample's worth (std / sqrt(m)), and the t on
-    chunks - 1 df; ``chunk``: :func:`time_chunks` of the block, None on a block too short (lo / hi NaN: "not
-    resolved"). Rows (mean x, mean y, lo, hi, n, n_eff), n_eff = m x the i.i.d. variance / the chunk variance."""
-    x, y = np.asarray(x, float), np.asarray(y, float)
-    order = np.argsort(x, kind="mergesort")
-    rows = []
-    for idx in np.array_split(order, n_bins):
-        m = len(idx)
-        if m < 2:
-            continue
-        members = np.zeros(len(y), bool)
-        members[idx] = True
-        sd1 = float(y[idx].std()) / np.sqrt(m)
-        mu, half, se, _ = chunk_mean_band(y, chunk, members, floor_se=sd1)
-        n_eff = m * sd1 * sd1 / (se * se) if np.isfinite(se) and se > 0 else float("nan")
         rows.append((float(x[idx].mean()), mu, mu - half, mu + half, m, n_eff))
     return np.array(rows).reshape(-1, 6)
 
@@ -198,9 +175,7 @@ def _skill_cell(v: float, half: float) -> Tuple[str, str]:
     """Text and colour: ▲ good when the whole interval is above 0, ▼ bad when below, else neutral."""
     if not np.isfinite(v):
         return "n/a", T.MUTED
-    if not np.isfinite(half):
-        return f"{v:+.4f} (± not resolved)", T.INK_2
-    text = f"{v:+.4f} ± {half:.4f}"
+    text = f"{v:+.4f} ± {half:.4f}" if np.isfinite(half) else f"{v:+.4f}"
     if np.isfinite(half) and v - half > 0:
         return text + " ▲", T.GOOD
     if np.isfinite(half) and v + half < 0:
@@ -236,8 +211,7 @@ def horizon_stats(frame, raw: Dict[str, np.ndarray], served_known: bool) -> Dict
         s = np.asarray(frame.delta[h], float).reshape(-1)[:n]
         y = np.asarray(frame.y[:, i], float)
         steps = S.horizon_steps(frame, h)
-        deff = design_effect(d, y, steps)                 # the rolling rows' bands (a window, not the block)
-        chunk = time_chunks(n, steps)                     # NT-446: the block's intervals; None: not resolved
+        deff = design_effect(d, y, steps)
         thr = float(np.percentile(np.abs(d), TOP_PCT)) if n else 0.0
         top = np.abs(d) > thr
         keep = ~top
@@ -250,15 +224,14 @@ def horizon_stats(frame, raw: Dict[str, np.ndarray], served_known: bool) -> Dict
             k = int(np.argmax(np.abs(d)))
             big = next(((a, b) for a, b in eps if a <= k <= b), (k, k)) + (float(d[k]),)
         out[h] = dict(
-            d=d, s=s, y=y, steps=steps, deff=deff, top=top, thr=thr, beta=beta, exact=exact, n_samples=n,
-            corr=_pearson(d, y), rank=_spearman(d, y), band=chunk_corr_band(d, y, chunk)[1], chunk=chunk,
-            chunks=dm_chunks(n, steps),
+            d=d, s=s, y=y, steps=steps, deff=deff, top=top, thr=thr, beta=beta, exact=exact,
+            corr=_pearson(d, y), rank=_spearman(d, y), band=corr_band(n, deff),
             slope=slope0(d, y), slope_trim=slope0(d[keep], y[keep]) if keep.any() else np.nan,
             corr_trim=_pearson(d[keep], y[keep]) if keep.sum() > 2 else np.nan,
             rmse=[float(np.sqrt(np.mean((y - p) ** 2))) for p in (d, s, np.zeros(n))],
             mae=[float(np.mean(np.abs(y - p))) for p in (d, s, np.zeros(n))],
-            skill_raw=skill_vs_zero(y, d), skill_raw_hw=chunk_skill_half_width(y, d, chunk),
-            skill_srv=skill_vs_zero(y, s), skill_srv_hw=chunk_skill_half_width(y, s, chunk),
+            skill_raw=skill_vs_zero(y, d), skill_raw_hw=skill_half_width(y, d, steps=steps),
+            skill_srv=skill_vs_zero(y, s), skill_srv_hw=skill_half_width(y, s, steps=steps),
             mean_ci=S.mean_ci(y, steps=steps), p_up=p_up, agree=float(np.mean(a_up == p_up)),
             agree_indep=float(np.mean(a_up) * np.mean(p_up) + (1 - np.mean(a_up)) * (1 - np.mean(p_up))),
             episodes=eps, biggest=big,
@@ -321,17 +294,13 @@ def delta_analytics_figure(frame, config=None, *, raw_delta: Optional[Dict[str, 
 
     def skill_title(h):
         if not st[h]["flat_s"]:
-            hw = st[h]["skill_srv_hw"]
-            return (f"block skill {_f(st[h]['skill_srv'], '+.4f')} "
-                    + (f"± {hw:.4f}" if np.isfinite(hw) else "(± not resolved)"))
+            return f"block skill {_f(st[h]['skill_srv'], '+.4f')} ± {_f(st[h]['skill_srv_hw'], '.4f')}"
         return "" if strips[5] else _flat_title(st[h], served_known)
 
     titles = [f"Per-horizon errors on the {block} block: n = {n:,} samples"
               + (f" ({n * minutes / 1440:.1f} days of {minutes:g}-min bars)" if minutes else "")]
     titles += [flat_d_title(h, 2, f"{ctx['labels'][h]}: corr {_f(st[h]['corr'], '+.3f')}, "
-                                  f"rank {_f(st[h]['rank'], '+.3f')} "
-                                  + (f"(noise ±{st[h]['band']:.3f})" if np.isfinite(st[h]["band"])
-                                     else "(noise not resolved)"))
+                                  f"rank {_f(st[h]['rank'], '+.3f')} (noise ±{st[h]['band']:.3f})")
                for h in hs]
     titles += [flat_d_title(h, 3, f"fit {_f(st[h]['slope'], '+.2f')} · w/o top 0.5% {_f(st[h]['slope_trim'], '+.2f')}"
                                   + (f" · served β {_f(st[h]['beta'], '.3f')}" if served_known else ""))
@@ -566,7 +535,7 @@ def _binned_panel(fig, j, h, q, ctx, first):
         return
     if not (np.std(d) > 0 and ctx["n"] >= 2 * ctx["n_bins"]):   # too few samples: EMPTY_NOTE says so
         return
-    t = binned_means_chunked(d, y, q["chunk"], ctx["n_bins"])     # NT-446: NaN bars when not resolved
+    t = binned_means(d, y, ctx["n_bins"], steps=q["steps"])
     if first("binned"):
         _proxy(fig, 3, "legend3", "binned", BINNED_NAME, mode="lines+markers",
                line=dict(color=T.INK_2, width=2), marker=dict(size=6, color=T.INK_2))
@@ -577,7 +546,7 @@ def _binned_panel(fig, j, h, q, ctx, first):
                      thickness=1.2, width=4, color=c),
         customdata=np.c_[t[:, 4], t[:, 5], t[:, 2], t[:, 3]].astype(np.float32),
         hovertemplate="predicted (decile mean) %{x:,.1f}" + L.amount_suffix() + "<br>realised mean %{y:,.1f}" + L.amount_suffix() + ""
-                      "<br>95% CI %{customdata[2]:,.1f}" + L.amount_suffix() + " to %{customdata[3]:,.1f}" + L.amount_suffix() + " (chunk t)"
+                      "<br>95% CI %{customdata[2]:,.1f}" + L.amount_suffix() + " to %{customdata[3]:,.1f}" + L.amount_suffix() + " (overlap-adjusted)"
                       "<br>n %{customdata[0]:,.0f} (n_eff %{customdata[1]:,.0f})<extra>" + h + "</extra>"), 3, j)
     xs = np.array([t[:, 0].min(), t[:, 0].max()])
     lines = [("fit", "fit through 0", "least-squares slope through 0 on this block", q["slope"],
@@ -602,8 +571,7 @@ def _binned_panel(fig, j, h, q, ctx, first):
                              line=dict(color=T.NEUTRAL, width=1),
                              hovertemplate=f"block mean realised {ym:+,.1f} {L.quote()} (no skill)<extra>{h}</extra>"), 3, j)
     # the y range follows the CIs: y = x leaves the panel rather than squashing the decile means
-    ylo = min(float(np.nanmin(np.r_[t[:, 2], t[:, 1]])), ym, 0.0)     # NaN bars (not resolved): the means
-    yhi = max(float(np.nanmax(np.r_[t[:, 3], t[:, 1]])), ym, 0.0)
+    ylo, yhi = min(float(t[:, 2].min()), ym, 0.0), max(float(t[:, 3].max()), ym, 0.0)
     ypad = 0.08 * (yhi - ylo) if yhi > ylo else 1.0
     fig.update_yaxes(range=[ylo - ypad, yhi + ypad], row=3, col=j)
 
@@ -731,12 +699,10 @@ def _subtitle(st, served_known: bool, block: str) -> str:
         lines = ["x = served delta (raw heads not supplied: pass raw_delta= to compare the heads with what is served).",
                  f"Fits are least-squares slopes through 0 on the {block} block. "
                  "Skill = 1 - MSE / MSE(predict 0): below 0 is worse than predicting no move."]
-    k = max(st[h]["chunks"] for h in list(st)) if st else 0
-    block_rule = (f"chunk t intervals ({k} chunks of ~{st[list(st)[0]]['n_samples'] // k:,} samples; wider than "
-                  "the old Bartlett / Newey-West ones, which ignored volatility regimes)" if k >= 2
-                  else "not resolved (a block under 1,440 samples)")
-    lines.append("Block corr noise, decile CIs and skill ±: " + block_rule + ". Rolling bands: w / deff samples, "
-                 "deff = " + " / ".join(f"{st[h]['deff']:.1f}" for h in list(st)) + " (Bartlett).")
+    lines.append("Targets overlap (h-bar moves, 1 bar apart): noise bands use N / deff effective samples, deff = "
+                 + " / ".join(f"{st[h]['deff']:.1f}" for h in list(st))
+                 + " (Bartlett); binned CIs and skill ± are Newey-West (lag 2 × horizon). The noise bands and skill ±"
+                 " are too narrow when volatility regimes last (NT-446).")
     return "<br>".join(lines)
 
 
