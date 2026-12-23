@@ -1,6 +1,6 @@
 # Status
 
-_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-23 about 14:12 (the end of the
+_Rewritten at the end of every session by the `/handoff` skill. Last update: 2026-12-23 about 14:13 (the end of the
 night of D-088 and D-089):
 - this session took backlog items and integrated them: 102 are done, 88 new ones are filed;
 - a second session tested hypotheses and built new trading networks on the GPU (branch `nt-hyp-night`, D-089): nothing
@@ -76,7 +76,7 @@ night of D-088 and D-089):
   (`stored_audit_s1`).
 - **Verdicts** need 3 seeds per fold (D-070), deterministic arms (D-082), and state what their folds share (D-090).
 
-## Done this session (2026-12-23 01:17 to 14:12, the night of D-088)
+## Done this session (2026-12-23 01:17 to 14:13, the night of D-088)
 
 - **Owner:** D-088 (this session takes backlog items by itself, at least until 11:00) and D-089 (the second session).
 - **Decisions of the lead, each revocable by the owner:** D-090 (what the folds of a verdict share), D-091 (CI on request
