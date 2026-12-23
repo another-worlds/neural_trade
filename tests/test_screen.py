@@ -590,9 +590,15 @@ def test_loss_term_shares_use_the_trained_models_own_lambdas_on_real_calibrated_
     scan after the fix (seeds 0-4, same spec) gave total_share 0.738 / 0.751 / 0.798 / 0.857 / 0.775
     (mean 0.784) - comfortably inside 0.3 of 1.0 and nowhere near the original bug's symptom values
     (~1.23 or a t_perp share around 78; t_perp_loss itself stayed small and seed-varying, 0.08-0.61,
-    across the same scan), so the tolerance change accommodates real variance, not a regression."""
+    across the same scan), so the tolerance change accommodates real variance, not a regression.
+
+    2026-12-23 (after NT-091 moved the data end): that spread was the sampling of the terms, not the seeds. Every loss
+    term is a mean over the sampled steps (``TRAIN_METRICS_EVERY``, 10 by default) and the total is a mean over all
+    steps, so at LAMBDA_T_PERP=100 one steep epoch moves the sum far from 1. The same trial, seed 0, with the same final
+    loss 53.0804: the shares sum to 1.6400 with the terms sampled every 10th step and to 0.9937 with every step. So the
+    test logs every step, and its tolerance is back to one that catches the old 1.232."""
     s = spec_dict(bars_csv, slices=[SAFE_DATA_END], seeds=[0])
-    s["overrides"].update(LAMBDA_T_PERP=100.0, BATCH_SIZE=32)
+    s["overrides"].update(LAMBDA_T_PERP=100.0, BATCH_SIZE=32, TRAIN_METRICS_EVERY=1)
     s["run"] = {"calibrate": True, "epochs": 2}
     s["grid"] = {"axes": {}}
     spec = ScreenSpec.from_dict(s)
@@ -602,7 +608,7 @@ def test_loss_term_shares_use_the_trained_models_own_lambdas_on_real_calibrated_
     assert shares, f"expected non-empty loss_term_shares: {row['health']}"
 
     total_share = sum(shares.values())
-    assert total_share == pytest.approx(1.0, abs=0.3), (
+    assert total_share == pytest.approx(1.0, abs=0.1), (
         f"loss_term_shares should sum to about 1 (the only unaccounted terms are the unlogged "
         f"dir_align_loss/coherence_penalty); got {total_share} from {shares}")
 
@@ -1127,7 +1133,7 @@ def test_term_multiplier_uses_the_models_own_lambdas_not_cfg_when_a_model_is_giv
     """NT-112 acceptance 3: a direct unit test of :func:`_term_multiplier` itself. Since NT-074's
     stochastic-layer RNG fix changed this spec's actual dropout/vacuum-noise stream, the total_share
     sum check in test_loss_term_shares_use_the_trained_models_own_lambdas_on_real_calibrated_training
-    (~line 588) widened to ``abs=0.3`` and no longer reliably catches a regression that reads
+    widened to ``abs=0.3`` (until 2026-12-23, when it began to log every step) and no longer reliably caught a regression that reads
     ``cfg.LAMBDA_*`` instead of the model's own live ``lambda_*`` Variables when a model is given
     (NT-088 QA finding 5: this exact bug made calibrated shares sum to 1.232 instead of ~1). This test
     pins the behaviour directly, with no training and no tolerance: a fake ``model`` whose lambda_*
