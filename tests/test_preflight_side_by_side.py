@@ -306,3 +306,47 @@ def test_the_census_result_does_not_depend_on_the_number_of_shards(tiny_close_on
     step_only = {"MOMENTUM_CLIP_MIN", "MOMENTUM_CLIP_MAX", "TRAIN_METRICS_EVERY", "PROBE_GRADIENTS"}
     assert step_only <= set(one["train_step_reads"]) and step_only <= set(parts[0]["train_step_reads"])
     assert parts[1]["train_step_reads"] == [] and len(parts[0]["fields"]) < len(parts[1]["fields"])
+
+
+# ------------------------------------------------------------------------------------- NT-440 repair round 1 (qa-deep)
+def test_each_wave_has_its_own_deadline_that_its_jobs_share(monkeypatch):
+    """qa-deep of NT-440 (P2): all the waves shared one deadline, while three waves took 833 s of its 900 s on the loaded
+    machine, and a timeout is a blocking census_error that is never retried, exactly when memory is short. Each wave now
+    has its own deadline of ``timeout``, which the jobs of that wave share (NT-402), and the census lock's holder is
+    called before each wave (its heartbeat). Stubbed jobs: each wave takes half a second."""
+    import time
+    seen, beats = [], []
+
+    def run_jobs(jobs, env, timeout, *, deadline=None):
+        seen.append(([j[0] for j in jobs], None if deadline is None else deadline - time.monotonic()))
+        time.sleep(0.5)
+        return [{"job": j[0]} for j in jobs]
+
+    monkeypatch.setattr(pf, "_run_jobs", run_jobs)
+    jobs = [(f"j{i}", "part", Path(f"{i}.json"), []) for i in range(4)]
+    out = pf._run_planned(jobs, {}, 60.0, [[0], [1, 2], [3]], heartbeat=lambda: beats.append(1))
+    assert [o["job"] for o in out] == ["j0", "j1", "j2", "j3"]
+    assert [names for names, _ in seen] == [["j0"], ["j1", "j2"], ["j3"]] and len(beats) == 3
+    assert all(59.8 <= left <= 60.0 for _, left in seen), seen   # one deadline for all would leave 60, 59.5, 59
+    seen.clear()
+    beats.clear()
+    out = pf._run_planned(jobs, {}, 60.0, None, heartbeat=lambda: beats.append(1))   # side by side: one call
+    assert [names for names, _ in seen] == [["j0", "j1", "j2", "j3"]] and len(beats) == 1
+
+
+def test_the_lock_holder_touches_its_lock_so_its_age_counts_from_its_last_wave(tmp_path):
+    """The heartbeat (``_CensusLock.touch``): a waiter takes a lock older than ``stale_after`` for a hung holder. With
+    a deadline per wave a live holder can run longer than that in all, so it touches its lock before each wave and is
+    never taken over by its age. A process that does not hold the lock touches nothing."""
+    import time
+    lock = pf._CensusLock(tmp_path / "k.lock", stale_after=60.0)
+    with lock:
+        old = time.time() - 3600
+        os.utime(lock.path, (old, old))
+        assert pf._lock_is_stale(lock.path, 60.0)          # an hour since its last mark: a waiter would take it over
+        lock.touch()
+        assert not pf._lock_is_stale(lock.path, 60.0)
+    assert not lock.path.exists()
+    other = pf._CensusLock(tmp_path / "other.lock", stale_after=60.0)
+    other.touch()
+    assert not other.path.exists()

@@ -856,7 +856,7 @@ def test_a_hinge_knob_the_code_stops_reading_fails_the_census(census_cfg, monkey
     res = pf.census(census_cfg, fields=_HINGES)
     assert res["fields"][dead]["status"] == "no_effect", res["fields"][dead]
     assert [(f["kind"], f["field"]) for f in res["findings"]] == [("no_effect", dead)]
-    assert "the code does not read it" in res["findings"][0]["message"]
+    assert "nothing the census measures depends on it at these values" in res["findings"][0]["message"]
     for other in _HINGES:
         if other != dead:
             assert res["fields"][other]["status"] == "effect", (other, res["fields"][other])
@@ -1066,10 +1066,14 @@ def test_the_shared_census_gives_no_configuration_a_finding_it_does_not_have_alo
         monkeypatch.setenv(pf.CACHE_ENV, str(cache))
         res = pf.run_census(cfg, fields=knobs, workers=1)
         assert res["status"] == "done", res.get("reason")
-        return {(f["kind"], f["field"]) for f in res["findings"]}
+        return {(f["kind"], f["field"], f.get("level", "violation")) for f in res["findings"]}
 
     alone = {label: findings(cfg, tmp_path / f"alone {label}") for label, cfg in configs.items()}
-    assert alone == {small: set(), "reference": set()}, alone
+    # NT-386 repair: a weight observed only at a further move carries a note, which never blocks (LAMBDA_VAR at 1e-6
+    # on this machine); neither configuration has a violation alone
+    blocking = {label: {f for f in got if f[2] != "note"} for label, got in alone.items()}
+    assert blocking == {small: set(), "reference": set()}, alone
+    assert all(f[0] == "below_resolution" for got in alone.values() for f in got), alone
     for first, second in ((small, "reference"), ("reference", small)):
         cache = tmp_path / f"{first} first"
         for label in (first, second):
