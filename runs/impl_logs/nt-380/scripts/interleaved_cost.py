@@ -1,5 +1,6 @@
-"""NT-380 criterion 3: the cold knob census at the reference config (configs/default.yaml), base (68bfe934, the
-branch's base) against head, interleaved (base, head, base, head, ...), each in a fresh process with a fresh cache:
+"""NT-380 criterion 3: the cold knob census at the reference config (configs/default.yaml), base (a tree without the
+change: the integration branch the head was merged with) against head, interleaved (base, head, base, head, ...), each
+in a fresh process with a fresh cache:
 the knob census alone (run_census(maths=False), NT-325's 30 s), at NT_PREFLIGHT_WORKERS (5 as NT-338 measured, unless
 the caller's environment says otherwise). The CPU load is sampled for 2 s before each run, and the machine's commit
 charge and the other python processes of the nt env are listed. Adapted from runs/impl_logs/nt-338/scripts/.

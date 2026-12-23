@@ -5,9 +5,10 @@
   between the gradients and the optimizers (never a copy of its formula). A clip that the training step stops applying
   fails the census as ``no_effect``. A knob of the reference config that shows only at the gradient stage is observed
   there, so that stage's coverage does not rest on the block B corner of ``test_preflight.py`` alone.
-* NT-386: a loss weight small beside the others (1e-6 on the reference config) moves no observable above the census's
-  relative tolerance at x1.5; before it is called ``no_effect`` it is moved further (``preflight.ESCALATION_FACTORS``
-  times that move). The tolerance is unchanged, so a knob the code does not read still fails at every move.
+* NT-386: a loss weight small beside the others (1e-6 on the reference config) may move no observable above the
+  census's relative tolerance at x1.5 (which move first shows depends on the build); before it is called ``no_effect``
+  it is moved further (``preflight.ESCALATION_FACTORS`` times that move). The tolerance is unchanged, so a knob the code
+  does not read still fails at every move.
 
 The tiny tests run on ``tiny_close_only_config`` (seconds per census); the reference-config tests build the reference
 network (about half a minute each on this machine).
@@ -219,23 +220,70 @@ def test_the_further_moves_are_larger_magnitudes_of_a_continuous_knob_the_config
     assert pf._escalated_moves(specs["RHO_MAX"], cfg, 0.6) == []             # the upper bound ends the list
 
 
+def _is_one_of(value, values):
+    return any(value == pytest.approx(v) for v in values)
+
+
 @pytest.mark.parametrize("name", ["LAMBDA_VAR", "LAMBDA_NLL_OUTER"])
-def test_a_weight_at_1e_6_shows_its_effect_when_moved_further(name):
-    """NT-386's case: on the reference config LAMBDA_VAR or LAMBDA_NLL_OUTER alone at 1e-6 moves no observable above
-    the tolerance at x1.5: the total by about 4e-7 of it (``runs/impl_logs/nt-380/explore_reference.log``; before
-    NT-386 a false ``no_effect``, ``runs/impl_logs/nt-338/tiny_weights.log``). The two weigh the same term, the
-    variance NLL (its inner and its outer weight), so the other one, at its default of 1, moves that term as little.
-    Moved further, each shows at its first further move (the loss stage, or the gradients if the total missed it), and
-    the census has no finding."""
+def test_a_weight_at_1e_6_shows_its_effect(name):
+    """NT-386's case: on the reference config LAMBDA_VAR or LAMBDA_NLL_OUTER alone at 1e-6, a false ``no_effect`` before
+    NT-386 (``runs/impl_logs/nt-338/tiny_weights.log``). The census observes both weights and has no finding. The two
+    weigh one term, the variance NLL (its inner and its outer weight), so the other one, at its default of 1, moves
+    that term as little.
+
+    Which move first shows depends on the build. On this machine (Windows) neither moves an observable above the
+    tolerance at x1.5, the total by 4.4e-7 of it (``runs/impl_logs/nt-380/explore_reference.log``), and each shows at
+    its first further move. On the Linux CI build (run 51217256274) an observable already showed at the ordinary move.
+    So a further move is asserted only where the ordinary move showed nothing; the next two tests pin the further
+    moves on every build."""
     cfg = Config().copy(**{name: 1e-6})
     res = pf.census(cfg, fields=["LAMBDA_VAR", "LAMBDA_NLL_OUTER"])
     assert res["findings"] == [], res["findings"]
     specs = Config.field_specs()
     for knob in ("LAMBDA_VAR", "LAMBDA_NLL_OUTER"):
         row = _row(res, knob)
-        moved = 1.5 * getattr(cfg, knob)
-        assert row["status"] == "effect" and row["moved_to"] == pytest.approx(moved), row
-        assert row["escalated_to"] == pytest.approx(pf._escalated_moves(specs[knob], cfg, row["moved_to"])[0]), row
+        assert row["status"] == "effect" and row["moved_to"] == pytest.approx(1.5 * getattr(cfg, knob)), row
+        assert "escalated" not in row, row
+        if "escalated_to" in row:
+            assert _is_one_of(row["escalated_to"], pf._escalated_moves(specs[knob], cfg, row["moved_to"])), row
+
+
+def test_a_weight_too_small_to_move_any_counted_number_is_found_by_a_further_move():
+    """LAMBDA_VAR at 1e-12 on the reference config: its ordinary move (to 1.5e-12) changes the variance NLL's part of
+    the float32 total (about 6.5, one rounding step 4.8e-7) and of every gradient by about 1e-12 or less, below both
+    the census's relative tolerance and its absolute floor (``preflight.ABS_TOL``, 1e-9), on any build. So the census
+    must move it further (NT-386) and finds it at one of the further moves (at the last, 1.5e-3, on this machine);
+    without them it is a false ``no_effect``."""
+    cfg = Config().copy(LAMBDA_VAR=1e-12)
+    res = pf.census(cfg, fields=["LAMBDA_VAR"])
+    assert res["findings"] == [], res["findings"]
+    row = _row(res, "LAMBDA_VAR")
+    further = pf._escalated_moves(Config.field_specs()["LAMBDA_VAR"], cfg, row["moved_to"])
+    assert row["status"] == "effect" and row["moved_to"] == pytest.approx(1.5e-12), row
+    assert further == pytest.approx([1.5e-9, 1.5e-6, 1.5e-3])
+    assert "escalated_to" in row and _is_one_of(row["escalated_to"], further), row
+
+
+def test_the_further_moves_are_tried_in_order_until_one_shows(census_cfg, monkeypatch):
+    """The escalation apart from any network's numbers: a knob whose ordinary move and first further move show
+    nothing, and whose second further move shows, is tried at exactly those values in that order, then no more, and
+    is recorded at the second (``escalated_to``) with that move's effect and stage."""
+    tried = []
+
+    def stages(self, spec, var_cfg, built):
+        tried.append(getattr(var_cfg, spec.name))
+        if len(tried) < 3:
+            return None, None
+        return {"observable": "loss.total", "base": 1.0, "variant": 2.0}, "loss"
+
+    monkeypatch.setattr(pf._Census, "_stages", stages)
+    res = pf.census(census_cfg, fields=["LAMBDA_VAR"])
+    row = _row(res, "LAMBDA_VAR")
+    further = pf._escalated_moves(Config.field_specs()["LAMBDA_VAR"], census_cfg, row["moved_to"])
+    assert len(further) == 3, further
+    assert tried == pytest.approx([row["moved_to"], further[0], further[1]])
+    assert row["status"] == "effect" and row["stage"] == "loss" and row["effect"]["observable"] == "loss.total", row
+    assert row["escalated_to"] == pytest.approx(further[1]) and "escalated" not in row and res["findings"] == []
 
 
 @pytest.mark.parametrize("name", ["TANH_SCALE", "WEIGHT_DECAY"])

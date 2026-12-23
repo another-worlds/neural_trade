@@ -1394,7 +1394,9 @@ moved the total by about 4e-7 of it and no gradient norm by the tolerance, a fal
 (`runs/impl_logs/nt-338/tiny_weights.log`; 4.37e-7 and 3.6e-5 in `runs/impl_logs/nt-380/explore_reference.log`, which
 also shows where each loss weight stops showing at the loss stage and shows only in the gradients). The two weigh one
 term, the variance NLL (its inner and outer weight), so with either at 1e-6 the other, at its default of 1, moves that
-term as little and needs a further move too. Before a continuous knob (`preflight.continuous_knobs()`) is called
+term as little and needs a further move too. Which move first shows depends on the build: on the Linux CI build (run
+51217256274) a weight at 1e-6 already showed at its ordinary move. Before a continuous knob
+(`preflight.continuous_knobs()`) is called
 `no_effect`, the census moves it further: to its moved value times 1e3, 1e6 and 1e9 in turn (`preflight.ESCALATION_FACTORS`;
 a value the field's bounds refuse ends the list), through the same stages. The row then holds `escalated_to`, the value
 at which it showed, or `escalated`, every value tried (also in the finding's detail). The tolerance is unchanged: a knob
