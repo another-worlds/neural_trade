@@ -155,6 +155,17 @@ INFRA_MARKERS = ("DLL load failed", "paging file is too small", "paging file too
 #: seconds before the one retry of a census subprocess that failed for the machine (NT_PREFLIGHT_RETRY_WAIT)
 RETRY_WAIT_ENV = "NT_PREFLIGHT_RETRY_WAIT"
 RETRY_WAIT_S = 20.0
+#: the knob-census shards asked for by hand (otherwise a quarter of the logical CPUs, at most 5: :func:`_workers`)
+WORKERS_ENV = "NT_PREFLIGHT_WORKERS"
+#: NT-440: how many preflight subprocesses run side by side also respects the free commit charge
+#: (:func:`side_by_side_plan`): each counts at its peak private commit in GiB (until measured: the estimate of about
+#: 2 GB each), and COMMIT_RESERVE_GB stays free (NT_PREFLIGHT_COMMIT_RESERVE_GB)
+COMMIT_RESERVE_ENV = "NT_PREFLIGHT_COMMIT_RESERVE_GB"
+COMMIT_RESERVE_GB = 8.0
+#: the mathematics' two subprocesses (NT-326), by the parts they measure
+MATHS_COMMIT_GB = {"terms units gradient": 2.0, "overfit": 2.0}
+#: one knob-census shard, by the number of shards the knobs are split over (a shard of more knobs builds more models)
+CENSUS_SHARD_COMMIT_GB = {1: 2.0, 2: 2.0, 5: 2.0}
 
 
 def is_infrastructure_failure(returncode: Optional[int] = None, text: str = "") -> bool:
@@ -1349,12 +1360,150 @@ def prune_cache(directory: Path, *, max_age_days: float = CACHE_MAX_AGE_DAYS,
 
 
 def _workers() -> int:
-    """How many census subprocesses run side by side (NT_PREFLIGHT_WORKERS, default a quarter of the logical
-    CPUs, at most 5)."""
+    """How many knob-census subprocesses (shards) are asked for (NT_PREFLIGHT_WORKERS, default a quarter of the
+    logical CPUs, at most 5). Without NT_PREFLIGHT_WORKERS the free commit charge may lower it (NT-440,
+    :func:`side_by_side_plan`)."""
     try:
-        return max(1, int(os.environ["NT_PREFLIGHT_WORKERS"]))
+        return max(1, int(os.environ[WORKERS_ENV]))
     except (KeyError, ValueError):
         return max(1, min(5, (os.cpu_count() or 4) // 4))
+
+
+def _workers_asked() -> Optional[str]:
+    """Why the knob shards were set by hand (``NT_PREFLIGHT_WORKERS=k``), or None when they come from the CPU count."""
+    try:
+        return f"{WORKERS_ENV}={max(1, int(os.environ[WORKERS_ENV]))}"
+    except (KeyError, ValueError):
+        return None
+
+
+def _free_commit_gb() -> Optional[float]:
+    """NT-440: the machine's free commit charge in GiB, the commit limit less the commit charge (``GetPerformanceInfo``,
+    as ``RUNBOOK`` "Traps on this machine" reads them): what Windows can still promise before the page file grows. None
+    where there is no such reading (not Windows, or the call failed): the preflight then runs as before NT-440."""
+    if os.name != "nt":
+        return None
+    try:
+        import ctypes
+        from ctypes import wintypes
+
+        class _Performance(ctypes.Structure):
+            _fields_ = [("cb", wintypes.DWORD)] + [(n, ctypes.c_size_t) for n in (
+                "CommitTotal", "CommitLimit", "CommitPeak", "PhysicalTotal", "PhysicalAvailable", "SystemCache",
+                "KernelTotal", "KernelPaged", "KernelNonpaged", "PageSize")] + [(n, wintypes.DWORD) for n in (
+                    "HandleCount", "ProcessCount", "ThreadCount")]
+
+        info = _Performance()
+        info.cb = ctypes.sizeof(_Performance)
+        if not ctypes.WinDLL("psapi").GetPerformanceInfo(ctypes.byref(info), info.cb):
+            return None
+        return (int(info.CommitLimit) - int(info.CommitTotal)) * int(info.PageSize) / 2 ** 30
+    except Exception:   # the reading only limits the subprocesses: without it they run as before
+        logger.debug("preflight: no reading of the free commit charge", exc_info=True)
+        return None
+
+
+def _commit_reserve_gb() -> float:
+    """NT-440: the free commit charge (GiB) the preflight's subprocesses leave alone (NT_PREFLIGHT_COMMIT_RESERVE_GB,
+    default :data:`COMMIT_RESERVE_GB`)."""
+    try:
+        return max(0.0, float(os.environ[COMMIT_RESERVE_ENV]))
+    except (KeyError, ValueError):
+        return COMMIT_RESERVE_GB
+
+
+def _shard_commit_gb(k: int) -> float:
+    """NT-440: the measured peak commit (GiB) of one knob-census shard when the knobs are split over ``k`` shards: the
+    measurement at the nearest measured k at or below ``k`` (a shard of more knobs builds more models), the smallest
+    measured k below all of them."""
+    measured = sorted(CENSUS_SHARD_COMMIT_GB)
+    below = [m for m in measured if m <= int(k)]
+    return float(CENSUS_SHARD_COMMIT_GB[below[-1] if below else measured[0]])
+
+
+def _waves(sizes: Sequence[float], budget: float) -> List[List[int]]:
+    """NT-440: the jobs (indices into ``sizes``) in waves whose sizes add up to at most ``budget``, filled largest first
+    (first fit). A job larger than the budget runs alone, so every job runs and each wave runs at least one."""
+    waves: List[List[int]] = []
+    room: List[float] = []
+    for i in sorted(range(len(sizes)), key=lambda j: (-float(sizes[j]), j)):
+        for w, left in enumerate(room):
+            if float(sizes[i]) <= left:
+                waves[w].append(i)
+                room[w] = left - float(sizes[i])
+                break
+        else:
+            waves.append([i])
+            room.append(float(budget) - float(sizes[i]))
+    return [sorted(w) for w in waves]
+
+
+def side_by_side_plan(k: int, maths_parts: Sequence[str], knobs: bool, asked: Optional[str]) -> Dict[str, Any]:
+    """NT-440: how many of the preflight's subprocesses run side by side, and why.
+
+    ``k`` is the knob-census shards asked for, ``maths_parts`` the mathematics subprocesses that run (their keys in
+    :data:`MATHS_COMMIT_GB`), ``knobs`` whether the knob census runs, ``asked`` why ``k`` was set by hand (the caller's
+    ``workers`` or NT_PREFLIGHT_WORKERS: then the memory is not consulted, as before NT-440), or None.
+
+    Otherwise each subprocess counts at its measured peak commit (:func:`_shard_commit_gb`, :data:`MATHS_COMMIT_GB`),
+    the mathematics' in the same budget, and the budget is the free commit charge (:func:`_free_commit_gb`) less the
+    reserve (:func:`_commit_reserve_gb`). Every job runs side by side, as before NT-440, when the budget holds them all
+    or when there is no reading. Else the knob census takes fewer shards, down to one (fewer shards cost less in all:
+    each builds the base model once). When even one shard and the mathematics do not fit, the jobs run in waves that
+    each fit, one at a time at the least (:func:`_waves`). The census result does not depend on the shards
+    (``tests/test_preflight_side_by_side.py``).
+
+    Returns ``{"knob_shards", "maths_subprocesses", "jobs", "at_once", "waves" (lists of job indices in the order
+    :func:`_run_census` builds the jobs, the mathematics first; None: all at once), "reason", "free_commit_gb",
+    "reserve_gb", "need_gb", "asked_shards"}``."""
+    k = max(1, int(k))
+    maths_gb = [float(MATHS_COMMIT_GB[p]) for p in maths_parts]
+
+    def sizes(shards: int) -> List[float]:
+        return maths_gb + ([_shard_commit_gb(shards)] * shards if knobs else [])
+
+    free = None if asked else _free_commit_gb()
+    reserve = _commit_reserve_gb()
+    plan: Dict[str, Any] = {"asked_shards": k, "maths_subprocesses": len(maths_gb), "reserve_gb": reserve,
+                            "free_commit_gb": None if free is None else round(free, 2), "waves": None}
+    shards = k
+    if asked:
+        reason = f"{asked}: the memory is not consulted"
+    elif free is None:
+        reason = "no reading of the free commit charge on this platform: all side by side, as before NT-440"
+    else:
+        budget = free - reserve
+        if not sizes(k) or sum(sizes(k)) <= budget:     # (no job at all: nothing to limit)
+            reason = (f"room: they need {sum(sizes(k)):.1f} GiB, and {free:.1f} GiB of commit charge is free with "
+                      f"{reserve:g} GiB kept in reserve")
+        else:
+            fits = [j for j in range(k - 1, 0, -1) if knobs and sum(sizes(j)) <= budget]
+            shards = fits[0] if fits else 1 if knobs else k
+            if fits:
+                reason = (f"memory: {shards} knob shard(s) instead of {k}, so that they need {sum(sizes(shards)):.1f} "
+                          f"GiB of the {free:.1f} GiB free, {reserve:g} GiB kept in reserve")
+            else:
+                plan["waves"] = _waves(sizes(shards), budget)
+                reason = (f"memory: {sum(sizes(shards)):.1f} GiB needed, {free:.1f} GiB free with {reserve:g} GiB kept "
+                          f"in reserve, so {len(plan['waves'])} waves of at most "
+                          f"{max(len(w) for w in plan['waves'])} subprocess(es)")
+    n_jobs = len(sizes(shards))
+    plan.update(knob_shards=shards if knobs else 0, jobs=n_jobs, need_gb=round(sum(sizes(shards)), 2),
+                at_once=n_jobs if plan["waves"] is None else max(len(w) for w in plan["waves"]), reason=reason)
+    return plan
+
+
+def _retry_waves(sizes: Sequence[float], asked: Optional[str]) -> Tuple[Optional[List[List[int]]], Dict[str, Any]]:
+    """NT-440: the waves of the jobs that run again after a machine failure (NT-365), from a fresh reading of the free
+    commit charge: None (all at once) when they were set by hand, when there is no reading, or when they fit."""
+    free = None if asked else _free_commit_gb()
+    note: Dict[str, Any] = {"jobs": len(sizes), "free_commit_gb": None if free is None else round(free, 2)}
+    if free is None or sum(sizes) <= free - _commit_reserve_gb():
+        note["at_once"] = len(sizes)
+        return None, note
+    waves = _waves(sizes, free - _commit_reserve_gb())
+    note["at_once"] = max(len(w) for w in waves)
+    return waves, note
 
 
 def _cache_read(path: Path) -> Optional[Dict[str, Any]]:
@@ -1490,8 +1639,23 @@ class _CensusLock:
             self.held = False
 
 
+def _run_planned(jobs: Sequence[Tuple[str, str, Path, List[str]]], env: Mapping[str, str], timeout: float,
+                 waves: Optional[Sequence[Sequence[int]]]) -> List[Dict[str, Any]]:
+    """NT-440: :func:`_run_jobs` for every job side by side (``waves`` None), or wave after wave (each a list of job
+    indices; the next starts when the last has ended), with one deadline of ``timeout`` for the whole call as before.
+    The outcomes are in the order of ``jobs``."""
+    if waves is None:
+        return _run_jobs(jobs, env, timeout)
+    deadline = time.monotonic() + float(timeout)
+    outcomes: List[Optional[Dict[str, Any]]] = [None] * len(jobs)
+    for wave in waves:
+        for i, outcome in zip(wave, _run_jobs([jobs[i] for i in wave], env, timeout, deadline=deadline)):
+            outcomes[i] = outcome
+    return [o for o in outcomes if o is not None]
+
+
 def _run_jobs(jobs: Sequence[Tuple[str, str, Path, List[str]]], env: Mapping[str, str],
-              timeout: float) -> List[Dict[str, Any]]:
+              timeout: float, *, deadline: Optional[float] = None) -> List[Dict[str, Any]]:
     """Start every job's subprocess side by side, wait for each, and return one outcome per job: ``data`` (its JSON
     output, or None when it failed), ``text`` (why it failed) and ``machine`` (whether the machine failed it,
     :func:`is_infrastructure_failure`; a knob census whose output holds an ``infrastructure_error`` finding counts as
@@ -1503,9 +1667,11 @@ def _run_jobs(jobs: Sequence[Tuple[str, str, Path, List[str]]], env: Mapping[str
     failure ("Файл подкачки слишком мал") never matched its marker, and a byte that code page lacks (0x98) raised in
     the reader thread and lost the whole text. ``timeout`` bounds the whole call, all jobs together (they run side by
     side): one deadline from the start, so that a call with k hung jobs ends after about ``timeout``, not k times it
-    (the census lock's staleness, :func:`run_census`, assumes a holder's attempt ends within it)."""
+    (the census lock's staleness, :func:`run_census`, assumes a holder's attempt ends within it). ``deadline`` (a
+    ``time.monotonic()`` value) gives that deadline instead: the waves of one call share it (NT-440,
+    :func:`_run_planned`)."""
     started = []
-    deadline = time.monotonic() + float(timeout)
+    deadline = time.monotonic() + float(timeout) if deadline is None else float(deadline)
     for _label, _where, out, cmd in jobs:
         Path(out).unlink(missing_ok=True)       # a retry never reads the output of the failed attempt
         try:
@@ -1643,9 +1809,14 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
                 f"measurement is spec {pm.SPEC} (training/preflight_maths.py SPEC), so its numbers do not apply")
         else:
             run_maths = True
-    k = workers or _workers()
     retried = False
+    side: Optional[Dict[str, Any]] = None
     if knobs_entry is None or run_maths:
+        # NT-440: how many subprocesses run side by side, by the free commit charge unless the shards were set by hand
+        maths_names = ["terms units gradient", "overfit"] if run_maths else []
+        asked = f"the caller asked for {workers} knob shard(s)" if workers else _workers_asked()
+        side = side_by_side_plan(workers or _workers(), maths_names, knobs_entry is None, asked)
+        k = max(1, side["knob_shards"])
         with tempfile.TemporaryDirectory(prefix="nt_preflight_") as tmp:
             cfg_path = Path(tmp) / "config.json"
             cfg_path.write_text(json.dumps(cfg.to_dict(), default=str), encoding="utf-8")
@@ -1670,7 +1841,12 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
                     cmd = [sys.executable, "-m", "neural_trade.training.preflight", "--census-json", str(cfg_path),
                            str(out), "--shard", str(i), str(k)] + (["--fields", *fields] if fields else [])
                     jobs.append((f"knob census shard {i + 1} of {k}", "(census)", out, cmd))
-            outcomes = _run_jobs(jobs, env, timeout)
+            sizes = [MATHS_COMMIT_GB[n] for n in maths_names] + [_shard_commit_gb(k)] * (len(jobs) - len(maths_names))
+            waves = side["waves"]
+            if waves is not None:      # the record names the subprocesses of each wave
+                side["waves"] = [[jobs[i][0] for i in wave] for wave in waves]
+                logger.warning("preflight: %s", side["reason"])
+            outcomes = _run_planned(jobs, env, timeout, waves)
             # NT-365: a job the machine failed runs once more, after a short wait; the others keep their result
             again = [j for j, o in zip(jobs, outcomes) if o["machine"]]
             retried = bool(again)
@@ -1679,7 +1855,8 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
                 logger.warning("preflight: %d census subprocess(es) failed for the machine (memory), not the config; "
                                "retrying once in %g s: %s", len(again), wait, "; ".join(j[0] for j in again))
                 time.sleep(wait)
-                redo = dict(zip((j[0] for j in again), _run_jobs(again, env, timeout)))
+                again_waves, side["retry"] = _retry_waves([s for j, s in zip(jobs, sizes) if j in again], asked)
+                redo = dict(zip((j[0] for j in again), _run_planned(again, env, timeout, again_waves)))
                 outcomes = [redo.get(j[0], o) for j, o in zip(jobs, outcomes)]
             maths_parts = [o["data"] for j, o in zip(jobs, outcomes) if o["data"] is not None and j[1] != "(census)"]
             parts = [o["data"] for j, o in zip(jobs, outcomes) if o["data"] is not None and j[1] == "(census)"]
@@ -1721,7 +1898,7 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
                     + "preflight subprocess failed: " + " | ".join(f"{lb}: {tx}" for lb, _w, tx, _m in failures),
                     "findings": findings, "retried": retried, "kept_findings": len(kept),
                     "fields": {}, "cached": False, "key": key, "exact_key": xkey, "maths_key": mkey,
-                    "wall_seconds": round(time.perf_counter() - t0, 3)}
+                    "side_by_side": side, "wall_seconds": round(time.perf_counter() - t0, 3)}
         if knobs_entry is None:
             knobs_entry = dict(parts[0])
             knobs_entry["fields"] = {n: row for part in parts for n, row in part["fields"].items()}
@@ -1766,6 +1943,8 @@ def _run_census(cfg: Config, *, fields: Optional[Sequence[str]], use_cache: bool
         res["shared_from"] = shared
     if retried:     # NT-365: a subprocess failed for the machine and passed on its retry
         res["retried"] = True
+    if side is not None:    # NT-440: how many of its subprocesses ran side by side, and why
+        res["side_by_side"] = side
     return res
 
 
