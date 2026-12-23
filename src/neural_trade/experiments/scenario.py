@@ -20,6 +20,10 @@ A scenario says what to train and how to score it, in one YAML file (``configs/s
     run: {calibrate: true, save_artifacts: false, indicator_report: false, train: true}
     ensemble: true                   # optional (NT-315): also score each configuration x fold's seeds as one
                                      # ensemble; or {seeds: [0, 1, 2], configurations: [default]}
+    # the options for pre-registered studies, each off by default (below):
+    seeds_by_fold: {-3: [0], -2: [1], -1: [2]}           # NT-437 (3): in place of seeds:
+    lambda_calibration: {mode: once, fold: -4, seed: 0}  # NT-063 (1)
+    # run: {cap_extension: true}                         # NT-063 (3)
 
 A **configuration** is one variant at one grid point; a **cell** is one (configuration, fold,
 seed), trained into its own run directory. Everything is checked before anything runs:
@@ -44,6 +48,23 @@ two) and ``configurations`` (default: all)) also scores, beside the cells, each 
 cells as one ensemble forecaster, from their stored predictions (experiments.ensemble: no training, CPU only). It is
 scoring-side like ``leaderboard:``: not in to_dict(), spec_hash or settings(), so it changes no cell, hash or run id,
 and a finished scenario can add it.
+
+**Options for pre-registered studies (NT-063, NT-324, NT-437 (3)).** Each is off by default; a spec without it keeps
+every cell, hash and run id (to_dict() and settings() name an option only when it is set). The runner trains the
+cells fold-major with the arms in ABBA order inside a fold (NT-324, runner.run_order; no option).
+
+* ``seeds_by_fold: {fold: [seeds]}`` gives each fold its own seeds, the same for every configuration (D-090), in place
+  of ``seeds:``; it must name exactly the ``folds``. In the spec hash; the cells' Configs carry their SEED as always.
+* ``lambda_calibration: {mode: once, fold: F, seed: S}``: the loss weights are measured once by the trainer's own
+  calibration pass on the shared configuration (:meth:`Scenario.measurement_config`: ``base_config`` and
+  ``overrides`` at fold F, a dev fold, and seed S) and frozen into every cell (experiments.runner). Needs
+  ``run.calibrate`` and ``run.train``; in the settings hash, so a frozen-weights cell is never a self-calibrated
+  cell's result. A ``LAMBDA_*`` a variant sets stays the variant's.
+* ``EPOCHS`` and ``EARLY`` per arm: Config fields, set in a variant like any other. Early stopping is off for an arm
+  that sets ``EARLY`` to at least its ``EPOCHS`` (:func:`early_stopping_of`): every epoch trains and the
+  best-validation epoch is served (D-011). A ``CALLBACKS`` list without ``early_stopping`` serves the last epoch.
+* ``run: {cap_extension: true}``: a cell that ends at its ``EPOCHS`` cap without early stopping trains once more
+  at 2 x ``EPOCHS`` (experiments.runner); in the settings hash.
 
 Extension points (the schema version rises when a key changes meaning): NT-030 adds the optional
 ``search:`` block (the space `neural-trade sweep` searches; experiments/sweep.py), NT-031 guard-rail
@@ -72,11 +93,26 @@ from neural_trade.core.exceptions import InvalidConfigurationError
 
 SCHEMA_VERSION = 1
 TOP_KEYS = ("schema_version", "name", "description", "base_config", "overrides", "variants", "sweep", "folds",
-            "seeds", "strategy", "backtest", "run", "search", "leaderboard", "ensemble")
+            "seeds", "strategy", "backtest", "run", "search", "leaderboard", "ensemble", "seeds_by_fold",
+            "lambda_calibration")
 SWEEP_KEYS = ("mode", "axes")
 SWEEP_MODES = ("grid",)                     # NT-030 adds "quick" and "optuna"
 STRATEGY_KEYS = ("name", "params")
-RUN_KEYS = ("calibrate", "save_artifacts", "indicator_report", "train")
+RUN_KEYS = ("calibrate", "save_artifacts", "indicator_report", "train", "cap_extension")
+#: ``lambda_calibration:`` (NT-063 (1)): the loss weights are measured once, on one named dev fold and seed, and
+#: frozen into every cell
+LAMBDA_CALIBRATION_KEYS = ("mode", "fold", "seed")
+LAMBDA_CALIBRATION_MODES = ("once",)
+#: The loss weights the calibration pass sets (training.lambda_calibration's ``lambda_*`` result keys) and the
+#: Config fields that set them in a run without the pass (training.custom_model.CustomTrainModel); the three outer
+#: multipliers only when ``CALIB_OUTER`` rescales them too.
+LOSS_WEIGHT_FIELDS = {
+    "lambda_short": "LAMBDA_SHORT", "lambda_point": "LAMBDA_POINT", "lambda_long": "LAMBDA_LONG",
+    "lambda_extended_trend": "LAMBDA_EXTENDED_TREND", "lambda_dir": "LAMBDA_DIR", "lambda_var": "LAMBDA_VAR",
+    "lambda_vol": "LAMBDA_VOL", "lambda_crps": "LAMBDA_CRPS", "lambda_soft_ece": "LAMBDA_SOFT_ECE",
+    "lambda_t_perp": "LAMBDA_T_PERP", "lambda_casimir": "LAMBDA_CASIMIR", "lambda_hd": "LAMBDA_HD",
+    "lambda_ife": "LAMBDA_IFE", "lambda_trend_outer": "LAMBDA_TREND_OUTER", "lambda_dir_outer": "LAMBDA_DIR_OUTER",
+    "lambda_nll_outer": "LAMBDA_NLL_OUTER"}
 # NT-031: the leaderboard's guard-rail thresholds. Scoring-side, so they are NOT in to_dict(), spec_hash
 # or settings(): changing them never changes a run's identity, only which rows the leaderboard disqualifies.
 LEADERBOARD_KEYS = ("max_drawdown", "min_trades", "random_null_percentile", "beat_buy_and_hold",
@@ -218,6 +254,20 @@ def config_hash_of_dir(run_dir) -> Optional[str]:
         cfg = Config.from_stored_yaml(path)
     except (OSError, InvalidConfigurationError, ValueError):
         return None
+    # NT-063: an engine option trains a cell with some fields away from its spec's values (the frozen loss weights of
+    # lambda_calibration: once, the doubled EPOCHS of a cap extension). The runner records those fields' spec values
+    # in meta.json (engine.spec_values); the identity is the cell's, computed with them. Runs without the record
+    # (every run before NT-063) hash their config.yaml as it is.
+    try:
+        meta = json.loads((Path(run_dir) / "meta.json").read_text(encoding="utf-8"))
+        spec_values = (meta.get("engine") or {}).get("spec_values") if isinstance(meta, dict) else None
+    except (OSError, ValueError):
+        spec_values = None
+    if isinstance(spec_values, dict) and spec_values:
+        try:
+            cfg = cfg.copy(**spec_values)
+        except (InvalidConfigurationError, ValueError, TypeError):
+            return None
     return config_hash(cfg)
 
 
@@ -235,6 +285,7 @@ class RunOptions:
     indicator_report: bool = False  # write indicator_report.html; needs save_artifacts (the bundle)
     train: bool = True              # False (NT-033): train no network; a price-only strategy is scored on the
                                     # fold's blocks (scorer.score_strategy_only); calibrate is then unused
+    cap_extension: bool = False     # NT-063 (3): a cell that ends at its EPOCHS cap is trained once more at 2 x EPOCHS
 
 
 @dataclass(frozen=True)
@@ -267,6 +318,41 @@ def cell_key(configuration: str, fold: int, seed: int) -> str:
     return f"{configuration}__f{int(fold)}__s{int(seed)}"
 
 
+#: The Config.CALLBACKS entries that end training early on a validation metric; both wait ``EARLY`` epochs
+#: (training.callbacks.build_early_stopping on val_loss, restoring the best weights; build_mcc_early_stopping on the
+#: primary horizon's val_dir_mcc, restoring nothing).
+EARLY_STOPPERS = ("early_stopping", "mcc_early_stopping")
+
+
+def early_stopping_of(config: Config) -> Dict[str, Any]:
+    """How a configuration ends its training and which epoch it serves (NT-063 (2), D-011).
+
+    ``EPOCHS`` and ``EARLY`` are Config fields, so an arm sets its own in its variant (or a sweep axis), and they
+    enter its config identity like any other field. The states:
+
+    * ``"on"``: a stopper of :data:`EARLY_STOPPERS` is listed and ``EARLY < EPOCHS``: training stops after ``EARLY``
+      epochs without improvement, or at ``EPOCHS``.
+    * ``"off"``: a stopper is listed and ``EARLY >= EPOCHS``. Keras stops only once ``EARLY`` epochs in a row have
+      not improved and never after the first epoch, which improves on nothing, so at most ``EPOCHS - 1`` epochs can
+      pass without improvement: the stopper never fires and every one of the ``EPOCHS`` epochs trains. **This is the
+      engine's way to switch early stopping off for an arm** (set the arm's ``EARLY`` to its ``EPOCHS``), because
+      the stopper stays in place to serve the best-validation epoch, restored after training (D-011,
+      trainer._serve_best_weights), as every other arm does.
+    * ``"none"``: no stopper is listed (a ``CALLBACKS`` list without ``early_stopping``): every epoch trains and
+      the LAST epoch is served, unlike every other run (D-011). Not a way to switch early stopping off for a study.
+
+    ``served`` names the epoch the cell's scores come from: the best-validation epoch when ``early_stopping`` (the
+    restoring stopper) is listed, else the last epoch that ran. A run that a training-safety stop ends (the monitor,
+    ``metric_threshold``) fails or stops sooner whatever the state.
+    """
+    callbacks_ = [str(c) for c in (config.CALLBACKS or [])]
+    stoppers = [c for c in EARLY_STOPPERS if c in callbacks_]
+    epochs, patience = int(config.EPOCHS), int(config.EARLY)
+    state = "none" if not stoppers else ("off" if patience >= epochs else "on")
+    served = ("best validation epoch (D-011)" if "early_stopping" in stoppers else "last epoch")
+    return {"state": state, "epochs": epochs, "patience": patience, "stoppers": stoppers, "served": served}
+
+
 @dataclass
 class Scenario:
     name: str
@@ -286,6 +372,13 @@ class Scenario:
     leaderboard: Dict[str, Any] = field(default_factory=dict)     # guard-rail thresholds (LEADERBOARD_KEYS)
     # NT-315: {} (off) or {"seeds": [...], "configurations": [...] or None}; scoring-side, outside every hash
     ensemble: Dict[str, Any] = field(default_factory=dict)
+    # NT-437 (3), D-090: {} (off: every fold trains every seed of ``seeds``) or {fold: [seeds]} for every fold, the
+    # same for every configuration; ``seeds`` is then their union. In to_dict() (so the spec hash) only when set.
+    seeds_by_fold: Dict[int, List[int]] = field(default_factory=dict)
+    # NT-063 (1): {} (off: each cell runs its own calibration pass when run.calibrate) or {"mode": "once", "fold": F,
+    # "seed": S}: the loss weights measured once on the shared configuration and frozen into every cell; in to_dict()
+    # and settings() only when set.
+    lambda_calibration: Dict[str, Any] = field(default_factory=dict)
     source: Optional[Path] = None           # the spec file (error messages, base_config resolution)
     base_dir: Optional[Path] = None         # where a relative base_config is resolved
 
@@ -351,7 +444,15 @@ class Scenario:
             if len({canonical_json(v) for v in values}) != len(values):
                 bad(f"sweep.axes.{axis} repeats a value")
         folds = _int_list(data.get("folds"), "folds", bad)
-        seeds = _int_list(data.get("seeds"), "seeds", bad)
+        seeds_by_fold = _seeds_by_fold(data.get("seeds_by_fold"), folds, bad)
+        if seeds_by_fold:       # NT-437 (3), D-090: each fold its own seeds, the same for every arm
+            if data.get("seeds") is not None:
+                bad("seeds_by_fold gives every fold its own seeds: leave seeds: out")
+            if data.get("search"):
+                bad("seeds_by_fold: a sweep (search:) chooses its own seeds, so the two cannot be combined")
+            seeds = list(dict.fromkeys(s for f in folds for s in seeds_by_fold[f]))
+        else:
+            seeds = _int_list(data.get("seeds"), "seeds", bad)
         if any(s < 0 for s in seeds):
             bad(f"seeds must be >= 0, got {seeds}")
         raw_strategy = _mapping(data.get("strategy"), "strategy", bad)
@@ -384,10 +485,29 @@ class Scenario:
         ensemble = _ensemble_option(data.get("ensemble"), seeds, bad)
         if ensemble and raw_run.get("train") is False:
             bad("ensemble: run.train is false, so no cell stores predictions to combine")
+        if ensemble and seeds_by_fold:
+            short = {f: sorted(set(ensemble["seeds"]) - set(seeds_by_fold[f])) for f in folds}
+            short = {f: m for f, m in short.items() if m}
+            if short:
+                bad(f"ensemble.seeds {ensemble['seeds']}: seeds_by_fold does not train them on every fold "
+                    f"(missing per fold: {short}); an ensemble combines one fold's seeds")
+        lambda_calibration = _lambda_calibration(data.get("lambda_calibration"), bad)
+        if lambda_calibration:
+            if raw_run.get("train") is False or raw_run.get("calibrate") is False:
+                bad("lambda_calibration: once replaces each cell's calibration pass by one measurement; it needs "
+                    "run.train and run.calibrate (both true by default)")
+            if search:
+                bad("lambda_calibration: a sweep (search:) is not supported; name the configurations as variants")
+        if raw_run.get("cap_extension"):
+            if raw_run.get("train") is False:
+                bad("run.cap_extension: run.train is false, so no cell trains to an epoch cap")
+            if search:
+                bad("run.cap_extension: a sweep (search:) is not supported; name the configurations as variants")
         return cls(name=name, folds=folds, seeds=seeds, strategy=strategy, schema_version=version,
                    description=description, base_config=base, overrides=overrides, variants=variants,
                    sweep_mode=mode, axes=axes, backtest=backtest, run=RunOptions(**raw_run), search=search,
-                   leaderboard=dict(board), ensemble=ensemble,
+                   leaderboard=dict(board), ensemble=ensemble, seeds_by_fold=seeds_by_fold,
+                   lambda_calibration=lambda_calibration,
                    source=Path(source) if source is not None else None,
                    base_dir=Path(base_dir) if base_dir is not None else None)
 
@@ -404,8 +524,14 @@ class Scenario:
                "backtest": dict(self.backtest), "run": dataclasses.asdict(self.run)}
         if self.run.train:           # only when off: the spec hash of every training scenario is unchanged
             out["run"].pop("train")
+        if not self.run.cap_extension:   # NT-063 (3): only when on, likewise
+            out["run"].pop("cap_extension")
         if self.search:              # only when set: the spec hash of every earlier scenario is unchanged
             out["search"] = self.search
+        if self.seeds_by_fold:       # NT-437 (3): only when set, likewise
+            out["seeds_by_fold"] = {str(f): list(self.seeds_by_fold[f]) for f in self.folds}
+        if self.lambda_calibration:  # NT-063 (1): only when set, likewise
+            out["lambda_calibration"] = dict(self.lambda_calibration)
         return out
 
     @property
@@ -418,6 +544,10 @@ class Scenario:
                "calibrate": bool(self.run.calibrate)}
         if not self.run.train:       # a rule-only cell is another computation; every training cell's hash is unchanged
             out["train"] = False
+        if self.lambda_calibration:  # NT-063 (1): frozen loss weights are another computation than each cell's own pass
+            out["lambda_calibration"] = dict(self.lambda_calibration)
+        if self.run.cap_extension:   # NT-063 (3): a capped cell's result is its extension's
+            out["cap_extension"] = True
         return out
 
     @property
@@ -462,10 +592,30 @@ class Scenario:
             raise ScenarioError(f"{self.where()}: configuration names collide: {dup}")
         return out
 
+    def measurement_config(self) -> Config:
+        """NT-063 (1): the Config the loss weights are measured on: the shared configuration (``base_config`` and
+        ``overrides``, no variant, no sweep axis) at ``lambda_calibration``'s fold and seed (validated)."""
+        if not self.lambda_calibration:
+            raise ScenarioError(f"{self.where()}: no lambda_calibration")
+        lc = self.lambda_calibration
+        return _config_step(lambda: self.base().copy(FOLD_INDEX=int(lc["fold"]), SEED=int(lc["seed"])),
+                            f"lambda_calibration (FOLD_INDEX={lc['fold']}, SEED={lc['seed']})", self.where())
+
+    def seeds_of(self, fold: int) -> List[int]:
+        """The seeds fold ``fold`` trains: ``seeds_by_fold[fold]`` when the option is set (NT-437 (3)), else
+        ``seeds``. Raises ScenarioError for a fold the option does not name."""
+        if not self.seeds_by_fold:
+            return list(self.seeds)
+        if int(fold) not in self.seeds_by_fold:
+            raise ScenarioError(f"{self.where()}: seeds_by_fold names no seeds for fold {fold} "
+                                f"(it names {sorted(self.seeds_by_fold)})")
+        return list(self.seeds_by_fold[int(fold)])
+
     def cells(self, configurations: Optional[List[Configuration]] = None) -> List[Cell]:
-        """Every (configuration, fold, seed): configurations in order, then folds, then seeds."""
+        """Every (configuration, fold, seed): configurations in order, then folds, then each fold's seeds
+        (:meth:`seeds_of`)."""
         confs = configurations if configurations is not None else self.configurations()
-        return [Cell(c, int(f), int(s)) for c in confs for f in self.folds for s in self.seeds]
+        return [Cell(c, int(f), int(s)) for c in confs for f in self.folds for s in self.seeds_of(f)]
 
     def validate(self) -> List[Tuple[Cell, Config]]:
         """Build and validate every cell's Config and the scoring settings; returns (cell, config)
@@ -554,6 +704,56 @@ class Scenario:
 
 
 # ------------------------------------------------------------------ helpers
+def _seeds_by_fold(value: Any, folds: List[int], bad) -> Dict[int, List[int]]:
+    """NT-437 (3): ``seeds_by_fold:`` as {} (absent) or {fold: [seeds]} naming exactly the spec's folds, each with a
+    non-empty list of distinct seeds >= 0. YAML gives the folds as integer keys (``-5: [0]``); quoted keys are read
+    as integers too."""
+    if value is None:
+        return {}
+    if not isinstance(value, Mapping) or not value:
+        bad(f"seeds_by_fold must be a mapping of every fold to its seeds (e.g. {{-5: [0], -4: [1]}}), got {value!r}")
+    out: Dict[int, List[int]] = {}
+    for key, seeds in value.items():
+        try:
+            fold = int(key) if not isinstance(key, bool) else None
+        except (TypeError, ValueError):
+            fold = None
+        if fold is None or str(key).strip() not in (str(fold), f"+{fold}"):
+            bad(f"seeds_by_fold: {key!r} is not a fold (an integer)")
+        if fold in out:
+            bad(f"seeds_by_fold names fold {fold} twice")
+        out[fold] = _int_list(seeds, f"seeds_by_fold.{fold}", bad)
+        if any(s < 0 for s in out[fold]):
+            bad(f"seeds_by_fold.{fold}: seeds must be >= 0, got {out[fold]}")
+    if set(out) != set(folds):
+        bad(f"seeds_by_fold must name exactly the folds {folds}: it names {sorted(out)} "
+            f"(missing {sorted(set(folds) - set(out))}, not in folds {sorted(set(out) - set(folds))})")
+    return {int(f): out[int(f)] for f in folds}
+
+
+def _lambda_calibration(value: Any, bad) -> Dict[str, Any]:
+    """``lambda_calibration:`` (NT-063 (1)): None (off), or a mapping with ``mode: once`` (the default and only
+    mode), the ``fold`` the weights are measured on and its ``seed``. Whether the fold is a dev fold of the data is
+    checked by the runner's plan (it needs the data)."""
+    if value is None:
+        return {}
+    lc = _mapping(value, "lambda_calibration", bad)
+    _refuse_unknown(lc, LAMBDA_CALIBRATION_KEYS, "lambda_calibration.", bad)
+    mode = lc.get("mode", "once")
+    if mode not in LAMBDA_CALIBRATION_MODES:
+        bad(f"lambda_calibration.mode must be one of {list(LAMBDA_CALIBRATION_MODES)}, got {mode!r}")
+    out: Dict[str, Any] = {"mode": mode}
+    for key in ("fold", "seed"):
+        v = lc.get(key)
+        if isinstance(v, bool) or not isinstance(v, int):
+            bad(f"lambda_calibration.{key} must be an integer (the {key} the loss weights are measured on), "
+                f"got {v!r}")
+        out[key] = int(v)
+    if out["seed"] < 0:
+        bad(f"lambda_calibration.seed must be >= 0, got {out['seed']}")
+    return out
+
+
 def _ensemble_option(value: Any, seeds: List[int], bad) -> Dict[str, Any]:
     """NT-315: ``ensemble:`` as {} (absent or false) or {"seeds": [...], "configurations": [...] or None}."""
     if value is None or value is False:
@@ -639,5 +839,6 @@ def _configuration_name(variant: str, grid: Mapping[str, Any]) -> str:
     return name
 
 
-__all__ = ["Cell", "Configuration", "RunOptions", "SCHEMA_VERSION", "Scenario", "ScenarioError", "StrategySpec",
-           "canonical_json", "cell_key", "config_hash", "config_hash_of_dir", "config_identity", "short_hash"]
+__all__ = ["Cell", "Configuration", "EARLY_STOPPERS", "LOSS_WEIGHT_FIELDS", "RunOptions", "SCHEMA_VERSION", "Scenario",
+           "ScenarioError", "StrategySpec", "canonical_json", "cell_key", "config_hash", "config_hash_of_dir",
+           "config_identity", "early_stopping_of", "short_hash"]
