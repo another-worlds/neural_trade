@@ -546,6 +546,7 @@ changes).
 | [NT-514](#nt-514) | P2 | research | experimenter-maths | todo | Seed ensembles on fresh folds: the pre-registered part of NT-315 |
 | [NT-515](#nt-515) | P2 | research | experimenter-maths | todo | The unsigned head against the HAR logistic: the study that decides whether it stays |
 | [NT-516](#nt-516) | P2 | bug | implementer | todo | The random-entry rank of a one-sided strategy counts the market's rise as skill |
+| [NT-517](#nt-517) | P3 | bug | implementer | todo | The last period row of an early-stopped run is the restored epoch, and the figures draw it as training |
 
 ## Items
 
@@ -11772,3 +11773,25 @@ at lookback 60, 9 cells). Of the 682 committed run configurations 36 stored cell
      again.
   4. The leaderboard verdicts that used the old rank are listed with the new one; none is rewritten.
 - **source:** QA of the executed notebooks, 2026-12-23 (`nt_scratch_1223/qanb/QA_REPORT.md`, finding 1)
+
+### NT-517
+
+**The last period row of an early-stopped run is the restored epoch, and the figures draw it as training**
+
+- **status:** todo (2026-12-23, filed by the lead from the check of NT-502's figure).
+- **priority / type / role:** P3 / bug / implementer
+- **area:** src/neural_trade/training/callbacks.py (`ParamsLogger` and the `period/*` columns), src/neural_trade/
+  visualization/indicator_evolution.py, src/neural_trade/visualization/discovered_indicators.py, tests
+- **depends on:** none
+- **why:** the early stopper restores the best weights before the periods of its last epoch are logged. In both
+  reference runs the last row equals the served epoch's row (20261223T044444Z: epoch 12 repeats epoch 6;
+  20261202T122410Z: epoch 16 repeats epoch 10). The figures of notebooks 07 and 09 join that point to the line, so the
+  periods seem to jump back in the last epoch, and "change, recorded start to epoch N" is the change to the served
+  epoch.
+- **acceptance:**
+  1. A new run logs, for its last epoch, the periods that epoch trained (as the monitor does for its statistics), and
+     the served periods stay readable from the run (test on a run that stops early and on one that does not).
+  2. For a stored run whose last row repeats the served epoch, the figure draws that point apart and says "restored,
+     epoch N"; the change panel names the epoch it measures to (test).
+  3. Notebooks 07 and 09 are executed again; the training golden record is equal.
+- **source:** the lead, 2026-12-23, on the figure of notebook 09
