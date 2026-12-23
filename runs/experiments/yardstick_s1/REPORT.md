@@ -4,6 +4,8 @@ Stage 1, CPU, 2026-12-23. Plan, scripts and rules committed at 10:16 (69038064),
 through the engine with no difference) **and at 11:28** (`qa-deep` again: the guard-rails, the winners and the random ranks); both checks found mistakes, see the last section. For the owner's
 question L.
 
+**The owner's answer to question L (21:08 the same day): «Нет».** The costs stay out of the leaderboard, option (a), as today (`docs/qa/2026-12-23-evening.md`). The report below is what the numbers said before.
+
 **Answer.** The costs belong in the order. Which of the two ways, the numbers do not say. With the leaderboard's own guard-rails, today's rule (Sharpe ratio at cost 0) would crown on set B a
 strategy that loses about 11% of the account per ten-day block once it pays 10 bps per side. With the costs counted, by option (b) or by option (c), nobody wins there. On set A nobody wins under
 any rule, because no strategy beats holding bitcoin, not even at cost 0. The study's own test of option (b) fails: 7.4% of the pairs of losing rows stand in the opposite order to their money,
@@ -81,6 +83,8 @@ a row makes nothing. The project's engine, run at that cost for seven rows, gave
   because of the rows that hold.
 
 ## What follows for question L
+
+Decided by the owner after this report: option (a), no costs in the order. The points below were the advice; the third holds in any case.
 
 1. **Count the costs.** (b) and (c) give the same winners here: nobody. An empty table when nothing earns is an honest answer. The numbers give no reason to prefer one to the other.
 2. If (b): it failed its own test among losers, by a little. Rows that lose at 10 bps should be shown by their money and marked as losing.

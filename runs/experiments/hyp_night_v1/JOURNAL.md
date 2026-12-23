@@ -104,6 +104,7 @@ counted, by (b) or by (c), nobody wins. So the numbers say: count the costs. The
 separate (b) from (c), and (b) failed its own test: 7.4% of the pairs of losing rows stand in the opposite order to their money, 5% was allowed in advance. After costs any order, by money
 too, is mostly the order of the number of trades, so networks stay judged by CRPS and AUC under every option. The evidence for a difference between the rules is one row on five blocks, and
 its three seeds differ much (Sharpe 9.3, 5.0, 4.2).
+**The owner answered at 21:08: «Нет».** Costs are not counted in the leaderboard; it stays as it is, option (a).
 
 ## Proposed backlog lines (numbers NT-451 to NT-459)
 
@@ -148,14 +149,15 @@ its three seeds differ much (Sharpe 9.3, 5.0, 4.2).
 ## For the next lead session
 
 - **Merge** the head of `nt-hyp-night` (D-033): the REPORT of `other_years_s3` is there, the GPU queue is empty and its driver has ended (`STOP` in its folder). The records of 14:51 (NT-450, NT-520, NT-524, the notes to D-082 and D-090) already carry the corrected numbers. A trial merge at 19:48 (8331e89a into d7ad30b6) had no conflicts, and the 134 tests of the documentation, the hub and the run evidence passed on it; since 4390d8f6 the branch has changed nothing under `src`, `tests`, `scripts`, `configs` or `docs/hub`.
-- **Question B is answered with (c)** (the owner, 2026-12-23 19:19; the words and the files are in `binance_history_v1/README.md`). To record: a page in `docs/qa/`, an entry in DECISIONS (an exception to D-050), BACKLOG NT-308, the RUNBOOK's data files, and STATUS, where the question goes and NT-319 (2)(3), NT-382 (2), NT-396, NT-452 and NT-521 are free.
+- **Question B is answered with (c)** (the owner, 2026-12-23 19:19; the words and the files are in `binance_history_v1/README.md`). To record: an entry in DECISIONS (an exception to D-050), BACKLOG NT-308, the RUNBOOK's data files, and STATUS, where the question goes and NT-319 (2)(3), NT-382 (2), NT-396, NT-452 and NT-521 are free.
   Two things to keep: 2025-07-21 to 2025-09-30 are closed days, and the days after 2026-10-12 were not asked for.
+- **Question L is answered with (a)** (the owner, 21:08: «Нет» to «считать ли комиссию в таблице лидеров?»): the board ranks and judges at cost 0, as today. To record: a note under D-084, STATUS and the hub's list of questions, where L goes, and NT-458, which waited for it and is free. NT-523 needs no change: the break-even column moves no rank.
 - **NT-438 (6):** `other_years_s3` is the stage 3 for HAR in the variance head's place. V1 is not confirmed, V2 is, the guard-rail holds; by the words of its SPEC the default stays as it is. What speaks for a change all
   the same: HAR is better than the head as served on 37 of the 38 blocks that were scored, and costs no training. What speaks against it: half of the gain in 2021 to 2025 comes from two blocks, and a rule written
   before the run is not to be bent after it. The clean way is a new SPEC on days on which nobody has scored the network. The same rule needs 25 to 31 blocks, and `binance_history_v1` has 30 that share nothing.
   They take about 4.5 GPU-hours, above the limit of three for one study. **These hours are no longer asked for:** the owner wants as few checks as an adequate accuracy allows (19:44, the next point).
   So the lead decides on the 38 blocks that are there. This session would switch HAR on and write into the entry that the margin set before the run was missed (+0.0032 where +0.005 was asked for).
-- **Two words of the owner of this evening, to be recorded** (CLAUDE.md or DECISIONS, and a page in `docs/qa/`). They reached this session through another one of the owner's:
+- **All answers of the evening stand in `docs/qa/2026-12-23-evening.md`,** word for word, with this session's readings: question B, question L and the two below. What is missing are the entries in DECISIONS (or CLAUDE.md) that cite the page. The words reached this session through another one of the owner's:
   - 19:44: «для трейдинга минимизируй проверки до минимум в пределах адекватной точности». Read here as: keep what a conclusion would be wrong without (days the model has not seen, costs, nothing from the future, a correction for the number of tries); no independent checker, no second run; say in one line what was left out.
   - 19:47: «Я думаю есть смысл включить разные активы или агрегации активов. Либо сделать предсказатель для многих активов в паралелли и основанную сверху на них метамодель. попробуй.» An exception to "one instrument" (VISION, D-050) for a trial. The answer is `many_coins_s1`: no variant pays its costs, so there is nothing to file and no network to train.
 - **NT-520:** both candidates for the direction are measured against the network in 2021 to 2025 too (`formula_net_s1`): the formula +0.0187 AUC on 13 of 15 blocks, RSI 30 +0.0119 on 12 of 15, and added to
