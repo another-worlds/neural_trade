@@ -72,6 +72,6 @@ k is the factor that the calibration days ask for: below one the head's sigma is
 ## What follows
 
 - **NT-438 (6), for the lead:** the default stays by the rule, or the lead decides on V2 and the 37 of 38 blocks and says so. The scale alone is the weaker repair of the two (V2).
-- **Question B:** Binance minutes of 2017 to 2025 would give the blocks that V1 lacks, on the exchange that counts.
+- **Question B:** Binance minutes of 2017 to 2025 would give the blocks that V1 lacks, on the exchange that counts. (They are here since the evening: `binance_history_v1`, 30 folds that share nothing with each other or with these.)
 - **The variance head itself:** a head that is told the present level of the market would not need the repair. HAR's forecast as an input or an anchor of the head is the cheap form (`har_anchor_s1`; the head knows almost nothing beyond HAR).
 - Not claimed: a better direction, or money.

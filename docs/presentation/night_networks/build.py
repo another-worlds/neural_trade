@@ -646,8 +646,12 @@ def main():
         frozen=num(exact["frozen"]["cost 10"]["sharpe"], 2), learned=num(exact["learned"]["cost 10"]["sharpe"], 2), firm=str(sum(sl[k]["seeds_and_days"][0] > 0 for k in ("F1", "F2", "F3"))),
         h1_old=sg(sn["tests"]["H1"]["diff"], 4), h1_new=sg(sn["same_scale"]["H1"]["diff"], 4),
         l_now=num(-crown["after"], 0), l_new=num(crown["sharpe"], 1), l_old=num(next(r["sharpe"] for r in rails["B 0"]["rows"] if r["row"] == W0["row"]), 1), sm_har=num(mh["sharpe"], 2), sm_hold=num(mb["sharpe"], 2),
-        wild=ci(dict(mean=noise["diff_bps"], lo=noise["interval_bps"][0], hi=noise["interval_bps"][1]), 0),
-        closed=str(len(re.findall(r'\("[\d-]+", "[\d-]+"\)', re.search(r"^CLOSED = .*$", (EXP / "unseen_days_s2/plan.py").read_text(encoding="utf-8"), re.M).group(0)))))
+        wild=ci(dict(mean=noise["diff_bps"], lo=noise["interval_bps"][0], hi=noise["interval_bps"][1]), 0))
+    got, room = load("binance_history_v1/out/manifest.json"), load("binance_history_v1/out/usable.json")["nothing shared"]          # question B: the history, and its folds that share no minute
+    fast = [r for r in jobs if r["id"].startswith("other_years_") and r["id"].endswith("_fast")]                               # fifteen cells of the same network, one after another
+    each = (datetime.fromisoformat(fast[-1]["b"]) - datetime.fromisoformat(fast[0]["a"])).total_seconds() / 3600 / len(fast)
+    assert len(fast) == 15 and all(r["ok"] for r in fast) and room["not_scored_before"] * each > 3 and got["first"][:7] == "2017-08", "chapter 10 says: more than the limit of three hours"
+    words.update(hist_lost=num(100 * got["minutes_missing"] / (got["rows"] + got["minutes_missing"]), 1), hist_new=str(room["not_scored_before"]), hist_hours=num(room["not_scored_before"] * each, 1))
 
     three = list(nul["margin"]["rows"].values())                       # the real market's figure with three orders of the same arithmetic; the first is the rule's
     assert nul["net"]["N5"]["passed"] and three[0]["markets_at_or_above"] == 0 and all(r["p"] < .025 for r in three) and three[-1]["five_times_p"] > .05, "chapters 5 and 9 say: passed, thinly"
