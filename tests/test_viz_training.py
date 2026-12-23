@@ -65,11 +65,17 @@ def test_training_dashboard_draws_every_logged_metric(viz_config, viz_history):
 
 
 def test_training_dashboard_marks_metrics_that_were_not_logged(viz_config, viz_history):
+    import plotly.graph_objects as go
+
     from neural_trade.visualization.training_dashboard import training_dashboard_figure
 
     fig = training_dashboard_figure(viz_history(full=False), viz_config)
     notes = [a.text for a in fig.layout.annotations if a.text == "not logged in this run"]
-    assert len(notes) == len(T.empty_panels(fig)) > 0
+    # every panel that would be empty without its note carries exactly one (NT-023: a panel whose traces hold
+    # no finite value counts as empty too, unless a note inside it says why)
+    bare = go.Figure(fig)
+    bare.layout.annotations = [a for a in fig.layout.annotations if a.text != "not logged in this run"]
+    assert len(notes) == len(T.empty_panels(bare)) > 0
 
 
 def test_default_training_visualization_is_the_dashboard(viz_config, viz_history):
