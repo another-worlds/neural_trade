@@ -1,10 +1,13 @@
 """many_coins_s1, the second look (SPEC_second.md). python second.py <data folder>/second -> out/second.json, out/second.txt; python second.py <folder> report -> the same from the stored forecasts"""
 import importlib.util
 import json
+import os
 import sys
 from pathlib import Path
 
-import numpy as np
+for _v in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):      # before numpy, as in fast.py
+    os.environ.setdefault(_v, "12")
+import numpy as np  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 
