@@ -122,7 +122,7 @@ class Fixed:
 
 
 def quarter(q):
-    ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+    ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x4000)
     from run_s1 import auc, crps, fit_k
     t0 = time.time()
     minute, ok = np.load(DEEP / "minute.npy", mmap_mode="r")[::STEP], np.load(DEEP / "ok.npy", mmap_mode="r")[::STEP] > 0

@@ -11,7 +11,7 @@ from run import HERE, block, cells, flip, one
 
 def f(a):
     from neural_trade.strategy import build_backtest_config, random_same_frequency, run_backtest
-    ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+    ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x4000)
     i, key, d = a
     S, bars, strat, _ = block(d)
     M, cfg = flip(bars, (i, 0)), build_backtest_config({"bar_minutes": 1.0, "fee_bps": 10.0})

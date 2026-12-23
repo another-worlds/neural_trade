@@ -55,7 +55,7 @@ def descend(net, Rtr, Ttr, Rva, Tva, lr=0.01, lr_theta=0.03, batch=2048, l2=1e-3
 
 
 def quarter(q):
-    ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+    ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x4000)
     from run_s1 import auc
     LP = load_old()
     t0, D = time.time(), 1440

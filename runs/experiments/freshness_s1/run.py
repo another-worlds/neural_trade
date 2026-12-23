@@ -74,7 +74,7 @@ def qlike(X, t, l2=1e-5):
 def block(args):
     """One scored block [s, s + n): every arm's AUC (two inputs) and CRPSS."""
     name, s, n, key = args
-    ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+    ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x4000)
     M = load(name)
     rows = lambda a, b, k=1: (lambda i: i[M["ok"][i] > 0])(np.arange(max(a, 0), b, k))  # noqa: E731
     te, ca = rows(s, s + n), rows(s - 30079, s - 79, 5)

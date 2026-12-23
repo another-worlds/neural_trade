@@ -74,7 +74,7 @@ def figures(M, P):
 
 def one(seed):
     if seed is not None:
-        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x4000)
     M = market(bars("bitstamp"), seed)
     P, pick = search(M)
     return figures(M, P), pick

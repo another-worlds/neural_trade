@@ -1,6 +1,6 @@
 """timing_null_s1, N5 of the second addendum in SPEC.md: the whole procedure of ``prodf`` (policynet_s1: textbook periods, four learned products, 7 years x 3 penalties x 8 seeds,
 trained on its own profit) on the trendless markets of search_null.py.
-python net_null.py check: on the real market it must give the stored positions. python net_null.py <processes> <markets> <latest hour:minute> -> out/net_null.jsonl; python net_null.py report -> out/net_null.json"""
+python net_null.py check: on the real market it must give the stored positions. python net_null.py <processes> <markets> <latest hour:minute> [first market] -> out/net_null.jsonl; python net_null.py report final -> out/net_null.json"""
 import ctypes
 import datetime
 import json
@@ -28,7 +28,7 @@ L2, SEEDS, WARM, D = (0.05, 0.2, 0.8), range(8, 16), 200 * 24, 96
 
 def run(seed):
     """Every year's 24 networks on market ``seed`` (None: the real one); the yearly penalty by the unseen blocks, the mean of the eight seeds, the hourly position."""
-    ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+    ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x4000)
     t0, X = time.time(), market(bars("bitstamp"), seed)
     data.bars = lambda name: X
     H, B = data.hourly("bitstamp")
@@ -63,9 +63,11 @@ if __name__ == "__main__":
         d = {y: np.array([np.abs(every[y, l2, s] - Z[f"prodf|{y}|{l2}|{s}"]).mean() for l2 in L2 for s in SEEDS]) for y in YEARS}
         print("mean difference to the stored positions of 24 networks, by year (median, largest):", {k: f"{np.median(v):.4f} {v.max():.4f}" for k, v in d.items()}, res)
         json.dump(res, open(HERE / "out/net_null_real.json", "w"))
+    elif sys.argv[1] == "report" and "final" not in sys.argv:                                              # no score is shown while one of the two groups may still run
+        print({g: sum(1 for _ in open(HERE / f"out/{g}.jsonl")) for g in ("net_null", "net_null_b") if (HERE / f"out/{g}.jsonl").exists()}, "markets; python net_null.py report final when both groups are done")
     elif sys.argv[1] == "report":
-        real, L = json.load(open(HERE / "out/net_null_real.json")), [json.loads(a) for a in open(HERE / "out/net_null.jsonl")]
-        L.sort(key=lambda a: a["seed"])
+        real, L = json.load(open(HERE / "out/net_null_real.json")), [json.loads(a) for g in ("net_null", "net_null_b") if (HERE / f"out/{g}.jsonl").exists() for a in open(HERE / f"out/{g}.jsonl")]
+        L = list({a["seed"]: a for a in sorted(L, key=lambda a: a["seed"])}.values())
         out = dict(markets=len(L), real=real, rows={})
         for name, f in (("moments", lambda a: a["moments"]), ("sharpe", lambda a: a["sharpe"]), ("sharpe minus hold", lambda a: a["sharpe"] - a["hold"])):
             b = np.array([f(a) for a in L])
@@ -77,11 +79,11 @@ if __name__ == "__main__":
         print(f"N5 prodf trained again on {len(L)} markets without a trend, return from the moments: p {p5:.4f} {'PASSES' if p5 < .025 else 'fails'}")
         json.dump(out, open(HERE / "out/net_null.json", "w"), indent=1)
     else:
-        procs, N = int(sys.argv[1]), int(sys.argv[2])
+        procs, N, first = int(sys.argv[1]), int(sys.argv[2]), int(sys.argv[4]) if len(sys.argv) > 4 else 0
         stop = datetime.datetime.combine(datetime.date.today(), datetime.time(*(int(v) for v in sys.argv[3].split(":"))))
-        f = HERE / "out/net_null.jsonl"
+        f = HERE / ("out/net_null_b.jsonl" if first else "out/net_null.jsonl")                      # the second group of the addendum writes its own file
         have = {json.loads(a)["seed"] for a in open(f)} if f.exists() else set()
-        todo, t0 = iter([s for s in range(N) if s not in have]), time.time()
+        todo, t0 = iter([s for s in range(first, N) if s not in have]), time.time()
         with ProcessPoolExecutor(procs) as ex, open(f, "a") as h:
             live = {ex.submit(one, s) for _, s in zip(range(procs), todo)}
             while live:

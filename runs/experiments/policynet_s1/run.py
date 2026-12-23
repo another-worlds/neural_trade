@@ -41,7 +41,7 @@ if __name__ == "__main__":
     t0 = time.time()
     if os.name == "nt":      # below normal priority, inherited by the workers: other jobs on this machine go first
         import ctypes
-        ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+        ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x4000)
     arms = sys.argv[2].split(",") if len(sys.argv) > 2 else ["learned", "frozen", "prod"]
     tag = sys.argv[3] if len(sys.argv) > 3 else ""
     if tag:

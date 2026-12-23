@@ -64,7 +64,7 @@ def one(a):
     from neural_trade.strategy import random_same_frequency, run_backtest
     from neural_trade.strategy.backtest import TIMING_NULL_MARGIN, TIMING_NULL_SEED, _mean_fill_size, fill_events
     i, key, d, seed, check = a
-    ctypes.windll.kernel32.SetPriorityClass(ctypes.windll.kernel32.GetCurrentProcess(), 0x4000)
+    ctypes.windll.kernel32.SetPriorityClass(ctypes.c_void_p(-1), 0x4000)
     S, bars, strat, cfg = block(d)
     M, out = flip(bars, None if seed is None else (i, seed)), dict(block=key, seed=seed)
     n, year = len(M.close), cfg.periods_per_year

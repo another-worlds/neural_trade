@@ -76,4 +76,6 @@ N3 and N4 decide what this study says. N1 and N2 are reported with their false-a
   2023), so by the letter N5 would not be run. It is run all the same, because that half of the check asked for something the original code cannot do either: the slow form with
   the unchanged arithmetic, repeated on the same data, also chose another penalty in 2023 and gives 19.0%. In those years two penalties are nearly tied (in 2023 their Sharpe ratios on
   the unseen blocks are 1.81 and 1.83, with a standard error of 0.2), and rounding decides. In six of seven years the median network lands on its stored positions to four decimals.
+- **A second group of processes (10:06, after seeing only the count and the seconds of the first 16 markets, no score):** a market takes 465 seconds, so the first group would end just
+  below 200. A second group computes the markets from number 200 up, in order, with the same clock. The verdict uses every market that either group finished.
 - **Decision rule for the study:** N3 speaks for the manual search and N5 for the network. If N5 fails, N4's pass is withdrawn as a statement about skill.
