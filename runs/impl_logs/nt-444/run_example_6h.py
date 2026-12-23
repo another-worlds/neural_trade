@@ -81,25 +81,33 @@ if args.only in ("all", "screen"):
     plan.append(spec_of())
 if args.only in ("all", "defects"):
     plan += [spec_of(name, extra, axes) for name, (extra, axes) in DEFECTS.items()]
-summary = {"spec": str(SPEC_PATH.relative_to(ROOT)), "screens": {}}
-lines = []
+# a later invocation (``--only``, or a resume after a stop: run_screen skips the trials already in the store) adds its
+# screens to the summary instead of replacing it
+summary_path = out / "summary.json"
+summary = (json.loads(summary_path.read_text(encoding="utf-8")) if summary_path.exists()
+           else {"spec": SPEC_PATH.relative_to(ROOT).as_posix(), "screens": {}})
 for spec in plan:
     t0 = time.perf_counter()
     report = S.run_screen(spec, store=args.store)
-    rows = S.merge_results(args.store, spec.name)
+    rows = sorted(S.merge_results(args.store, spec.name), key=lambda r: r["trial_index"])
     (out / f"{spec.name}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows), encoding="utf-8")
-    summary["screens"][spec.name] = {"report": report.to_dict(), "summary_line": report.summary_line(),
-                                     "wall_s": time.perf_counter() - t0, "spec_hash": spec.spec_hash,
-                                     "rows": [{k: r.get(k) for k in ("trial_index", "config_diff", "data_end", "seed",
-                                                                     "passed", "reasons", "notes", "unjudged_rules")}
-                                              | {k: (r.get("health") or {}).get(k) for k in (
-                                                  "clipped_share_main", "clipped_share_indicator",
-                                                  "clipped_share_larger_group", "clip_judged_updates",
-                                                  "joint_grad_norm_above_clip_share", "nonfinite_grad_steps", "finite")}
-                                              for r in rows]}
-    lines.append(report.summary_line())
-    lines += [row_line(r) for r in rows]
-    print("\n".join(lines[-(len(rows) + 1):]), flush=True)
-(out / "summary.json").write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
-(out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    every_row = S.ScreenReport(spec.name, report.results_path, report.n_trials)   # all rows, this call's and earlier
+    for r in rows:
+        every_row.count(r)
+    summary["screens"][spec.name] = {
+        "this_call": report.to_dict(), "this_call_line": report.summary_line(), "wall_s": time.perf_counter() - t0,
+        "every_row": every_row.to_dict(), "every_row_line": every_row.summary_line(), "spec_hash": spec.spec_hash,
+        "lines": [row_line(r) for r in rows],
+        "rows": [{k: r.get(k) for k in ("trial_index", "config_diff", "data_end", "seed", "passed", "reasons", "notes",
+                                        "unjudged_rules", "wall_s")}
+                 | {k: (r.get("health") or {}).get(k) for k in (
+                     "clipped_share_main", "clipped_share_indicator", "clipped_share_larger_group",
+                     "clip_judged_updates", "joint_grad_norm_above_clip_share", "nonfinite_grad_steps", "finite")}
+                 for r in rows]}
+    summary_path.write_text(json.dumps(summary, indent=2, default=str), encoding="utf-8")
+    lines = []
+    for name, s in summary["screens"].items():
+        lines += [f"{name}: every row: {s['every_row_line']}", f"  (the last call: {s['this_call_line']})", *s["lines"]]
+    (out / "summary.txt").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    print("\n".join(lines), flush=True)
 sys.exit(0)

@@ -1,0 +1,27 @@
+NT-444 criterion 3 CPU run on b9bb9c15ca1ef6b965f791b0c170943d7139d082, asked the gate at Wed Dec 23 10:42:08     2026
+GO commit 61.5 of 82.5 GB, our runs 3.6 GB in 3 (1 big), GPU cell running, C: free 9.7 GB, waited 217 s | set NT_PREFLIGHT_WORKERS=1 for a golden run or anything that trains (its census takes 14 GB otherwise)
+started Wed Dec 23 10:45:46     2026
+[screen example_6h] trial 1/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+WARNING:tensorflow:Callback method `on_train_batch_end` is slow compared to the batch time (batch time: 1.4516s vs `on_train_batch_end` time: 1.6769s). Check your callbacks.
+[screen example_6h] trial 2/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 1)
+[screen example_6h] trial 3/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 0)
+[screen example_6h] trial 4/16 (grid {'LR': 0.0001, 'BATCH_SIZE': 64}, slice 2025-10-28T00:00:00, seed 1)
+NT-444 criterion 3 CPU run (--only defects) on b9bb9c15ca1ef6b965f791b0c170943d7139d082, asked the gate at Wed Dec 23 11:08:55     2026
+GO commit 52.6 of 82.5 GB, our runs 9.2 GB in 6 (1 big), GPU cell none, C: free 9.7 GB, waited 94 s | set NT_PREFLIGHT_WORKERS=1 for a golden run or anything that trains (its census takes 14 GB otherwise)
+started Wed Dec 23 11:10:30     2026
+[screen nt444_defect_nll_outer_x1000] trial 1/1 (grid {'LR': 0.001, 'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+WARNING:tensorflow:Callback method `on_train_batch_end` is slow compared to the batch time (batch time: 3.0811s vs `on_train_batch_end` time: 4.3670s). Check your callbacks.
+nt444_defect_nll_outer_x1000: every row: screen nt444_defect_nll_outer_x1000: ran 1 of 1 trials (0 already done): 0 passed, 1 failed
+  (the last call: screen nt444_defect_nll_outer_x1000: ran 1 of 1 trials (0 already done): 0 passed, 1 failed)
+  trial  0 {'LR': 0.001, 'BATCH_SIZE': 64} slice 2025-10-20T00:00:00 seed 0: passed False; larger group 1.0 (main 1.0, indicator 1.0) of 30 judged of 36 updates; joint above clip 1.0; reasons ['clipped_share_larger_group 1.0000 > 0.5 (main 1.0000, indicator 1.0000 of 30 judged updates; a lower bound of the share on which either group was scaled down)', 'max_term_share 0.9947 > 0.95']; notes None; wall 776.4 s
+[screen nt444_defect_lr_x100] trial 1/1 (grid {'BATCH_SIZE': 64}, slice 2025-10-20T00:00:00, seed 0)
+nt444_defect_nll_outer_x1000: every row: screen nt444_defect_nll_outer_x1000: ran 1 of 1 trials (0 already done): 0 passed, 1 failed
+  (the last call: screen nt444_defect_nll_outer_x1000: ran 1 of 1 trials (0 already done): 0 passed, 1 failed)
+  trial  0 {'LR': 0.001, 'BATCH_SIZE': 64} slice 2025-10-20T00:00:00 seed 0: passed False; larger group 1.0 (main 1.0, indicator 1.0) of 30 judged of 36 updates; joint above clip 1.0; reasons ['clipped_share_larger_group 1.0000 > 0.5 (main 1.0000, indicator 1.0000 of 30 judged updates; a lower bound of the share on which either group was scaled down)', 'max_term_share 0.9947 > 0.95']; notes None; wall 776.4 s
+nt444_defect_lr_x100: every row: screen nt444_defect_lr_x100: ran 1 of 1 trials (0 already done): 0 passed, 1 failed
+  (the last call: screen nt444_defect_lr_x100: ran 1 of 1 trials (0 already done): 0 passed, 1 failed)
+  trial  0 {'BATCH_SIZE': 64} slice 2025-10-20T00:00:00 seed 0: passed False; larger group 0.36666666666666664 (main 0.36666666666666664, indicator 0.0) of 30 judged of 36 updates; joint above clip 1.0; reasons ['non-finite value in the training history', 'nonfinite_grad_steps 19 > 0', 'output check p_up_constant: 0.0 < 0.0008957 (std of P(up) over the probe batch, p_up_std_h0; thresholds configs/monitor_thresholds_v2.yaml)', "output check sigma_explode: 132.10718348626392 > 36.69 (median sigma over the target's spread, sigma_ratio_h0; thresholds configs/monitor_thresholds_v2.yaml)"]; notes None; wall 1049.7 s
+run_example_6h exit 0 at Wed Dec 23 11:43:15     2026
+NT-444 criterion 3 CPU run (--only screen) on b9bb9c15ca1ef6b965f791b0c170943d7139d082, asked the gate at Wed Dec 23 11:43:16     2026
+GO commit 41.9 of 82.5 GB, our runs 0.0 GB in 0 (0 big), GPU cell none, C: free 9.6 GB, waited 0 s | set NT_PREFLIGHT_WORKERS=1 for a golden run or anything that trains (its census takes 14 GB otherwise)
+started Wed Dec 23 11:43:16     2026

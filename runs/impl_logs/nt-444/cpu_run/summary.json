@@ -1,0 +1,128 @@
+{
+  "spec": "configs/screens/example_6h.yaml",
+  "screens": {
+    "nt444_defect_nll_outer_x1000": {
+      "this_call": {
+        "name": "nt444_defect_nll_outer_x1000",
+        "results_path": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_scratch_1223\\nt444\\store\\screens\\nt444_defect_nll_outer_x1000\\results.jsonl",
+        "n_trials": 1,
+        "ran": 1,
+        "skipped": 0,
+        "passed": 0,
+        "failed": 1,
+        "not_judged": 0,
+        "unjudged_rules": {},
+        "noted": 0,
+        "notes": {}
+      },
+      "this_call_line": "screen nt444_defect_nll_outer_x1000: ran 1 of 1 trials (0 already done): 0 passed, 1 failed",
+      "wall_s": 827.8324889999349,
+      "every_row": {
+        "name": "nt444_defect_nll_outer_x1000",
+        "results_path": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_scratch_1223\\nt444\\store\\screens\\nt444_defect_nll_outer_x1000\\results.jsonl",
+        "n_trials": 1,
+        "ran": 1,
+        "skipped": 0,
+        "passed": 0,
+        "failed": 1,
+        "not_judged": 0,
+        "unjudged_rules": {},
+        "noted": 0,
+        "notes": {}
+      },
+      "every_row_line": "screen nt444_defect_nll_outer_x1000: ran 1 of 1 trials (0 already done): 0 passed, 1 failed",
+      "spec_hash": "23d4be2923c9",
+      "lines": [
+        "  trial  0 {'LR': 0.001, 'BATCH_SIZE': 64} slice 2025-10-20T00:00:00 seed 0: passed False; larger group 1.0 (main 1.0, indicator 1.0) of 30 judged of 36 updates; joint above clip 1.0; reasons ['clipped_share_larger_group 1.0000 > 0.5 (main 1.0000, indicator 1.0000 of 30 judged updates; a lower bound of the share on which either group was scaled down)', 'max_term_share 0.9947 > 0.95']; notes None; wall 776.4 s"
+      ],
+      "rows": [
+        {
+          "trial_index": 0,
+          "config_diff": {
+            "LR": 0.001,
+            "BATCH_SIZE": 64
+          },
+          "data_end": "2025-10-20T00:00:00",
+          "seed": 0,
+          "passed": false,
+          "reasons": [
+            "clipped_share_larger_group 1.0000 > 0.5 (main 1.0000, indicator 1.0000 of 30 judged updates; a lower bound of the share on which either group was scaled down)",
+            "max_term_share 0.9947 > 0.95"
+          ],
+          "notes": null,
+          "unjudged_rules": null,
+          "wall_s": 776.4361519999802,
+          "clipped_share_main": 1.0,
+          "clipped_share_indicator": 1.0,
+          "clipped_share_larger_group": 1.0,
+          "clip_judged_updates": 30,
+          "joint_grad_norm_above_clip_share": 1.0,
+          "nonfinite_grad_steps": 0,
+          "finite": true
+        }
+      ]
+    },
+    "nt444_defect_lr_x100": {
+      "this_call": {
+        "name": "nt444_defect_lr_x100",
+        "results_path": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_scratch_1223\\nt444\\store\\screens\\nt444_defect_lr_x100\\results.jsonl",
+        "n_trials": 1,
+        "ran": 1,
+        "skipped": 0,
+        "passed": 0,
+        "failed": 1,
+        "not_judged": 0,
+        "unjudged_rules": {},
+        "noted": 0,
+        "notes": {}
+      },
+      "this_call_line": "screen nt444_defect_lr_x100: ran 1 of 1 trials (0 already done): 0 passed, 1 failed",
+      "wall_s": 1081.9461803000886,
+      "every_row": {
+        "name": "nt444_defect_lr_x100",
+        "results_path": "D:\\\u0420\u0430\u0437\u043e\u0431\u0440\u0430\u0442\u044c\\nt\\nt_scratch_1223\\nt444\\store\\screens\\nt444_defect_lr_x100\\results.jsonl",
+        "n_trials": 1,
+        "ran": 1,
+        "skipped": 0,
+        "passed": 0,
+        "failed": 1,
+        "not_judged": 0,
+        "unjudged_rules": {},
+        "noted": 0,
+        "notes": {}
+      },
+      "every_row_line": "screen nt444_defect_lr_x100: ran 1 of 1 trials (0 already done): 0 passed, 1 failed",
+      "spec_hash": "9ed1e34fb3ee",
+      "lines": [
+        "  trial  0 {'BATCH_SIZE': 64} slice 2025-10-20T00:00:00 seed 0: passed False; larger group 0.36666666666666664 (main 0.36666666666666664, indicator 0.0) of 30 judged of 36 updates; joint above clip 1.0; reasons ['non-finite value in the training history', 'nonfinite_grad_steps 19 > 0', 'output check p_up_constant: 0.0 < 0.0008957 (std of P(up) over the probe batch, p_up_std_h0; thresholds configs/monitor_thresholds_v2.yaml)', \"output check sigma_explode: 132.10718348626392 > 36.69 (median sigma over the target's spread, sigma_ratio_h0; thresholds configs/monitor_thresholds_v2.yaml)\"]; notes None; wall 1049.7 s"
+      ],
+      "rows": [
+        {
+          "trial_index": 0,
+          "config_diff": {
+            "BATCH_SIZE": 64
+          },
+          "data_end": "2025-10-20T00:00:00",
+          "seed": 0,
+          "passed": false,
+          "reasons": [
+            "non-finite value in the training history",
+            "nonfinite_grad_steps 19 > 0",
+            "output check p_up_constant: 0.0 < 0.0008957 (std of P(up) over the probe batch, p_up_std_h0; thresholds configs/monitor_thresholds_v2.yaml)",
+            "output check sigma_explode: 132.10718348626392 > 36.69 (median sigma over the target's spread, sigma_ratio_h0; thresholds configs/monitor_thresholds_v2.yaml)"
+          ],
+          "notes": null,
+          "unjudged_rules": null,
+          "wall_s": 1049.7147946001496,
+          "clipped_share_main": 0.36666666666666664,
+          "clipped_share_indicator": 0.0,
+          "clipped_share_larger_group": 0.36666666666666664,
+          "clip_judged_updates": 30,
+          "joint_grad_norm_above_clip_share": 1.0,
+          "nonfinite_grad_steps": 19,
+          "finite": false
+        }
+      ]
+    }
+  }
+}
