@@ -2,13 +2,15 @@
 
     python -I coins.py daily <folder>      # every coin that ever traded against USDT on Binance, daily bars, the removed coins included -> daily.npz
     python -I coins.py minutes <folder>    # one-minute bars from 2018-11 of the coins that led by turnover at the start of a year -> minute/<coin>.npz
+    python -I coins.py second <folder>     # for the second look (SPEC_second.md): the leaders of 2025 and 2026 up to 2026-09-22 08:38 -> second/plan.json, second/minute/<coin>.npz
 
-Source: the open monthly archives of the exchange, as in binance_history_v1. Only days before 2025-07-21 are kept: later days are closed or kept for a second look.
+Source: the open monthly archives of the exchange, as in binance_history_v1. ``daily`` and ``minutes`` keep only days before 2025-07-21.
 The coins of a year are chosen by the turnover of the 90 days before it, so no list of today's survivors is used."""
 import hashlib
 import http.client
 import io
 import json
+import os
 import pathlib
 import re
 import shutil
@@ -163,8 +165,55 @@ def minutes(root):
             print(f"{n}: {months} months, {np.isfinite(x[:, 3]).sum()} minutes, {time.time() - t0:.0f} s", flush=True)
 
 
+def second(root):
+    """The list of 2026 needs the turnover of October to December 2025; its new coins need their whole history; the others only the months after June 2025."""
+    t0, out = time.time(), root / "second"
+    (out / "minute").mkdir(exist_ok=True, parents=True)
+    names, _, _ = coins()
+    months = [str(p) for p in pd.period_range("2025-08", "2025-12", freq="M")]
+    with np.load(root / "daily.npz") as z:
+        old = {str(n): int(np.isfinite(z["close"][:, i]).sum()) for i, n in enumerate(z["names"])}
+    a, days = np.datetime64("2025-08-01", "D").astype(int), 153
+    with ThreadPoolExecutor(16) as pool:
+        got = list(pool.map(lambda j: fetch(FILES, f"/{ROOT}{j[0]}USDT/1d/{j[0]}USDT-1d-{j[1]}.zip"), [(n, m) for n in names for m in months]))
+    size, seen = np.zeros((len(names), days)), np.zeros((len(names), days), bool)
+    for k, data in enumerate(got):
+        if data:
+            n, m = names[k // len(months)], months[k % len(months)]
+            ms, v = table(data, f"{n}USDT-1d-{m}.csv")
+            d = (ms // 86_400_000).astype(int) - a
+            size[k // len(months), d], seen[k // len(months), d] = v[:, 5], True
+    ok = seen[:, -1] & (seen.sum(1) + np.array([old.get(n, 0) for n in names]) >= OLD)
+    best = np.argsort(-np.where(ok, np.median(size[:, -WINDOW:], 1), -1.0), kind="stable")[:TOP]
+    plan = json.loads((root / "plan.json").read_text(encoding="utf-8")) | {"2026": [(names[k], float(np.median(size[k, -WINDOW:]))) for k in best]}
+    (out / "plan.json").write_text(json.dumps(plan, indent=1), encoding="utf-8")
+    now = [n for n, _ in plan["2026"]]
+    print(f"leaders of 2026: {now}, {time.time() - t0:.0f} s", flush=True)
+    first, end = (int(np.datetime64(q, "m").astype(np.int64)) for q in ("2018-11-01", "2026-09-22T08:38"))        # from that minute on every day is closed
+    with ThreadPoolExecutor(8) as pool:
+        for n in sorted({n for p in plan.values() for n, _ in p}):
+            have, new = root / f"minute/{n}.npz", out / f"minute/{n}.npz"
+            if new.exists():
+                continue
+            if n not in now + [c for c, _ in plan["2025"]]:                                                          # it leads no year of this look: the same file
+                os.link(have, new)
+                continue
+            x = np.full((end - first, 5), np.nan, np.float32)
+            if have.exists():
+                with np.load(have) as z:
+                    x[:len(z["bars"])] = z["bars"]
+            for data in pool.map(lambda m, n=n: one_month(n, m), [str(p) for p in pd.period_range("2025-07" if have.exists() else "2018-11", "2026-09", freq="M")]):
+                if data is not None:
+                    k = (data[0] // 60_000).astype(np.int64) - first
+                    keep = (k >= 0) & (k < len(x))
+                    x[k[keep]] = data[1][keep, :5]
+            np.savez(new, first="2018-11-01", bars=x)
+            t = np.nonzero(np.isfinite(x[:, 3]))[0]
+            print(f"{n}: {len(t)} minutes to {np.datetime64(first + int(t[-1]), 'm')}, {time.time() - t0:.0f} s", flush=True)
+
+
 if __name__ == "__main__":
     sys.stdout.reconfigure(encoding="utf-8")
     folder = pathlib.Path(sys.argv[2])
     folder.mkdir(exist_ok=True)
-    {"daily": daily, "minutes": minutes}[sys.argv[1]](folder)
+    {"daily": daily, "minutes": minutes, "second": second}[sys.argv[1]](folder)
