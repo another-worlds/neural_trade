@@ -11,8 +11,9 @@ that are zero by construction, the constant-channel threshold, and the variable 
 stochastic layers reset to the census seed before each forward, so the terms, their gradients, the indicator outputs
 and every overfit step see the one noise draw of what ``train_step`` optimises. (NT-037's in-training probe forwards
 with ``training=False``, so that it never touches the training RNG stream; the census runs in its own process and has
-no such constraint. In the ``training=False`` forward the vacuum overflow is 0 on every window, so vac_overflow is a
-constant there with no gradient; in ``train_step``'s forward it is live.)
+no such constraint. At the default ``VAC_OVERFLOW_FORM``, the vacuum overflow is 0 on every window in the
+``training=False`` forward, so vac_overflow is a constant there with no gradient; in ``train_step``'s forward it is
+live. Under ``signal_energy`` (NT-126) the head is the projection's energy before the noise, live in both forwards.)
 
 1. **Loss at initialisation.** Every active term of ``custom_loss`` against its expectation, recomputed in NumPy from
    the batch (``losses/expected_init.py``, one line of derivation per term), and the direction BCE against ``ln 2``
@@ -25,11 +26,12 @@ constant there with no gradient; in ``train_step``'s forward it is live.)
    must reach (the direction skip for the direction term, the variance context for the NLL), and the learnable
    indicators' output channels. A term is exempt only when its differentiable part is exactly 0 on the batch: its own
    value (a weight of 0, or a hinge that is off), except coherence (its magnitude-ordering hinge: the sign-agreement
-   and target-smoothness parts carry no gradient) and vac_overflow (the overflow head: the residual it is compared
-   with is under ``stop_gradient``). Exempt terms, and (term, group) pairs declared zero, are written to the
-   measurement's ``gradient.checks`` with their reason. **The share bounds are advisory** (``SHARE_FINDING_LEVEL``):
-   a term's or a group's share outside its bounds is a ``warning``, recorded with its value and bounds and logged, and
-   it does not block; the floors, the families and the indicator outputs block.
+   and target-smoothness parts carry no gradient) and vac_overflow (its head, the overflow or under ``signal_energy``
+   the projection's energy: the target it is compared with is under ``stop_gradient``). Exempt terms, and (term,
+   group) pairs declared zero, are written to the measurement's ``gradient.checks`` with their reason. **The share
+   bounds are advisory** (``SHARE_FINDING_LEVEL``): a term's or a group's share outside its bounds is a ``warning``,
+   recorded with its value and bounds and logged, and it does not block; the floors, the families and the indicator
+   outputs block.
 4. **One-batch overfit.** K steps of the model's own ``train_step`` (its optimizers and learning rates, as configured)
    on the one fixed batch. Before each step the stochastic layers are reset (the same noise draw every step, so the
    objective is fixed) and the metrics are reset (the logged loss is that step's own, not Keras's running mean over

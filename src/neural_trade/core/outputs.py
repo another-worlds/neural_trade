@@ -13,7 +13,9 @@ from __future__ import annotations
 from collections import namedtuple
 
 #: The 10 model outputs, in output order (3 horizons x (price, direction, variance) + overflow).
-#: ``variance_*`` is in SCALED units^2; ``vacuum_overflow`` is 0 at inference.
+#: ``variance_*`` is in SCALED units^2. ``vacuum_overflow`` is 0 at inference under the default ``VAC_OVERFLOW_FORM``
+#: (``overflow``); under ``signal_energy`` (NT-126) it is the t_perp projection's mean energy before the noise, in
+#: [0, 1), at inference too.
 PredictiveOutputs = namedtuple(
     "PredictiveOutputs",
     [

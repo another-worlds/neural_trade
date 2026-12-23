@@ -1917,7 +1917,8 @@ that it never touches the training RNG stream: its shares use the same decomposi
 is 0 on every window (its `tanh^2` energy stays below `VACUUM_E_MAX`), so vac_overflow is a constant there with no
 gradient; in `train_step`'s forward the vacuum noise lifts the energy over `VACUUM_E_MAX` on some windows, and its
 gradient reaches the trunk and the indicators (never the heads: the residual it is compared with is under
-`stop_gradient`).
+`stop_gradient`). Under `VAC_OVERFLOW_FORM: signal_energy` (NT-126) the head is the t_perp projection's mean energy
+before the noise, the same in both forwards, so the term and its gradient are live in the probe's forward too.
 
 **The census windows** (measurement spec 3). The maths parts read the first `max(12, min(128, 7680 // LOOKBACK))`
 of the census's synthetic windows (`preflight_maths.maths_batch`: 128 at the reference 60 bars, 64 at 120, 32 at
@@ -1957,9 +1958,10 @@ every term with its status and reason):
   (`gradient.exempt_when_zero`): its own value (a weight of 0; a hinge that is off: Casimir when no window has both a
   sign disagreement between neighbouring price heads and a mean variance below 1, IFE below `RHO_MAX`, the vacuum
   bandwidth while `LAMBDA_VAC` is 0); for coherence, its magnitude-ordering hinge (the sign-agreement and
-  target-smoothness parts carry no gradient: `tf.sign`, `tf.equal`); for vac_overflow, the overflow head (0 on every
-  window: the term is a constant). An exempt term whose gradient is live anyway is a note (`gradient_exemption`): the
-  rule no longer describes the code.
+  target-smoothness parts carry no gradient: `tf.sign`, `tf.equal`); for vac_overflow, its head (at the default
+  `VAC_OVERFLOW_FORM` the overflow, 0 on every window, where the term is a constant; under `signal_energy` the
+  projection's energy, 0 only for a zero projection, so the term is checked). An exempt term whose gradient is live
+  anyway is a note (`gradient_exemption`): the rule no longer describes the code.
 - Declared zero (`gradient.declared_zero`, a (term, group) pair zero by construction in a configuration): `dir`,
   `dir_align` and `soft_ece` in trunk and indicator under `DIRECTION_DEEP_ZERO_INIT`; `vac_overflow` in head, always;
   `inter_reg` in trunk while `REG_MOMENTUM_L2` is 0, in indicator while `INDICATOR_L2` is 0 or the periods are
@@ -1974,8 +1976,9 @@ every term with its status and reason):
   (`gradient.hinges`: casimir, ife, vac, vac_overflow) have no lower bound (it is 0): their argument sits at its threshold at
   initialisation (the variance head starts near softplus(1) = 1.3 against Casimir's 1; the vacuum noise fills the
   saturated energy to `VACUUM_E_MAX` by design), so a draw puts anywhere from one window to many just inside them,
-  and their share has no healthy minimum. Their upper bound applies: Casimir and vac_overflow weighted x1000 lie
-  above it (a warning, since the share check is advisory). (v3 had dropped the hinges' upper bounds as well, on the false rationale that a dominating hinge would fail
+  and their share has no healthy minimum. Under `VAC_OVERFLOW_FORM: signal_energy` vac_overflow is no hinge (it is
+  smooth), but the frozen file still lists it among them, so it keeps no lower bound. Their upper bound applies:
+  Casimir and vac_overflow weighted x1000 lie above it (a warning, since the share check is advisory). (v3 had dropped the hinges' upper bounds as well, on the false rationale that a dominating hinge would fail
   the other terms' lower bounds; qa-deep showed Casimir x1000 holding 56-70% of a group with 0 violations.)
 - **The margins** are chosen by held-out replay over the grid 1.5, 2.0, 3.0, 5.0, 10.0, 20.0: each calibration draw is
   judged against the bounds of the other draws, once leaving its seed out (what a fresh seed meets) and once leaving
@@ -2067,9 +2070,9 @@ Three earlier files stay frozen and are no longer judged; a file applies only to
 | `t_perp_total` | `w_tp * sum_h (ln mean (y - p)^2 - ln mean v)^2` |
 | `casimir_val` | `w_c * s_N * mean(sum_pairs relu(-s_a s_b) relu(-ln mean(v_a, v_b)))`; 0 when the heads agree in sign or `v >= 1` (hinge) |
 | `vac_val` | `mean(relu(std(p) - LAMBDA_VAC))`; exactly 0 while `LAMBDA_VAC` is 0 (hinge off by construction) |
-| `hd_val` | `w_hd * (1 - Pearson(z(ln local_vol), z(ln mean v)))` |
+| `hd_val` | `w_hd * (1 - Pearson(z(ln local_vol), z(ln mean v)))`; `local_vol` the std of the window's closes (`HD_LOCAL_VOL: level_std`, the default); under `HD_LOCAL_VOL: step_std` (NT-135) the std of its one-bar changes; a window with a non-finite bar or statistic enters at z = 0, and with no finite window the term is `w_hd` (NT-089) |
 | `ife_val` | `w_ife * s_N * sum_pairs relu(abs(corr) - RHO_MAX)`; 0 below `RHO_MAX` (hinge) |
-| `vac_overflow_val` | `w_vo * (mean overflow - mean abs(y - p))^2 / (mean abs(y - p)^2 + 1e-8)`; `w_vo` (about 0.1) when the overflow is 0 on every window |
+| `vac_overflow_val` | `w_vo * (mean overflow - mean abs(y - p))^2 / (mean abs(y - p)^2 + 1e-8)`; `w_vo` (about 0.1) when the overflow is 0 on every window; under `VAC_OVERFLOW_FORM: signal_energy` (NT-126) `w_vo * (mean q - mean t)^2 / ((mean t)^2 + 1e-8)`, q = `mean_d h^2` of the projection before the noise (the head), t = `c (1 - exp(-mean_h abs(y - p) / c))` per window, c = `min(VACUUM_E_MAX, 1)` |
 | `coherence_penalty_val` | `(sign disagreement + s_N * magnitude hinge + target smoothness) / 3`; only the magnitude hinge has a gradient |
 | `total` | the weighted sum of the above as `custom_loss` adds it |
 | `reg_loss`, `inter_reg`, `dir_align_val`, `dir_{h}` under `focal_dice` | no independent formula: finite, and they enter the total with their measured value |
@@ -2084,7 +2087,9 @@ Three earlier files stay frozen and are no longer judged; a file applies only to
   gradient, is on wherever coherence was checked (the reference default under the census seed, gradient norms to the
   trunk: coherence 2.78; Casimir (value 0.00739) 0.162; vol 0.0784).
 - `vac_overflow_val` is live in `train_step`'s forward: its gradient reaches the trunk and the indicators wherever the
-  overflow head is not 0 on every window (0 of 225 draws exempt).
+  overflow head is not 0 on every window (0 of 225 draws exempt). Under `VAC_OVERFLOW_FORM: signal_energy` it is live
+  in both forwards, and the maths with both NT-126/NT-135 switches on found no violation
+  (`runs/impl_logs/nt-126/init_terms_tiny_default.txt`; not a calibration: the bounds are the default form's).
 
 **Cost** (cold, empty `NT_PREFLIGHT_CACHE`, `configs/default.yaml`, 32 logical CPUs;
 `runs/impl_logs/nt-326/round2/cost.log`; the load 20% just before): 41.18 s (CPU load 44.0% during it; maths 33.461 s: build 9.9, units 6.04, gradient 16.85, overfit 12.79); 36.9 s (CPU load 45.4% during it; maths 32.584 s: build 9.97, units 5.23, gradient 16.9, overfit 12.04). Cached:
@@ -2224,8 +2229,10 @@ never mixes the modes.
   step's update, and the number of loss terms whose non-finite mask fired. It changes no state the training reads (the
   weights, both optimizers' slots and counters, the clip-norm variable, the loss weights, the seeded noise generators,
   the step means, the gradient health): it calls the model and the objective, not `test_step`, and puts the per-term
-  mask counters back. The objective is called as `test_step` calls it, `vacuum_overflow=None`: in inference mode the
-  vacuum-overflow head is exactly 0, so its term would only add a constant. Extra curve columns: `eval_loss`,
+  mask counters back. The objective is called as `test_step` calls it, `vacuum_overflow=None`: at the default
+  `VAC_OVERFLOW_FORM` the vacuum-overflow head is exactly 0 in inference mode, so its term would only add a constant;
+  under `signal_energy` (NT-126) the head is live there, and the evaluation leaves the term out as `val_loss` does.
+  Extra curve columns: `eval_loss`,
   `masked_train` and `masked_eval` (the terms masked in the step and in the evaluation), `ind_logit_move` (the
   largest change of an indicator logit since the sweep's start; exactly 0 in a frozen main sweep), `eval_seconds`;
   `seconds` is the training step's own, and `smoothed` is of `eval_loss`. The rules: the sweep diverges at the first
@@ -2479,6 +2486,17 @@ included.
   validation/test batches are never shuffled at all, so `val_loss`'s demeaning basis differs from
   training's under that objective. Set `SHUFFLE_BUFFER: 0` for any run or study that uses
   `pnl_utility`.
+- **`pnl_utility`'s sigma and a bad window (NT-090).** With today's `PNL_SIGMA_SOURCE: realized_vol`, sigma is the
+  input window's step-return sd times sqrt(h), floored at 0.1 x the horizon's typical sigma,
+  `pred_scale * sqrt(h / mean(HORIZON_STEPS)) / last_close` (`PNL_SIGMA_FLOOR_FRACTION` in `losses/functions.py`;
+  before NT-090 an absolute 1e-6). The floor binds only on flat or near-flat windows: on the bundled file's 43,420
+  windows the smallest realised/typical ratio is 0.164 (`runs/impl_logs/nt-126/sigma_ratio_probe.txt`). Under
+  `PNL_SIGMA_SOURCE: model` the same floor is about 10 times the bound of the default `VAR_FLOOR` at the mean horizon,
+  so it binds where the variance head is below `0.01 h / mean(HORIZON_STEPS)` (scaled units^2). A window whose sigma
+  cannot be measured (a non-finite bar, step return or step sd) or whose forward return is not finite adds 0 and no
+  gradient, and the batch mean of `r~` leaves it out; `STRICT_LOSS_MASKS` lifts that rule. `Config.validate` refuses
+  `pnl_utility` with `PNL_SIGMA_SOURCE: realized_vol` under `WINDOW_NORMALIZER: per_lag_standard`, whose window the
+  objective cannot turn back into prices.
 
 ## Move to D: (D-030; done 2026-09-28, steps 1-6; step 7 waits for the owner)
 
