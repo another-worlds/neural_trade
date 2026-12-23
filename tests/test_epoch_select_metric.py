@@ -3,6 +3,11 @@
 ``proper_scores`` logs ``val_proper_scores = val_dir_loss / val_dir_loss(first epoch) + val_crps_loss /
 val_crps_loss(first epoch)``. EarlyStopping, model_checkpoint and the served epoch follow it; ReduceLROnPlateau
 stays on val_loss, and the default (``val_loss``, D-011) changes nothing. Every test here fails without NT-103.
+
+NT-481 (the section at the end): under ``val_loss`` an epoch whose validation pass masked a value is not eligible to be
+served or checkpointed, and when every epoch is masked the run falls back to the lowest val_loss and says so; a run
+that fails on an unusable first epoch says so in status.json; a real fit's val_dir_loss and val_crps_loss are
+recomputed from its validation batches.
 """
 from __future__ import annotations
 
@@ -18,6 +23,7 @@ from neural_trade.core.config import Config, epoch_select_key
 from neural_trade.core.exceptions import InvalidConfigurationError
 
 H = ("h0", "h1", "h2")
+REPO = Path(__file__).resolve().parents[1]
 
 # One scripted validation history, two different argmins: val_loss is lowest at epoch 2 (1-based), the proper
 # scores at epoch 3. Epochs 4 to 6 are worse on both.
@@ -332,6 +338,22 @@ def test_serve_best_weights_serves_the_stopper_that_watches_the_selection_metric
 
 
 # ------------------------------------------------------------------ the real trainer on the tiny setup
+def _tiny_trainer_config(cfg, tmp_path, synthetic_bars, monkeypatch):
+    """The tiny trainer setup of tests/test_served_epoch.py, on the synthetic bars.
+
+    The monitor's thresholds file is named by its path in this checkout (NT-481). The default 'v2' resolves under the
+    project root of the imported package (core.config.monitor_thresholds_file), and a copy of src/ alone, as a mutation
+    run imports it (``-o pythonpath=<copy>/src``), has no configs/ there: the run failed reading that file, which read
+    as a flake under load (QA of NT-103, F6). The file is the frozen v2, so the run is the same."""
+    monkeypatch.chdir(tmp_path)
+    csv = tmp_path / "bars.csv"
+    synthetic_bars.to_csv(csv, index=False)
+    cfg.CSV_PATH = str(csv)
+    cfg.MAX_SEQUENCE_COUNT, cfg.BATCH_SIZE = 400, 32
+    cfg.MONITOR_THRESHOLDS = str(REPO / "configs" / "monitor_thresholds_v2.yaml")
+    return cfg
+
+
 def test_the_trainer_serves_records_and_checkpoints_the_best_proper_scores_epoch(
         tf, tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch, run_eagerly):
     """The real ``train_and_evaluate`` on the tiny setup of tests/test_served_epoch.py. The validation numbers are
@@ -341,12 +363,7 @@ def test_the_trainer_serves_records_and_checkpoints_the_best_proper_scores_epoch
     from neural_trade.experiments.run_context import RunContext
     from neural_trade.telemetry.epoch_logger import read_metrics
 
-    monkeypatch.chdir(tmp_path)
-    csv = tmp_path / "bars.csv"
-    synthetic_bars.to_csv(csv, index=False)
-    cfg = tiny_close_only_config
-    cfg.CSV_PATH = str(csv)
-    cfg.MAX_SEQUENCE_COUNT, cfg.BATCH_SIZE = 400, 32
+    cfg = _tiny_trainer_config(tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch)
     cfg.EARLY = cfg.PATIENCE = 50                 # the run reaches the epoch cap: the trainer restores the best epoch
     cfg.CALLBACKS = ["model_checkpoint", "early_stopping"]     # any order: ProperScores runs before both
     cfg.EPOCH_SELECT_METRIC = "proper_scores"
@@ -378,6 +395,7 @@ def test_the_trainer_serves_records_and_checkpoints_the_best_proper_scores_epoch
         record = json.loads((ctx.run_dir / name).read_text(encoding="utf-8"))
         assert (record["weights_epoch"], record["weights_val_loss"]) == (3, 2.0), name
         assert (record["weights_select_metric"], record["weights_select_value"]) == ("proper_scores", PROPER[2]), name
+        assert (record["val_masked_epochs"], record["weights_epoch_masked"]) == ([], False), name   # NT-481
     rows = read_metrics(ctx.run_dir / "metrics.jsonl")
     assert [r["val_proper_scores"] for r in rows] == PROPER[:4]
     # model_checkpoint wrote the served epoch's weights (the run context points MODEL_PATH into the run directory)
@@ -385,3 +403,368 @@ def test_the_trainer_serves_records_and_checkpoints_the_best_proper_scores_epoch
     assert Path(checkpoint).parent == ctx.run_dir and Path(checkpoint).is_file()
     result.model.load_weights(checkpoint)
     assert _same(result.model.get_weights(), served)
+
+
+# ================================================================== NT-481: masked validation epochs
+MASK = {"val_masked_head_dir_h1": 2.0}                                # a validation mask counter that fired
+CLEAN = {"val_masked_head_dir_h1": 0.0, "val_masked_crps_loss": 0}     # logged, and nothing masked
+# epoch 3 (1-based) reads lowest, but its validation pass masked a value: epoch 2 is the best eligible one
+VAL_M = [3.0, 1.0, 0.5, 2.5, 2.6, 2.7]
+
+
+class _EpochWeights:
+    """A model stand-in for replaying a stopper: its weights are the number of the epoch being replayed."""
+
+    def __init__(self):
+        self.epoch, self.set_to, self.stop_training = None, None, False
+
+    def get_weights(self):
+        return [np.array(self.epoch)]
+
+    def set_weights(self, weights):
+        self.set_to = int(weights[0])
+
+
+def _replay(cb, rows):
+    """Feed ``rows`` (epoch logs) to the stopper ``cb`` as Keras's fit does, until it stops the run. Returns the
+    stand-in model and the number of epochs run."""
+    model, ran = _EpochWeights(), 0
+    cb.set_model(model)
+    cb.on_train_begin()
+    for epoch, row in enumerate(rows):
+        model.epoch, ran = epoch, epoch + 1
+        cb.on_epoch_end(epoch, dict(row))
+        if model.stop_training:
+            break
+    cb.on_train_end()
+    return model, ran
+
+
+def test_a_validation_mask_counter_that_fired_marks_its_epoch():
+    from neural_trade.training.callbacks import masked_validation, masked_validation_epochs
+
+    assert masked_validation({"val_loss": 1.0, **CLEAN, "masked_head_dir_h1": 5.0}) == {}   # a training counter
+    assert masked_validation({"val_loss": 1.0, **CLEAN, **MASK}) == MASK
+    assert set(masked_validation({"val_masked_total_loss": float("nan")})) == {"val_masked_total_loss"}
+    assert masked_validation(None) == {}
+    hist = type("H", (), {"history": {"val_loss": [1.0, 2.0, 3.0], "val_masked_head_dir_h1": [0.0, 2.0, 0.0],
+                                      "val_masked_crps_loss": [0.0, 0.0, float("nan")],
+                                      "masked_dir_loss": [9.0, 9.0, 9.0]}})()
+    assert masked_validation_epochs(hist) == [2, 3]
+    assert masked_validation_epochs(type("H", (), {"history": {"val_loss": [1.0]}})()) == []
+    assert masked_validation_epochs(None) == []
+
+
+def test_a_masked_epoch_is_never_the_best_and_patience_counts_it_as_no_improvement():
+    from neural_trade.training.callbacks import MaskAwareEarlyStopping
+
+    rows = [{"val_loss": 3.0, **CLEAN}, {"val_loss": 1.0, **CLEAN}, {"val_loss": 0.5, **CLEAN, **MASK},
+            {"val_loss": 0.4, **CLEAN, **MASK}, {"val_loss": 2.0, **CLEAN}]
+    plain = tf.keras.callbacks.EarlyStopping(monitor="val_loss", patience=2, restore_best_weights=True)
+    model, ran = _replay(plain, rows)
+    assert (plain.best_epoch, plain.stopped_epoch, ran, model.set_to) == (3, 0, 5, None)   # before: the masked 0.4
+    aware = MaskAwareEarlyStopping(monitor="val_loss", patience=2, restore_best_weights=True)
+    model, ran = _replay(aware, rows)
+    assert (aware.best_epoch, aware.best, aware.stopped_epoch, ran, model.set_to) == (1, 1.0, 3, 4, 1)
+    assert aware.masked_epochs == [2, 3] and not aware.fallback and int(aware.best_weights[0]) == 1
+
+
+@pytest.mark.parametrize("patience, stopped, ran, set_to", [(3, 2, 3, 1), (50, 0, 5, None)],
+                         ids=["the stopper fires", "the epoch cap"])
+def test_when_every_epoch_is_masked_the_lowest_val_loss_is_kept_and_the_fallback_is_said(patience, stopped, ran,
+                                                                                         set_to):
+    from neural_trade.training.callbacks import MaskAwareEarlyStopping
+    from neural_trade.training.trainer import _serve_best_weights
+
+    rows = [{"val_loss": v, **MASK} for v in (3.0, 1.0, 2.0, 2.5, 2.6)]
+    es = MaskAwareEarlyStopping(monitor="val_loss", patience=patience, restore_best_weights=True)
+    model, n = _replay(es, rows)
+    assert (es.best_epoch, es.best, es.stopped_epoch, n, model.set_to) == (1, 1.0, stopped, ran, set_to)
+    assert es.fallback and es.masked_epochs == list(range(ran)) and int(es.best_weights[0]) == 1
+    hist = type("H", (), {"history": {"val_loss": [r["val_loss"] for r in rows[:ran]],
+                                      "val_masked_head_dir_h1": [2.0] * ran}})()
+    served = _StubModel()
+    epoch, val_loss, source = _serve_best_weights(served, [es], hist)
+    assert (epoch, val_loss) == (2, 1.0) and served.set_to is (None if stopped else es.best_weights)
+    assert source.endswith("; no epoch's validation pass was free of masked values, so the lowest val_loss is "
+                           "served, a masked epoch (NT-481)")
+
+
+HEALTHY = sorted(p for p in (REPO / "tests" / "fixtures" / "nt038_healthy").iterdir() if p.is_dir())
+
+
+@pytest.mark.parametrize("run", HEALTHY, ids=lambda p: p.name)
+def test_a_stored_run_without_a_masked_epoch_keeps_its_served_epoch(run):
+    """Seven stored healthy runs (four log the mask counters, three predate them): the stored history replayed
+    through Keras's EarlyStopping and through the mask-aware one gives the same best and stopped epochs, epochs run,
+    best value and restored weights, and that best epoch is the one the run served."""
+    import yaml
+    from neural_trade.telemetry.epoch_logger import read_metrics
+    from neural_trade.training.callbacks import MaskAwareEarlyStopping, masked_validation
+
+    cfg = yaml.safe_load((run / "config.yaml").read_text(encoding="utf-8"))
+    served = json.loads((run / "status.json").read_text(encoding="utf-8"))["weights_epoch"]
+    rows = [r for r in read_metrics(run / "metrics.jsonl") if "val_loss" in r]
+    assert "early_stopping" in cfg["CALLBACKS"] and not any(masked_validation(r) for r in rows)
+    out = {}
+    for name, cls in (("plain", tf.keras.callbacks.EarlyStopping), ("aware", MaskAwareEarlyStopping)):
+        es = cls(monitor="val_loss", patience=cfg["EARLY"], restore_best_weights=True)
+        model, ran = _replay(es, rows)
+        out[name] = (es.best_epoch, es.stopped_epoch, ran, es.best, model.set_to, int(es.best_weights[0]))
+    assert out["aware"] == out["plain"] and out["plain"][0] == served - 1 and out["plain"][2] == len(rows)
+    # the same history with the served epoch's validation pass masked serves another epoch
+    rows[served - 1] = dict(rows[served - 1], **MASK)
+    es = MaskAwareEarlyStopping(monitor="val_loss", patience=cfg["EARLY"], restore_best_weights=True)
+    _replay(es, rows)
+    assert es.best_epoch != served - 1 and es.masked_epochs == [served - 1] and not es.fallback
+
+
+class _ScriptMasked(tf.keras.callbacks.Callback):
+    """Scripted validation losses and one mask counter (fired on the 0-based epochs in ``masked``), in the position
+    of the trainer's first callback."""
+
+    def __init__(self, values, masked):
+        super().__init__()
+        self.values, self.masked = values, set(masked)
+
+    def on_epoch_end(self, epoch, logs=None):
+        logs.update(val_loss=self.values[epoch], val_masked_head_dir_h1=2.0 if epoch in self.masked else 0.0)
+
+
+def _fit(model, cbs, epochs):
+    rng = np.random.default_rng(1)
+    x, xv = rng.normal(size=(64, 3)).astype("float32"), rng.normal(size=(32, 3)).astype("float32")
+    y, yv = x.sum(axis=1, keepdims=True), xv.sum(axis=1, keepdims=True)
+    return model.fit(x, y, validation_data=(xv, yv), epochs=epochs, batch_size=16, verbose=0, callbacks=cbs,
+                     shuffle=False)
+
+
+def _checkpoint(model, path):
+    saved = tf.keras.models.clone_model(model)
+    saved.build((None, 3))
+    saved.load_weights(path)
+    return saved.get_weights()
+
+
+@pytest.mark.parametrize("path", list(PATHS))
+def test_a_masked_validation_epoch_is_neither_served_nor_checkpointed_however_the_run_ends(path, tmp_path):
+    from neural_trade.training.callbacks import build_early_stopping, build_model_checkpoint, masked_validation_epochs
+    from neural_trade.training.trainer import _serve_best_weights
+
+    early, epochs, stop_at = PATHS[path]
+    cfg = Config(EARLY=early, EPOCHS=epochs, MODEL_PATH=str(tmp_path / "best.weights.h5"))
+    model, capture = _model(), _Capture()
+    es, mc = build_early_stopping(cfg, None), build_model_checkpoint(cfg, None)
+    cbs = ([_ScriptMasked(VAL_M, {2}), capture, es, mc]
+           + ([_StopDuring(stop_at)] if stop_at is not None else []))
+    history = _fit(model, cbs, epochs)
+
+    ran = len(history.history["val_loss"])
+    assert ran == {"the stopper fires": 4, "the epoch cap": 5, "the notebook's Stop": 4}[path]
+    assert masked_validation_epochs(history) == [3] and es.masked_epochs == [2] and not es.fallback
+    assert int(np.argmin(VAL_M[:ran])) == 2                          # Keras's own rule would serve epoch 3
+    epoch, val_loss, source = _serve_best_weights(model, cbs, history)
+    assert (epoch, val_loss) == (2, 1.0) and "NT-481" not in source
+    assert _same(model.get_weights(), capture.weights[1]) and not _same(model.get_weights(), capture.weights[2])
+    assert _same(_checkpoint(model, cfg.MODEL_PATH), capture.weights[1])
+
+
+def test_when_every_validation_pass_is_masked_the_lowest_epoch_is_served_checkpointed_and_named(tmp_path):
+    from neural_trade.training.callbacks import build_early_stopping, build_model_checkpoint
+    from neural_trade.training.trainer import _serve_best_weights
+
+    cfg = Config(EARLY=50, EPOCHS=5, MODEL_PATH=str(tmp_path / "best.weights.h5"))
+    model, capture = _model(), _Capture()
+    es, mc = build_early_stopping(cfg, None), build_model_checkpoint(cfg, None)
+    cbs = [_ScriptMasked(VAL_M, range(6)), capture, es, mc]
+    history = _fit(model, cbs, 5)
+    epoch, val_loss, source = _serve_best_weights(model, cbs, history)
+    assert (epoch, val_loss) == (3, 0.5) and es.fallback and source.endswith("a masked epoch (NT-481)")
+    assert _same(model.get_weights(), capture.weights[2])
+    assert _same(_checkpoint(model, cfg.MODEL_PATH), capture.weights[2])
+
+
+@pytest.mark.parametrize("path", list(PATHS))
+def test_without_a_masked_epoch_the_mask_aware_callbacks_change_nothing(path, tmp_path):
+    """Keras's own EarlyStopping and ModelCheckpoint against the builders' mask-aware ones, on the same seeded fit with
+    every mask counter logged at 0: the same history, best and stopped epochs, served weights and checkpoint."""
+    from neural_trade.training.callbacks import (MaskAwareEarlyStopping, MaskAwareModelCheckpoint,
+                                                 build_early_stopping, build_model_checkpoint)
+    from neural_trade.training.trainer import _serve_best_weights
+
+    early, epochs, stop_at = PATHS[path]
+    runs = {}
+    for name in ("plain", "aware"):
+        cfg = Config(EARLY=early, EPOCHS=epochs, MODEL_PATH=str(tmp_path / f"{name}.weights.h5"))
+        if name == "plain":
+            es = tf.keras.callbacks.EarlyStopping(patience=early, restore_best_weights=True, monitor="val_loss")
+            mc = tf.keras.callbacks.ModelCheckpoint(cfg.MODEL_PATH, save_best_only=True, save_weights_only=True,
+                                                    monitor="val_loss")
+        else:
+            es, mc = build_early_stopping(cfg, None), build_model_checkpoint(cfg, None)
+            assert isinstance(es, MaskAwareEarlyStopping) and isinstance(mc, MaskAwareModelCheckpoint)
+        model, capture = _model(), _Capture()
+        cbs = ([_ScriptMasked(VAL_LOSS, ()), capture, es, mc]
+               + ([_StopDuring(stop_at)] if stop_at is not None else []))
+        history = _fit(model, cbs, epochs)
+        served = _serve_best_weights(model, cbs, history)
+        runs[name] = (history.history, es.best_epoch, es.stopped_epoch, served, model.get_weights(),
+                      _checkpoint(model, cfg.MODEL_PATH), capture.weights)
+    plain, aware = runs["plain"], runs["aware"]
+    assert plain[0] == aware[0] and plain[1:4] == aware[1:4] and plain[3][0] == BEST["val_loss"]
+    assert _same(plain[4], aware[4]) and _same(plain[5], aware[5])
+    assert len(plain[6]) == len(aware[6]) and all(_same(a, b) for a, b in zip(plain[6], aware[6]))
+
+
+def test_the_recorded_value_is_the_selection_metric_at_the_served_epoch():
+    from neural_trade.training.trainer import _selected_value
+
+    hist = type("H", (), {"history": {"val_loss": VAL_LOSS[:4], "val_proper_scores": PROPER[:4]}})()
+    assert _selected_value("val_loss", hist, 2, 1.0) == 1.0
+    assert _selected_value("val_proper_scores", hist, 3, 2.0) == PROPER[2]
+    assert _selected_value("val_proper_scores", hist, None, None) is None
+
+
+# ------------------------------------------------------------------ NT-481 in the real trainer
+def _recomputed_scores(model, val_ds, cfg):
+    """``val_dir_loss`` and ``val_crps_loss`` of ``model`` over ``val_ds``, recomputed in NumPy from the loss's formulas
+    (losses/functions.py). Direction: the labels of metrics.tf_direction.direction_labels_tf (|return| above
+    DIR_DEADBAND_BPS, computed in float32 as the graph does, so a row at the band's edge falls on the same side), the
+    BCE with P(up) clipped to [1e-7, 1 - 1e-7], the masked mean per horizon, summed over the horizons. CRPS:
+    crps_gaussian_loss of the variance head floored at VAR_FLOOR, each row cut to [0, 100], the mean per horizon,
+    summed. Each batch is weighted by its size, as the epoch's step means are (CustomTrainModel._update_diagnostics)."""
+    from scipy.special import erf
+
+    f32 = np.float32
+    scale, mean = f32(model.pred_scale.numpy()), f32(model.pred_mean.numpy())
+    deadband = f32(cfg.DIR_DEADBAND_BPS) / f32(10000.0)
+    n = model.n_horizons
+    dir_sum = crps_sum = weight = 0.0
+    for batch in val_ds:
+        x, y, last_close = batch[0], batch[1].numpy(), batch[2].numpy().reshape(-1)
+        heads = [np.asarray(h) for h in model(x, training=False)[:3 * n]]
+        rows = y.shape[0]
+        dir_b = crps_b = 0.0
+        for i in range(n):
+            price, prob, var = (heads[3 * i + k].reshape(-1).astype(np.float64) for k in range(3))
+            ret = (y[:, i].astype(f32) * scale + mean) / (last_close.astype(f32) + f32(1e-8))
+            mask, up = (np.abs(ret) > deadband).astype(np.float64), (ret > deadband).astype(np.float64)
+            p = np.clip(prob, 1e-7, 1.0 - 1e-7)
+            bce = -(up * np.log(p) + (1.0 - up) * np.log(1.0 - p))
+            dir_b += float((bce * mask).sum() / (mask.sum() + 1e-8))
+            sigma = np.sqrt(np.maximum(np.maximum(var, float(cfg.VAR_FLOOR)), 1e-8))
+            omega = (y[:, i].astype(np.float64) - price) / (sigma + 1e-8)
+            crps = sigma * (omega * (2.0 * 0.5 * (1.0 + erf(omega / np.sqrt(2.0))) - 1.0)
+                            + 2.0 * np.exp(-0.5 * omega ** 2) / np.sqrt(2.0 * np.pi) - 1.0 / np.sqrt(np.pi))
+            crps_b += float(np.clip(crps, 0.0, 100.0).mean())
+        dir_sum, crps_sum, weight = dir_sum + rows * dir_b, crps_sum + rows * crps_b, weight + rows
+    return dir_sum / weight, crps_sum / weight
+
+
+def _capture_val_ds(monkeypatch, trainer_mod):
+    seen = {}
+    real = trainer_mod.create_datasets
+
+    def create_datasets(*args, **kwargs):
+        seen["train"], seen["val"] = real(*args, **kwargs)
+        return seen["train"], seen["val"]
+
+    monkeypatch.setattr(trainer_mod, "create_datasets", create_datasets)
+    return seen
+
+
+def test_the_trainer_does_not_serve_a_masked_validation_epoch_and_its_scores_recompute(
+        tf, tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch, run_eagerly):
+    """The real trainer under the default selection (val_loss): epoch 3's validation pass is scripted to have masked a
+    value and to read lowest, so epoch 2 is served, checkpointed and recorded with the masked epoch. The served epoch's
+    logged val_dir_loss and val_crps_loss (not scripted) are recomputed from the validation batches (NT-481 point 5)."""
+    import neural_trade.training.trainer as trainer_mod
+    from neural_trade.experiments.run_context import RunContext
+
+    cfg = _tiny_trainer_config(tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch)
+    cfg.EARLY = cfg.PATIENCE = 50
+    cfg.CALLBACKS = ["model_checkpoint", "early_stopping"]
+    cfg.validate()
+    ctx = RunContext.create(cfg, root=tmp_path / "runs")
+
+    class Scripted(trainer_mod.LearningRateInEffect):      # the first callback of the trainer's list
+        def on_epoch_end(self, epoch, logs=None):
+            super().on_epoch_end(epoch, logs)
+            logs.update(val_loss=VAL_M[epoch], val_masked_head_dir_h1=2.0 if epoch == 2 else 0.0)
+
+    monkeypatch.setattr(trainer_mod, "LearningRateInEffect", Scripted)
+    seen, capture = _capture_val_ds(monkeypatch, trainer_mod), _Capture()
+    result = trainer_mod.train_and_evaluate(config=ctx.config, run_context=ctx, epochs=4, force=True,
+                                            calibrate=False, fit_calibration=False, extra_callbacks=[capture])
+
+    assert (result.weights_epoch, result.weights_val_loss) == (2, 1.0)
+    assert (result.val_masked_epochs, result.weights_epoch_masked) == ([3], False)
+    assert "NT-481" not in result.weights_source
+    served = result.model.get_weights()
+    assert _same(served, capture.weights[1]) and not _same(served, capture.weights[2])
+    for name in ("artifacts/meta.json", "status.json"):
+        record = json.loads((ctx.run_dir / name).read_text(encoding="utf-8"))
+        assert (record["weights_epoch"], record["val_masked_epochs"], record["weights_epoch_masked"]) == (2, [3], False)
+    result.model.load_weights(ctx.config.MODEL_PATH)
+    assert _same(result.model.get_weights(), served)
+    logged = result.history.history
+    want = (logged["val_dir_loss"][1], logged["val_crps_loss"][1])
+    assert _recomputed_scores(result.model, seen["val"], ctx.config) == pytest.approx(want, rel=1e-5)
+
+
+def test_zero_direction_and_crps_weights_train_under_calibration_and_their_scores_recompute(
+        tf, tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch, run_eagerly):
+    """LAMBDA_DIR and LAMBDA_CRPS at 0 with the calibration pass on (the default): both stay 0 (NT-481 point 6; the
+    pass used to lift LAMBDA_DIR to CALIB_LAMBDA_MIN and the preflight then blocked the run), the run trains, and the
+    served epoch's val_dir_loss and val_crps_loss, logged whatever the weights, are recomputed from the validation
+    batches (point 5)."""
+    import neural_trade.training.trainer as trainer_mod
+    from neural_trade.experiments.run_context import RunContext
+
+    cfg = _tiny_trainer_config(tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch)
+    cfg.LAMBDA_DIR = cfg.LAMBDA_CRPS = 0.0
+    cfg.validate()
+    ctx = RunContext.create(cfg, root=tmp_path / "runs")
+    seen = _capture_val_ds(monkeypatch, trainer_mod)
+    result = trainer_mod.train_and_evaluate(config=ctx.config, run_context=ctx, epochs=2, force=True,
+                                            calibrate=True, fit_calibration=False)
+
+    cal = result.calibration_lambdas
+    assert cal is not None and not cal.get("calib_failed")
+    assert cal["lambda_dir"] == cal["lambda_crps"] == 0.0
+    assert float(result.model.lambda_dir) == float(result.model.lambda_crps) == 0.0
+    assert result.weights_epoch is not None and result.weights_epoch_masked is False
+    logged = result.history.history
+    e = result.weights_epoch - 1
+    want = (logged["val_dir_loss"][e], logged["val_crps_loss"][e])
+    assert all(math.isfinite(v) and v > 0 for v in want)
+    assert _recomputed_scores(result.model, seen["val"], ctx.config) == pytest.approx(want, rel=1e-5)
+
+
+def test_a_run_that_fails_on_an_unusable_first_epoch_says_so_in_its_status(
+        tf, tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch, run_eagerly):
+    """A notebook or CLI run directory has only status.json (the engine also writes result.json): a run that stops
+    because proper_scores has no usable first epoch records there that it failed, and why."""
+    import neural_trade.training.trainer as trainer_mod
+    from neural_trade.experiments.run_context import RunContext
+    from neural_trade.training.callbacks import ProperScoresUnusable
+
+    cfg = _tiny_trainer_config(tiny_close_only_config, tmp_path, synthetic_bars, monkeypatch)
+    cfg.CALLBACKS = ["model_checkpoint", "early_stopping"]
+    cfg.EPOCH_SELECT_METRIC = "proper_scores"
+    cfg.validate()
+    ctx = RunContext.create(cfg, root=tmp_path / "runs")
+
+    class Scripted(trainer_mod.LearningRateInEffect):
+        def on_epoch_end(self, epoch, logs=None):
+            super().on_epoch_end(epoch, logs)
+            logs.update(val_dir_loss=float("nan"))
+
+    monkeypatch.setattr(trainer_mod, "LearningRateInEffect", Scripted)
+    with pytest.raises(ProperScoresUnusable) as info:
+        trainer_mod.train_and_evaluate(config=ctx.config, run_context=ctx, epochs=1, force=True, calibrate=False,
+                                       fit_calibration=False)
+    status = json.loads((ctx.run_dir / "status.json").read_text(encoding="utf-8"))
+    assert status["failed"] is True and status["done"] is False
+    assert status["error"] == {"type": "ProperScoresUnusable", "message": str(info.value)}
+    assert "val_dir_loss = nan" in status["error"]["message"]

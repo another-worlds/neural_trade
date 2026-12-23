@@ -39,7 +39,8 @@ from neural_trade.models.layers.direction_skip import fit_direction_skip
 from neural_trade.models.layers.trunk_input_norm import fit_trunk_input_norm
 from neural_trade.core.postprocess import heads_to_predictions
 from neural_trade.registries.callbacks import build_callbacks
-from neural_trade.training.callbacks import ProperScores, TrainContext
+from neural_trade.training.callbacks import (ProperScores, ProperScoresUnusable, TrainContext,
+                                             masked_validation_epochs)
 from neural_trade.training.custom_model import CustomTrainModel
 from neural_trade.training.lambda_calibration import calibrate_loss_weights
 from neural_trade.training.lambdas import ablate
@@ -96,6 +97,10 @@ class TrainResult:
     # that epoch (val_loss, or val_proper_scores). None when no training ran.
     weights_select_metric: Optional[str] = None
     weights_select_value: Optional[float] = None
+    # NT-481: the 1-based epochs whose validation pass masked a value (training.callbacks.masked_validation; never
+    # selected while another epoch is eligible), and whether the served epoch is one of them. None when no training ran.
+    val_masked_epochs: Optional[List[int]] = None
+    weights_epoch_masked: Optional[bool] = None
     # NT-320 (Config.UNSIGNED_TARGETS): the unsigned head's record (training.unsigned.unsigned_outputs: the events,
     # the fitted baseline, and per block "test" / "cal" the head's and the baseline's probabilities and the labels);
     # None without the head
@@ -211,6 +216,9 @@ def _serve_best_weights(model, callbacks_list, history, *,
                       f"(EarlyStopping did not stop the run: {len(val)} epochs ran)")
         else:
             source = f"{what}, restored by EarlyStopping (stopped at epoch {int(es.stopped_epoch) + 1})"
+        if getattr(es, "fallback", False):   # NT-481: training.callbacks.MaskAwareEarlyStopping found no eligible epoch
+            source += ("; no epoch's validation pass was free of masked values, so the lowest val_loss is served, "
+                       "a masked epoch (NT-481)")
         # the stopper's best is val_loss itself only when it watches val_loss
         vl = _finite_or_none(getattr(es, "best", None)) if monitor == "val_loss" else None
         if vl is None and 0 < epoch <= len(val):
@@ -225,6 +233,28 @@ def _logged_at(history, key: str, epoch: Optional[int]) -> Optional[float]:
     """The finite value of ``key`` that epoch ``epoch`` (1-based) logged, else None."""
     values = list((getattr(history, "history", None) or {}).get(key, []) or [])
     return _finite_or_none(values[epoch - 1]) if epoch is not None and 0 < epoch <= len(values) else None
+
+
+def _selected_value(select_key: str, history, epoch: Optional[int], val_loss: Optional[float]) -> Optional[float]:
+    """The value of the selection metric at the served epoch (NT-103's ``weights_select_value``): its validation loss
+    under ``val_loss``, else what the epoch logged under ``select_key`` (``val_proper_scores``)."""
+    return val_loss if select_key == "val_loss" else _logged_at(history, select_key, epoch)
+
+
+def _record_failure_in_status(run_context, exc: BaseException) -> None:
+    """Record in the run's status.json that training failed and why (NT-481: ``failed`` true, ``done`` false, and
+    ``error`` with the exception's type and message; telemetry: never raises). The engine also writes it to its
+    result.json; a notebook or CLI run directory has only this."""
+    run_dir = getattr(run_context, "run_dir", None)
+    if run_dir is None:
+        return
+    path = Path(run_dir) / "status.json"
+    try:
+        status = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
+        status.update(done=False, failed=True, error={"type": type(exc).__name__, "message": str(exc)})
+        path.write_text(json.dumps(status, indent=2), encoding="utf-8")
+    except Exception:
+        logger.warning("could not record the failure in %s", path, exc_info=True)
 
 
 def _record_monitor_mode_in_status(run_context, mode: str) -> None:
@@ -244,9 +274,10 @@ def _record_monitor_mode_in_status(run_context, mode: str) -> None:
 
 
 def _record_served_epoch_in_status(run_context, epoch, val_loss, source, select_metric=None,
-                                   select_value=None) -> None:
+                                   select_value=None, *, masked_epochs=None, epoch_masked=None) -> None:
     """Add the served epoch, and the metric that chose it with its value there (NT-103), to the run's status.json
-    (telemetry: never raises)."""
+    (telemetry: never raises). NT-481: also the 1-based epochs whose validation pass masked a value
+    (``val_masked_epochs``) and whether the served epoch is one of them (``weights_epoch_masked``)."""
     run_dir = getattr(run_context, "run_dir", None)
     if run_dir is None:
         return
@@ -254,7 +285,8 @@ def _record_served_epoch_in_status(run_context, epoch, val_loss, source, select_
     try:
         status = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         status.update(weights_epoch=epoch, weights_val_loss=val_loss, weights_source=source,
-                      weights_select_metric=select_metric, weights_select_value=select_value)
+                      weights_select_metric=select_metric, weights_select_value=select_value,
+                      val_masked_epochs=masked_epochs, weights_epoch_masked=epoch_masked)
         path.write_text(json.dumps(status, indent=2), encoding="utf-8")
     except Exception:
         logger.warning("could not record the served epoch in %s", path, exc_info=True)
@@ -480,6 +512,8 @@ def train_and_evaluate(
     weights_source: Optional[str] = None
     weights_select_metric: Optional[str] = None
     weights_select_value: Optional[float] = None
+    val_masked_epochs: Optional[List[int]] = None
+    weights_epoch_masked: Optional[bool] = None
     if os.path.exists(cfg.MODEL_PATH) and not force:
         logger.info(f"Loading existing model weights from {cfg.MODEL_PATH}...")
         try:
@@ -506,15 +540,25 @@ def train_and_evaluate(
         except HardAlarmError:
             _record_monitor_mode_in_status(run_context, monitor_mode)
             raise
+        except ProperScoresUnusable as exc:   # NT-481: the run directory says that the run failed, and why
+            _record_failure_in_status(run_context, exc)
+            raise
         # Before anything is predicted, calibrated or saved: serve the best weights by the selection metric.
         weights_epoch, weights_val_loss, weights_source = _serve_best_weights(custom_model, callbacks_list, history,
                                                                               monitor=select_key)
         weights_select_metric = cfg.EPOCH_SELECT_METRIC
-        weights_select_value = (weights_val_loss if select_key == "val_loss"
-                                else _logged_at(history, select_key, weights_epoch))
+        weights_select_value = _selected_value(select_key, history, weights_epoch, weights_val_loss)
+        val_masked_epochs = masked_validation_epochs(history)
+        weights_epoch_masked = weights_epoch in val_masked_epochs if weights_epoch is not None else None
         n_run = len((getattr(history, "history", None) or {}).get("val_loss", []) or [])
         logger.info("Serving the weights of epoch %s of %d (val_loss %s): %s", weights_epoch, n_run,
                     f"{weights_val_loss:.4f}" if weights_val_loss is not None else "n/a", weights_source)
+        if val_masked_epochs:   # NT-481: such an epoch is never selected while another one is eligible
+            logger.warning("The validation pass of epoch(s) %s masked non-finite values (the val_masked_* counters): "
+                           "not eligible to be served or checkpointed (NT-481)", val_masked_epochs)
+        if weights_epoch_masked:
+            logger.warning("The SERVED epoch %s is one whose validation pass masked non-finite values, so its "
+                           "val_loss is not the loss of the model's own forecasts: %s", weights_epoch, weights_source)
         if select_key != "val_loss":
             logger.info("Epoch selected on %s (EPOCH_SELECT_METRIC %s): %s at the served epoch", select_key,
                         weights_select_metric,
@@ -524,7 +568,8 @@ def train_and_evaluate(
                         "best-on-validation" if select_key == "val_loss" else f"best {select_key}", cfg.MODEL_PATH)
         if run_context is not None:
             _record_served_epoch_in_status(run_context, weights_epoch, weights_val_loss, weights_source,
-                                           weights_select_metric, weights_select_value)
+                                           weights_select_metric, weights_select_value,
+                                           masked_epochs=val_masked_epochs, epoch_masked=weights_epoch_masked)
             # Second write: the per-epoch logger rewrites status.json wholesale on every epoch
             # (and once more on_train_end), which would otherwise erase the first write above.
             _record_calib_failure_in_status(run_context, _calib_lambdas)
@@ -659,6 +704,8 @@ def train_and_evaluate(
         weights_source=weights_source,
         weights_select_metric=weights_select_metric,
         weights_select_value=weights_select_value,
+        val_masked_epochs=val_masked_epochs,
+        weights_epoch_masked=weights_epoch_masked,
         unsigned=unsigned_record,
     )
 

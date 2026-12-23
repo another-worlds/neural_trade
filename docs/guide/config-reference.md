@@ -77,7 +77,7 @@ Every field of `neural_trade.core.config.Config`: 173 fields, 39 tunable, 8 depr
 | name | default | unit | range or choices | tunable | deprecated | doc |
 |---|---|---|---|---|---|---|
 | `BATCH_SIZE` | `256` | count | [16, 2048] (log scale) | yes | no | 256: a step costs about the same at 64 or 256 on the GPU (launch-bound), so ~3.7x faster epochs |
-| `EPOCHS` | `20` | epochs | >= 1 | no | no | maximum training epochs; EarlyStopping (EARLY) may stop sooner, and the best epoch by EPOCH_SELECT_METRIC is served (D-011, NT-103) |
+| `EPOCHS` | `20` | epochs | >= 1 | no | no | maximum training epochs; EarlyStopping (EARLY) may stop sooner. With early_stopping in CALLBACKS the best epoch by EPOCH_SELECT_METRIC is served (D-011, NT-103), never one whose validation pass masked a value while another is eligible (NT-481); without it the last epoch is served, and model_checkpoint keeps the best |
 | `LR` | `0.001` | dimensionless | (0, 1] (log scale) | yes | no | main optimizer learning rate |
 | `PATIENCE` | `3` | epochs | >= 0 | yes | no | ReduceLROnPlateau patience (was EPOCHS: disabled) |
 | `EARLY` | `6` | epochs | >= 0 | no | no | EarlyStopping patience on the EPOCH_SELECT_METRIC value (val_loss by default; was EPOCHS: disabled) |

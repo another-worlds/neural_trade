@@ -791,8 +791,9 @@ run bit for bit).
   weights. The first epoch is the first of this fit, so it always scores 2.0, and a warm start normalises by its own
   first epoch. `training/callbacks.py` `ProperScores` computes it right after `LearningRateInEffect`, before every
   callback `CALLBACKS` lists, from the epoch's logged values: no cost per training step (D-018).
-- **What follows it.** EarlyStopping (`EARLY`) and `model_checkpoint` monitor `val_proper_scores`, and the trainer
-  serves its argmin however the run ends: the stopper fires, the run reaches `EPOCHS`, or the notebook's Stop ends it.
+- **What follows it.** EarlyStopping (`EARLY`) and `model_checkpoint` monitor `val_proper_scores`. With
+  `early_stopping` in `CALLBACKS`, the trainer serves its argmin however the run ends: the stopper fires, the run
+  reaches `EPOCHS`, or the notebook's Stop ends it. Without it, the last epoch is served (NT-481).
   `ReduceLROnPlateau` stays on `val_loss` (`PATIENCE`).
 - **The record.** `status.json`, `artifacts/meta.json` and the TrainResult carry `weights_select_metric` and
   `weights_select_value` (the score at the served epoch); `weights_val_loss` stays that epoch's validation loss. Runs
@@ -805,6 +806,33 @@ run bit for bit).
   or its validation pass masked a non-finite head or loss term (`val_masked_*`), the run stops with
   `ProperScoresUnusable`. A later epoch with such a mask scores NaN: it is never selected and counts towards the
   patience.
+
+### Masked validation epochs, and when the minimum is served (NT-481)
+
+- **Which epoch is served.** The best epoch (the first strict minimum of the selection metric) is served only when
+  `CALLBACKS` holds `early_stopping`. Without it the trainer serves the last epoch, while `model_checkpoint` still
+  writes the best one to `MODEL_PATH`. This holds under both metrics.
+- **A masked validation epoch is not eligible.** An epoch whose validation pass masked a non-finite value (any
+  `val_masked_*` counter above 0) has a `val_loss` that can read low. On `val_loss` the stopper
+  (`MaskAwareEarlyStopping`) and `model_checkpoint` (`MaskAwareModelCheckpoint`) never take such an epoch as the best,
+  and its patience counts it as no improvement. `proper_scores` already scores it NaN. A run without a masked
+  validation epoch serves and checkpoints exactly the epoch it did before. None of the 368 stored runs that log the
+  counters had a masked validation epoch (`runs/impl_logs/nt-481/masked_epochs.txt`).
+- **When every epoch is masked**, the run falls back to the old rule: it serves and checkpoints the lowest `val_loss`.
+  It says so in the log and in `weights_source`.
+- **The record.** `status.json`, `artifacts/meta.json` and the TrainResult list the masked epochs (`val_masked_epochs`,
+  1-based) and say whether the served one is among them (`weights_epoch_masked`).
+- **A failed first epoch.** When `ProperScoresUnusable` stops a run, the trainer writes `failed: true`, `done: false`
+  and `error` (type and message) into the run's `status.json`. This covers notebook and CLI runs too; an engine cell
+  also has its result.json.
+- **How the two scores are averaged.** `val_dir_loss` and `val_crps_loss` are means over the validation batches,
+  weighted by batch size. Within a batch, the direction BCE averages the rows outside the deadband. So
+  `val_dir_loss` is not the mean over all surviving rows pooled across batches.
+- **What the CRPS scores.** The CRPS of each row is cut at 100. It always scores a normal law with the predicted mean
+  and variance, also under `NLL_KIND: student_t`, which trains a Student-t likelihood.
+- **A zero direction weight under calibration.** `LAMBDA_DIR: 0` stays 0 through the loss-weight calibration pass, as
+  `LAMBDA_CRPS: 0` does. It takes no part in the pass's reference. Before NT-481 the clamp lifted it to
+  `CALIB_LAMBDA_MIN`, and the preflight blocked the run. No stored run had configured it.
 
 ### Paired comparator ("A beats B", NT-032, D-025, D-046)
 
